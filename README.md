@@ -1,8 +1,8 @@
-# circuitflow
+# CircuitFlow
 
 [![MIT licence](https://img.shields.io/badge/licence-MIT-green)](LICENSE)
 
-circuitflow is an agentic orchestration library: you write your automation as plain Python — the way you already do — and the graph lives in the code, where you can see it, run it and share it. Or you design the flow on a canvas and the code writes itself. **It is the same file, both views are always true.**
+**CircuitFlow** is an agentic orchestration library: you write your automation as plain Python — the way you already do — and the graph lives in the code, where you can see it, run it and share it. Or you design the flow on a canvas and the code writes itself. **It is the same file, both views are always true.**
 
 Built by the [Circuitry](https://www.circuitry.dev) team, with first-class support inside Circuitry Studio — and it stands on its own: run it anywhere Python runs, and use it alongside LangGraph, CrewAI and friends.
 
@@ -31,7 +31,7 @@ Open that file in [Circuitry Studio](https://www.circuitry.dev) and the canvas a
 
 Already have LangGraph code? Open it and the graph displays, read-only or fully co-editable — your builder calls stay yours.
 
-circuitflow is a sibling of [Pyctures](https://github.com/johnwylie70/pyctures) and [synths](https://github.com/johnwylie70/synths-py), designed for projects made in Circuitry Studio.
+CircuitFlow is a sibling of [Pyctures](https://github.com/johnwylie70/pyctures) and [synths](https://github.com/johnwylie70/synths-py), designed for projects made in Circuitry Studio.
 
 ## Sharing a file with Prefect, LangChain or CrewAI?
 
@@ -47,11 +47,11 @@ import circuitflow as cf
 def triage(ticket: dict) -> dict: ...
 ```
 
-Standalone flow files can keep the short form: `from circuitflow import flow, agent`.
+It stands alone: standalone flow files keep the short form: `from circuitflow import flow, agent`.
 
 ## Outside Circuitry
 
-circuitflow needs no editor. The decorators are real runtime objects: `@flow`
+CircuitFlow needs no editor. The decorators are real runtime objects: `@flow`
 registers with the runner, `@agent` attaches its config, and
 
 ```
