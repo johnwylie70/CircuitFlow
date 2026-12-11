@@ -2,7 +2,9 @@
 
 [![MIT licence](https://img.shields.io/badge/licence-MIT-green)](LICENSE)
 
-circuitflow is a companion to the graph libraries: [LangGraph](https://github.com/langchain-ai/langgraph), Haystack and friends. You write your automation as plain Python — the way you already do — and the graph lives in the code, where you can see it, run it and share it. Or you design the flow on a canvas and the code writes itself. **It is the same file, both views are always true.**
+circuitflow is an agentic orchestration library: you write your automation as plain Python — the way you already do — and the graph lives in the code, where you can see it, run it and share it. Or you design the flow on a canvas and the code writes itself. **It is the same file, both views are always true.**
+
+Built by the [Circuitry](https://www.circuitry.dev) team, with first-class support inside Circuitry Studio — and it stands on its own: run it anywhere Python runs, and use it alongside LangGraph, CrewAI and friends.
 
 A flow is a Python file. Functions are nodes, calls are edges, an `if` is a branch, and the layout of the picture is kept in one block at the bottom that is safe to delete. Run it with nothing installed (the core is pure standard library), or send it to LangGraph when you want a graph engine's features.
 
@@ -39,9 +41,9 @@ decorator came from. In a file that uses both, import with a namespace or an
 alias and everything coexists:
 
 ```python
-import circuitflow as gm
+import circuitflow as cf
 
-@gm.flow
+@cf.flow
 def triage(ticket: dict) -> dict: ...
 ```
 
