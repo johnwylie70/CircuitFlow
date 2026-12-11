@@ -6,7 +6,7 @@ Deleting it costs nothing (positions are cosmetic). Foreign files (LangGraph)
 get session-only positions until the user chooses Convert.
 """
 
-MARK = "# --- graphmate layout (managed — safe to delete) ---"
+MARK = "# --- circuitflow layout (managed — safe to delete) ---"
 
 
 def read(source: str) -> dict:

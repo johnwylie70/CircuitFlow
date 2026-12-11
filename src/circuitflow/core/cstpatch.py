@@ -6,7 +6,7 @@ Rules (plan §3):
   name + call sites; add/delete → one statement/function; rewire → the
   @branches marker or statement order.
 - Comments, formatting and code the parser doesn't own are never touched.
-- Dialect writers (graphmate DSL, langgraph builder) implement the same op
+- Dialect writers (circuitflow DSL, langgraph builder) implement the same op
   surface; a dialect may be view-only (write=None).
 """
 

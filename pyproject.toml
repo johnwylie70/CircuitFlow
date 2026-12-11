@@ -3,7 +3,7 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "graphmate"
+name = "circuitflow"
 version = "0.0.0"
 description = "Draw your Python automation on a canvas, or write it as code — it is the same file. A companion to LangGraph and the graph libraries: the structure lives in plain Python, the picture lives beside it."
 readme = "README.md"

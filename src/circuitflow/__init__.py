@@ -1,4 +1,4 @@
-"""graphmate core — the language and the machinery.
+"""circuitflow core — the language and the machinery.
 
 Structure lives in the user's Python file; this package parses it, projects
 it, patches it and runs it. Pure standard library: nothing here may import a

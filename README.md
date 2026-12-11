@@ -1,13 +1,13 @@
-# graphmate
+# circuitflow
 
 [![MIT licence](https://img.shields.io/badge/licence-MIT-green)](LICENSE)
 
-graphmate is a companion to the graph libraries: [LangGraph](https://github.com/langchain-ai/langgraph), Haystack and friends. You write your automation as plain Python — the way you already do — and the graph lives in the code, where you can see it, run it and share it. Or you design the flow on a canvas and the code writes itself. **It is the same file, both views are always true.**
+circuitflow is a companion to the graph libraries: [LangGraph](https://github.com/langchain-ai/langgraph), Haystack and friends. You write your automation as plain Python — the way you already do — and the graph lives in the code, where you can see it, run it and share it. Or you design the flow on a canvas and the code writes itself. **It is the same file, both views are always true.**
 
 A flow is a Python file. Functions are nodes, calls are edges, an `if` is a branch, and the layout of the picture is kept in one block at the bottom that is safe to delete. Run it with nothing installed (the core is pure standard library), or send it to LangGraph when you want a graph engine's features.
 
 ```python
-from graphmate import flow, agent
+from circuitflow import flow, agent
 
 @agent(model="gpt-4o-mini", knowledge=my_store)   # knowledge attaches here
 def classify(ticket: dict) -> str:
@@ -29,31 +29,31 @@ Open that file in [Circuitry Studio](https://www.circuitry.dev) and the canvas a
 
 Already have LangGraph code? Open it and the graph displays, read-only or fully co-editable — your builder calls stay yours.
 
-graphmate is a sibling of [Pyctures](https://github.com/johnwylie70/pyctures) and [synths](https://github.com/johnwylie70/synths-py), designed for projects made in Circuitry Studio.
+circuitflow is a sibling of [Pyctures](https://github.com/johnwylie70/pyctures) and [synths](https://github.com/johnwylie70/synths-py), designed for projects made in Circuitry Studio.
 
 ## Sharing a file with Prefect, LangChain or CrewAI?
 
 Their decorators use the same friendly names (`@flow` is Prefect's, `@tool` is
-LangChain's). graphmate never confuses them — it reads which import each
+LangChain's). circuitflow never confuses them — it reads which import each
 decorator came from. In a file that uses both, import with a namespace or an
 alias and everything coexists:
 
 ```python
-import graphmate as gm
+import circuitflow as gm
 
 @gm.flow
 def triage(ticket: dict) -> dict: ...
 ```
 
-Standalone flow files can keep the short form: `from graphmate import flow, agent`.
+Standalone flow files can keep the short form: `from circuitflow import flow, agent`.
 
 ## Outside Circuitry
 
-graphmate needs no editor. The decorators are real runtime objects: `@flow`
+circuitflow needs no editor. The decorators are real runtime objects: `@flow`
 registers with the runner, `@agent` attaches its config, and
 
 ```
-python triage_flow.py        # or: graphmate run triage_flow.py
+python triage_flow.py        # or: circuitflow run triage_flow.py
 ```
 
 executes the flow — attached `knowledge=`/`data=` stores still inject their

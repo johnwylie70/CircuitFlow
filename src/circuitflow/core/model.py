@@ -37,7 +37,7 @@ class Flow:
     name: str                        # the @flow function's name
     nodes: list[Node] = field(default_factory=list)
     edges: list[Edge] = field(default_factory=list)
-    dialect: str = "graphmate"       # graphmate | langgraph | haystack | ...
+    dialect: str = "circuitflow"       # circuitflow | langgraph | haystack | ...
     state: str | None = None         # state schema name, if declared
 
     def node(self, node_id: str) -> "Node | None":

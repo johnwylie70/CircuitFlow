@@ -4,9 +4,9 @@ files(dir) → FileDescriptor list (a loop's default iterable); save(items,
 destination, naming=...); wait(seconds); env(name); ui_confirm/message/
 choice/form/file (CLI prompts v1, interrupt() under [langgraph]); http.*
 primitives. Everything doable with the standard library lives here, so
-graphmate core installs with nothing.
+circuitflow core installs with nothing.
 
-Extras (graphmate[x]) add the rest of the catalog: [ai] pydantic-ai /
+Extras (circuitflow[x]) add the rest of the catalog: [ai] pydantic-ai /
 provider SDKs, [langgraph], [data] pandas, [db] sqlalchemy, [stores] chroma,
 [mcp], [images] pillow/opencv, [vision], [http] httpx, [notify], [docs],
 [serve] fastapi, [cron]. Canvas-only node types (display, web, 3d, notes)

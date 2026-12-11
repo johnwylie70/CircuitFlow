@@ -1,7 +1,7 @@
-# graphmate docs
+# circuitflow docs
 
 Docs are GENERATED WITH the code from one source (the contracts in
-`src/graphmate/` docstrings + the registries), never written after:
+`src/circuitflow/` docstrings + the registries), never written after:
 
 - `dsl.md` — the language: grammar, marking, branches, LAYOUT rules
 - `coediting.md` — untouched vs conversion semantics, per dialect
