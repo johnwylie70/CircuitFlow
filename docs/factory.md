@@ -5,6 +5,8 @@ the work, a human gate, and an integrate step that lands what passed. It is a
 library construct so a factory drawn on a canvas produces a factory that runs
 the same as Python.
 
+![The release factory designed in Circuitry Studio](assets/release-factory.png)
+
 This page records the design. **Nothing here is implemented yet**; the pieces it
 builds on — models, agents, harness sessions, exit operations, compaction — are.
 

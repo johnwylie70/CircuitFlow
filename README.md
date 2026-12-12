@@ -40,6 +40,14 @@ def triage(ticket_id: str) -> dict:
 
 `load_ticket`, `page_oncall` and `queue` are ordinary functions in the same file. Open the file in [Circuitry Studio](https://www.circuitry.dev) and the same program appears as a diagram, in the positions kept in the LAYOUT block. Edit the canvas and the code is patched; edit the code and the canvas follows. The canvas patches, it never rewrites.
 
+## A release factory, drawn
+
+Planning, building, validating and reviewing are stations in a lane, the loop-backs are edges, and a human gate holds the batch before anything ships. Drawn in Circuitry Studio — the Python side is the same flow: a station is a harness session with its own brief, a loop-back is a bounded retry, the gate is a blocking wait.
+
+![The release factory designed in Circuitry Studio](docs/assets/release-factory.png)
+
+The `@factory` and `station` constructs are designed but not shipped; the [factory page](docs/factory.md) says what exists and what does not.
+
 ## It runs on its own
 
 ```
