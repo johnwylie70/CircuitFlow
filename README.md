@@ -43,46 +43,46 @@ def triage(ticket_id: str) -> dict:
 
 ## A release factory, drawn
 
-Planning, building, validating and reviewing are stations in a lane, the loop-backs are edges, and a human gate holds the batch before anything ships. Drawn in Circuitry Studio — the Python side is the same flow: a station is a harness session with its own brief, a loop-back is a bounded retry, the gate is a blocking wait.
+Planning, building, validating and reviewing are stations in a lane, the loop-backs are edges, and a human gate holds the batch before anything ships. Drawn in Circuitry Studio — the Python side is the same plant: a station is a harness session with its own brief, the loop-backs are edges, the gate is a blocking wait, and the manager hands out the lanes.
 
 ![The release factory designed in Circuitry Studio](docs/assets/release-factory.png)
 
 ```python
-from circuitflow import factory, station
+from circuitflow import factory, manager, station
 
-@station("plan",     brief_file="briefs/plan.md")
+@station(role="plan",     brief_file="briefs/plan.md")
 def plan(ticket: dict) -> dict: ...
 
-@station("build",    brief_file="briefs/build.md", model="builder")
+@station(role="build",    brief_file="briefs/build.md", model="builder")
 def build(work: dict) -> dict: ...
 
-@station("validate", brief_file="briefs/validate.md", sends_back_to="build")
+@station(role="validate", brief_file="briefs/validate.md")
 def validate(work: dict) -> dict: ...
 
-@station("review",   brief_file="briefs/review.md", sends_back_to="build")
+@station(role="review",   brief_file="briefs/review.md")
 def review(work: dict) -> dict: ...
 
-@station("integrate", brief_file="briefs/integrate.md", model="builder")
+@station(role="integrate", brief_file="briefs/integrate.md", model="builder")
 def integrate(batch: list[dict]) -> dict: ...
 
-@factory(
+@manager(model="fast", brief_file="manager/policy.md")
+def schedule(ready: list[dict]) -> list[dict]:
+    'What goes on which lane, and what waits.'
+
+release = factory(
     board="jira", project="OPS",
     queue={"status": "Ready for Factory", "label": "factory-ready"},
-    lanes=3, worktrees=True, gate="human",
-    then=[integrate],                       # the Then rejoin: the batch, after the gate
+    manager=schedule, lanes=3, worktrees=True,
+    pipeline=[plan, build, validate, review],
+    loopbacks={validate: build, review: build},      # the drawn ↻ edges
+    gate="human", then=[integrate],
 )
-def release(ticket: dict) -> dict:
-    plan(ticket)
-    built = build(ticket)
-    validate(built)
-    review(built)
-    return built
 
 if __name__ == "__main__":
-    release()                               # 3 issues from Jira, in parallel, held at the gate
+    release.run()      # claims, schedules lanes, holds at the gate, integrates
 ```
 
-Loop-backs are a station property (`sends_back_to`), lanes and worktrees are factory settings, and `then=` is the batch step after the gate. The `@factory` and `@station` constructs are designed but not shipped; the [factory page](docs/factory.md) has the full file and says what exists.
+The layout is the code: `pipeline` is the station chain, `loopbacks` are the drawn edges, `manager` allocates lanes as work becomes ready, `then=` is the batch step after the gate. `release.run()` watches the board; `release.once()` takes one batch. A station's body is `...` because its work is the brief, run as a harness session. The constructs are designed but not shipped; the [factory page](docs/factory.md) has the full file and says what exists.
 
 ## It runs on its own
 

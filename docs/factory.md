@@ -13,35 +13,42 @@ builds on — models, agents, harness sessions, exit operations, compaction — 
 ## The shape
 
 ```python
-from circuitflow import factory, station
-
-@station("plan")
+@station(role="plan", brief_file="briefs/plan.md")
 def plan(ticket: dict) -> dict: ...
 
-@station("build")
-def build(plan: dict) -> dict: ...
+@manager(model="fast", brief_file="manager/policy.md")
+def schedule(ready: list[dict]) -> list[dict]:
+    'What goes on which lane, and what waits.'
 
-@factory(threads=3, gate=True)
-def release(spec: dict) -> dict:
-    plan = plan_station(spec)
-    build = build_station(plan)
-    review = review_station(build)
-    return review
+release = factory(
+    board="jira", queue={"status": "Ready for Factory", "label": "factory-ready"},
+    manager=schedule, lanes=3, worktrees=True,
+    pipeline=[plan, build, validate, review],
+    loopbacks={validate: build, review: build},
+    gate="human", then=[integrate],
+)
+
+release.run()
 ```
 
-- **Station** — a harness with a role brief, an artifact contract and its own
-  exit operations. Each station is its own session with its own context; what
-  crosses between them is the envelope, not the transcript.
-- **Intake** — claims a ticket from the board (or takes one as an argument when
-  there is no board). This is the start flavour: a factory with intake runs as
-  a claim loop, a factory without one runs once on its input.
+- **Station** — a harness with a role, a brief, an artifact contract and its
+  own exit operations. The role is a keyword because it carries the powers
+  (exit ops, tool grants, orientation); the function name is the station's
+  name. Each station is its own session with its own context; what crosses
+  between them is the envelope, not the transcript.
+- **Intake** — `queue` names what "ready" means on the board. `run()` watches
+  it and fires the loop as tickets appear; `once()` takes one batch.
+- **Manager** — allocates the ready tickets to lanes; the library validates the
+  plan and creates the worktrees.
 - **Lanes** — one ticket per lane, a git worktree per lane, so builds run in
   parallel without fighting over files.
 - **Gate** — a blocking wait: the work parks until a person disposes. The gate
   state persists, so a parked factory survives a restart.
-- **Loop-backs** — `send_back` from a station routes to the station that can
-  fix it, with the findings. The attempts counter lives on the envelope and is
-  bounded; over the bound the ticket goes to triage.
+- **Loop-backs** — the drawn ↻ edges. `loopbacks={validate: build}` says a
+  `send_back` from Validate re-runs Build with the findings; the attempts
+  counter lives on the envelope and is bounded; over the bound the ticket goes
+  to triage.
+- **Then** — `then=[integrate]` runs on the approved batch after the gate.
 
 ## The manager
 
@@ -97,7 +104,7 @@ constructs the lib still has to ship (`@factory`, `@station`).
 ```python
 """Release factory: Jira → plan/build/validate/review → human gate → integrate."""
 
-from circuitflow import factory, station
+from circuitflow import factory, manager, station
 
 CONFIG = {
     "models": {
@@ -113,36 +120,35 @@ CONFIG = {
     },
 }
 
-@station("plan",     brief_file="briefs/plan.md")
+@station(role="plan",     brief_file="briefs/plan.md")
 def plan(ticket: dict) -> dict: ...
 
-@station("build",    brief_file="briefs/build.md", model="builder")
+@station(role="build",    brief_file="briefs/build.md", model="builder")
 def build(work: dict) -> dict: ...
 
-@station("validate", brief_file="briefs/validate.md", sends_back_to="build", retries=3)
+@station(role="validate", brief_file="briefs/validate.md")
 def validate(work: dict) -> dict: ...
 
-@station("review",   brief_file="briefs/review.md", sends_back_to="build", retries=3)
+@station(role="review",   brief_file="briefs/review.md")
 def review(work: dict) -> dict: ...
 
-@station("integrate", brief_file="briefs/integrate.md", model="builder")
+@station(role="integrate", brief_file="briefs/integrate.md", model="builder")
 def integrate(batch: list[dict]) -> dict: ...
 
-@factory(
+@manager(model="default", brief_file="manager/policy.md")
+def schedule(ready: list[dict]) -> list[dict]: ...
+
+release = factory(
     board="jira", project="OPS",
     queue={"status": "Ready for Factory", "label": "factory-ready"},
-    lanes=3, worktrees=True, gate="human",
-    then=[integrate],
+    manager=schedule, lanes=3, worktrees=True,
+    pipeline=[plan, build, validate, review],
+    loopbacks={validate: build, review: build},
+    gate="human", then=[integrate],
 )
-def release(ticket: dict) -> dict:
-    plan(ticket)
-    built = build(ticket)
-    validate(built)
-    review(built)
-    return built
 
 if __name__ == "__main__":
-    release()
+    release.run()
 ```
 
 ## What the runtime does with it
