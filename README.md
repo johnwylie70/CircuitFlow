@@ -13,7 +13,7 @@ Eight of them carry the whole design.
 | `@agent` | A step that asks a model. Its docstring is the prompt; the reply is the step's value. |
 | `@harness` | A coding agent as a step: a project folder, file and shell tools, a standing brief, and named operations to finish — complete, send back, file a ticket. Any model or CLI coding assistant behind it: Claude Code, OpenCode, a hosted model. |
 | `@factory` | A high-level harness over a flow. It takes specs and tickets from your board — GitHub Issues, Jira, or the local board — builds them with harnesses in parallel, verifies the work and hands back what passed. A manager decides the lanes and the order; you assemble the rest from agents and stations for whatever workflow you run. |
-| `@manager` | The factory's scheduler: what work is ready, how many lanes, what goes on each, and where a worktree is created. Deterministic code by default; a brief file when it needs judgement. |
+| `@manager` | The factory's AI scheduler: reads the board and the spec tree, decides what work is ready, how many lanes, what goes on each, what to defer and why. The library validates the plan and creates the worktrees. Deterministic scheduling is there for well-formed boards. |
 | `@station` | A harness with a role brief — plan, build, validate, review. One workstation in a factory. |
 | `@flow` | The workflow itself: calls are steps, `if` is a branch, `return` ends it. Agents, harnesses and factories are steps inside it. |
 | `model=` | Which model answers: hosted, or a CLI coding assistant such as `claude-code` or `opencode`. |

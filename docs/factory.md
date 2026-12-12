@@ -46,42 +46,47 @@ def release(spec: dict) -> dict:
 ## The manager
 
 A factory's scheduler is its own role: what work is ready, how many lanes, what
-goes on each, and where a worktree is created. Today it hides inside intake on
-the canvas; in code it is named.
+goes on each, what waits, and where a worktree is created.
 
-```python
-@manager(threads=3, worktrees=True)
-def schedule(tickets: list[dict]) -> list[dict]:
-    'One ticket per lane, specs before their children, smallest first.'
-    ...
-
-@factory(manager=schedule)
-def release(spec: dict) -> dict:
-    ...
-```
-
-- **Deterministic by default.** A manager is a function: tickets in, lane
-  assignments out. No model, no prose, fully testable. A built-in default runs
-  when a factory declares none.
-- **A model only where judgement is needed.** Prioritisation, release
-  readiness, splitting an ambiguous spec — those can use an agent overlay,
-  with the policy in a file:
+**It is an AI role by default**, because a board is not guaranteed to be clean.
+Well-formed tickets — parent, acceptance, dependencies, type — can be scheduled
+deterministically. Real boards have orphans, vague titles, duplicates and
+missing links, and those need judgement.
 
 ```python
 @manager(model="fast", brief_file="manager/policy.md")
-def schedule(tickets: list[dict]) -> list[dict]: ...
+def schedule(work: dict) -> dict:
+    ...
 ```
 
-- **Mechanics never go to the model.** Lane counts, worktree creation, attempts
-  and guards are library code. A worktree failure (dirty tree, branch exists,
-  collision) is the manager's error to report, not something a session
-  discovers halfway through a build.
-- **File vs code.** A policy file for the agent-assisted manager; no policy file
-  for a deterministic one — its policy is the code.
+- **The manager decides, the library executes.** The manager reads the board
+  and the spec tree and returns a plan: lanes, assignments, deferrals (with
+  reasons), release order. The library validates that plan — every ticket
+  exists, no lane is doubled, caps respected — then creates the worktrees and
+  starts the sessions. A malformed plan is rejected by name, not half-run.
+- **Read-only tools.** The manager gets board and spec reads. It never creates a
+  worktree and never starts a session itself.
+- **The plan is data.** It is stored with the run, so "why was this deferred?"
+  is answerable, and a test can replay it.
+- **The policy lives in a file** — priorities, release rules, lane limits,
+  house constraints — so the factory file stays short.
+
+### Deterministic scheduling
+
+For a clean board, or CI where judgement is unwanted, a deterministic manager
+schedules by explicit rule:
+
+```python
+@manager(deterministic="fifo")      # or "spec-parenting"
+def schedule(work: dict) -> dict: ...
+```
+
+It is chosen explicitly, never silently used as a fallback — a factory that
+needs judgement should not get FIFO without saying so.
 
 On the canvas the manager's settings live on Intake (threads, worktrees, policy
-file, optional model). The writer emits `@manager` above the factory; the reader
-maps it back onto Intake. No new node to learn.
+file, model). The writer emits `@manager` above the factory; the reader maps it
+back onto Intake. No new node to learn.
 
 ## The board
 
