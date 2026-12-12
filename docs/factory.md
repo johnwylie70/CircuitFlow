@@ -14,19 +14,22 @@ builds on — models, agents, harness sessions, exit operations, compaction — 
 
 ```python
 @manager(model="fast", brief_file="manager/policy.md")
-def schedule(ready: list[dict]) -> list[dict]:
-    'What goes on which lane, and what waits.'
+def schedule(ready: list[dict]) -> list[dict]: ...
 
-release = factory(
+@factory(
     board="jira", queue={"status": "Ready for Factory", "label": "factory-ready"},
     manager=schedule, lanes=3, worktrees=True,
     pipeline=["plan", "build", "validate", "review"],
     loopbacks={"validate": "build", "review": "build"},
     gate="human", then=["integrate", "deploy", "release-pr"],
 )
+def release(): ...
 
 release.run()
 ```
+
+Model this in Circuitry Studio and it writes the Python for you; the file is
+the same plant either way.
 
 - **Intake** — `queue` names what "ready" means on the board. `run()` watches
   it and fires the loop as tickets appear; `once()` takes one batch.
@@ -44,12 +47,32 @@ release.run()
 - **Then** — the batch steps after the gate, in order.
 - **Report out** — the factory reports the run to the board itself.
 
+### The stations
+
+The roles match Circuitry's station palette. Each has a default title, a
+default brief at `briefs/<role>.md` (edit it without touching the code), default
+exit operations and the right tools.
+
+| Role | What it is for | Notable powers |
+|---|---|---|
+| `plan` | research, write the plan and the "for check" | reads the project's guide files |
+| `build` | make the change | guides; owns the lane's worktree branch |
+| `validate` | correctness: conformance and evidence | `send_back` to the station that can fix it |
+| `review` | fitness: render or drive the surface | browser tools; `attach` puts captures on the card |
+| `security` | compliance audit of what the change touches | `send_back`; only where a ticket needs it |
+| `visualqa` | look at the rendered change | browser; screenshots |
+| `integrate` | merge the approved lanes' worktrees | batch; `send_back` for conflicts it cannot resolve |
+| `retro` | summarise the batch | `file_ticket`, `notify` |
+| `deploy` | deploy the batch | git; no loop-back |
+| `release-pr` | open the release PR | git; no loop-back |
+
 ### Overriding a station
 
 Writing a `@station` is only needed when the role's defaults are not enough:
 
 ```python
-@station(role="review", context="Use Circuitry's browser for testing.", model="fast")
+# Specific instructions for this station — how this project does the step.
+@station(role="review", context="Use headless Playwright for testing: npx playwright test.")
 def review(work: dict) -> dict: ...
 ```
 
@@ -120,7 +143,7 @@ from circuitflow import factory, manager
 @manager(model="default", brief_file="manager/policy.md")
 def schedule(ready: list[dict]) -> list[dict]: ...
 
-release = factory(
+@factory(
     board="jira", project="OPS",
     queue={"status": "Ready for Factory", "label": "factory-ready"},
     manager=schedule, lanes=3, worktrees=True,
@@ -128,6 +151,7 @@ release = factory(
     loopbacks={"validate": "build", "review": "build"},
     gate="human", then=["integrate", "deploy", "release-pr"],
 )
+def release(): ...
 
 if __name__ == "__main__":
     release.run()
@@ -135,19 +159,21 @@ if __name__ == "__main__":
 
 ## What the runtime does with it
 
-The body says what one ticket goes through; the factory supplies the rest:
+The declaration says what the plant does; the runtime supplies the rest:
 
 - **claims** up to `lanes` issues from the queue (status + label);
-- gives each claimed ticket a **lane and a worktree**, and runs the body there;
-- when a station exits `send_back`, re-runs the station named by
-  `sends_back_to` (`retries`) with the findings carried forward — the drawn
-  loop-back, as a station property rather than plumbing in the file;
+- hands them to the **manager**, which returns the lane plan; the library
+  validates the plan and creates a worktree per lane;
+- runs each lane through the **pipeline**;
+- when a station exits `send_back`, re-runs the station named by the
+  **`loopbacks`** entry with the findings carried forward, up to the bound —
+  the drawn ↻ edge;
 - **holds** the batch at `gate="human"` until a person approves or declines;
 - runs `then=[...]` on the approved batch — the canvas's Then rejoin — and
   reports the outcome to the board.
 
-Every one of those is a setting or a station property, which is why the file
-stays a page.
+Every one of those is a declaration in one place, which is why the file stays
+a page.
 
 The canvas maps onto it node for node: Intake → `board.claim`, the Loop →
 lanes, Plan/Build/Validate/Review → the station calls, Then → `then=`, Human

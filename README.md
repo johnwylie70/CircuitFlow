@@ -51,24 +51,26 @@ Planning, building, validating and reviewing are stations in a lane, the loop-ba
 from circuitflow import factory, manager
 
 @manager(model="fast", brief_file="manager/policy.md")
-def schedule(ready: list[dict]) -> list[dict]:
-    'What goes on which lane, and what waits.'
+def schedule(ready: list[dict]) -> list[dict]: ...
 
-release = factory(
+@factory(
     board="jira", project="OPS",
     queue={"status": "Ready for Factory", "label": "factory-ready"},
     manager=schedule, lanes=3, worktrees=True,
-    pipeline=["plan", "build", "validate", "review"],
+    pipeline=["plan", "build", "validate", "review"],   # briefs in briefs/<role>.md
     loopbacks={"validate": "build", "review": "build"},
     gate="human",
     then=["integrate", "deploy", "release-pr"],
 )
+def release(): ...
 
 if __name__ == "__main__":
     release.run()      # claims, schedules lanes, holds at the gate, releases
 ```
 
-Every node in the picture is here: intake is `queue`, the loop is `run()`, the stations are the `pipeline` (briefs in `briefs/`, editable), the loop-backs are `loopbacks`, the gate is `gate`, Then is `then`, and report out is the factory's own report to the board. A `@station` is only written when a station needs something beyond its role defaults — a context note, a model, an exit set. `run()` watches the board; `once()` takes one batch. Designed, not shipped; the [factory page](docs/factory.md) has the details.
+Model this in Circuitry Studio and it writes the Python for you. Every node in the picture is here: intake is `queue`, the loop is `run()`, the stations are the `pipeline` (briefs in `briefs/<role>.md`, editable), the loop-backs are `loopbacks`, the gate is `gate`, Then is `then`, and report out is the factory's own report to the board.
+
+The roles match Circuitry's station palette: `plan`, `build`, `validate`, `review`, `security`, `visualqa`, `integrate`, `retro`, `deploy`, `release-pr`. A `@station` is only written to override a default — a context note, a model, an exit set; `run()` watches the board, `once()` takes one batch. Designed, not shipped; the [factory page](docs/factory.md) has the station table and the overrides.
 
 ## It runs on its own
 
