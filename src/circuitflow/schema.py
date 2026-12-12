@@ -24,7 +24,10 @@ _TYPES = {
 
 
 def is_union(origin: Any) -> bool:
-    return origin is Union or origin is types.UnionType
+    # `types.UnionType` (the `str | None` syntax) exists from 3.10; the library
+    # still supports 3.9, where the attribute is simply absent.
+    union_type = getattr(types, "UnionType", None)
+    return origin is Union or (union_type is not None and origin is union_type)
 
 
 def json_type(annotation: Any) -> Optional[str]:
