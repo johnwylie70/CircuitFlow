@@ -48,15 +48,17 @@ Planning, building, validating and reviewing are stations in a lane, the loop-ba
 ![The release factory designed in Circuitry Studio](docs/assets/release-factory.png)
 
 ```python
-from circuitflow import factory, manager
+from circuitflow import factory, station
 
-@manager(model="fast", brief_file="manager/policy.md")
-def schedule(ready: list[dict]) -> list[dict]: ...
+# Extra instructions to the review station
+@station(role="review", context="Use headless Playwright for testing: npx playwright test.")
+def review(work: dict) -> dict: ...
 
 release_factory = factory(
     board="jira", project="OPS",
     queue={"status": "Ready for Factory", "label": "factory-ready"},
-    manager=schedule, lanes=3, worktrees=True,
+    manager="manager",    # default; declare @manager(...) to set its policy
+    lanes=3, worktrees=True,
     pipeline=["plan", "build", "validate", "review"],   # briefs in briefs/<role>.md
     loopbacks={"validate": "build", "review": "build"},
     gate="human",
@@ -67,9 +69,15 @@ if __name__ == "__main__":
     release_factory.serve()      # the plant keeps running: claims, gates, feeds
 ```
 
-Model this in Circuitry Studio and it writes the Python for you. Every node in the picture is here: intake is `queue`, the loop is `serve()`, the stations are the `pipeline` (briefs in `briefs/<role>.md`, editable), the loop-backs are `loopbacks`, the gate is `gate`, Then is `then`, and report out is the factory's own report to the board. `serve()` is a service: a batch parked at the gate does not stop intake — free lanes keep taking tickets. `once()` is the CI mode.
-
-The roles match Circuitry's station palette: `plan`, `build`, `validate`, `review`, `security`, `visualqa`, `integrate`, `retro`, `deploy`, `release-pr`. A `@station` is only written to override a default — a context note, a model, an exit set; `run()` watches the board, `once()` takes one batch. Designed, not shipped; the [factory page](docs/factory.md) has the station table and the overrides.
+Model this in Circuitry Studio and it writes the Python for you. Every node in
+the picture is here — intake (`queue`), the loop (`serve()`), the stations
+(`pipeline`), the loop-backs (`loopbacks`), the gate, Then (`then`) and the
+report. `serve()` is a service: a batch parked at the gate does not stop intake.
+`once()` is the CI mode. The roles are `plan`, `build`, `validate`, `review`,
+`security`, `visualqa`, `integrate`, `retro`, `deploy` and `release-pr`, each
+with an editable brief; the `@station` above is the optional extra instruction.
+Designed, not shipped; the [factory page](docs/factory.md) has the station
+table.
 
 ## It runs on its own
 

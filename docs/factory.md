@@ -13,12 +13,9 @@ builds on — models, agents, harness sessions, exit operations, compaction — 
 ## The shape
 
 ```python
-@manager(model="fast", brief_file="manager/policy.md")
-def schedule(ready: list[dict]) -> list[dict]: ...
-
 release_factory = factory(
     board="jira", queue={"status": "Ready for Factory", "label": "factory-ready"},
-    manager=schedule, lanes=3, worktrees=True,
+    manager="manager", lanes=3, worktrees=True,
     pipeline=["plan", "build", "validate", "review"],
     loopbacks={"validate": "build", "review": "build"},
     gate="human", then=["integrate", "deploy", "release-pr"],
@@ -71,7 +68,7 @@ exit operations and the right tools.
 Writing a `@station` is only needed when the role's defaults are not enough:
 
 ```python
-# Specific instructions for this station — how this project does the step.
+# Extra instructions to the review station.
 @station(role="review", context="Use headless Playwright for testing: npx playwright test.")
 def review(work: dict) -> dict: ...
 ```
@@ -111,7 +108,8 @@ goes on each, what waits, and where a worktree is created.
 **It is an AI role by default**, because a board is not guaranteed to be clean.
 Well-formed tickets — parent, acceptance, dependencies, type — can be scheduled
 deterministically. Real boards have orphans, vague titles, duplicates and
-missing links, and those need judgement.
+missing links, and those need judgement. The default is `manager="manager"`;
+declare one when the policy needs to say something specific.
 
 ```python
 @manager(model="fast", brief_file="manager/policy.md")
@@ -162,13 +160,10 @@ from circuitflow import factory, manager
 # Credentials come from the environment (JIRA_EMAIL / JIRA_TOKEN, the model
 # provider's own variable). Models and bindings can also live in CONFIG.
 
-@manager(model="default", brief_file="manager/policy.md")
-def schedule(ready: list[dict]) -> list[dict]: ...
-
 release_factory = factory(
     board="jira", project="OPS",
     queue={"status": "Ready for Factory", "label": "factory-ready"},
-    manager=schedule, lanes=3, worktrees=True,
+    manager="manager", lanes=3, worktrees=True,
     pipeline=["plan", "build", "validate", "review"],
     loopbacks={"validate": "build", "review": "build"},
     gate="human", then=["integrate", "deploy", "release-pr"],
