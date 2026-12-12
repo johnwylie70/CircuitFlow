@@ -75,9 +75,9 @@ the picture is here — intake (`queue`), the loop (`serve()`), the stations
 report. `serve()` is a service: a batch parked at the gate does not stop intake.
 `once()` is the CI mode. The roles are `plan`, `build`, `validate`, `review`,
 `security`, `visualqa`, `integrate`, `retro`, `deploy` and `release-pr`, each
-with an editable brief; the `@station` above is the optional extra instruction.
-Designed, not shipped; the [factory page](docs/factory.md) has the station
-table.
+with an editable brief. The `@station` above is the pattern for tuning any
+station — swap the role and the instruction. Designed, not shipped; the
+[factory page](docs/factory.md) has the station table.
 
 ## It runs on its own
 
