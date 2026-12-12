@@ -22,6 +22,8 @@ import re
 import types
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, TypeVar, Union, get_args, get_origin, get_type_hints
 
+from . import knowledge as knowledge_api
+from . import procs as procs_api
 from .models.base import (
     CircuitFlowError,
     ModelReplyError,
@@ -30,84 +32,10 @@ from .models.base import (
     ToolCall,
 )
 from .models.registry import resolve as resolve_model
+from .schema import is_union, tool_schema
+from .tools import Tool, as_tools
 
 F = TypeVar("F", bound=Callable[..., Any])
-
-_TYPES = {
-    str: "string",
-    int: "integer",
-    float: "number",
-    bool: "boolean",
-    dict: "object",
-    list: "array",
-    tuple: "array",
-}
-
-
-def _is_union(origin: Any) -> bool:
-    return origin is Union or origin is types.UnionType
-
-
-def _json_type(annotation: Any) -> Optional[str]:
-    if annotation in (inspect.Parameter.empty, Any, None):
-        return None
-    origin = get_origin(annotation)
-    if _is_union(origin):
-        args = [a for a in get_args(annotation) if a is not type(None)]
-        return _json_type(args[0]) if len(args) == 1 else None
-    if origin in (list, tuple, cabc.Sequence):
-        return "array"
-    if origin is dict or origin is cabc.Mapping:
-        return "object"
-    return _TYPES.get(annotation)
-
-
-def _param_docs(fn: Callable[..., Any]) -> Dict[str, str]:
-    """`name: what it is` lines from the docstring (Google/Sphinx tolerant)."""
-    found: Dict[str, str] = {}
-    for line in (inspect.getdoc(fn) or "").splitlines():
-        match = re.match(r"\s*([A-Za-z_][A-Za-z0-9_]*)\s*:\s+(.+)", line)
-        if match and match.group(1) not in found:
-            found[match.group(1)] = match.group(2).strip()
-    return found
-
-
-def tool_schema(fn: Callable[..., Any]) -> Dict[str, Any]:
-    """The function's signature as an OpenAI-style tool schema."""
-    signature = inspect.signature(fn)
-    try:
-        hints = get_type_hints(fn)
-    except Exception:  # unresolved annotations are not a reason to fail a step
-        hints = {}
-    documented = _param_docs(fn)
-    properties: Dict[str, Any] = {}
-    required: List[str] = []
-    for name, parameter in signature.parameters.items():
-        if parameter.kind in (parameter.VAR_POSITIONAL, parameter.VAR_KEYWORD):
-            continue
-        spec: Dict[str, Any] = {}
-        json_type = _json_type(hints.get(name, parameter.annotation))
-        if json_type:
-            spec["type"] = json_type
-        if name in documented:
-            spec["description"] = documented[name]
-        properties[name] = spec
-        if parameter.default is parameter.empty:
-            required.append(name)
-    description = (inspect.getdoc(fn) or "").strip().split("\n\n")[0]
-    return {
-        "type": "function",
-        "function": {
-            "name": fn.__name__,
-            "description": description,
-            "parameters": {
-                "type": "object",
-                "properties": properties,
-                "required": required,
-            },
-        },
-    }
-
 
 def _render_call(args: Sequence[Any], kwargs: Mapping[str, Any]) -> str:
     if len(args) == 1 and not kwargs:
@@ -170,7 +98,7 @@ def _coerce(text: str, target: Any) -> Any:
             target.strip(), str
         )
     origin = get_origin(target)
-    if _is_union(origin):
+    if is_union(origin):
         args = [a for a in get_args(target) if a is not type(None)]
         return _coerce(text, args[0]) if len(args) == 1 else text
     if target is dict or origin is dict or origin is cabc.Mapping:
@@ -217,16 +145,49 @@ def _return_type(fn: Callable[..., Any]) -> Any:
         return getattr(fn, "__annotations__", {}).get("return")
 
 
+def schema_for_tool(tool: Tool) -> Dict[str, Any]:
+    """A Tool's contract as the model sees it: explicit schema first, else signature."""
+    if tool.parameters is not None:
+        return {
+            "type": "function",
+            "function": {
+                "name": tool.tool_name,
+                "description": tool.description or "",
+                "parameters": tool.parameters,
+            },
+        }
+    schema = tool_schema(tool.fn)
+    schema["function"]["name"] = tool.tool_name
+    if tool.description:
+        schema["function"]["description"] = tool.description
+    return schema
+
+
+def _material_value(args: Sequence[Any], kwargs: Mapping[str, Any]) -> Any:
+    if len(args) == 1 and not kwargs:
+        return args[0]
+    return {"args": list(args), "kwargs": dict(kwargs)}
+
+
 def agent(
     _fn: Optional[F] = None,
     *,
     model: Any = "default",
-    tools: Optional[Sequence[Callable[..., Any]]] = None,
+    tools: Optional[Sequence[Any]] = None,
+    knowledge: Optional[Sequence[Any]] = None,
+    procs: bool = True,
     max_steps: int = 20,
     output_type: Any = None,
     system: Optional[str] = None,
 ) -> Any:
-    """Decorator: a function that is one model step."""
+    """Decorator: a function that is one model step.
+
+    `tools` takes functions, `Tool` specs (an explicit schema), or a toolset
+    object with `.tools()`. `knowledge` takes stores or store names from
+    CONFIG; each becomes a `search_<store>` tool and a note in the prompt, and
+    models that cannot call tools get the top passages pre-fetched. `@proc`
+    functions in the same module are exposed automatically as `proc_<name>`.
+    """
 
     def decorate(fn: F) -> F:
         prompt = system if system is not None else (inspect.getdoc(fn) or "")
@@ -234,16 +195,64 @@ def agent(
             raise CircuitFlowError(
                 "@agent %r needs a prompt: put it in the docstring" % fn.__name__
             )
-        tool_list = list(tools or [])
-        tool_map = {tool_fn.__name__: tool_fn for tool_fn in tool_list}
-        schemas = [tool_schema(tool_fn) for tool_fn in tool_list]
+        declared = as_tools(tools)
+        attachments_spec = list(knowledge or [])
         annotation = output_type if output_type is not None else _return_type(fn)
 
         def run(*args: Any, **kwargs: Any) -> Any:
             provider = resolve_model(model, fn.__globals__, fn.__name__)
+            config = fn.__globals__.get("CONFIG")
+            config = config if isinstance(config, dict) else {}
+            attachments = [knowledge_api.resolve(item, config) for item in attachments_spec]
+
+            chosen: Dict[str, Tool] = {tool.tool_name: tool for tool in declared}
+            if procs:
+                for tool in procs_api.discover(fn.__globals__):
+                    chosen.setdefault(tool.tool_name, tool)
+            for attachment in attachments:
+                supplied = knowledge_api.search_tool(attachment)
+                chosen.setdefault(
+                    attachment.tool_name,
+                    Tool(
+                        fn=supplied["fn"],
+                        name=attachment.tool_name,
+                        description="Search %r. %s" % (attachment.name, attachment.description),
+                        parameters=supplied["parameters"],
+                    ),
+                )
+            schemas = [schema_for_tool(tool) for tool in chosen.values()]
+            tool_map = {name: tool.fn for name, tool in chosen.items()}
+            if not getattr(provider, "supports_tools", True):
+                # The model cannot call tools; the prompt was built for it
+                # instead (knowledge pre-fetched, no schemas on the wire).
+                schemas = []
+                tool_map = {}
+
+            system_prompt = prompt
+            note = knowledge_api.block(attachments)
+            if note:
+                system_prompt = system_prompt + "\n\n" + note
+
+            material = _material_value(args, kwargs)
+            user_text = _render_call(args, kwargs)
+            prefetched: List[str] = []
+            for attachment in attachments:
+                should = attachment.prefetch
+                if should is None:
+                    should = not bool(getattr(provider, "supports_tools", True))
+                if should:
+                    query = knowledge_api.query_for(attachment, material)
+                    chunks = attachment.search(query)
+                    if chunks:
+                        prefetched.append(
+                            "## From %s\n%s" % (attachment.name, knowledge_api.passages(chunks))
+                        )
+            if prefetched:
+                user_text = "\n\n".join(prefetched) + "\n\n" + user_text
+
             messages: List[Dict[str, Any]] = [
-                {"role": "system", "content": prompt},
-                {"role": "user", "content": _render_call(args, kwargs)},
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_text},
             ]
             for _ in range(max_steps):
                 reply = provider.complete(messages, tools=schemas or None)
@@ -271,7 +280,9 @@ def agent(
             "__circuitflow_agent__",
             {
                 "model": model if isinstance(model, str) else getattr(model, "name", ""),
-                "tools": sorted(tool_map),
+                "tools": sorted(tool.tool_name for tool in declared),
+                "knowledge": list(attachments_spec),
+                "procs": procs,
                 "prompt": prompt,
             },
         )
