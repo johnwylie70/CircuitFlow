@@ -1,0 +1,151 @@
+"""The OpenAI-compatible wire — one adapter for most of the field.
+
+OpenAI, OpenRouter, Groq, Mistral, DeepSeek, xAI, Together, Fireworks, LM
+Studio, vLLM, llama.cpp and Ollama's `/v1` all speak the same
+chat-completions JSON, so they share this file. A bare `host:port` is
+accepted and defaulted to `http://` — that is what a model server on the LAN
+looks like.
+"""
+
+from __future__ import annotations
+
+import json
+from typing import Any, Dict, List, Optional, Sequence
+
+from .base import ProviderDown, Reply, ToolCall, Usage
+from .transport import request_json
+
+#: Where each provider lives when the caller only names it.
+BASE_URLS = {
+    "openai": "https://api.openai.com/v1",
+    "openrouter": "https://openrouter.ai/api/v1",
+    "groq": "https://api.groq.com/openai/v1",
+    "mistral": "https://api.mistral.ai/v1",
+    "deepseek": "https://api.deepseek.com/v1",
+    "xai": "https://api.x.ai/v1",
+    "together": "https://api.together.xyz/v1",
+    "fireworks": "https://api.fireworks.ai/inference/v1",
+}
+
+
+def normalise_base_url(value: str, provider: str = "") -> str:
+    """`192.168.1.20:11434` -> `http://192.168.1.20:11434`.
+
+    A scheme-less value is a LAN server (or a localhost port); anything that
+    already carries a scheme is left alone. The trailing slash is dropped so
+    `/chat/completions` composes predictably.
+    """
+    value = (value or "").strip()
+    if not value:
+        return BASE_URLS.get(provider, "")
+    if "://" not in value:
+        value = "http://" + value
+    return value.rstrip("/")
+
+
+def _argdict(raw: Any) -> Dict[str, Any]:
+    """Tool arguments arrive as a JSON string; tolerate a dict or bad JSON."""
+    if isinstance(raw, dict):
+        return raw
+    if not isinstance(raw, str) or not raw.strip():
+        return {}
+    try:
+        parsed = json.loads(raw)
+    except (ValueError, TypeError):
+        return {}
+    return parsed if isinstance(parsed, dict) else {"value": parsed}
+
+
+class OpenAICompatModel:
+    """A model behind an OpenAI-compatible `/chat/completions` endpoint."""
+
+    supports_tools = True
+
+    def __init__(
+        self,
+        model: str,
+        base_url: str = "",
+        api_key: Optional[str] = None,
+        provider: str = "openai",
+        timeout: float = 120.0,
+        window: Optional[int] = None,
+        headers: Optional[Dict[str, str]] = None,
+    ) -> None:
+        self.name = model
+        self.provider = provider
+        self.base_url = normalise_base_url(base_url, provider)
+        self.api_key = api_key
+        self.timeout = timeout
+        self.window = window
+        self.headers = dict(headers or {})
+
+    def complete(
+        self,
+        messages: Sequence[Dict[str, Any]],
+        tools: Optional[Sequence[Dict[str, Any]]] = None,
+        **kwargs: Any,
+    ) -> Reply:
+        body: Dict[str, Any] = {"model": self.name, "messages": list(messages)}
+        if tools:
+            body["tools"] = list(tools)
+            body.setdefault("tool_choice", "auto")
+        for key, value in kwargs.items():  # call-site options win
+            if value is not None:
+                body[key] = value
+        data = request_json(
+            self.base_url + "/chat/completions",
+            payload=body,
+            headers=self._headers(),
+            timeout=self.timeout,
+            model=self.name,
+        )
+        return self._parse(data)
+
+    def _headers(self) -> Dict[str, str]:
+        headers = dict(self.headers)
+        if self.api_key:
+            headers["Authorization"] = "Bearer " + self.api_key
+        return headers
+
+    def _parse(self, data: Dict[str, Any]) -> Reply:
+        choices = data.get("choices") or []
+        if not choices:
+            error = data.get("error")
+            if isinstance(error, dict):
+                raise ProviderDown(
+                    "%s: %s" % (error.get("type", "error"), error.get("message", error))
+                )
+            raise ProviderDown("%s returned no choices" % self.base_url)
+        choice = choices[0]
+        msg = choice.get("message") or {}
+        text = msg.get("content") or ""
+        if isinstance(text, list):  # some compatible servers return parts
+            text = "".join(
+                part.get("text", "") if isinstance(part, dict) else str(part)
+                for part in text
+            )
+        calls: List[ToolCall] = []
+        for index, call in enumerate(msg.get("tool_calls") or []):
+            fn = call.get("function") or {}
+            raw = fn.get("arguments")
+            calls.append(
+                ToolCall(
+                    id=str(call.get("id") or "call_%d" % index),
+                    name=str(fn.get("name") or ""),
+                    arguments=_argdict(raw),
+                    raw_arguments=raw if isinstance(raw, str) else json.dumps(raw or {}),
+                )
+            )
+        usage_raw = data.get("usage") or {}
+        usage = Usage(
+            prompt_tokens=int(usage_raw.get("prompt_tokens") or 0),
+            completion_tokens=int(usage_raw.get("completion_tokens") or 0),
+            total_tokens=int(usage_raw.get("total_tokens") or 0),
+        )
+        return Reply(
+            text=text,
+            tool_calls=calls,
+            usage=usage,
+            finish_reason=str(choice.get("finish_reason") or ""),
+            raw=data,
+        )

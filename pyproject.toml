@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "circuitflow"
-version = "0.0.0"
+version = "0.1.0"
 description = "Draw your Python automation on a canvas, or write it as code — it is the same file. A companion to LangGraph and the graph libraries: the structure lives in plain Python, the picture lives beside it."
 readme = "README.md"
 requires-python = ">=3.9"
@@ -13,7 +13,7 @@ license-files = ["LICENSE"]
 authors = [{ name = "John Wylie" }]
 keywords = ["workflow", "automation", "agents", "langgraph", "flowchart", "canvas", "ai", "llm", "visualization"]
 classifiers = [
-    "Development Status :: 1 - Planning",
+    "Development Status :: 2 - Pre-Alpha",
     "Intended Audience :: Developers",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
@@ -27,6 +27,9 @@ test = ["pytest>=7"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+circuitflow = ["py.typed"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

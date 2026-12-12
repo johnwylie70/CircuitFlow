@@ -2,43 +2,81 @@
 
 [![MIT licence](https://img.shields.io/badge/licence-MIT-green)](LICENSE)
 
-**CircuitFlow** is an agentic orchestration library: you write your automation as plain Python — the way you already do — and the graph lives in the code, where you can see it, run it and share it. Or you design the flow on a canvas and the code writes itself. **It is the same file, both views are always true.**
+**CircuitFlow** is an agentic orchestration library: write your automation as plain Python and the graph lives in the code — visible, runnable, shareable. Or draw the flow and the code writes itself. **It is the same file; both views are always true.** It runs on its own, and it complements LangGraph and the other graph libraries.
 
-Built by the [Circuitry](https://www.circuitry.dev) team, with first-class support inside Circuitry Studio — and it stands on its own: run it anywhere Python runs, and use it alongside LangGraph, CrewAI and friends.
+## The pieces
 
-A flow is a Python file. Functions are nodes, calls are edges, an `if` is a branch, and the layout of the picture is kept in one block at the bottom that is safe to delete. Run it with nothing installed (the core is pure standard library), or send it to LangGraph when you want a graph engine's features.
+Seven of them carry the whole design.
+
+| Piece | What it is |
+|---|---|
+| `@agent` | A step that asks a model. Its docstring is the prompt; the reply is the step's value. |
+| `@harness` | A coding agent as a step: a project folder, file and shell tools, a standing brief, and named operations to finish — complete, send back, file a ticket. Any model or CLI coding assistant behind it: Claude Code, OpenCode, a hosted model. |
+| `@factory` | A high-level harness over a flow. It takes specs and tickets from your board — GitHub Issues, Jira, or the local board — builds them with harnesses in parallel, verifies the work and hands back what passed. You assemble your own from agents and stations for whatever workflow you run. |
+| `@flow` | The workflow itself: calls are steps, `if` is a branch, `return` ends it. Agents, harnesses and factories are steps inside it. |
+| **station** | A harness with a role brief — plan, build, validate, review. One workstation in a factory. |
+| `model=` | Which model answers: hosted, or a CLI coding assistant such as `claude-code` or `opencode`. |
+| **board** | Where tickets live: sqlite on your machine by default, GitHub Issues or Jira when you wire one. |
+
+A flow is a Python file. Functions are nodes, calls are edges, and the layout of the picture is kept in one block at the bottom that is safe to delete.
 
 ```python
 from circuitflow import flow, agent
 
-@agent(model="gpt-4o-mini", knowledge=my_store)   # knowledge attaches here
+@agent(model="gpt-4o-mini")
 def classify(ticket: dict) -> str:
-    """Classify the ticket's severity. Past cases are provided."""
+    'Is this ticket urgent, normal or spam?'
 
-@flow(name="triage")
-def triage(ticket: dict) -> dict:
-    data    = fetch_ticket(ticket)      # code node: a plain function
-    verdict = classify(data)            # agent node
-    # @branches: urgent -> notify, else -> archive
-    if verdict.startswith("urgent"):
-        notify(data, verdict)
+@flow
+def triage(ticket_id: str) -> dict:
+    ticket = load_ticket(ticket_id)
+    severity = classify(ticket)
+    if severity == "urgent":
+        page_oncall(ticket)
     else:
-        archive(data)
-    return {"escalated": verdict.startswith("urgent")}
+        queue(ticket)
+    return {**ticket, "severity": severity}
 ```
 
-Open that file in [Circuitry Studio](https://www.circuitry.dev) and the canvas appears, in the positions the author laid out. Edit the canvas, the code updates. Edit the code, the canvas follows. Nothing is generated behind your back and nothing is ever lost: the canvas *patches*, it never rewrites.
+`load_ticket`, `page_oncall` and `queue` are ordinary functions in the same file. Open the file in [Circuitry Studio](https://www.circuitry.dev) and the same program appears as a diagram, in the positions kept in the LAYOUT block. Edit the canvas and the code is patched; edit the code and the canvas follows. The canvas patches, it never rewrites.
 
-Already have LangGraph code? Open it and the graph displays, read-only or fully co-editable — your builder calls stay yours.
+## It runs on its own
 
-CircuitFlow is a sibling of [Pyctures](https://github.com/johnwylie70/pyctures) and [synths](https://github.com/johnwylie70/synths-py), designed for projects made in Circuitry Studio.
+```
+python triage.py             # or: circuitflow run triage.py
+```
 
-## Sharing a file with Prefect, LangChain or CrewAI?
+The decorators are real runtime objects. The file names the **role** of each integration, and a CONFIG block at the top names the engine:
 
-Their decorators use the same friendly names (`@flow` is Prefect's, `@tool` is
-LangChain's). circuitflow never confuses them — it reads which import each
-decorator came from. In a file that uses both, import with a namespace or an
-alias and everything coexists:
+```python
+CONFIG = {
+    "db":    {"engine": "sqlite", "path": "tickets.db"},
+    "store": {"engine": "chroma", "path": ".index"},
+    "llm":   {"provider": "openai", "model": "gpt-4o-mini"},
+}
+```
+
+so `db.query(...)`, `store.search(...)` and `llm.complete(...)` stay unchanged when you move from sqlite to Postgres, or from a local index to a hosted one — a binding change, not a code edit. Credentials come from the environment. UI nodes fall back to terminal prompts, and `to_langgraph()` compiles the same flow to a StateGraph when you want a graph engine's scheduling.
+
+The core is pure standard library, so the file runs anywhere Python does: servers, laptops, Pyodide, phones. Extras are optional and load only for the families a file actually uses.
+
+## It works alongside LangGraph
+
+Already have LangGraph code? Open it and the graph displays. This file needs no circuitflow import and no changes:
+
+```python
+from langgraph.graph import StateGraph
+
+g = StateGraph(TicketState)
+g.add_node("fetch", fetch)
+g.add_node("classify", classify)
+g.add_edge("fetch", "classify")
+g.add_conditional_edges("classify", route, ["notify", "archive"])
+```
+
+Nodes are recognised by what they do and re-typed on read, so the diagram is not a second copy of the file. Your builder calls stay yours, and the graph is read-only until you choose to co-edit.
+
+The decorator names are shared across the ecosystem (`@flow` is Prefect's, `@tool` is LangChain's). circuitflow never confuses them: it reads which import each decorator came from, so files that use several libraries coexist. Import with a namespace when a file uses more than one:
 
 ```python
 import circuitflow as cf
@@ -47,27 +85,15 @@ import circuitflow as cf
 def triage(ticket: dict) -> dict: ...
 ```
 
-It stands alone: standalone flow files keep the short form: `from circuitflow import flow, agent`.
+CircuitFlow is a sibling of [Pyctures](https://github.com/johnwylie70/pyctures) and [synths](https://github.com/johnwylie70/synths-py).
 
-## Outside Circuitry
+## Inside Circuitry Studio
 
-CircuitFlow needs no editor. The decorators are real runtime objects: `@flow`
-registers with the runner, `@agent` attaches its config, and
+[Circuitry Studio](https://www.circuitry.dev) is the agentic IDE built around this file format. Use it like any coding-agent harness — OpenCode, Claude Code and the rest — with local or cloud frontier models, for everyday engineering or graphic design. Its customisable **factory** builds software from specs in parallel, validating the code and running visual and compliance checks before handing it back.
 
-```
-python triage_flow.py        # or: circuitflow run triage_flow.py
-```
+For flows, Studio is the visual half. Draw the workflow and it generates working Python for each target: CircuitFlow flows, complemented LangGraph modules, and FastAPI or Flask endpoints when a flow starts from a webhook — with the target chosen in the editor header. The generated Python runs in the same runner and debugger as any other Python document in the IDE, whether that is Pyodide in the browser or the bundled interpreter on device.
 
-executes the flow — attached `knowledge=`/`data=` stores still inject their
-context automatically, UI nodes fall back to terminal prompts, and `to_langgraph()`
-compiles to a StateGraph if you want a graph engine's features. The LAYOUT
-block is inert data without a canvas. The core is pure standard library, so the
-file runs anywhere Python runs: servers, laptops, Pyodide, phones — with the
-extras it actually uses, and nothing else.
-
-## Status
-
-Planning. The design lives in Circuitry's plan: grammar, no-loss round trip, execution, adapters, environments. This README and the docs grow with the code — they are written together, from one source, so they never drift.
+Selection runs both ways: select a node and its code is selected; put the cursor in the code and the node is selected. A diagram becomes a readable API contract for stakeholders and a runnable program for the engineer, from one file.
 
 ## Licence
 

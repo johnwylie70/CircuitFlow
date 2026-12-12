@@ -1,0 +1,170 @@
+"""Bindings: the name in the file -> a model that can be called.
+
+The file names a binding (`model="builder"`); this module answers what that
+is, where the server lives and which environment variable holds the key. The
+rules, in order:
+
+- CONFIG from the flow's own module wins, so one file carries its settings
+  and two files in one process can use different models;
+- a provider's conventional variable is used when no `key:` is given
+  (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, …), which is why generated files
+  normally contain no credential plumbing at all;
+- a custom `base_url` (a LAN server, a proxy) needs no key unless the server
+  asks for one;
+- a CLI provider needs no key — it uses its own login.
+
+Everything fails loudly and by name: the binding, the provider, the variable.
+"""
+
+from __future__ import annotations
+
+import os
+from typing import Any, Dict, Mapping, Optional
+
+from .base import AuthError, Model, ModelNotFound, UnsupportedProvider
+from .cli import CliModel
+from .ollama import OllamaModel
+from .openai_compat import BASE_URLS, OpenAICompatModel, normalise_base_url
+
+#: The variable each provider already uses. Generated files rely on these.
+CONVENTIONAL_KEYS = {
+    "openai": "OPENAI_API_KEY",
+    "anthropic": "ANTHROPIC_API_KEY",
+    "google": "GEMINI_API_KEY",
+    "gemini": "GEMINI_API_KEY",
+    "groq": "GROQ_API_KEY",
+    "mistral": "MISTRAL_API_KEY",
+    "deepseek": "DEEPSEEK_API_KEY",
+    "xai": "XAI_API_KEY",
+    "openrouter": "OPENROUTER_API_KEY",
+    "together": "TOGETHER_API_KEY",
+    "fireworks": "FIREWORKS_API_KEY",
+}
+
+#: Providers whose servers live on the public internet and therefore need a key.
+CLOUD_PROVIDERS = set(CONVENTIONAL_KEYS)
+
+#: Providers that are local by construction.
+LOCAL_PROVIDERS = {"ollama", "local", "lmstudio", "vllm", "llamacpp", "cli"}
+
+#: Built in this build.
+BUILT = {"openai", "ollama", "cli", "local", "lmstudio", "vllm", "llamacpp"}
+BUILT |= CLOUD_PROVIDERS - {"anthropic", "google", "gemini"}
+
+_default_config: Dict[str, Any] = {}
+
+
+def configure(config: Optional[Mapping[str, Any]]) -> None:
+    """Set the process-wide default (the runner and power users use this)."""
+    global _default_config
+    _default_config = dict(config or {})
+
+
+def bindings(config: Optional[Mapping[str, Any]] = None) -> Dict[str, Any]:
+    config = _default_config if config is None else config
+    section = (config or {}).get("models") or {}
+    if not isinstance(section, dict):
+        raise ModelNotFound("CONFIG['models'] must be a dict of bindings")
+    return section
+
+
+def _entry(name: str, config: Optional[Mapping[str, Any]]) -> Any:
+    section = bindings(config)
+    if name in section:
+        return section[name]
+    # A literal model id is tolerated for hand-written files (the README's
+    # `model="gpt-4o-mini"`), but only when the name cannot be a binding:
+    # a bare identifier with bindings defined is a typo, and says so.
+    if section and ":" not in name and "/" not in name:
+        raise ModelNotFound(
+            "model binding %r is not in CONFIG['models'] (have: %s)"
+            % (name, ", ".join(sorted(section)) or "none")
+        )
+    return {"model": name}
+
+
+def _env_key(entry: Mapping[str, Any], provider: str, environ: Mapping[str, str]) -> Optional[str]:
+    named = entry.get("key")
+    if named:
+        value = environ.get(str(named))
+        if not value:
+            raise AuthError(
+                "binding key %r names the environment variable %r, which is empty"
+                % (entry.get("model"), named)
+            )
+        return value
+    variable = CONVENTIONAL_KEYS.get(provider)
+    if variable:
+        return environ.get(variable) or None
+    return None
+
+
+def make(
+    name: str,
+    config: Optional[Mapping[str, Any]] = None,
+    environ: Optional[Mapping[str, str]] = None,
+) -> Model:
+    """Resolve one binding (or literal model id) into a model object."""
+    environ = os.environ if environ is None else environ
+    entry: Any = _entry(name, config)
+    if isinstance(entry, str):
+        entry = {"model": entry}
+    if not isinstance(entry, dict):
+        raise ModelNotFound("model binding %r must be a dict or a string" % name)
+
+    provider = str(entry.get("provider") or "openai").lower()
+    model_id = str(entry.get("model") or entry.get("name") or name)
+    base_url = str(entry.get("base_url") or "")
+    timeout = float(entry.get("timeout") or (900.0 if provider == "cli" else 120.0))
+
+    if provider not in BUILT:
+        raise UnsupportedProvider(
+            "provider %r is not built yet (binding %r) — available: %s"
+            % (provider, name, ", ".join(sorted(BUILT)))
+        )
+
+    if provider == "cli":
+        command = entry.get("command")
+        return CliModel(
+            model=model_id,
+            command=list(command) if command else None,
+            timeout=timeout,
+            cwd=entry.get("cwd"),
+            env=dict(entry.get("env") or {}),
+            window=entry.get("window"),
+        )
+
+    if provider == "ollama":
+        return OllamaModel(
+            model=model_id,
+            base_url=base_url,
+            timeout=timeout,
+            window=entry.get("window"),
+        )
+
+    key = _env_key(entry, provider, environ)
+    if key is None and provider in CLOUD_PROVIDERS and not base_url:
+        variable = CONVENTIONAL_KEYS.get(provider, "the provider's API key")
+        raise AuthError(
+            "no credential for %r: set %s in the environment, or register the "
+            "model in the editor — the file itself never carries the key"
+            % (name, variable)
+        )
+    if provider in ("local", "lmstudio", "vllm", "llamacpp") and not base_url:
+        raise ModelNotFound(
+            "binding %r needs a base_url (host:port of the server)" % name
+        )
+    return OpenAICompatModel(
+        model=model_id,
+        base_url=base_url or BASE_URLS.get(provider, ""),
+        api_key=key,
+        provider=provider,
+        timeout=timeout,
+        window=entry.get("window"),
+        headers=dict(entry.get("headers") or {}),
+    )
+
+
+def get(name: str) -> Model:
+    """The process-configured binding (after `configure(CONFIG)`)."""
+    return make(name)

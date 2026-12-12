@@ -1,0 +1,53 @@
+"""Model clients: cloud, local and CLI behind one interface.
+
+    from circuitflow import models
+    models.configure({"models": {"default": {"provider": "openai", "model": "gpt-4o-mini"}}})
+    reply = models.get("default").complete([{"role": "user", "content": "hi"}])
+
+Inside a flow file you rarely touch this: `@agent(model="fast")` resolves the
+same registry against that file's own CONFIG.
+"""
+
+from __future__ import annotations
+
+from .base import (
+    AuthError,
+    CircuitFlowError,
+    ContextOverflow,
+    Model,
+    ModelNotFound,
+    ModelReplyError,
+    ProviderDown,
+    RateLimit,
+    Reply,
+    ToolCall,
+    UnsupportedProvider,
+    Usage,
+)
+from .cli import CliModel
+from .ollama import OllamaModel
+from .openai_compat import BASE_URLS, OpenAICompatModel
+from .registry import CONVENTIONAL_KEYS, configure, get, make
+
+__all__ = [
+    "AuthError",
+    "BASE_URLS",
+    "CONVENTIONAL_KEYS",
+    "CircuitFlowError",
+    "CliModel",
+    "ContextOverflow",
+    "Model",
+    "ModelNotFound",
+    "ModelReplyError",
+    "OllamaModel",
+    "OpenAICompatModel",
+    "ProviderDown",
+    "RateLimit",
+    "Reply",
+    "ToolCall",
+    "UnsupportedProvider",
+    "Usage",
+    "configure",
+    "get",
+    "make",
+]

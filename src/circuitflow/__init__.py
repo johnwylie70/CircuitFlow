@@ -1,13 +1,23 @@
-"""circuitflow core — the language and the machinery.
+"""circuitflow — agentic orchestration in plain Python.
 
-Structure lives in the user's Python file; this package parses it, projects
-it, patches it and runs it. Pure standard library: nothing here may import a
-third-party package.
+The runtime only: decorators, model clients, the agent loop, the harness, the
+factory and their roles. Reading and writing the diagram is the editor's job —
+nothing here parses Python, patches source or knows a canvas exists.
 
-Design contracts (see the plan doc in Circuitry):
-- The Python file is the artifact of record. The canvas is a projection that
-  PATCHES, never regenerates.
-- parse → patch → re-parse must yield an identical graph model (the invariant
-  test every writer is held to).
-- Every statement in a flow body gets a node id, so runs light up truthfully.
+Two rules this package is built to keep:
+- the standard library is enough to run a flow (models use urllib, the CLI
+  adapter uses subprocess, the rest is stdlib);
+- the file names the model and the environment supplies the credential, so
+  the same file runs in the editor, on a laptop and on a server.
 """
+
+from __future__ import annotations
+
+__version__ = "0.0.0"
+
+from .flow import flow
+from .agent import agent
+from .tools import tool
+from . import models
+
+__all__ = ["flow", "agent", "tool", "models", "__version__"]
