@@ -145,7 +145,7 @@ document.getElementById('newticket').addEventListener('click',()=>{
 });
 document.getElementById('ccancel').addEventListener('click',()=>{
   composer.classList.remove('open'); document.getElementById('newticket').style.display='';});
-document.getElementById('cform').addEventListener('submit',e=>{
+document.getElementById('composer').addEventListener('submit',e=>{
   document.getElementById('ctarget').value=targetCol;});
 document.querySelectorAll('.col>h2').forEach(h=>h.addEventListener('click',e=>{
   if(e.target.closest('.collapse-btn')) return;

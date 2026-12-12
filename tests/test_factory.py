@@ -541,6 +541,12 @@ def test_served_board_columns_collapse_reorder_composer_and_gear(tmp_path):
             assert lane in page
         assert "id='gearbtn'" in page and "id='configPanel'" in page
         assert "Factory config" in page
+        # Every getElementById in the page script must resolve, or the
+        # handlers after it (gear, search, drag) silently never register.
+        import re
+        referenced = set(re.findall(r"getElementById\('([^']+)'\)", page))
+        present = set(re.findall(r"id='([^']+)'", page))
+        assert referenced <= present, referenced - present
         assert "New ticket" in page
         # Collapse the Queued lane -> shelf strip.
         _post(plant.board_url + "/api/prefs", json_body={"collapsed": ["queued"]})
