@@ -88,6 +88,131 @@ On the canvas the manager's settings live on Intake (threads, worktrees, policy
 file, model). The writer emits `@manager` above the factory; the reader maps it
 back onto Intake. No new node to learn.
 
+## A worked example: Jira → release (target output)
+
+This is the shape the writer should emit for the release factory template,
+configured to claim Jira issues by status and label. **It is not runnable yet** —
+it names the constructs the lib still has to ship (`@factory`, `@station`,
+`@manager`, `board`, `ui`, `run_lanes`).
+
+```python
+"""Release factory: Jira → plan/build/validate/review → human gate → release."""
+
+from circuitflow import board, factory, gather, manager, run_lanes, station, ui
+
+CONFIG = {
+    "models": {
+        "default": {"provider": "openai", "model": "gpt-4o-mini"},
+        "builder": {"provider": "cli", "model": "claude-code"},
+    },
+    "board": {
+        "engine": "jira",
+        "url": "https://acme.atlassian.net",
+        "project": "OPS",
+        "email_key": "JIRA_EMAIL",
+        "token_key": "JIRA_TOKEN",
+    },
+    "factory": {
+        "queue": {"status": "Ready for Factory", "label": "factory-ready"},
+        "lanes": 3,
+        "worktrees": True,
+        "loopback_retries": 3,
+    },
+}
+
+# ── Stations: a harness session each, brief from a file ──────────────────
+
+@station("plan", model="default", brief_file="briefs/plan.md", tools=["files", "shell"])
+def plan_station(ticket: dict) -> dict: ...
+
+@station("build", model="builder", brief_file="briefs/build.md", tools=["files", "shell"])
+def build_station(work: dict) -> dict: ...
+
+@station("validate", model="default", brief_file="briefs/validate.md",
+         tools=["files", "shell"], exits=["complete", "send_back"])
+def validate_station(work: dict) -> dict: ...
+
+@station("review", model="default", brief_file="briefs/review.md",
+         tools=["files", "shell"], exits=["complete", "send_back"])
+def review_station(work: dict) -> dict: ...
+
+@station("integrate", model="builder", brief_file="briefs/integrate.md", tools=["files", "shell"])
+def integrate_station(batch: list[dict]) -> dict: ...
+
+@station("deploy", model="builder", brief_file="briefs/deploy.md", tools=["files", "shell"])
+def deploy_station(batch: list[dict]) -> dict: ...
+
+@station("release-pr", model="builder", brief_file="briefs/release-pr.md", tools=["files", "shell"])
+def release_pr_station(batch: list[dict]) -> dict: ...
+
+# ── The manager: an AI scheduler, policy in a file ──────────────────────
+
+@manager(model="default", brief_file="manager/policy.md",
+         tools=["board", "files"], threads=CONFIG["factory"]["lanes"])
+def schedule(work: dict) -> dict: ...
+
+# ── One ticket through the stations, with the drawn loop-backs ──────────
+
+def run_ticket(ticket: dict) -> dict:
+    plan = plan_station(ticket)
+    attempt = 0
+    while True:
+        build = build_station({**ticket, "plan": plan})
+        verdict = validate_station({**ticket, "plan": plan, "build": build})
+        if verdict["exit"] == "complete":
+            review = review_station({**ticket, "plan": plan, "build": build, "validation": verdict})
+            if review["exit"] == "complete":
+                return {**ticket, "plan": plan, "build": build,
+                        "validation": verdict, "review": review}
+            findings = review
+        else:
+            findings = verdict
+        attempt += 1
+        if attempt > CONFIG["factory"]["loopback_retries"]:
+            board.update(ticket["id"], status="Needs Attention",
+                         comment=findings.get("findings", "no findings"))
+            return {**ticket, "exhausted": True, "findings": findings.get("findings", "")}
+
+# ── The plant ───────────────────────────────────────────────────────────
+
+@factory(manager=schedule)
+def release(_: None = None) -> dict:
+    batch = board.claim(**CONFIG["factory"]["queue"], limit=CONFIG["factory"]["lanes"])
+    if not batch:
+        return {"released": 0, "note": "nothing ready"}
+
+    plan = schedule({"tickets": batch})
+    results = run_lanes(plan, run_ticket)          # a worktree per lane, cleaned up after
+
+    passed = [result for result in results if not result.get("exhausted")]
+    if not passed:
+        board.report(results)
+        return {"released": 0, "results": results}
+
+    approved = ui.confirm(
+        "Release these tickets?",
+        details=[{"ticket": r["id"], "title": r["title"], "summary": r["review"]["summary"]}
+                 for r in passed],
+    )
+    if not approved:
+        for result in passed:
+            board.update(result["id"], status="Ready for Factory",
+                         comment="held at the human gate")
+        return {"released": 0, "held": len(passed)}
+
+    merged = integrate_station(passed)
+    staged = deploy_station(merged)
+    pr = release_pr_station(staged)
+    board.report(pr)
+    return {"released": len(passed), "pr": pr.get("url", ""), "results": results}
+```
+
+The canvas maps onto it node for node: Intake → `board.claim`, the Loop →
+`run_lanes`, Plan/Build/Validate/Review → the station calls, Then →
+`gather`/the list, Human review → `ui.confirm`, Integrate/Deploy/Release PR →
+the batch stations, Report out → `board.report`. The two symbolic edges
+(Validate → Build, Review → Build) are the `while` and its findings.
+
 ## The board
 
 The board is a role with a small protocol — `claim`, `list`, `update`,
