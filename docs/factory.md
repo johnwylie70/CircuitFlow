@@ -38,7 +38,11 @@ the same plant either way.
   with its dispositions, and a config section that writes the project's
   config files. It is the plant's own board, not a port of the Circuitry
   React board. When the board already has a UI — inside Circuitry, or a
-  Jira/GitHub feed — the plant serves none and simply feeds from it.
+  Jira/GitHub feed — the plant serves none and simply feeds from it. The
+  served board can sit behind a login set in code —
+  `release_factory.serve(password="…")` (or the
+  `CIRCUITFLOW_BOARD_PASSWORD` environment variable); with no password it
+  serves openly on loopback only, and refuses a non-loopback bind.
 - **Pipeline** — the station roles in order. Each role has a default title, a
   default brief at `briefs/<role>.md` (editable), default exit operations and a
   default tool surface. Naming the role is enough.
