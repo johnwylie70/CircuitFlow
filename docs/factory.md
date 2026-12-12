@@ -43,6 +43,46 @@ def release(spec: dict) -> dict:
   fix it, with the findings. The attempts counter lives on the envelope and is
   bounded; over the bound the ticket goes to triage.
 
+## The manager
+
+A factory's scheduler is its own role: what work is ready, how many lanes, what
+goes on each, and where a worktree is created. Today it hides inside intake on
+the canvas; in code it is named.
+
+```python
+@manager(threads=3, worktrees=True)
+def schedule(tickets: list[dict]) -> list[dict]:
+    'One ticket per lane, specs before their children, smallest first.'
+    ...
+
+@factory(manager=schedule)
+def release(spec: dict) -> dict:
+    ...
+```
+
+- **Deterministic by default.** A manager is a function: tickets in, lane
+  assignments out. No model, no prose, fully testable. A built-in default runs
+  when a factory declares none.
+- **A model only where judgement is needed.** Prioritisation, release
+  readiness, splitting an ambiguous spec — those can use an agent overlay,
+  with the policy in a file:
+
+```python
+@manager(model="fast", brief_file="manager/policy.md")
+def schedule(tickets: list[dict]) -> list[dict]: ...
+```
+
+- **Mechanics never go to the model.** Lane counts, worktree creation, attempts
+  and guards are library code. A worktree failure (dirty tree, branch exists,
+  collision) is the manager's error to report, not something a session
+  discovers halfway through a build.
+- **File vs code.** A policy file for the agent-assisted manager; no policy file
+  for a deterministic one — its policy is the code.
+
+On the canvas the manager's settings live on Intake (threads, worktrees, policy
+file, optional model). The writer emits `@manager` above the factory; the reader
+maps it back onto Intake. No new node to learn.
+
 ## The board
 
 The board is a role with a small protocol — `claim`, `list`, `update`,
