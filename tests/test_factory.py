@@ -588,6 +588,23 @@ def test_move_to_column_promotes_a_mirror_issue():
     assert board.get("GH7")["state"] == "queued"  # the mirror entry stays
 
 
+def test_served_board_empty_states_match_circuitry(tmp_path):
+    board = MemoryBoard()
+    plant, stop, thread = _start_served_plant(board, tmp_path, board_ui=True)
+    try:
+        with _get(plant.board_url) as response:
+            page = response.read().decode()
+        assert "Nothing here yet" in page    # system lanes (Specs, Triage, ...)
+        assert "Drop tickets here" in page   # custom lists (Backlog)
+        # Collapse chevron sits FIRST in the lane header, before the name.
+        body = page[page.index("<body>"):]
+        assert body.index("collapse-btn") < body.index("lane-name")
+        assert "title='Collapse column'>‹</button>" in body
+    finally:
+        stop.set()
+        thread.join(timeout=10)
+
+
 def test_served_board_refuses_a_non_loopback_bind_without_a_password(tmp_path):
     plant = factory(board=MemoryBoard([ticket()]), project=str(tmp_path), queue=QUEUE,
                     lanes=1, pipeline=[fake("build", complete())])

@@ -74,9 +74,11 @@ main{display:flex;height:calc(100vh - 41px);min-height:0}
 .col.drop{border-color:#90AAE4;background:rgba(144,170,228,.08)}
 .col>h2{font-size:12px;margin:0;padding:.5rem .75rem;border-bottom:1px solid rgba(63,63,70,.6);font-weight:600;display:flex;gap:.35rem;align-items:center;cursor:grab;color:#d4d4d8;flex:none}
 .col>h2:active{cursor:grabbing} .col.target>h2{color:#f4f4f5}
+.col>h2 .lane-name{font-weight:600} .col.target>h2 .lane-name{color:#f4f4f5!important}
+.col>h2 .lane-extra{color:#71717a;font-weight:400;font-size:9px}
 .col.owner-factory>h2{background:rgba(144,170,228,.05)} .col.owner-human>h2{background:rgba(229,168,128,.05)}
 .col .count{margin-left:auto;font-size:10px;color:#71717a;font-weight:400}
-.col .collapse-btn{background:none;border:0;color:#71717a;cursor:pointer;padding:0 .1rem;font-size:11px}
+.col .collapse-btn{background:none;border:0;color:#71717a;cursor:pointer;padding:0 .15rem;font-size:15px;line-height:1}
 .col .collapse-btn:hover{color:#d4d4d8}
 .resize{position:absolute;right:-3px;top:0;bottom:0;width:6px;cursor:col-resize;z-index:2}
 .resize:hover{background:rgba(144,170,228,.4)}
@@ -120,7 +122,7 @@ footer.sync{display:flex;align-items:center;gap:.4rem;padding:.4rem .6rem;border
 #configPanel .check{display:flex;gap:.5rem;align-items:center;cursor:pointer}
 #configPanel .hint{color:#52525b;font-size:10px}
 .badge{background:rgba(253,232,154,.15);color:#FDE89A;font-size:10px;padding:.1rem .45rem;border-radius:999px}
-.empty{color:#52525b;font-size:10px;padding:.5rem;text-align:center}
+.empty{color:#52525b;font-size:10px;padding:.75rem .25rem;text-align:center}
 .hidden-card{display:none!important}
 """.strip()
 
@@ -352,28 +354,32 @@ class BoardServer:
         customs = self.config.custom_lists()
         columns: List[Dict[str, Any]] = [
             {"key": "specs", "name": list_names.get("specs", "Specs"), "tint": "#AA7B54",
-             "owner": "human", "items": [], "glyph": "▦"},
+             "owner": "human", "items": [], "glyph": "▦", "system": True},
         ]
         if "github" in connected:
             columns.append({"key": "github", "name": list_names.get("github", "Issues"),
-                            "tint": "#a1a1aa", "owner": None, "items": [], "provider": "github"})
+                            "tint": "#a1a1aa", "owner": None, "items": [], "provider": "github", "system": True})
         if "jira" in connected:
             columns.append({"key": "jira", "name": list_names.get("jira", "Jira"),
-                            "tint": "#a1a1aa", "owner": None, "items": [], "provider": "jira"})
+                            "tint": "#a1a1aa", "owner": None, "items": [], "provider": "jira",
+                            "glyph": "▣", "system": True})
         for name in customs:
             columns.append({"key": "custom:%s" % name, "name": list_names.get("custom:%s" % name, name),
-                            "tint": "#a1a1aa", "owner": None, "items": []})
+                            "tint": "#a1a1aa", "owner": None, "items": [], "system": False})
         columns += [
             {"key": "triage", "name": list_names.get("triage", "Triage"), "tint": "#90AAE4",
-             "owner": "human", "items": [], "extra": "✎ ✉ ⚙ 👤"},
+             "owner": "human", "items": [], "glyph": "⤓", "system": True, "extra": "✎ ✉ ⚙ 👤"},
             {"key": "queued", "name": list_names.get("queued", "Queued"), "tint": "#90AAE4",
-             "owner": "factory", "items": [], "extra": "→ ⚙ Inbox"},
+             "owner": "factory", "items": [], "system": True, "extra": "→ ⚙ Inbox"},
         ]
+        derived_glyphs = {"in-flight": "◎", "review": "⚠", "done": "✓"}
         for state, default_name, tint, owner in _DERIVED:
             columns.append({"key": state, "name": lane_names.get(state, default_name),
-                            "tint": tint, "owner": owner, "items": []})
+                            "tint": tint, "owner": owner, "items": [],
+                            "glyph": derived_glyphs.get(state, ""), "system": True})
         columns.append({"key": "shipped", "name": "Shipped", "tint": "#98BE84",
-                        "owner": None, "items": [], "releases": self._releases()})
+                        "owner": None, "items": [], "glyph": "🚀", "system": True,
+                        "releases": self._releases()})
         for ticket in tickets:
             col = next((c for c in columns if c["key"] == self._column_for(ticket, connected)), None)
             if col is not None:
@@ -578,15 +584,22 @@ class BoardServer:
                     owner_cls = " owner-%s" % col["owner"] if col.get("owner") else ""
                     width_style = ("width:%dpx;flex-basis:%dpx" % (widths[key], widths[key])) if key in widths else ""
                     rename_kind = "lane" if key in ("in-flight", "review", "done") else "list"
+                    if col.get("provider") == "github":
+                        glyph_html = ("<svg width='14' height='14' viewBox='0 0 24 24' fill='#a1a1aa' aria-hidden='true'>"
+                                      "<path d='M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12'/></svg>")
+                    elif col.get("glyph"):
+                        glyph_html = "<span style='color:%s'>%s</span>" % (col["tint"], _esc(col["glyph"]))
+                    else:
+                        glyph_html = ""
+                    extra_html = ("<span class='lane-extra'>%s</span>" % _esc(col["extra"])) if col.get("extra") else ""
+                    count = len(col["items"]) + len(col.get("releases") or [])
                     parts.append(
-                        "<section class='col%s' data-state='%s' style='%s'><h2 data-rename='%s' data-key='%s' data-label='%s' data-current='%s' title='Drag to rearrange · double-click to rename'>"
-                        "<span style='color:%s'>%s</span> %s %s"
-                        "<button type='button' class='collapse-btn' data-key='%s' title='Collapse lane'>«</button>"
-                        "<span class='count'>%d</span></h2><div class='cards'>"
-                        % (owner_cls, _esc(key), width_style, rename_kind, _esc(key), _esc(col["name"]),
-                           _esc(col["name"]), col["tint"], _esc(col.get("glyph") or "●"),
-                           _esc(col["name"]), _esc(col.get("extra") or ""), _esc(key),
-                           len(col["items"]) + len(col.get("releases") or [])))
+                        f"<section class='col{owner_cls}' data-state='{_esc(key)}' style='{width_style}'>"
+                        f"<h2 data-rename='{rename_kind}' data-key='{_esc(key)}' data-label='{_esc(col['name'])}' "
+                        f"data-current='{_esc(col['name'])}' title='Drag to rearrange · double-click to rename'>"
+                        f"<button type='button' class='collapse-btn' data-key='{_esc(key)}' title='Collapse column'>‹</button>"
+                        f"{glyph_html}<span class='lane-name' style='color:{col['tint']}'>{_esc(col['name'])}</span>{extra_html}"
+                        f"<span class='count'>{count}</span></h2><div class='cards'>")
                     if col.get("provider"):
                         parts.append("<div class='empty'>Connected — the %s mirroring adapter is a pending slice.</div>"
                                      % _esc("GitHub" if col["provider"] == "github" else "Jira"))
@@ -596,8 +609,9 @@ class BoardServer:
                         parts.append("<div class='card'><span class='ttl'>🚀 %s</span>"
                                      "<div class='meta'>%s</div></div>"
                                      % (_esc(release["label"]), _esc(", ".join(release["tickets"]))))
-                    if not col["items"] and not col.get("releases"):
-                        parts.append("<div class='empty'>Nothing here</div>")
+                    if not col["items"] and not col.get("releases") and not col.get("provider"):
+                        empty_text = "Nothing here yet" if col.get("system", True) else "Drop tickets here"
+                        parts.append("<div class='empty'>%s</div>" % empty_text)
                     parts.append("</div><div class='resize' title='Drag to resize'></div></section>")
                 parts.append("</div>")
                 selected = (params.get("selected") or [None])[0]
