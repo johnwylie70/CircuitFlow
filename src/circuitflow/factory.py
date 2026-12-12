@@ -35,6 +35,7 @@ the lane interior; only the interior is yours.
 from __future__ import annotations
 
 import inspect
+import os
 import re
 import subprocess
 import threading
@@ -46,6 +47,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional
 
 from .board import MemoryBoard, SqliteBoard, check_board
+from .board_server import BoardServer
 from .models.base import CircuitFlowError
 from .stations import ROLES, Station, make_station, resolve_station, station_key
 
@@ -285,6 +287,8 @@ class Factory:
             self._registry[station_key(item, resolve_station(item))] = item
         self._role_stations: Dict[str, Station] = {}
         self._board: Any = None
+        self._board_server: Optional[BoardServer] = None
+        self.board_url: Optional[str] = None
         self._root: Optional[Path] = None
         self._executor: Optional[ThreadPoolExecutor] = None
         self._lock = threading.Lock()
@@ -632,7 +636,30 @@ class Factory:
         self._executor = ThreadPoolExecutor(max_workers=self.lanes, thread_name_prefix="circuitflow-%s" % self.name)
         self._running = True
 
+    def _serving(self, board_ui: Optional[bool], host: str, password: Optional[str]) -> Optional[str]:
+        """Resolve the served-board options; returns the password to use.
+
+        Serving follows ownership: a lib-owned board ("local") is served by
+        default; an external/custom board is not, unless board_ui=True.
+        A non-loopback bind without a password refuses to start.
+        """
+        enabled = (self.board_spec == "local") if board_ui is None else bool(board_ui)
+        if not enabled:
+            return None
+        resolved = password if password is not None else os.environ.get("CIRCUITFLOW_BOARD_PASSWORD")
+        if host not in ("127.0.0.1", "localhost", "::1") and not resolved:
+            raise CircuitFlowError(
+                "serve(host=%r) without a password would expose the board "
+                "(gate dispositions included) unauthenticated — pass "
+                "serve(password=...) or set CIRCUITFLOW_BOARD_PASSWORD" % host
+            )
+        return resolved or ""
+
     def _finish(self) -> None:
+        if self._board_server is not None:
+            self._board_server.stop()
+            self._board_server = None
+            self.board_url = None
         self._stop.set()
         for thread in self._pass_threads:
             thread.join()
@@ -655,17 +682,38 @@ class Factory:
             self._finish()
 
     def serve(self, *, poll_interval: float = 0.5,
-              stop_event: Optional[threading.Event] = None) -> Dict[str, Any]:
+              stop_event: Optional[threading.Event] = None,
+              host: str = "127.0.0.1", port: Optional[int] = None,
+              password: Optional[str] = None,
+              board_ui: Optional[bool] = None) -> Dict[str, Any]:
         """Run the plant until stopped: watch, claim, allocate, walk, gate.
 
         Keeps claiming while passes wait at the gate. Stops on Ctrl-C or
         when `stop_event` is set; a stop releases held passes without a
         drain (parked tickets stay parked, restartable from the board).
+
+        With a lib-owned board this also serves the board in the browser
+        (the plant's own board, §26.12) at `http://host:port` — see
+        `self.board_url` while running. `board_ui` overrides the derived
+        default; `password` (or CIRCUITFLOW_BOARD_PASSWORD) puts the
+        served board behind a login.
         """
+        serving_password = self._serving(board_ui, host, password)
         watcher_stop = stop_event or threading.Event()
         self._begin()
         passes = 0
+        served_url: Optional[str] = None
         try:
+            if serving_password is not None:
+                server = BoardServer(self._board, password=serving_password or None)
+                try:
+                    served_url = server.start(host, 8000 if port is None else port)
+                except OSError as exc:
+                    raise CircuitFlowError(
+                        "could not serve the board on %s:%s: %s" % (host, 8000 if port is None else port, exc)
+                    ) from exc
+                self._board_server = server
+                self.board_url = served_url
             while not watcher_stop.is_set():
                 with self._lock:
                     self._pass_threads = [t for t in self._pass_threads if t.is_alive()]
@@ -686,10 +734,11 @@ class Factory:
         except KeyboardInterrupt:
             pass
         finally:
+            served_url = served_url or self.board_url
             watcher_stop.set()
             self._finish()
         reports = self._board.reports() if self._board else []
-        return {"passes": passes, "reports": reports}
+        return {"passes": passes, "reports": reports, "board_url": served_url}
 
 
 def factory(

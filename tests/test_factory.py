@@ -360,3 +360,87 @@ def test_longform_stations_global_proxy_needs_a_lane():
     from circuitflow import stations
     with pytest.raises(RuntimeError, match="only available inside a factory lane"):
         stations.build({})
+
+
+# -- the served board ---------------------------------------------------------
+
+def _get(url, opener=None):
+    import urllib.request
+    if opener is not None:
+        return opener.open(url, timeout=5)
+    return urllib.request.urlopen(url, timeout=5)
+
+
+def _start_served_plant(board, tmp_path, **serve_kwargs):
+    plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=1,
+                    pipeline=[fake("build", complete())], gate="human")
+    stop = threading.Event()
+    kwargs = {"poll_interval": 0.02, "stop_event": stop, "port": 0}
+    kwargs.update(serve_kwargs)
+    thread = threading.Thread(target=lambda: plant.serve(**kwargs), daemon=True)
+    thread.start()
+    assert wait_for(lambda: plant.board_url is not None)
+    return plant, stop, thread
+
+
+def test_served_board_shows_the_board_and_approves_the_gate(tmp_path):
+    board = MemoryBoard([ticket("T1", title="Widget sprocket")])
+    plant, stop, thread = _start_served_plant(board, tmp_path, board_ui=True)
+    try:
+        assert wait_for(lambda: board.get("T1")["state"] == "review")
+        with _get(plant.board_url) as response:
+            page = response.read().decode()
+        assert "Widget sprocket" in page
+        assert "Review — at the gate" in page
+        # Approve the gate over HTTP: the held pass drains.
+        import urllib.request
+        request = urllib.request.Request(plant.board_url + "/gate/T1/approve", data=b"", method="POST")
+        with _get(request) as response:
+            assert response.status == 200
+        assert wait_for(lambda: board.get("T1")["state"] == "done")
+        with _get(plant.board_url + "/tickets/T1") as response:
+            detail = response.read().decode()
+        assert "gate-park" in detail
+    finally:
+        stop.set()
+        thread.join(timeout=10)
+
+
+def test_served_board_login_password_set_in_code(tmp_path):
+    import http.cookiejar
+    import urllib.error
+    import urllib.parse
+    import urllib.request
+
+    board = MemoryBoard([ticket("T1")])
+    plant, stop, thread = _start_served_plant(board, tmp_path, board_ui=True, password="sprocket-pw")
+    try:
+        jar = http.cookiejar.CookieJar()
+        opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
+        with opener.open(plant.board_url, timeout=5) as response:  # redirected to /login
+            assert "/login" in response.geturl()
+            assert "Password" in response.read().decode()
+        wrong = urllib.request.Request(
+            plant.board_url + "/login",
+            data=urllib.parse.urlencode({"password": "nope"}).encode(), method="POST")
+        with pytest.raises(urllib.error.HTTPError) as caught:
+            opener.open(wrong, timeout=5)
+        assert caught.value.code == 401
+        right = urllib.request.Request(
+            plant.board_url + "/login",
+            data=urllib.parse.urlencode({"password": "sprocket-pw"}).encode(), method="POST")
+        with opener.open(right, timeout=5) as response:
+            assert response.status == 200
+        with opener.open(plant.board_url, timeout=5) as response:
+            assert "Factory board" in response.read().decode()
+    finally:
+        stop.set()
+        thread.join(timeout=10)
+
+
+def test_served_board_refuses_a_non_loopback_bind_without_a_password(tmp_path):
+    plant = factory(board=MemoryBoard([ticket()]), project=str(tmp_path), queue=QUEUE,
+                    lanes=1, pipeline=[fake("build", complete())])
+    with pytest.raises(Exception, match="without a password"):
+        plant.serve(host="0.0.0.0", port=0, board_ui=True, stop_event=threading.Event())
+    assert not plant._running

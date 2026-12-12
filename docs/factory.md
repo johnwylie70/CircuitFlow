@@ -10,9 +10,12 @@ the same as Python.
 Status: the runner core is implemented — the shortform declaration and the
 longform lane body, board claim/allocate/walk, loop-backs with bounds, the
 per-pass gate hold, `then` steps, worktree lanes, `once()` and `serve()`, over
-the local (sqlite), memory, or a custom board. Not yet: the browser board
-`serve()` will serve standalone (a feature-parity port of the Circuitry
-board, below), the Jira/GitHub board adapters, and the AI-backed manager
+the local (sqlite), memory, or a custom board. Standalone, `serve()` also
+serves the board itself in the browser (its core slice: lanes as columns,
+ticket detail and trails, claim, and gate approve/reject — behind a login
+when `serve(password=…)` is set, see below). Not yet: the remaining served
+board parity slices (config panel, station monitor, run log, integration
+settings), the Jira/GitHub board adapters, and the AI-backed manager
 session (a custom manager callable works today; `@manager` declares its
 model/brief for that path). Nothing here needs a real task to use its
 mechanics — stations are harness sessions, testable with a scripted model.
