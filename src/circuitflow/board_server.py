@@ -41,7 +41,12 @@ _DERIVED = (
 _PROVIDERS = (("github", "Issues"), ("jira", "Jira"))
 
 _CSS = """
-*{box-sizing:border-box} html,body{height:100%}
+*{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:#3f3f46 #18181b}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:#18181b}
+::-webkit-scrollbar-thumb{background:#3f3f46;border-radius:6px;border:2px solid #18181b}
+::-webkit-scrollbar-thumb:hover{background:#52525b}
+html,body{height:100%}
 body{font-family:system-ui,sans-serif;margin:0;color:#d4d4d8;background:#111113;font-size:12px}
 a{color:#90AAE4;text-decoration:none}
 @keyframes spin{to{transform:rotate(360deg)}}
