@@ -30,6 +30,10 @@ the same plant either way.
 - **Intake** — `queue` names what "ready" means on the board. `serve()` is the
   plant's loop: it watches the queue, claims while lanes are free, and keeps
   claiming while a batch waits at the gate. `once()` takes one batch (CI).
+  For a lib-owned board, `serve()` also serves the board itself in the
+  browser (stdlib HTTP, localhost by default) — columns, live lanes and the
+  gate queue with its dispositions — which is why the entry is `serve()`, not
+  `run()`: a plant never runs to completion, it serves.
 - **Pipeline** — the station roles in order. Each role has a default title, a
   default brief at `briefs/<role>.md` (editable), default exit operations and a
   default tool surface. Naming the role is enough.
