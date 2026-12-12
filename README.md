@@ -47,7 +47,34 @@ Planning, building, validating and reviewing are stations in a lane, the loop-ba
 
 ![The release factory designed in Circuitry Studio](docs/assets/release-factory.png)
 
-The `@factory` and `station` constructs are designed but not shipped; the [factory page](docs/factory.md) says what exists and what does not.
+```python
+from circuitflow import board, factory, gather, manager, station, ui, worktree
+
+@manager(model="fast", brief_file="manager/policy.md", threads=3)
+def schedule(work: dict) -> dict: ...
+
+@station("build", model="builder", brief_file="briefs/build.md", tools=["files", "shell"])
+def build(ticket: dict) -> dict: ...
+
+def run_ticket(ticket: dict) -> dict:
+    with worktree(ticket["id"]) as project:          # a tree per lane
+        for attempt in range(3):                     # the drawn loop-back
+            result = validate(build({**ticket, "project": project}))
+            if result["exit"] == "complete":
+                return result
+            ticket = {**ticket, "findings": result["findings"]}
+        return give_up(ticket)
+
+@factory(manager=schedule)
+def release(_=None) -> dict:
+    batch = board.claim(status="Ready for Factory", label="factory-ready")
+    passed = [r for r in gather(*[run_ticket(t) for t in batch]) if r["exit"] == "complete"]
+    if not ui.confirm("Release these tickets?", passed):
+        return {"held": len(passed)}
+    return release_pr(integrate(passed))
+```
+
+Loop-backs are loops with findings, lanes are `gather`, worktrees are a context manager. The `@factory`, `@station`, `@manager` and `worktree` constructs are designed but not shipped; the [factory page](docs/factory.md) has the full file and says what exists.
 
 ## It runs on its own
 

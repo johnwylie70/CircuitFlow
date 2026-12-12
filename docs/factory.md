@@ -98,7 +98,7 @@ it names the constructs the lib still has to ship (`@factory`, `@station`,
 ```python
 """Release factory: Jira → plan/build/validate/review → human gate → release."""
 
-from circuitflow import board, factory, gather, manager, run_lanes, station, ui
+from circuitflow import board, factory, gather, manager, station, ui, worktree
 
 CONFIG = {
     "models": {
@@ -155,23 +155,21 @@ def schedule(work: dict) -> dict: ...
 
 def run_ticket(ticket: dict) -> dict:
     plan = plan_station(ticket)
-    attempt = 0
-    while True:
-        build = build_station({**ticket, "plan": plan})
-        verdict = validate_station({**ticket, "plan": plan, "build": build})
-        if verdict["exit"] == "complete":
-            review = review_station({**ticket, "plan": plan, "build": build, "validation": verdict})
-            if review["exit"] == "complete":
-                return {**ticket, "plan": plan, "build": build,
-                        "validation": verdict, "review": review}
-            findings = review
-        else:
-            findings = verdict
-        attempt += 1
-        if attempt > CONFIG["factory"]["loopback_retries"]:
-            board.update(ticket["id"], status="Needs Attention",
-                         comment=findings.get("findings", "no findings"))
-            return {**ticket, "exhausted": True, "findings": findings.get("findings", "")}
+    with worktree(ticket["id"]) as project:        # this lane's tree
+        for attempt in range(CONFIG["factory"]["loopback_retries"]):
+            build = build_station({**ticket, "plan": plan, "project": project})
+            verdict = validate_station({**ticket, "plan": plan, "build": build})
+            if verdict["exit"] == "complete":
+                review = review_station({**ticket, "plan": plan, "build": build,
+                                         "validation": verdict})
+                if review["exit"] == "complete":
+                    return {**ticket, "plan": plan, "build": build,
+                            "validation": verdict, "review": review}
+                ticket = {**ticket, "findings": review["findings"]}
+            else:
+                ticket = {**ticket, "findings": verdict["findings"]}
+    board.update(ticket["id"], status="Needs Attention", comment=ticket["findings"])
+    return {**ticket, "exhausted": True}
 
 # ── The plant ───────────────────────────────────────────────────────────
 
@@ -182,7 +180,7 @@ def release(_: None = None) -> dict:
         return {"released": 0, "note": "nothing ready"}
 
     plan = schedule({"tickets": batch})
-    results = run_lanes(plan, run_ticket)          # a worktree per lane, cleaned up after
+    results = gather(*[run_ticket(ticket) for ticket in plan["lanes"]])
 
     passed = [result for result in results if not result.get("exhausted")]
     if not passed:
@@ -208,10 +206,11 @@ def release(_: None = None) -> dict:
 ```
 
 The canvas maps onto it node for node: Intake → `board.claim`, the Loop →
-`run_lanes`, Plan/Build/Validate/Review → the station calls, Then →
-`gather`/the list, Human review → `ui.confirm`, Integrate/Deploy/Release PR →
-the batch stations, Report out → `board.report`. The two symbolic edges
-(Validate → Build, Review → Build) are the `while` and its findings.
+`gather` over the lanes, Plan/Build/Validate/Review → the station calls,
+Then → the result list, Human review → `ui.confirm`, Integrate/Deploy/Release
+PR → the batch stations, Report out → `board.report`. The two symbolic edges
+(Validate → Build, Review → Build) are the `for` loop and the findings it
+carries into the next attempt.
 
 ## The board
 
