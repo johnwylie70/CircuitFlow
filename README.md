@@ -53,7 +53,7 @@ from circuitflow import factory, station
 # Extra instructions to the review station
 @station(role="review")
 def review(work: dict) -> dict:
-    'Use headless Playwright for testing: npx playwright test.'
+    'Use headless Playwright for testing.'
 
 release_factory = factory(
     board="jira", project="OPS",

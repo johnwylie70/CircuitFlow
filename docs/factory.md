@@ -71,7 +71,7 @@ Writing a `@station` is only needed when the role's defaults are not enough:
 # Extra instructions to the review station.
 @station(role="review")
 def review(work: dict) -> dict:
-    'Use headless Playwright for testing: npx playwright test.'
+    'Use headless Playwright for testing.'
 ```
 
 The **docstring is the station's extra instructions** — the per-node context,
@@ -116,7 +116,7 @@ code.
     after=verify_captures,     # (result) -> result, after it
 )
 def review(work: dict) -> dict:
-    'Use headless Playwright for testing: npx playwright test.'
+    'Use headless Playwright for testing.'
 ```
 
 - **`before(envelope)`** — prepare or check the input, attach artifacts, fail
