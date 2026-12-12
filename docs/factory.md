@@ -31,10 +31,14 @@ the same plant either way.
   plant's loop: it watches the queue, claims while lanes are free, and keeps
   claiming while a batch waits at the gate. `once()` takes one batch (CI).
   The entry is `serve()`, not `run()`, because a plant never runs to
-  completion — it serves, indefinitely, until stopped. The plant serves no
-  board UI of its own, in any mode: boards stay where they are (the
-  Circuitry board, Jira, GitHub Issues, or a custom board object the plant
-  feeds from).
+  completion — it serves, indefinitely, until stopped. And when the factory
+  runs on its own, outside Circuitry — which it must — `serve()` serves the
+  board itself in the browser: a functional page (stdlib HTTP, localhost by
+  default) with the board columns, live lanes, ticket trails, the gate queue
+  with its dispositions, and a config section that writes the project's
+  config files. It is the plant's own board, not a port of the Circuitry
+  React board. When the board already has a UI — inside Circuitry, or a
+  Jira/GitHub feed — the plant serves none and simply feeds from it.
 - **Pipeline** — the station roles in order. Each role has a default title, a
   default brief at `briefs/<role>.md` (editable), default exit operations and a
   default tool surface. Naming the role is enough.
