@@ -48,22 +48,7 @@ Planning, building, validating and reviewing are stations in a lane, the loop-ba
 ![The release factory designed in Circuitry Studio](docs/assets/release-factory.png)
 
 ```python
-from circuitflow import factory, manager, station
-
-@station(role="plan",     brief_file="briefs/plan.md")
-def plan(ticket: dict) -> dict: ...
-
-@station(role="build",    brief_file="briefs/build.md", model="builder")
-def build(work: dict) -> dict: ...
-
-@station(role="validate", brief_file="briefs/validate.md")
-def validate(work: dict) -> dict: ...
-
-@station(role="review",   brief_file="briefs/review.md")
-def review(work: dict) -> dict: ...
-
-@station(role="integrate", brief_file="briefs/integrate.md", model="builder")
-def integrate(batch: list[dict]) -> dict: ...
+from circuitflow import factory, manager
 
 @manager(model="fast", brief_file="manager/policy.md")
 def schedule(ready: list[dict]) -> list[dict]:
@@ -73,16 +58,17 @@ release = factory(
     board="jira", project="OPS",
     queue={"status": "Ready for Factory", "label": "factory-ready"},
     manager=schedule, lanes=3, worktrees=True,
-    pipeline=[plan, build, validate, review],
-    loopbacks={validate: build, review: build},      # the drawn ↻ edges
-    gate="human", then=[integrate],
+    pipeline=["plan", "build", "validate", "review"],
+    loopbacks={"validate": "build", "review": "build"},
+    gate="human",
+    then=["integrate", "deploy", "release-pr"],
 )
 
 if __name__ == "__main__":
-    release.run()      # claims, schedules lanes, holds at the gate, integrates
+    release.run()      # claims, schedules lanes, holds at the gate, releases
 ```
 
-The layout is the code: `pipeline` is the station chain, `loopbacks` are the drawn edges, `manager` allocates lanes as work becomes ready, `then=` is the batch step after the gate. `release.run()` watches the board; `release.once()` takes one batch. A station's body is `...` because its work is the brief, run as a harness session. The constructs are designed but not shipped; the [factory page](docs/factory.md) has the full file and says what exists.
+Every node in the picture is here: intake is `queue`, the loop is `run()`, the stations are the `pipeline` (briefs in `briefs/`, editable), the loop-backs are `loopbacks`, the gate is `gate`, Then is `then`, and report out is the factory's own report to the board. A `@station` is only written when a station needs something beyond its role defaults — a context note, a model, an exit set. `run()` watches the board; `once()` takes one batch. Designed, not shipped; the [factory page](docs/factory.md) has the details.
 
 ## It runs on its own
 

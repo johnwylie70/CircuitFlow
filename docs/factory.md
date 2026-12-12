@@ -13,9 +13,6 @@ builds on — models, agents, harness sessions, exit operations, compaction — 
 ## The shape
 
 ```python
-@station(role="plan", brief_file="briefs/plan.md")
-def plan(ticket: dict) -> dict: ...
-
 @manager(model="fast", brief_file="manager/policy.md")
 def schedule(ready: list[dict]) -> list[dict]:
     'What goes on which lane, and what waits.'
@@ -23,32 +20,43 @@ def schedule(ready: list[dict]) -> list[dict]:
 release = factory(
     board="jira", queue={"status": "Ready for Factory", "label": "factory-ready"},
     manager=schedule, lanes=3, worktrees=True,
-    pipeline=[plan, build, validate, review],
-    loopbacks={validate: build, review: build},
-    gate="human", then=[integrate],
+    pipeline=["plan", "build", "validate", "review"],
+    loopbacks={"validate": "build", "review": "build"},
+    gate="human", then=["integrate", "deploy", "release-pr"],
 )
 
 release.run()
 ```
 
-- **Station** — a harness with a role, a brief, an artifact contract and its
-  own exit operations. The role is a keyword because it carries the powers
-  (exit ops, tool grants, orientation); the function name is the station's
-  name. Each station is its own session with its own context; what crosses
-  between them is the envelope, not the transcript.
 - **Intake** — `queue` names what "ready" means on the board. `run()` watches
   it and fires the loop as tickets appear; `once()` takes one batch.
-- **Manager** — allocates the ready tickets to lanes; the library validates the
-  plan and creates the worktrees.
-- **Lanes** — one ticket per lane, a git worktree per lane, so builds run in
-  parallel without fighting over files.
-- **Gate** — a blocking wait: the work parks until a person disposes. The gate
-  state persists, so a parked factory survives a restart.
+- **Pipeline** — the station roles in order. Each role has a default title, a
+  default brief at `briefs/<role>.md` (editable), default exit operations and a
+  default tool surface. Naming the role is enough.
 - **Loop-backs** — the drawn ↻ edges. `loopbacks={validate: build}` says a
   `send_back` from Validate re-runs Build with the findings; the attempts
   counter lives on the envelope and is bounded; over the bound the ticket goes
   to triage.
-- **Then** — `then=[integrate]` runs on the approved batch after the gate.
+- **Manager** — allocates the ready tickets to lanes; the library validates the
+  plan and creates the worktrees.
+- **Gate** — a blocking wait: the work parks until a person disposes. The gate
+  state persists, so a parked factory survives a restart.
+- **Then** — the batch steps after the gate, in order.
+- **Report out** — the factory reports the run to the board itself.
+
+### Overriding a station
+
+Writing a `@station` is only needed when the role's defaults are not enough:
+
+```python
+@station(role="review", context="Use Circuitry's browser for testing.", model="fast")
+def review(work: dict) -> dict: ...
+```
+
+`context` is the user's own note for this station. The role still supplies the
+exit operations, the tools and the injected orientation — a brief cannot remove
+those. The function name becomes the station's name; `name=` renames it on the
+board ("Deploy to staging").
 
 ## The manager
 
@@ -102,38 +110,12 @@ to claim Jira issues by status and label. **Not runnable yet** — it names
 constructs the lib still has to ship (`@factory`, `@station`).
 
 ```python
-"""Release factory: Jira → plan/build/validate/review → human gate → integrate."""
+"""Release factory: Jira → plan/build/validate/review → human gate → release."""
 
-from circuitflow import factory, manager, station
+from circuitflow import factory, manager
 
-CONFIG = {
-    "models": {
-        "default": {"provider": "openai", "model": "gpt-4o-mini"},
-        "builder": {"provider": "cli", "model": "claude-code"},
-    },
-    "board": {
-        "engine": "jira",
-        "url": "https://acme.atlassian.net",
-        "project": "OPS",
-        "email_key": "JIRA_EMAIL",
-        "token_key": "JIRA_TOKEN",
-    },
-}
-
-@station(role="plan",     brief_file="briefs/plan.md")
-def plan(ticket: dict) -> dict: ...
-
-@station(role="build",    brief_file="briefs/build.md", model="builder")
-def build(work: dict) -> dict: ...
-
-@station(role="validate", brief_file="briefs/validate.md")
-def validate(work: dict) -> dict: ...
-
-@station(role="review",   brief_file="briefs/review.md")
-def review(work: dict) -> dict: ...
-
-@station(role="integrate", brief_file="briefs/integrate.md", model="builder")
-def integrate(batch: list[dict]) -> dict: ...
+# Credentials come from the environment (JIRA_EMAIL / JIRA_TOKEN, the model
+# provider's own variable). Models and bindings can also live in CONFIG.
 
 @manager(model="default", brief_file="manager/policy.md")
 def schedule(ready: list[dict]) -> list[dict]: ...
@@ -142,9 +124,9 @@ release = factory(
     board="jira", project="OPS",
     queue={"status": "Ready for Factory", "label": "factory-ready"},
     manager=schedule, lanes=3, worktrees=True,
-    pipeline=[plan, build, validate, review],
-    loopbacks={validate: build, review: build},
-    gate="human", then=[integrate],
+    pipeline=["plan", "build", "validate", "review"],
+    loopbacks={"validate": "build", "review": "build"},
+    gate="human", then=["integrate", "deploy", "release-pr"],
 )
 
 if __name__ == "__main__":
