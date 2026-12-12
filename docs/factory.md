@@ -33,11 +33,14 @@ the same plant either way.
   The entry is `serve()`, not `run()`, because a plant never runs to
   completion — it serves, indefinitely, until stopped. And when the factory
   runs on its own, outside Circuitry — which it must — `serve()` serves the
-  board itself in the browser: a functional page (stdlib HTTP, localhost by
-  default) with the board columns, live lanes, ticket trails, the gate queue
-  with its dispositions, and a config section that writes the project's
-  config files. It is the plant's own board, not a port of the Circuitry
-  React board. When the board already has a UI — inside Circuitry, or a
+  board itself in the browser: a direct port of the Circuitry factory board,
+  with the same features — board lanes and ticket/spec cards, live station
+  monitoring, the gate queue with its dispositions, run log and report
+  trail, and the full config panel (models, retry bound, worktree policy,
+  house rules, test strategies, integrations) writing the project's config
+  files — served by the Python process (stdlib HTTP, localhost by default)
+  over the same board data. When the board already has a UI — inside
+  Circuitry, or a
   Jira/GitHub feed — the plant serves none and simply feeds from it. The
   served board can sit behind a login set in code —
   `release_factory.serve(password="…")` (or the
