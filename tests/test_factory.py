@@ -8,6 +8,7 @@ loopback, park, hold, drain, then, report — mirroring Circuitry's factory.
 
 from __future__ import annotations
 
+import json
 import subprocess
 import threading
 import time
@@ -510,6 +511,70 @@ def test_loopback_bound_can_come_from_the_board_config(tmp_path):
     plant.once()
     assert calls["build"] == 2  # initial + the one configured loop-back
     assert board.get("T1")["state"] == "triage"
+
+
+def _post(url, data=None, json_body=None):
+    import urllib.request
+    if json_body is not None:
+        request = urllib.request.Request(
+            url, data=json.dumps(json_body).encode(), method="POST",
+            headers={"Content-Type": "application/json"})
+    else:
+        request = urllib.request.Request(url, data=data or b"", method="POST")
+    with _get(request) as response:
+        return response.status, response.read().decode()
+
+
+def test_served_board_columns_collapse_reorder_composer_and_gear(tmp_path):
+    board = MemoryBoard([
+        ticket("T1"),
+        ticket("S1", title="A spec brief", kind="spec", list="specs"),
+        ticket("B1", title="Someday maybe", list="Backlog"),
+    ])
+    plant, stop, thread = _start_served_plant(board, tmp_path, board_ui=True)
+    try:
+        assert wait_for(lambda: board.get("T1")["state"] == "review")
+        assert board.get("B1")["state"] == "queued"  # shelf stock is never claimed
+        with _get(plant.board_url) as response:
+            page = response.read().decode()
+        for lane in ("Specs", "Backlog", "Triage", "Queued", "In Progress", "Review", "Approved", "Shipped"):
+            assert lane in page
+        assert "id='gearbtn'" in page and "id='configPanel'" in page
+        assert "Factory config" in page
+        assert "New ticket" in page
+        # Collapse the Queued lane -> shelf strip.
+        _post(plant.board_url + "/api/prefs", json_body={"collapsed": ["queued"]})
+        with _get(plant.board_url) as response:
+            assert "class='shelf' data-state='queued'" in response.read().decode()
+        # Rearrange: Approved first.
+        _post(plant.board_url + "/api/prefs", json_body={
+            "order": ["done", "review", "in-flight", "queued", "triage",
+                      "custom:Backlog", "specs", "shipped"]})
+        with _get(plant.board_url) as response:
+            page = response.read().decode()
+        assert page.index("data-state='done'") < page.index("data-state='specs'")
+        # Composer creates a ticket in the targeted lane.
+        import urllib.parse
+        _post(plant.board_url + "/tickets",
+              data=urllib.parse.urlencode({"title": "Composed thing", "target": "queued"}).encode())
+        assert any(t["title"] == "Composed thing" for t in board.list())
+    finally:
+        stop.set()
+        thread.join(timeout=10)
+
+
+def test_move_to_column_promotes_a_mirror_issue():
+    from circuitflow.board_server import BoardServer
+
+    board = MemoryBoard([
+        {"id": "GH7", "title": "From GitHub", "list": "github", "state": "queued",
+         "issue": {"provider": "github", "number": 7, "repo": "acme/widgets"}},
+    ])
+    server = BoardServer(board)
+    server.move_to_column("GH7", "queued")
+    taken = board.get("GH7-taken")
+    assert taken is not None and taken["list"] == "queued" and taken["state"] == "queued"
+    assert board.get("GH7")["state"] == "queued"  # the mirror entry stays
 
 
 def test_served_board_refuses_a_non_loopback_bind_without_a_password(tmp_path):

@@ -27,6 +27,15 @@ from typing import Any, Dict, Iterable, List, Optional, Protocol
 STATES = ("queued", "in-flight", "review", "done", "triage")
 
 
+def _is_ready(ticket: Dict[str, Any], queue: Optional[Dict[str, Any]]) -> bool:
+    """Claimable: queued for the factory — not shelf stock (Specs/Backlog)."""
+    if ticket.get("state") != "queued" or ticket.get("kind") == "spec":
+        return False
+    if str(ticket.get("list") or "").lower() in ("backlog", "specs"):
+        return False
+    return _matches(ticket, queue)
+
+
 def _matches(ticket: Dict[str, Any], queue: Optional[Dict[str, Any]]) -> bool:
     """Does this ticket match what "ready" means? (`status` + `label`.)"""
     if not queue:
@@ -105,8 +114,7 @@ class MemoryBoard:
 
     def ready(self, queue: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
         with self._lock:
-            return [dict(t) for t in self._tickets.values()
-                    if t["state"] == "queued" and _matches(t, queue)]
+            return [dict(t) for t in self._tickets.values() if _is_ready(t, queue)]
 
     def claim(self, ticket_id: str, lane: Any = None) -> Dict[str, Any]:
         return self.update(ticket_id, state="in-flight", lane=lane)
@@ -179,7 +187,7 @@ class SqliteBoard:
             return self._save(_normalise(ticket))
 
     def ready(self, queue: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
-        return [t for t in self.list("queued") if _matches(t, queue)]
+        return [t for t in self.list() if _is_ready(t, queue)]
 
     def claim(self, ticket_id: str, lane: Any = None) -> Dict[str, Any]:
         return self.update(ticket_id, state="in-flight", lane=lane)

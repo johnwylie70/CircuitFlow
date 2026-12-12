@@ -1,13 +1,15 @@
 """The board, served by the plant itself (stdlib HTTP, no dependencies).
 
 When a factory runs outside Circuitry there is no host board — so `serve()`
-serves one: a direct port of the Circuitry factory board, server-rendered by
-this process over the same board data. Same look (dark zinc lanes, the
-Circuitry accent tints, 224px columns), same gestures (drag a card between
-lanes; the gate lane's approve/reject), same config surface (the factory
-config panel's fields, persisted to the project's `.circuitflow/config.json`
-and read by the plant), and the provider lanes appear when connected
-(GitHub/Jira integration settings present → their lane shows).
+serves one: a direct port of the Circuitry factory board (InboxEditor),
+server-rendered by this process over the same board data. Same columns in
+the same order (Specs, Issues, Jira, custom lists incl. Backlog, Triage,
+Queued, In Progress, Review, Approved, Shipped), same dark zinc styling
+and tints, same header gestures (New ticket composer, Run/Stop, + List,
+the gear that slides the config panel in from the right, search), drag a
+card between lanes, drag a column header to rearrange lanes, collapse a
+lane to its shelf strip, rename lanes, and the FactoryConfigPanel fields
+persisted to the project's `.circuitflow/config.json` for the plant to read.
 
 If a password is set the whole board sits behind a login (one shared
 password, a session cookie); the caller decides whether that is wanted.
@@ -20,71 +22,194 @@ import hmac
 import json
 import secrets
 import threading
+import time
+import uuid
 from http import cookies
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import parse_qs, quote, unquote, urlparse
 
 
-# Lane order + default names mirror Circuitry's derived lanes (renamable):
-# In Progress (#90AAE4), Review (#E5A880), Approved (#98BE84, state "done").
-_COLUMNS = (
-    ("queued", "Queued", "#a1a1aa"),
-    ("in-flight", "In Progress", "#90AAE4"),
-    ("review", "Review", "#E5A880"),
-    ("done", "Approved", "#98BE84"),
-    ("triage", "Triage", "#E36558"),
+# Derived lanes mirror Circuitry's LANES: In Progress / Review / Approved
+# (state "done"), renamable via config laneNames.
+_DERIVED = (
+    ("in-flight", "In Progress", "#90AAE4", "factory"),
+    ("review", "Review", "#E5A880", "human"),
+    ("done", "Approved", "#98BE84", None),
 )
-_RENAMABLE = ("in-flight", "review", "done")
+_PROVIDERS = (("github", "Issues"), ("jira", "Jira"))
 
 _CSS = """
-*{box-sizing:border-box} body{font-family:system-ui,sans-serif;margin:0;color:#d4d4d8;background:#0c0c0e}
-header{display:flex;align-items:center;gap:1rem;padding:.7rem 1rem;border-bottom:1px solid #27272a;background:#111113}
-header h1{font-size:1rem;margin:0;font-weight:600} header .sub{color:#71717a;font-size:.8rem}
-header nav{margin-left:auto;display:flex;gap:.5rem;align-items:center}
-.btn{background:#27272a;border:1px solid #3f3f46;color:#d4d4d8;border-radius:6px;padding:.3rem .7rem;cursor:pointer;font-size:.8rem}
-.btn:hover{background:#3f3f46} a{color:#90AAE4;text-decoration:none}
-.cols{display:flex;gap:.6rem;padding:.8rem;align-items:flex-start;overflow-x:auto}
-.col{width:224px;flex:0 0 224px;background:rgba(24,24,27,.55);border:1px solid #3f3f46;border-radius:8px;min-height:200px}
+*{box-sizing:border-box} html,body{height:100%}
+body{font-family:system-ui,sans-serif;margin:0;color:#d4d4d8;background:#111113;font-size:12px}
+a{color:#90AAE4;text-decoration:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spinner{display:inline-block;width:12px;height:12px;border:2px solid rgba(144,170,228,.3);border-top-color:#90AAE4;border-radius:50%;animation:spin .8s linear infinite;flex:none;margin-top:1px}
+header{display:flex;align-items:center;gap:.5rem;padding:.5rem .75rem;border-bottom:1px solid rgba(63,63,70,.6);flex-wrap:wrap}
+.btn-blue{background:#90AAE4;color:#1C1C1E;border:0;border-radius:6px;padding:.45rem .7rem;font-size:12px;font-weight:500;cursor:pointer}
+.btn-blue:hover{background:#A5BCEC}
+.btn{background:#27272a;color:#d4d4d8;border:1px solid rgba(63,63,70,.6);border-radius:4px;padding:.3rem .6rem;font-size:11px;cursor:pointer}
+.btn:hover{background:#3f3f46}
+.btn-stop{background:rgba(220,38,38,.9);color:#fff;border:0}
+.btn-run{background:rgba(16,185,129,.15);color:#34d399;border:1px solid rgba(5,150,105,.3)}
+.iconbtn{margin-left:auto;background:none;border:0;color:#71717a;padding:.25rem;border-radius:4px;cursor:pointer;display:inline-flex}
+.iconbtn:hover{color:#d4d4d8} .iconbtn.on{background:rgba(63,63,70,.7);color:#f4f4f5}
+.iconbtn+.iconbtn{margin-left:0}
+#searchbar{display:none;align-items:center;gap:.5rem;padding:.5rem .75rem;border-bottom:1px solid rgba(63,63,70,.6)}
+#searchbar.open{display:flex}
+#composer{display:none;align-items:center;gap:.5rem;flex:1;min-width:280px}
+#composer.open{display:flex}
+#composer input{flex:1;min-width:180px;background:rgba(39,39,42,.6);border:1px solid rgba(63,63,70,.7);border-radius:6px;color:#e4e4e7;padding:.4rem .6rem;font-size:12px;outline:none}
+#composer input:focus{border-color:rgba(144,170,228,.7)}
+main{display:flex;height:calc(100vh - 41px);min-height:0}
+#board{display:flex;overflow-x:auto;flex:1;min-width:0;padding:.5rem;align-items:stretch}
+.col{position:relative;width:224px;flex:0 0 224px;display:flex;flex-direction:column;background:rgba(24,24,27,.4);border:1px solid rgba(63,63,70,.6);border-radius:8px;overflow:hidden}
+.col.owner-factory{border-color:rgba(144,170,228,.3)} .col.owner-human{border-color:rgba(229,168,128,.3)}
 .col.drop{border-color:#90AAE4;background:rgba(144,170,228,.08)}
-.col>h2{font-size:.82rem;margin:0;padding:.55rem .7rem;border-bottom:1px solid #3f3f46;font-weight:600;display:flex;gap:.45rem;align-items:center}
-.col>h2 .dot{width:.55rem;height:.55rem;border-radius:999px;display:inline-block}
-.col>h2 .count{margin-left:auto;color:#a1a1aa;font-weight:400}
-.cards{padding:.5rem;display:flex;flex-direction:column;gap:.5rem}
-.card{background:rgba(39,39,42,.6);border:1px solid rgba(63,63,70,.7);border-radius:6px;padding:.5rem;cursor:grab;font-size:.82rem}
+.col>h2{font-size:12px;margin:0;padding:.5rem .75rem;border-bottom:1px solid rgba(63,63,70,.6);font-weight:600;display:flex;gap:.35rem;align-items:center;cursor:grab;color:#d4d4d8;flex:none}
+.col>h2:active{cursor:grabbing} .col.target>h2{color:#f4f4f5}
+.col.owner-factory>h2{background:rgba(144,170,228,.05)} .col.owner-human>h2{background:rgba(229,168,128,.05)}
+.col .count{margin-left:auto;font-size:10px;color:#71717a;font-weight:400}
+.col .collapse-btn{background:none;border:0;color:#71717a;cursor:pointer;padding:0 .1rem;font-size:11px}
+.col .collapse-btn:hover{color:#d4d4d8}
+.resize{position:absolute;right:-3px;top:0;bottom:0;width:6px;cursor:col-resize;z-index:2}
+.resize:hover{background:rgba(144,170,228,.4)}
+.cards{padding:.375rem;display:flex;flex-direction:column;gap:.375rem;overflow-y:auto;flex:1}
+.card{background:rgba(39,39,42,.6);border:1px solid rgba(63,63,70,.7);border-radius:6px;padding:.5rem;cursor:grab;font-size:12px;color:#e4e4e7}
 .card:active{cursor:grabbing} .card:hover{border-color:#52525b}
-.card .title{color:#f4f4f5;font-weight:500} .card a{color:inherit}
-.chips{display:flex;gap:.3rem;flex-wrap:wrap;margin-top:.3rem}
-.chip{font-size:.65rem;padding:.1rem .4rem;border-radius:4px;background:rgba(82,82,91,.6);color:#d4d4d8}
+.card.selected{border-color:rgba(144,170,228,.7);background:rgba(144,170,228,.1)}
+.card .topline{display:flex;align-items:flex-start;justify-content:space-between;gap:.25rem}
+.card .ttl{color:#e4e4e7;line-height:1.35;display:flex;gap:.35rem;align-items:flex-start}
+.card .prio{font-size:10px;flex:none} .card .rcount{font-size:10px;color:#71717a;flex:none}
+.row2{display:flex;align-items:center;gap:.5rem;margin-top:.25rem;font-size:10px;color:#71717a;min-height:14px}
+.row2 .wait{color:#E5A880} .row2 .feat{color:#a1a1aa}
+.chip{font-size:10px;padding:.05rem .3rem;border-radius:4px;background:rgba(82,82,91,.6);color:#d4d4d8}
 .chip.spec{background:rgba(152,190,132,.2);color:#98BE84}
-.chip.p1{background:rgba(227,101,88,.2);color:#E36558}.chip.p2{background:rgba(229,168,128,.15);color:#E5A880}.chip.p3{background:rgba(144,170,228,.15);color:#90AAE4}
-.meta{color:#71717a;font-size:.72rem;margin-top:.3rem}
-.empty{color:#52525b;font-size:.78rem;padding:.4rem}
-.panel{max-width:760px;margin:1.2rem auto;background:#18181b;border:1px solid #3f3f46;border-radius:10px;padding:1.2rem}
-.panel h2{font-size:.95rem;margin:1.2rem 0 .5rem} .panel h2:first-child{margin-top:0}
-.field{margin-bottom:.6rem} .field label{display:block;font-size:.72rem;color:#a1a1aa;margin-bottom:.2rem}
-.field input[type=text],.field input[type=number],.field select,.field textarea{width:100%;background:#27272a;border:1px solid #3f3f46;border-radius:6px;color:#f4f4f5;padding:.45rem .6rem}
-.field textarea{min-height:4.5rem} .check{display:flex;gap:.5rem;align-items:center;font-size:.82rem}
-table{border-collapse:collapse} td,th{border:1px solid #27272a;padding:.35rem .7rem;text-align:left;font-size:.85rem}
-.badge{background:rgba(253,232,154,.15);color:#FDE89A;font-size:.7rem;padding:.1rem .45rem;border-radius:999px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none}
+.reviews{display:flex;gap:.375rem;margin-top:.4rem}
+.reviews button{font-size:10px;padding:.15rem .4rem;border:0;border-radius:4px;cursor:pointer;font-weight:500}
+.approve{background:rgba(152,190,132,.2);color:#98BE84} .approve:hover{background:rgba(152,190,132,.3)}
+.reject{background:rgba(229,168,128,.15);color:#E5A880} .reject:hover{background:rgba(229,168,128,.25)}
+.shelf{width:28px;flex:0 0 28px;background:rgba(39,39,42,.4);border:1px solid rgba(63,63,70,.6);border-radius:6px;cursor:pointer;display:flex;flex-direction:column;align-items:center;padding:.5rem 0;gap:.5rem;color:#a1a1aa}
+.shelf:hover{background:rgba(39,39,42,.7)}
+.shelf .vname{writing-mode:vertical-rl;transform:rotate(180deg);font-size:11px;font-weight:600;white-space:nowrap}
+.shelf .cnt{font-size:10px;color:#71717a} .shelf .attn{width:6px;height:6px;border-radius:50%;background:#FDE89A}
+.shelf.drop{border-color:#90AAE4;background:rgba(144,170,228,.15)}
+footer.sync{display:flex;align-items:center;gap:.4rem;padding:.4rem .6rem;border-top:1px solid rgba(63,63,70,.6);font-size:10px;color:#71717a;flex:none}
+#preview{width:380px;flex:0 0 380px;border-left:1px solid rgba(63,63,70,.6);background:#18181b;overflow-y:auto;padding:.75rem;font-size:12px}
+#preview h1{font-size:13px} #preview table{border-collapse:collapse;width:100%}
+#preview td,#preview th{border:1px solid #27272a;padding:.3rem .5rem;text-align:left;vertical-align:top}
+#preview .tabs{display:flex;gap:.3rem;margin:.6rem 0}
+#preview .tabs button{background:none;border:0;color:#a1a1aa;cursor:pointer;font-size:11px;padding:.25rem .5rem;border-radius:4px}
+#preview .tabs button.on{background:rgba(63,63,70,.7);color:#f4f4f5}
+#configPanel{position:fixed;top:0;right:0;bottom:0;width:288px;background:#18181b;border-left:1px solid #27272a;box-shadow:-8px 0 24px rgba(0,0,0,.5);transform:translateX(100%);transition:transform .3s;z-index:40;display:flex;flex-direction:column;font-size:12px;color:#d4d4d8}
+#configPanel.open{transform:translateX(0)}
+#configPanel .chead{display:flex;align-items:center;padding:.5rem .75rem;border-bottom:1px solid #27272a;flex:none}
+#configPanel .chead b{font-size:11px;font-weight:500;color:#e4e4e7}
+#configPanel .cbody{overflow-y:auto;padding:.75rem;display:flex;flex-direction:column;gap:1rem}
+#configPanel h2{font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:#71717a;margin:0 0 .35rem}
+#configPanel input[type=text],#configPanel input[type=number],#configPanel select,#configPanel textarea{width:100%;padding:.25rem .5rem;background:#27272a;border:1px solid #3f3f46;border-radius:4px;color:#f4f4f5;font-size:12px}
+#configPanel input:focus,#configPanel select:focus{border-color:#3b82f6;outline:none}
+#configPanel textarea{min-height:4rem}
+#configPanel .check{display:flex;gap:.5rem;align-items:center;cursor:pointer}
+#configPanel .hint{color:#52525b;font-size:10px}
+.badge{background:rgba(253,232,154,.15);color:#FDE89A;font-size:10px;padding:.1rem .45rem;border-radius:999px}
+.empty{color:#52525b;font-size:10px;padding:.5rem;text-align:center}
+.hidden-card{display:none!important}
 """.strip()
 
-_JS = """
-document.querySelectorAll('.card[draggable="true"]').forEach(c=>{
-  c.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',c.dataset.id);e.dataTransfer.effectAllowed='move';});
+_JS = r"""
+const prefs = (body)=>fetch('/api/prefs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(()=>location.reload());
+const collapsedNow = new Set(COLLAPSED);
+document.querySelectorAll('.collapse-btn').forEach(b=>b.addEventListener('click',e=>{
+  e.stopPropagation();
+  const k=b.dataset.key; collapsedNow.has(k)?collapsedNow.delete(k):collapsedNow.add(k);
+  prefs({collapsed:[...collapsedNow]});
+}));
+document.querySelectorAll('.shelf').forEach(s=>s.addEventListener('click',()=>{
+  const k=s.dataset.key; collapsedNow.delete(k); prefs({collapsed:[...collapsedNow]});}));
+// rename by double-click (derived lanes + lists)
+document.querySelectorAll('h2[data-rename]').forEach(h=>h.addEventListener('dblclick',e=>{
+  e.stopPropagation();
+  const name=prompt('Rename lane',h.dataset.current||''); if(name===null) return;
+  fetch('/api/rename',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({kind:h.dataset.rename,key:h.dataset.key,name:name})}).then(()=>location.reload());
+}));
+// composer + column targeting
+let targetCol='queued', targetLabel='Queued';
+const composer=document.getElementById('composer');
+document.getElementById('newticket').addEventListener('click',()=>{
+  composer.classList.add('open'); document.getElementById('newticket').style.display='none';
+  document.getElementById('ctitle').focus();
 });
-document.querySelectorAll('.col').forEach(col=>{
-  if(col.dataset.state==='github' || col.dataset.state==='jira') return;
+document.getElementById('ccancel').addEventListener('click',()=>{
+  composer.classList.remove('open'); document.getElementById('newticket').style.display='';});
+document.getElementById('cform').addEventListener('submit',e=>{
+  document.getElementById('ctarget').value=targetCol;});
+document.querySelectorAll('.col>h2').forEach(h=>h.addEventListener('click',e=>{
+  if(e.target.closest('.collapse-btn')) return;
+  document.querySelectorAll('.col').forEach(c=>c.classList.remove('target'));
+  const col=h.closest('.col'); if(col){col.classList.add('target'); targetCol=col.dataset.state;
+    targetLabel=h.dataset.label||targetCol;
+    const p=document.getElementById('cwhere'); if(p) p.textContent=targetLabel;}
+}));
+// search
+const searchbar=document.getElementById('searchbar');
+document.getElementById('searchbtn').addEventListener('click',()=>{
+  searchbar.classList.toggle('open'); searchbar.classList.contains('open')&&document.getElementById('q').focus();});
+document.addEventListener('keydown',e=>{
+  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='f'){e.preventDefault();searchbar.classList.add('open');document.getElementById('q').focus();}
+  if(e.key==='Escape'){document.getElementById('configPanel').classList.remove('open');searchbar.classList.remove('open');}});
+document.getElementById('q').addEventListener('input',e=>{
+  const q=e.target.value.toLowerCase();
+  document.querySelectorAll('.card').forEach(c=>c.classList.toggle('hidden-card',!!q&&!c.textContent.toLowerCase().includes(q)));});
+// config slide-out
+const panel=document.getElementById('configPanel');
+document.getElementById('gearbtn').addEventListener('click',()=>{
+  panel.classList.toggle('open'); document.getElementById('gearbtn').classList.toggle('on',panel.classList.contains('open'));});
+document.getElementById('configclose').addEventListener('click',()=>{panel.classList.remove('open');document.getElementById('gearbtn').classList.remove('on');});
+if(new URLSearchParams(location.search).get('config')){panel.classList.add('open');document.getElementById('gearbtn').classList.add('on');}
+// drag: cards between lanes, headers to rearrange, right-edge resize
+const colKeys=()=>[...document.querySelectorAll('.col,.shelf')].map(c=>c.dataset.state);
+function moveTicket(id,to){
+  const body=new URLSearchParams({id:id,to:to});
+  fetch('/move',{method:'POST',body:body}).then(()=>location.reload());}
+function reorder(dragKey,beforeKey){
+  const keys=colKeys().filter(k=>k&&k!==dragKey);
+  const at=beforeKey?keys.indexOf(beforeKey):keys.length;
+  keys.splice(at<0?keys.length:at,0,dragKey); prefs({order:keys});}
+document.querySelectorAll('.card[draggable="true"]').forEach(c=>{
+  c.addEventListener('dragstart',e=>{e.dataTransfer.setData('application/x-ticket',c.dataset.id);
+    e.dataTransfer.setData('text/plain',c.dataset.id);e.dataTransfer.effectAllowed='move';e.stopPropagation();});});
+document.querySelectorAll('.col>h2').forEach(h=>{
+  h.setAttribute('draggable','true');
+  h.addEventListener('dragstart',e=>{e.dataTransfer.setData('application/x-column',h.closest('.col').dataset.state);
+    e.dataTransfer.effectAllowed='move';e.stopPropagation();});});
+document.querySelectorAll('.col,.shelf').forEach(col=>{
   col.addEventListener('dragover',e=>{e.preventDefault();col.classList.add('drop');});
   col.addEventListener('dragleave',()=>col.classList.remove('drop'));
   col.addEventListener('drop',e=>{
     e.preventDefault();col.classList.remove('drop');
-    const id=e.dataTransfer.getData('text/plain'); if(!id) return;
-    const body=new URLSearchParams({id:id,to:col.dataset.state});
-    fetch('/move',{method:'POST',body:body}).then(()=>location.reload());
-  });
-});
+    const colKey=e.dataTransfer.getData('application/x-column');
+    if(colKey){reorder(colKey,col.dataset.state);return;}
+    const id=e.dataTransfer.getData('application/x-ticket')||e.dataTransfer.getData('text/plain');
+    if(id) moveTicket(id,col.dataset.state);});});
+document.querySelectorAll('.resize').forEach(r=>r.addEventListener('pointerdown',e=>{
+  e.preventDefault();e.stopPropagation();
+  const col=r.closest('.col');const x0=e.clientX;const w0=col.getBoundingClientRect().width;
+  const mv=ev=>{col.style.width=Math.max(160,Math.round(w0+ev.clientX-x0))+'px';col.style.flexBasis=col.style.width;};
+  const up=ev=>{document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);
+    prefs({widths:{[col.dataset.state]:Math.max(160,Math.round(w0+ev.clientX-x0))}});};
+  document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);}));
+document.getElementById('addlist').addEventListener('click',()=>{
+  const name=prompt('New list name'); if(!name) return;
+  fetch('/lists',{method:'POST',body:new URLSearchParams({name:name})}).then(()=>location.reload());});
+// preview tabs
+document.querySelectorAll('#preview .tabs button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('#preview .tabs button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+  document.querySelectorAll('#preview .tabpane').forEach(x=>x.style.display='none');
+  document.getElementById('tab-'+b.dataset.tab).style.display='';}));
 """.strip()
 
 
@@ -113,6 +238,15 @@ class BoardConfig:
         with self._lock:
             return json.loads(json.dumps(self._data))
 
+    def reload(self) -> Dict[str, Any]:
+        if self.path is not None and self.path.is_file():
+            try:
+                with self._lock:
+                    self._data = json.loads(self.path.read_text(encoding="utf-8"))
+            except (ValueError, OSError):
+                pass
+        return self.all()
+
     def get(self, key: str, default: Any = None) -> Any:
         with self._lock:
             return self._data.get(key, default)
@@ -129,16 +263,45 @@ class BoardConfig:
         names = self.get("laneNames") or {}
         return {k: v for k, v in names.items() if v} if isinstance(names, dict) else {}
 
+    def list_names(self) -> Dict[str, str]:
+        names = self.get("listNames") or {}
+        return {k: v for k, v in names.items() if v} if isinstance(names, dict) else {}
+
+    def custom_lists(self) -> List[str]:
+        raw = self.get("customLists")
+        names = [str(x) for x in raw] if isinstance(raw, list) else []
+        if "Backlog" not in names:
+            names.insert(0, "Backlog")
+        return names
+
+    def collapsed(self) -> List[str]:
+        raw = self.get("collapsedColumns")
+        return [str(x) for x in raw] if isinstance(raw, list) else []
+
+    def column_order(self) -> List[str]:
+        raw = self.get("columnOrder")
+        return [str(x) for x in raw] if isinstance(raw, list) else []
+
+    def lane_widths(self) -> Dict[str, int]:
+        raw = self.get("laneWidths")
+        if not isinstance(raw, dict):
+            return {}
+        out: Dict[str, int] = {}
+        for k, v in raw.items():
+            try:
+                out[str(k)] = int(v)
+            except (TypeError, ValueError):
+                pass
+        return out
+
     def integrations(self) -> Dict[str, Any]:
         raw = self.get("integrations") or {}
         return raw if isinstance(raw, dict) else {}
 
     def connected_lanes(self) -> List[str]:
-        """Provider lanes that appear because an integration is connected."""
         lanes: List[str] = []
         integrations = self.integrations()
-        github = integrations.get("github") or {}
-        if github.get("enabled"):
+        if (integrations.get("github") or {}).get("enabled"):
             lanes.append("github")
         jira = integrations.get("jira") or {}
         if jira.get("enabled") and jira.get("site") and jira.get("project"):
@@ -150,11 +313,15 @@ class BoardServer:
     """Serves one board over HTTP. Start/stop with the plant's serve()."""
 
     def __init__(self, board: Any, *, password: Optional[str] = None,
-                 config: Optional[BoardConfig] = None, project_label: Optional[str] = None) -> None:
+                 config: Optional[BoardConfig] = None, project_label: Optional[str] = None,
+                 queue: Optional[Dict[str, Any]] = None,
+                 on_stop: Optional[Any] = None) -> None:
         self.board = board
         self.password = password
         self.config = config or BoardConfig()
         self.project_label = project_label
+        self.queue = queue or {}
+        self.on_stop = on_stop
         self._sessions = set()
         self._lock = threading.Lock()
         self._httpd: Optional[ThreadingHTTPServer] = None
@@ -168,10 +335,82 @@ class BoardServer:
         display = "127.0.0.1" if host in ("0.0.0.0", "::") else host
         return "http://%s:%d" % (display, port)
 
+    # -- column model ----------------------------------------------------------
+
+    def _columns(self) -> List[Dict[str, Any]]:
+        cfg = self.config.reload()
+        tickets = self.board.list()
+        by_id = {t["id"]: t for t in tickets}
+        connected = self.config.connected_lanes()
+        list_names = self.config.list_names()
+        lane_names = self.config.lane_names()
+        customs = self.config.custom_lists()
+        columns: List[Dict[str, Any]] = [
+            {"key": "specs", "name": list_names.get("specs", "Specs"), "tint": "#AA7B54",
+             "owner": "human", "items": [], "glyph": "▦"},
+        ]
+        if "github" in connected:
+            columns.append({"key": "github", "name": list_names.get("github", "Issues"),
+                            "tint": "#a1a1aa", "owner": None, "items": [], "provider": "github"})
+        if "jira" in connected:
+            columns.append({"key": "jira", "name": list_names.get("jira", "Jira"),
+                            "tint": "#a1a1aa", "owner": None, "items": [], "provider": "jira"})
+        for name in customs:
+            columns.append({"key": "custom:%s" % name, "name": list_names.get("custom:%s" % name, name),
+                            "tint": "#a1a1aa", "owner": None, "items": []})
+        columns += [
+            {"key": "triage", "name": list_names.get("triage", "Triage"), "tint": "#90AAE4",
+             "owner": "human", "items": [], "extra": "✎ ✉ ⚙ 👤"},
+            {"key": "queued", "name": list_names.get("queued", "Queued"), "tint": "#90AAE4",
+             "owner": "factory", "items": [], "extra": "→ ⚙ Inbox"},
+        ]
+        for state, default_name, tint, owner in _DERIVED:
+            columns.append({"key": state, "name": lane_names.get(state, default_name),
+                            "tint": tint, "owner": owner, "items": []})
+        columns.append({"key": "shipped", "name": "Shipped", "tint": "#98BE84",
+                        "owner": None, "items": [], "releases": self._releases()})
+        for ticket in tickets:
+            col = next((c for c in columns if c["key"] == self._column_for(ticket, connected)), None)
+            if col is not None:
+                col["items"].append(ticket)
+        order = self.config.column_order()
+        if order:
+            rank = {key: i for i, key in enumerate(order)}
+            columns.sort(key=lambda c: rank.get(c["key"], len(rank)))
+        return columns
+
+    @staticmethod
+    def _column_for(ticket: Dict[str, Any], connected: List[str]) -> str:
+        state = ticket.get("state", "queued")
+        if state in ("in-flight", "review", "done"):
+            return state
+        listed = str(ticket.get("list") or "")
+        if listed in ("github", "jira") and listed in connected:
+            return listed
+        if listed.startswith("custom:"):
+            return listed
+        if listed.lower() == "backlog" or listed == "Backlog":
+            return "custom:Backlog"
+        if ticket.get("kind") == "spec" or listed == "specs":
+            return "specs"
+        if state == "triage" or listed == "triage":
+            return "triage"
+        return "queued"
+
+    def _releases(self) -> List[Dict[str, Any]]:
+        releases = []
+        for report in self.board.reports():
+            done = [tid for tid, status in (report.get("tickets") or {}).items() if status == "done"]
+            manual = report.get("tickets_manual") or []
+            ids = manual or done
+            if ids:
+                releases.append({"label": report.get("label") or ("Manual push" if report.get("manual") else "Push"),
+                                 "tickets": ids, "pass_id": report.get("pass_id", "")})
+        return releases[-50:]
+
     # -- moves (shared by drag, buttons, and tests) ---------------------------
 
     def move(self, ticket_id: str, to_state: str) -> Dict[str, Any]:
-        """A human move between lanes. Same gestures as Circuitry's board."""
         ticket = self.board.get(ticket_id)
         if ticket is None:
             raise KeyError("no such ticket: %r" % ticket_id)
@@ -187,6 +426,44 @@ class BoardServer:
         if to_state == "triage" and ticket.get("state") == "review":
             trail = {"event": "gate-dispose", "disposition": "triage", "via": "served-board"}
         return self.board.update(ticket_id, state=to_state, trail=trail)
+
+    def move_to_column(self, ticket_id: str, column: str) -> Dict[str, Any]:
+        ticket = self.board.get(ticket_id)
+        if ticket is None:
+            raise KeyError("no such ticket: %r" % ticket_id)
+        if column == "shipped":
+            if ticket.get("state") != "done":
+                raise ValueError("only Approved tickets can be filed as a release")
+            return self.board.report({"manual": True, "label": "Manual push",
+                                      "tickets_manual": [ticket_id], "at": time.time()})  # type: ignore[return-value]
+        source_list = str(ticket.get("list") or "")
+        if source_list in ("github", "jira") and column not in ("github", "jira"):
+            # Dragging an issue onto a lane takes it on: a factory ticket is
+            # created where it lands; the mirror entry stays.
+            new_id = "%s-taken" % ticket_id
+            if self.board.get(new_id) is not None:
+                new_id = "%s-taken-%s" % (ticket_id, uuid.uuid4().hex[:4])
+            created = dict(ticket)
+            created.pop("id", None)
+            created.update({"id": new_id, "state": "queued", "list": _list_for_column(column),
+                            "trail": [{"event": "promoted", "from": source_list, "to": column, "via": "served-board"}]})
+            return self.board.add(created)
+        if column in ("in-flight", "review", "done", "triage"):
+            return self.move(ticket_id, column)
+        if column == "queued":
+            return self.board.update(ticket_id, state="queued", list="queued",
+                                     trail={"event": "manual-move", "to": "queued", "via": "served-board"})
+        if column == "specs":
+            return self.board.update(ticket_id, state="queued", list="specs", kind="spec",
+                                     trail={"event": "manual-move", "to": "specs", "via": "served-board"})
+        if column.startswith("custom:"):
+            name = column[len("custom:"):]
+            return self.board.update(ticket_id, state="queued", list=name,
+                                     trail={"event": "manual-move", "to": column, "via": "served-board"})
+        if column == "backlog":
+            return self.board.update(ticket_id, state="queued", list="Backlog",
+                                     trail={"event": "manual-move", "to": "backlog", "via": "served-board"})
+        raise ValueError("cannot drop a ticket onto lane %r" % column)
 
     def start(self, host: str, port: int) -> str:
         server = self
@@ -232,200 +509,256 @@ class BoardServer:
             def _form(self) -> Dict[str, Any]:
                 length = int(self.headers.get("Content-Length") or 0)
                 raw = self.rfile.read(length).decode("utf-8", "replace") if length else ""
+                if (self.headers.get("Content-Type") or "").startswith("application/json"):
+                    try:
+                        parsed = json.loads(raw or "{}")
+                        return parsed if isinstance(parsed, dict) else {}
+                    except ValueError:
+                        return {}
                 return {k: v[0] for k, v in parse_qs(raw).items()}
 
-            def _page(self, title: str, body: str, js: str = "") -> str:
-                return ("<!doctype html><html><head><meta charset='utf-8'>"
-                        "<meta http-equiv='refresh' content='8'>"
-                        "<title>%s</title><style>%s</style></head><body>%s%s</body></html>"
-                        % (_esc(title), _CSS, body, ("<script>%s</script>" % js) if js else ""))
+            # -- chrome ---------------------------------------------------------
 
-            def _header(self, active: str) -> str:
-                tickets = server.board.list()
-                attention = sum(1 for t in tickets if t.get("state") == "review")
-                badge = ("<span class='badge'>%d at gate</span>" % attention) if attention else ""
+            def _header(self, params: Dict[str, List[str]]) -> str:
+                gear = ("<button type='button' id='gearbtn' class='iconbtn' title='Factory config — main model, project folder' "
+                        "aria-label='Factory config'><svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' "
+                        "stroke-width='2'><circle cx='12' cy='12' r='3'/><path d='M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z'/></svg></button>")
+                search = ("<button type='button' id='searchbtn' class='iconbtn' style='margin-left:0' title='Search the board (⌘F / Ctrl+F)' aria-label='Search'>"
+                          "<svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'><circle cx='11' cy='11' r='7'/><path d='m21 21-4.3-4.3'/></svg></button>")
                 logout = ('<form method="post" action="/logout" style="display:inline">'
                           '<button class="btn" type="submit">Log out</button></form>') if server.password else ""
-                return ("<header><h1>Factory board</h1>"
-                        "<span class='sub'>%s</span>%s"
-                        "<nav><a class='btn' href='/'>Board</a>"
-                        "<a class='btn' href='/config'>Config</a>%s</nav></header>"
-                        % (_esc(server.project_label or ""), badge, logout))
+                return "".join([
+                    "<header>",
+                    "<button type='button' id='newticket' class='btn-blue'>+ New ticket</button>",
+                    "<form id='composer' method='post' action='/tickets'>",
+                    "<span>lands in <b id='cwhere'>Queued</b></span><input id='ctitle' name='title' placeholder='What needs doing? ⏎ commits it'>",
+                    "<input type='hidden' id='ctarget' name='target' value='queued'>",
+                    "<button class='btn-blue' type='submit'>Add</button>",
+                    "<button class='btn' type='button' id='ccancel'>✕</button></form>",
+                    "<form method='post' action='/plant/stop'><button class='btn btn-stop' type='submit' title='Stop the factory'>■ Stop</button></form>",
+                    "<button class='btn' type='button' id='addlist' title='New list (joins the shelf, left of Triage)'>+ List</button>",
+                    "<span style='margin-left:auto;display:flex;gap:.25rem;align-items:center'>" + logout + gear + search + "</span>",
+                    "</header>",
+                    "<div id='searchbar'><input id='q' placeholder='Search tickets…' style='flex:1;background:#27272a;border:1px solid #3f3f46;border-radius:6px;color:#f4f4f5;padding:.4rem .6rem'></div>",
+                ])
 
-            # -- board page ---------------------------------------------------
+            def _page(self, title: str, body: str, js: str = "") -> str:
+                collapsed = json.dumps(server.config.collapsed())
+                return ("<!doctype html><html><head><meta charset='utf-8'>"
+                        "<meta http-equiv='refresh' content='8'>"
+                        "<title>%s</title><style>%s</style></head><body>%s"
+                        "<script>const COLLAPSED=%s;</script>%s</body></html>"
+                        % (_esc(title), _CSS, body, collapsed,
+                           ("<script>%s</script>" % js) if js else ""))
 
-            def _board_page(self) -> None:
+            # -- board ---------------------------------------------------------
+
+            def _board_page(self, params: Dict[str, List[str]]) -> None:
+                server.config.reload()
                 tickets = server.board.list()
-                names = server.config.lane_names()
-                columns: List[tuple] = []
-                for state, default_name, tint in _COLUMNS:
-                    # Queued first (the intake list), provider lanes slot in
-                    # after it when connected, then the derived lanes.
-                    columns.append((state, names.get(state, default_name), tint))
-                    if state == "queued":
-                        for provider in server.config.connected_lanes():
-                            label = "GitHub Issues" if provider == "github" else "Jira"
-                            columns.append((provider, label, "#a1a1aa"))
-                parts = [self._header("board"), "<div class='cols'>"]
-                for state, label, tint in columns:
-                    if state in ("github", "jira"):
+                by_id = {t["id"]: t for t in tickets}
+                collapsed = set(server.config.collapsed())
+                widths = server.config.lane_widths()
+                parts = [self._header(params), "<main><div id='board'>"]
+                for col in server._columns():
+                    key = col["key"]
+                    if key in collapsed:
+                        attention = key in ("review", "triage") and col["items"]
                         parts.append(
-                            "<section class='col' data-state='%s'><h2><span class='dot' style='background:%s'></span>%s"
-                            "<span class='count'>0</span></h2><div class='cards'>"
-                            "<div class='empty'>Connected — the %s mirroring adapter is a pending slice.</div>"
-                            "</div></section>" % (state, tint, _esc(label), _esc("GitHub" if state == "github" else "Jira")))
+                            "<div class='shelf' data-state='%s' title='%s — click to expand'>%s"
+                            "<span class='vname'>%s</span><span class='cnt'>%d</span></div>"
+                            % (_esc(key), _esc(col["name"]), "<span class='attn'></span>" if attention else "",
+                               _esc(col["name"]), len(col["items"]) + len(col.get("releases") or [])))
                         continue
-                    in_lane = [t for t in tickets if t.get("state") == state]
-                    parts.append("<section class='col' data-state='%s'><h2><span class='dot' style='background:%s'></span>%s"
-                                 "<span class='count'>%d</span></h2><div class='cards'>"
-                                 % (state, tint, _esc(label), len(in_lane)))
-                    for ticket in in_lane:
-                        parts.append(self._card(ticket))
-                    if not in_lane:
+                    owner_cls = " owner-%s" % col["owner"] if col.get("owner") else ""
+                    width_style = ("width:%dpx;flex-basis:%dpx" % (widths[key], widths[key])) if key in widths else ""
+                    rename_kind = "lane" if key in ("in-flight", "review", "done") else "list"
+                    parts.append(
+                        "<section class='col%s' data-state='%s' style='%s'><h2 data-rename='%s' data-key='%s' data-label='%s' data-current='%s' title='Drag to rearrange · double-click to rename'>"
+                        "<span style='color:%s'>%s</span> %s %s"
+                        "<button type='button' class='collapse-btn' data-key='%s' title='Collapse lane'>«</button>"
+                        "<span class='count'>%d</span></h2><div class='cards'>"
+                        % (owner_cls, _esc(key), width_style, rename_kind, _esc(key), _esc(col["name"]),
+                           _esc(col["name"]), col["tint"], _esc(col.get("glyph") or "●"),
+                           _esc(col["name"]), _esc(col.get("extra") or ""), _esc(key),
+                           len(col["items"]) + len(col.get("releases") or [])))
+                    if col.get("provider"):
+                        parts.append("<div class='empty'>Connected — the %s mirroring adapter is a pending slice.</div>"
+                                     % _esc("GitHub" if col["provider"] == "github" else "Jira"))
+                    for ticket in col["items"]:
+                        parts.append(self._card(ticket, by_id))
+                    for release in col.get("releases") or []:
+                        parts.append("<div class='card'><span class='ttl'>🚀 %s</span>"
+                                     "<div class='meta'>%s</div></div>"
+                                     % (_esc(release["label"]), _esc(", ".join(release["tickets"]))))
+                    if not col["items"] and not col.get("releases"):
                         parts.append("<div class='empty'>Nothing here</div>")
-                    parts.append("</div></section>")
+                    parts.append("</div><div class='resize' title='Drag to resize'></div></section>")
                 parts.append("</div>")
+                selected = (params.get("selected") or [None])[0]
+                if selected and selected in by_id:
+                    parts.append(self._preview(by_id[selected], by_id))
+                parts.append("</main>")
+                parts.append(self._config_panel(params))
+                if params.get("saved"):
+                    parts.append("<div class='badge' style='position:fixed;left:1rem;bottom:1rem'>Saved</div>")
                 self._send(200, self._page("Factory board", "".join(parts), _JS))
 
-            def _card(self, ticket: Dict[str, Any]) -> str:
+            def _card(self, ticket: Dict[str, Any], by_id: Dict[str, Any]) -> str:
                 tid = quote(str(ticket["id"]))
-                bits = ["<div class='card' draggable='true' data-id='%s'><a href='/tickets/%s'>"
-                        "<span class='title'>%s</span></a>" % (_esc(ticket["id"]), tid, _esc(ticket.get("title", "")))]
-                chips = []
-                if ticket.get("kind") == "spec":
-                    chips.append("<span class='chip spec'>spec</span>")
-                priority = ticket.get("priority")
-                if priority in (1, 2, 3):
-                    chips.append("<span class='chip p%d'>P%d</span>" % (priority, priority))
-                for label in ticket.get("labels") or []:
-                    chips.append("<span class='chip'>%s</span>" % _esc(label))
-                if ticket.get("status"):
-                    chips.append("<span class='chip'>%s</span>" % _esc(ticket["status"]))
-                if chips:
-                    bits.append("<div class='chips'>%s</div>" % "".join(chips))
-                meta = []
-                if ticket.get("lane") is not None:
-                    meta.append("lane %s" % ticket["lane"])
-                if ticket.get("depends_on"):
-                    meta.append("after %s" % ", ".join(str(d) for d in ticket["depends_on"]))
-                if meta:
-                    bits.append("<div class='meta'>%s</div>" % _esc(" · ".join(meta)))
-                actions = ""
-                if ticket.get("state") == "review":
-                    actions = ("<form method='post' action='/gate/%s/approve'><button class='btn'>Approve</button></form>"
-                               "<form method='post' action='/gate/%s/reject'><button class='btn'>Reject to triage</button></form>"
-                               % (tid, tid))
-                elif ticket.get("state") == "queued":
-                    actions = "<form method='post' action='/claim/%s'><button class='btn'>Claim</button></form>" % tid
+                state = ticket.get("state", "queued")
+                glyph = "<span class='spinner'></span>" if state == "in-flight" else "<span style='color:#a1a1aa'>✎</span>"
+                prio = ""
+                if ticket.get("priority") in (1, 2, 3):
+                    color = {1: "#E36558", 2: "#E5A880", 3: "#90AAE4"}[ticket["priority"]]
+                    prio = "<span class='prio' style='color:%s'>P%d</span>" % (color, ticket["priority"])
                 trail = ticket.get("trail") or []
-                if trail:
-                    bits.append("<div class='meta'>%s</div>" % _esc(_trail_line(trail[-1])))
-                bits.append(actions + "</div>")
+                rcount = "<span class='rcount' title='%d trail entries'>%d</span>" % (len(trail), len(trail)) if trail else ""
+                bits = ["<div class='card' draggable='true' data-id='%s'><div class='topline'>"
+                        "<span class='ttl'>%s<a href='/?selected=%s'>%s</a></span>%s%s</div>"
+                        % (_esc(ticket["id"]), glyph, tid, _esc(ticket.get("title", "")), prio, rcount)]
+                issue = ticket.get("issue") if isinstance(ticket.get("issue"), dict) else None
+                if issue:
+                    bits.append("<div class='row2'>%s</div>" % self._issue_row(issue))
+                marks = []
+                derived = _derived_from(ticket, by_id)
+                if derived:
+                    marks.append("<span title='Provenance — a spec dep is a reference, not a gate'>%s</span>" % _esc(derived))
+                waiting = _waiting_on(ticket, by_id)
+                if waiting:
+                    marks.append("<span class='wait' title='The claim gate holds this ticket until the row is done'>%s</span>" % _esc(waiting))
+                if ticket.get("lane") is not None:
+                    marks.append("<span>lane %s</span>" % _esc(ticket["lane"]))
+                labels = ticket.get("labels") or []
+                for label in labels[:3]:
+                    marks.append("<span class='chip'>%s</span>" % _esc(label))
+                if ticket.get("kind") == "spec":
+                    marks.append("<span class='chip spec'>spec</span>")
+                bits.append("<div class='row2'>%s</div>" % "".join(marks))
+                if self._column_for_static(ticket) == "review" or state == "review":
+                    bits.append("<div class='reviews'><form method='post' action='/gate/%s/approve'><button class='approve'>Approve</button></form>"
+                                "<form method='post' action='/gate/%s/reject'><button class='reject'>Triage</button></form></div>" % (tid, tid))
+                bits.append("</div>")
                 return "".join(bits)
 
-            def _ticket_page(self, ticket_id: str) -> None:
-                ticket = server.board.get(ticket_id)
-                if ticket is None:
-                    self._send(404, self._page("Not found", self._header("") + "<div class='panel'><h1>No such ticket</h1></div>"))
-                    return
+            @staticmethod
+            def _column_for_static(ticket: Dict[str, Any]) -> str:
+                return str(ticket.get("state", ""))
+
+            def _issue_row(self, issue: Dict[str, Any]) -> str:
+                bits = []
+                if issue.get("provider") == "jira":
+                    bits.append("<span style='color:#5E6C84'>▦</span>")
+                else:
+                    bits.append("<span style='color:#a1a1aa'>🐙</span>")
+                if issue.get("number") is not None:
+                    bits.append("#%s" % _esc(issue["number"]))
+                if issue.get("type"):
+                    bits.append("<span class='chip'>%s</span>" % _esc(issue["type"]))
+                if issue.get("assignees"):
+                    bits.append("<span class='chip' style='background:rgba(229,168,128,.15);color:#E5A880'>assigned: %s</span>"
+                                % _esc(issue["assignees"][0]))
+                for color in (issue.get("labelColors") or [])[:3]:
+                    bits.append("<span class='dot' style='background:#%s'></span>" % _esc(color))
+                return "".join(bits)
+
+            def _preview(self, ticket: Dict[str, Any], by_id: Dict[str, Any]) -> str:
                 rows = "".join("<tr><th>%s</th><td>%s</td></tr>" % (_esc(k), _esc(v))
                                for k, v in ticket.items() if k != "trail")
-                trail = "".join("<li>%s</li>" % _esc(_trail_line(e)) for e in ticket.get("trail") or [])
-                body = (self._header("") + "<div class='panel'><p><a href='/'>← board</a></p>"
-                        "<h1>%s — %s</h1><table>%s</table><h2>Trail</h2><ul>%s</ul></div>"
-                        % (_esc(ticket["id"]), _esc(ticket.get("title", "")), rows, trail))
-                self._send(200, self._page("Ticket %s" % ticket["id"], body))
+                report = "".join("<li>%s</li>" % _esc(_trail_line(e)) for e in ticket.get("trail") or [])
+                trace = "".join("<li>%s</li>" % _esc(json.dumps(e, default=str)) for e in ticket.get("trail") or [])
+                moves = "".join(
+                    "<form method='post' action='/move' style='display:inline'><input type='hidden' name='id' value='%s'>"
+                    "<input type='hidden' name='to' value='%s'><button class='btn'>%s</button></form> "
+                    % (_esc(ticket["id"]), _esc(k), _esc(n))
+                    for k, n in (("queued", "Queued"), ("in-flight", "In Progress"), ("review", "Review"),
+                                 ("done", "Approved"), ("triage", "Triage")))
+                return ("<aside id='preview'><p><a href='/'>✕ close</a></p>"
+                        "<h1>%s — %s</h1><div class='tabs'><button class='on' data-tab='details'>Details</button>"
+                        "<button data-tab='report'>Report</button><button data-tab='trace'>Trace</button></div>"
+                        "<div class='tabpane' id='tab-details'><table>%s</table><p>%s</p></div>"
+                        "<div class='tabpane' id='tab-report' style='display:none'><ul>%s</ul></div>"
+                        "<div class='tabpane' id='tab-trace' style='display:none'><ul>%s</ul></div></aside>"
+                        % (_esc(ticket["id"]), _esc(ticket.get("title", "")), rows, moves, report, trace))
 
-            # -- config page ----------------------------------------------------
+            # -- config slide-out --------------------------------------------
 
-            def _config_page(self, saved: bool = False) -> None:
-                cfg = server.config.all()
+            def _config_panel(self, params: Dict[str, List[str]]) -> str:
+                cfg = server.config.reload()
                 integrations = cfg.get("integrations") or {}
                 github = integrations.get("github") or {}
                 jira = integrations.get("jira") or {}
+                names = cfg.get("laneNames") or {}
 
-                def text(key, label, value="", kind="text", hint=""):
-                    return ("<div class='field'><label>%s%s</label>"
-                            "<input type='%s' name='%s' value='%s'></div>"
-                            % (_esc(label), (" — " + _esc(hint)) if hint else "", kind, key, _esc(value)))
+                def text(key, label, value="", kind="text", hint="", placeholder=""):
+                    return ("<div><h2>%s</h2><input type='%s' name='%s' value='%s' placeholder='%s' title='%s'>"
+                            "%s</div>" % (_esc(label), kind, key, _esc(value), _esc(placeholder),
+                                         _esc(hint), ("<div class='hint'>%s</div>" % _esc(hint)) if hint else ""))
                 def area(key, label, value=""):
-                    return ("<div class='field'><label>%s</label>"
-                            "<textarea name='%s'>%s</textarea></div>" % (_esc(label), key, _esc(value)))
+                    return ("<div><h2>%s</h2><textarea name='%s'>%s</textarea></div>"
+                            % (_esc(label), key, _esc(value)))
                 def check(key, label, checked, hint=""):
-                    return ("<div class='field check'><input type='checkbox' name='%s' value='1'%s> "
-                            "<span>%s%s</span></div>" % (key, " checked" if checked else "",
-                                                         _esc(label), (" — " + _esc(hint)) if hint else ""))
+                    return ("<label class='check'><input type='checkbox' name='%s' value='1'%s><span>%s</span></label>"
+                            % (key, " checked" if checked else "", _esc(label)))
                 def select(key, label, options, value):
                     opts = "".join("<option value='%s'%s>%s</option>" % (_esc(v), " selected" if v == value else "", _esc(v))
                                    for v in options)
-                    return "<div class='field'><label>%s</label><select name='%s'>%s</select></div>" % (_esc(label), key, opts)
+                    return "<div><h2>%s</h2><select name='%s'>%s</select></div>" % (_esc(label), key, opts)
 
-                names = cfg.get("laneNames") or {}
-                body = "".join([
-                    self._header("config"),
-                    "<div class='panel'><h1>Factory config</h1>",
-                    "<p class='meta'>Saved to the project (.circuitflow/config.json) and read by the plant. "
-                    "Credentials stay in the environment.</p>",
-                    "<p class='badge'>Saved</p>" if saved else "",
-                    "<form method='post' action='/config'>",
-                    "<h2>Project folder</h2><p>%s</p>" % _esc(server.project_label or "(embedded board)"),
-                    "<h2>Models</h2>",
-                    text("model", "Main model", cfg.get("model", ""), hint="binding name in CONFIG; empty = default"),
-                    text("utilityModel", "Utility model", cfg.get("utilityModel", ""), hint="empty = main model"),
-                    text("fallbackModel", "Fallback model", cfg.get("fallbackModel", ""), hint="empty = none"),
-                    "<h2>Station limits</h2>",
-                    text("maxSteps", "Max steps", cfg.get("maxSteps", ""), kind="number", hint="empty = app default"),
-                    text("maxDuration", "Max duration (min)", cfg.get("maxDuration", ""), kind="number", hint="empty = 60"),
-                    text("loopbackRetries", "Loop-back retries", cfg.get("loopbackRetries", ""), kind="number", hint="empty = 3"),
-                    check("maximizeThroughput", "Maximize throughput", cfg.get("maximizeThroughput", True) is not False,
-                          "pipeline mode; unchecked = batch-at-gate mode"),
-                    "<h2>Instructions</h2>",
-                    area("houseRules", "House rules (every station)", cfg.get("houseRules", "")),
-                    area("localTestStrategy", "Local test strategy (Validate/Review)", cfg.get("localTestStrategy", "")),
-                    area("cloudTestStrategy", "Cloud test strategy (Validate/Review)", cfg.get("cloudTestStrategy", "")),
+                return "".join([
+                    "<aside id='configPanel'><div class='chead'><b>Factory config</b>",
+                    "<button type='button' id='configclose' class='iconbtn' style='margin-left:auto' title='Close factory config'>✕</button></div>",
+                    "<form method='post' action='/config' style='display:contents'>",
+                    "<div class='cbody'>",
+                    "<div><h2>Project folder</h2><div style='color:#d4d4d8'>📁 %s</div></div>"
+                    % _esc(server.project_label or "(embedded board)"),
+                    "<div><h2>Deploy servers</h2><div class='hint'>Standalone plant — the project folder above is where this server works.</div></div>",
+                    text("model", "Main model", cfg.get("model") or "", hint="The model every station runs on unless a station overrides it", placeholder="default"),
+                    text("utilityModel", "Utility model", cfg.get("utilityModel") or "", hint="None = factory main model", placeholder="None (use factory model)"),
+                    text("fallbackModel", "Fallback model", cfg.get("fallbackModel") or "", hint="One retry when the main model is down", placeholder="None"),
+                    text("maxSteps", "Max steps", cfg.get("maxSteps") or "", kind="number", hint="Step cap per station run", placeholder="60 (app default)"),
+                    text("maxDuration", "Max duration (min)", cfg.get("maxDuration") or "", kind="number", hint="Wall-clock cap per station run", placeholder="60 (factory default)"),
+                    text("loopbackRetries", "Loop-back retries", cfg.get("loopbackRetries") or "", kind="number", hint="Default attempts before a looped-back ticket files to Triage", placeholder="3 (default)"),
+                    check("maximizeThroughput", "Maximize throughput", cfg.get("maximizeThroughput", True) is not False),
+                    area("houseRules", "House rules", cfg.get("houseRules", "")),
+                    area("localTestStrategy", "Local test strategy", cfg.get("localTestStrategy", "")),
+                    area("cloudTestStrategy", "Cloud test strategy", cfg.get("cloudTestStrategy", "")),
                     select("environment", "Environment", ["local", "cloud"], cfg.get("environment", "local")),
-                    "<h2>Worktrees</h2>",
                     select("worktreeScope", "Worktree scope", ["ticket", "spec", "release"], cfg.get("worktreeScope", "ticket")),
-                    text("maxWorktrees", "Max worktrees", cfg.get("maxWorktrees", ""), kind="number"),
-                    "<h2>Lane names</h2>",
-                    text("laneName-in-flight", "In-flight lane", names.get("in-flight", "")),
-                    text("laneName-review", "Review lane", names.get("review", "")),
-                    text("laneName-done", "Done lane", names.get("done", "")),
-                    "<h2>GitHub integration</h2>",
+                    text("maxWorktrees", "Max worktrees", cfg.get("maxWorktrees") or "", kind="number", hint="Blank = unlimited", placeholder="Unlimited"),
+                    text("maxThreads", "Max threads", cfg.get("maxThreads") if cfg.get("maxThreads") is not None else 10, kind="number", hint="Default 10; 1 = sequential"),
+                    check("stationTrace", "Enable trace", cfg.get("stationTrace", True) is not False),
+                    text("laneName-in-flight", "Lane name — In Progress", names.get("in-flight", ""), placeholder="In Progress"),
+                    text("laneName-review", "Lane name — Review", names.get("review", ""), placeholder="Review"),
+                    text("laneName-done", "Lane name — Approved", names.get("done", ""), placeholder="Approved"),
+                    "<div><h2>Issue tracking — GitHub</h2>",
                     check("github-enabled", "GitHub Issues lane connected", bool(github.get("enabled"))),
-                    text("github-repo", "Repo override", github.get("repo", ""), hint="owner/name; empty = bound folder remote"),
-                    area("github-extraRepos", "Additional repos (one per line)",
-                         "\n".join(github.get("extraRepos") or [])),
-                    text("github-pollSeconds", "Poll seconds", github.get("pollSeconds", ""), kind="number"),
-                    "<h2>Jira integration</h2>",
+                    text("github-repo", "Repo override", github.get("repo", ""), hint="owner/name; empty mirrors the bound folder's own remote", placeholder="e.g. acme/public-tickets"),
+                    area("github-extraRepos", "Additional repos (one per line)", "\n".join(github.get("extraRepos") or [])),
+                    text("github-pollSeconds", "Poll seconds", github.get("pollSeconds") or "", kind="number"),
+                    "</div><div><h2>Issue tracking — Jira</h2>",
                     check("jira-enabled", "Jira lane connected", bool(jira.get("enabled"))),
                     text("jira-site", "Site", jira.get("site", ""), hint="e.g. acme.atlassian.net"),
                     text("jira-project", "Project", jira.get("project", "")),
                     text("jira-type", "Issue type", jira.get("type", "")),
                     text("jira-statusMap-claimed", "Status on claimed", (jira.get("statusMap") or {}).get("claimed", "")),
                     text("jira-statusMap-inProgress", "Status on in-progress", (jira.get("statusMap") or {}).get("inProgress", "")),
-                    text("jira-watchStatuses", "Watch statuses (comma-separated)",
-                         ", ".join(jira.get("watchStatuses") or [])),
-                    "<p class='meta'>Credentials come from the environment (JIRA_EMAIL / JIRA_API_TOKEN, gh token) — never stored here.</p>",
-                    "<button class='btn' type='submit'>Save config</button></form></div>",
+                    text("jira-watchStatuses", "Watch statuses (comma-separated)", ", ".join(jira.get("watchStatuses") or [])),
+                    "<div class='hint'>Credentials come from the environment (JIRA_EMAIL / JIRA_API_TOKEN, gh token) — never stored here.</div>",
+                    "<button class='btn-blue' type='submit'>Save config</button>",
+                    "</div></form></aside>",
                 ])
-                self._send(200, self._page("Factory config", body))
 
             def _save_config(self, form: Dict[str, Any]) -> None:
                 def num(key):
-                    raw = (form.get(key) or "").strip()
-                    return int(raw) if raw.isdigit() else None
+                    raw = str(form.get(key) or "").strip()
+                    return int(raw) if raw.lstrip("-").isdigit() else None
                 def lines(key):
-                    return [ln.strip() for ln in (form.get(key) or "").splitlines() if ln.strip()]
-                lane_names = {
-                    "in-flight": (form.get("laneName-in-flight") or "").strip(),
-                    "review": (form.get("laneName-review") or "").strip(),
-                    "done": (form.get("laneName-done") or "").strip(),
-                }
+                    return [ln.strip() for ln in str(form.get(key) or "").splitlines() if ln.strip()]
                 values: Dict[str, Any] = {
-                    "model": (form.get("model") or "").strip() or None,
-                    "utilityModel": (form.get("utilityModel") or "").strip() or None,
-                    "fallbackModel": (form.get("fallbackModel") or "").strip() or None,
+                    "model": str(form.get("model") or "").strip() or None,
+                    "utilityModel": str(form.get("utilityModel") or "").strip() or None,
+                    "fallbackModel": str(form.get("fallbackModel") or "").strip() or None,
                     "maxSteps": num("maxSteps"),
                     "maxDuration": num("maxDuration"),
                     "loopbackRetries": num("loopbackRetries"),
@@ -436,42 +769,41 @@ class BoardServer:
                     "environment": form.get("environment", "local"),
                     "worktreeScope": form.get("worktreeScope", "ticket"),
                     "maxWorktrees": num("maxWorktrees"),
-                    "laneNames": {k: v for k, v in lane_names.items() if v},
+                    "maxThreads": num("maxThreads"),
+                    "stationTrace": form.get("stationTrace") == "1",
+                    "laneNames": {k: v for k, v in {
+                        "in-flight": str(form.get("laneName-in-flight") or "").strip(),
+                        "review": str(form.get("laneName-review") or "").strip(),
+                        "done": str(form.get("laneName-done") or "").strip(),
+                    }.items() if v},
                     "integrations": {
                         "github": {
                             "enabled": form.get("github-enabled") == "1",
-                            "repo": (form.get("github-repo") or "").strip(),
+                            "repo": str(form.get("github-repo") or "").strip(),
                             "extraRepos": lines("github-extraRepos"),
                             "pollSeconds": num("github-pollSeconds"),
                         },
                         "jira": {
                             "enabled": form.get("jira-enabled") == "1",
-                            "site": (form.get("jira-site") or "").strip(),
-                            "project": (form.get("jira-project") or "").strip(),
-                            "type": (form.get("jira-type") or "").strip(),
+                            "site": str(form.get("jira-site") or "").strip(),
+                            "project": str(form.get("jira-project") or "").strip(),
+                            "type": str(form.get("jira-type") or "").strip(),
                             "statusMap": {
-                                "claimed": (form.get("jira-statusMap-claimed") or "").strip(),
-                                "inProgress": (form.get("jira-statusMap-inProgress") or "").strip(),
+                                "claimed": str(form.get("jira-statusMap-claimed") or "").strip(),
+                                "inProgress": str(form.get("jira-statusMap-inProgress") or "").strip(),
                             },
-                            "watchStatuses": [s.strip() for s in (form.get("jira-watchStatuses") or "").split(",") if s.strip()],
+                            "watchStatuses": [s.strip() for s in str(form.get("jira-watchStatuses") or "").split(",") if s.strip()],
                         },
                     },
                 }
                 server.config.save(values)
-                self._config_page(saved=True)
-
-            def _login_page(self, error: str = "") -> None:
-                body = (self._header("") + "<div class='panel'><h1>Factory board</h1>%s"
-                        "<form method='post' action='/login'><div class='field'><label>Password</label>"
-                        "<input type='password' name='password' autofocus></div>"
-                        "<button class='btn' type='submit'>Log in</button></form></div>"
-                        % ("<p>%s</p>" % _esc(error) if error else ""))
-                self._send(401 if error else 200, self._page("Log in", body))
+                self._redirect("/?config=1&saved=1")
 
             # -- verbs -------------------------------------------------------
 
             def do_GET(self) -> None:  # noqa: N802
-                path = urlparse(self.path).path
+                parsed = urlparse(self.path)
+                path, params = parsed.path, parse_qs(parsed.query)
                 if path == "/login":
                     if self._authed():
                         self._redirect("/")
@@ -481,15 +813,15 @@ class BoardServer:
                 if not self._require_auth():
                     return
                 if path == "/":
-                    self._board_page()
+                    self._board_page(params)
                 elif path == "/config":
-                    self._config_page()
+                    self._redirect("/?config=1")
                 elif path == "/api/tickets":
                     self._send(200, json.dumps({"tickets": server.board.list()}), "application/json")
                 elif path.startswith("/tickets/"):
-                    self._ticket_page(unquote(path[len("/tickets/"):]))
+                    self._redirect("/?selected=%s" % quote(unquote(path[len("/tickets/"):])))
                 else:
-                    self._send(404, self._page("Not found", self._header("") + "<div class='panel'><h1>Not found</h1></div>"))
+                    self._send(404, self._page("Not found", "<div class='panel'><h1>Not found</h1></div>"))
 
             def do_POST(self) -> None:  # noqa: N802
                 path = urlparse(self.path).path
@@ -520,11 +852,76 @@ class BoardServer:
                 if path == "/config":
                     self._save_config(form)
                     return
+                if path == "/api/prefs":
+                    patch = {k: form[k] for k in ("collapsed", "order", "widths") if k in form}
+                    # JS sends collapsed/order/widths keys; map to config keys.
+                    values: Dict[str, Any] = {}
+                    if "collapsed" in patch:
+                        values["collapsedColumns"] = patch["collapsed"]
+                    if "order" in patch:
+                        values["columnOrder"] = patch["order"]
+                    if "widths" in patch:
+                        values["laneWidths"] = patch["widths"]
+                    if values:
+                        server.config.save(values)
+                    self._send(200, "{}", "application/json")
+                    return
+                if path == "/api/rename":
+                    kind, key, name = str(form.get("kind", "")), str(form.get("key", "")), str(form.get("name", "")).strip()
+                    if kind == "lane" and name:
+                        names = server.config.lane_names()
+                        names[key] = name
+                        server.config.save({"laneNames": names})
+                    elif kind == "list" and name:
+                        names = server.config.list_names()
+                        names[key] = name
+                        if key.startswith("custom:"):
+                            server.config.save({"listNames": names})
+                        else:
+                            server.config.save({"listNames": names})
+                    self._send(200, "{}", "application/json")
+                    return
+                if path == "/plant/stop":
+                    self._send(200, self._page("Stopping", "<div class='panel'><h1>Stopping the factory…</h1></div>"))
+                    if server.on_stop is not None:
+                        threading.Thread(target=lambda: (time.sleep(0.1), server.on_stop()), daemon=True).start()
+                    return
+                if path == "/tickets":
+                    title = str(form.get("title") or "").strip()
+                    target = str(form.get("target") or "queued")
+                    if title:
+                        ticket: Dict[str, Any] = {
+                            "id": "T-%s" % uuid.uuid4().hex[:8], "title": title,
+                            "kind": "spec" if target == "specs" else "ticket",
+                            "list": _list_for_column(target),
+                            "state": "triage" if target == "triage" else "queued",
+                            "status": server.queue.get("status"),
+                            "labels": [server.queue["label"]] if server.queue.get("label") else [],
+                        }
+                        server.board.add(ticket)
+                    self._redirect("/")
+                    return
+                if path == "/lists":
+                    name = str(form.get("name") or "").strip()
+                    if name:
+                        names = server.config.custom_lists()
+                        if name not in names:
+                            names.append(name)
+                        server.config.save({"customLists": names})
+                    self._redirect("/")
+                    return
                 if path == "/move":
-                    ticket_id = form.get("id", "")
-                    to_state = form.get("to", "")
-                    if to_state in ("queued", "in-flight", "review", "done", "triage"):
-                        server.move(ticket_id, to_state)
+                    try:
+                        server.move_to_column(str(form.get("id", "")), str(form.get("to", "")))
+                    except (KeyError, ValueError):
+                        pass
+                    self._redirect("/")
+                    return
+                if path == "/release":
+                    try:
+                        server.move_to_column(str(form.get("id", "")), "shipped")
+                    except (KeyError, ValueError):
+                        pass
                     self._redirect("/")
                     return
                 if path.startswith("/claim/"):
@@ -536,7 +933,16 @@ class BoardServer:
                     server.move(ticket_id, "done" if path.endswith("/approve") else "triage")
                     self._redirect("/")
                     return
-                self._send(404, self._page("Not found", self._header("") + "<div class='panel'><h1>Not found</h1></div>"))
+                self._send(404, self._page("Not found", "<div class='panel'><h1>Not found</h1></div>"))
+
+            def _login_page(self, error: str = "") -> None:
+                body = ("<div class='panel' style='max-width:360px;margin:4rem auto;background:#18181b;border:1px solid #3f3f46;border-radius:10px;padding:1.2rem'>"
+                        "<h1 style='font-size:1rem'>Factory board</h1>%s"
+                        "<form method='post' action='/login'><div class='field'><label>Password</label>"
+                        "<input type='password' name='password' autofocus style='width:100%%;background:#27272a;border:1px solid #3f3f46;border-radius:6px;color:#f4f4f5;padding:.45rem .6rem'></div>"
+                        "<button class='btn-blue' type='submit' style='margin-top:.6rem'>Log in</button></form></div>"
+                        % ("<p>%s</p>" % _esc(error) if error else ""))
+                self._send(401 if error else 200, self._page("Log in", body))
 
         self._httpd = ThreadingHTTPServer((host, port), Handler)
         self._thread = threading.Thread(target=self._httpd.serve_forever, daemon=True,
@@ -552,6 +958,37 @@ class BoardServer:
         if self._thread is not None:
             self._thread.join(timeout=5)
             self._thread = None
+
+
+def _list_for_column(column: str) -> str:
+    if column.startswith("custom:"):
+        return column[len("custom:"):]
+    return column
+
+
+def _derived_from(ticket: Dict[str, Any], by_id: Dict[str, Any]) -> str:
+    parts: List[str] = []
+    parent_id = ticket.get("parent_id") or ticket.get("parentId") or ticket.get("parent")
+    parent = by_id.get(parent_id) if parent_id else None
+    deps = [by_id.get(d) for d in (ticket.get("depends_on") or ticket.get("dependsOn") or [])]
+    if parent and parent.get("kind") == "spec" and parent.get("title"):
+        parts.append("spec: %s" % parent["title"])
+    elif deps and deps[0] and deps[0].get("kind") == "spec" and deps[0].get("title"):
+        parts.append("spec: %s" % deps[0]["title"])
+    siblings = [d for d in deps if d and d.get("kind") != "spec" and d.get("title")]
+    if siblings:
+        parts.append("after: %s%s" % (siblings[0]["title"], " +%d" % (len(siblings) - 1) if len(siblings) > 1 else ""))
+    return " · ".join(parts)
+
+
+def _waiting_on(ticket: Dict[str, Any], by_id: Dict[str, Any]) -> str:
+    for dep_id in (ticket.get("depends_on") or ticket.get("dependsOn") or []):
+        dep = by_id.get(dep_id)
+        if dep is None:
+            return "waiting on: %s" % dep_id
+        if dep.get("kind") != "spec" and dep.get("state") not in ("done", "review"):
+            return "waiting on: %s" % (dep.get("title") or dep_id)
+    return ""
 
 
 def _trail_line(entry: Any) -> str:

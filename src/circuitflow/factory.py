@@ -737,7 +737,8 @@ class Factory:
             if serving_password is not None:
                 server = BoardServer(self._board, password=serving_password or None,
                                      config=BoardConfig(self._config_path()),
-                                     project_label=str(self._root))
+                                     project_label=str(self._root), queue=self.queue,
+                                     on_stop=watcher_stop.set)
                 try:
                     served_url = server.start(host, 8000 if port is None else port)
                 except OSError as exc:
