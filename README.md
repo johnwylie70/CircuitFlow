@@ -48,33 +48,41 @@ Planning, building, validating and reviewing are stations in a lane, the loop-ba
 ![The release factory designed in Circuitry Studio](docs/assets/release-factory.png)
 
 ```python
-from circuitflow import board, factory, gather, manager, station, ui, worktree
+from circuitflow import factory, station
 
-@manager(model="fast", brief_file="manager/policy.md", threads=3)
-def schedule(work: dict) -> dict: ...
+@station("plan",     brief_file="briefs/plan.md")
+def plan(ticket: dict) -> dict: ...
 
-@station("build", model="builder", brief_file="briefs/build.md", tools=["files", "shell"])
-def build(ticket: dict) -> dict: ...
+@station("build",    brief_file="briefs/build.md", model="builder")
+def build(work: dict) -> dict: ...
 
-def run_ticket(ticket: dict) -> dict:
-    with worktree(ticket["id"]) as project:          # a tree per lane
-        for attempt in range(3):                     # the drawn loop-back
-            result = validate(build({**ticket, "project": project}))
-            if result["exit"] == "complete":
-                return result
-            ticket = {**ticket, "findings": result["findings"]}
-        return give_up(ticket)
+@station("validate", brief_file="briefs/validate.md", sends_back_to="build")
+def validate(work: dict) -> dict: ...
 
-@factory(manager=schedule)
-def release(_=None) -> dict:
-    batch = board.claim(status="Ready for Factory", label="factory-ready")
-    passed = [r for r in gather(*[run_ticket(t) for t in batch]) if r["exit"] == "complete"]
-    if not ui.confirm("Release these tickets?", passed):
-        return {"held": len(passed)}
-    return release_pr(integrate(passed))
+@station("review",   brief_file="briefs/review.md", sends_back_to="build")
+def review(work: dict) -> dict: ...
+
+@station("integrate", brief_file="briefs/integrate.md", model="builder")
+def integrate(batch: list[dict]) -> dict: ...
+
+@factory(
+    board="jira", project="OPS",
+    queue={"status": "Ready for Factory", "label": "factory-ready"},
+    lanes=3, worktrees=True, gate="human",
+    then=[integrate],                       # the Then rejoin: the batch, after the gate
+)
+def release(ticket: dict) -> dict:
+    plan(ticket)
+    built = build(ticket)
+    validate(built)
+    review(built)
+    return built
+
+if __name__ == "__main__":
+    release()                               # 3 issues from Jira, in parallel, held at the gate
 ```
 
-Loop-backs are loops with findings, lanes are `gather`, worktrees are a context manager. The `@factory`, `@station`, `@manager` and `worktree` constructs are designed but not shipped; the [factory page](docs/factory.md) has the full file and says what exists.
+Loop-backs are a station property (`sends_back_to`), lanes and worktrees are factory settings, and `then=` is the batch step after the gate. The `@factory` and `@station` constructs are designed but not shipped; the [factory page](docs/factory.md) has the full file and says what exists.
 
 ## It runs on its own
 
