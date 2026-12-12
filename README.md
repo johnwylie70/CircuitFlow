@@ -95,6 +95,12 @@ For flows, Studio is the visual half. Draw the workflow and it generates working
 
 Selection runs both ways: select a node and its code is selected; put the cursor in the code and the node is selected. A diagram becomes a readable API contract for stakeholders and a runnable program for the engineer, from one file.
 
+## Docs
+
+The [docs](docs/) cover models, agents, harness sessions, knowledge, procedures
+and flows. They live in this repository; Circuitry's user help will carry a
+copy at release, so the two never describe different software.
+
 ## Author
 
 CircuitFlow and [Circuitry Studio](https://www.circuitry.dev) are created by John Wylie. For commercial discussions, or if you would like help applying them to a project, reach me on [LinkedIn](https://www.linkedin.com/in/jowylie/).

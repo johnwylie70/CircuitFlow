@@ -1,0 +1,112 @@
+# Models
+
+A model is a caller: messages and tool schemas in, a reply out. It holds no
+conversation — the agent or harness owns the transcript. Three wires cover the
+field: OpenAI-compatible HTTP, native Ollama, and CLI coding agents.
+
+## A binding in the file
+
+```python
+CONFIG = {
+    "models": {
+        "default": {"provider": "openai", "model": "gpt-4o-mini"},
+        "fast":    {"provider": "openai", "model": "gpt-4o-mini"},
+        "builder": {"provider": "cli", "model": "claude-code"},
+        "qwen":    {"provider": "ollama", "base_url": "192.168.1.20:11434", "model": "qwen4"},
+    },
+}
+
+@agent(model="fast")
+def classify(ticket: dict) -> str:
+    'Is this ticket urgent, normal or spam?'
+```
+
+The binding names the model; the environment supplies the credential. The same
+file therefore runs in the editor, on a laptop and on a server without edits.
+
+## Credentials
+
+The provider's conventional variable is used when the binding does not name
+one:
+
+| Provider | Variable |
+|---|---|
+| `openai` | `OPENAI_API_KEY` |
+| `anthropic`* | `ANTHROPIC_API_KEY` |
+| `google`* | `GEMINI_API_KEY` |
+| `groq` | `GROQ_API_KEY` |
+| `mistral` | `MISTRAL_API_KEY` |
+| `deepseek` | `DEEPSEEK_API_KEY` |
+| `xai` | `XAI_API_KEY` |
+| `openrouter` | `OPENROUTER_API_KEY` |
+| `together` | `TOGETHER_API_KEY` |
+| `fireworks` | `FIREWORKS_API_KEY` |
+
+\* the native Anthropic and Google wires are not built yet.
+
+A non-standard name is named, never carried:
+
+```python
+"gateway": {"base_url": "llm.internal:443", "key": "ACME_LLM_KEY", "model": "internal-7b"}
+```
+
+`key` is the name of an environment variable. A generated file never contains a
+secret.
+
+## Local and LAN servers
+
+A bare `host:port` is accepted and defaults to `http://`:
+
+```python
+"qwen":    {"base_url": "192.168.1.20:11434", "model": "qwen4"}          # OpenAI-compatible
+"qwen":    {"provider": "ollama", "base_url": "10.0.0.5:11434", "model": "qwen4"}  # native
+"strata":  {"base_url": "http://localhost:8080/v1", "model": "qwen4-35b"}
+```
+
+A LAN server needs no key unless it wants one. Failures name the URL they
+tried, so a wrong address never looks like a model problem.
+
+## CLI agents
+
+```python
+"builder": {"provider": "cli", "model": "claude-code"}
+"builder": {"provider": "cli", "model": "opencode"}
+"builder": {"provider": "cli", "command": ["my-agent", "--stdin"]}
+```
+
+Built-in commands: `claude` (`-p`), `opencode` (`run --format json`), `codex`
+(`exec`), `gemini` (`-p`). The prompt goes on stdin unless the command contains
+`{prompt}`, so a long brief never hits the command-line limit.
+
+The executable is searched for on the PATH and in the usual install locations
+(`~/.local/bin`, `~/.opencode/bin`, Homebrew, npm globals, `AppData` on
+Windows), and the answer is remembered for the process. Override with
+`CIRCUITFLOW_<TOOL>_PATH`, add directories with `CIRCUITFLOW_BIN_DIRS`.
+
+A CLI agent brings its own tools, login and context management. The library
+does not pass tool schemas to it and does not compact for it.
+
+## Direct use
+
+```python
+from circuitflow import models
+
+model = models.make("fast", CONFIG)          # or models.configure(CONFIG); models.get("fast")
+reply = model.complete([{"role": "user", "content": "hello"}])
+print(reply.text, reply.usage.total_tokens)
+```
+
+## Errors
+
+Every provider failure becomes one of: `AuthError`, `RateLimit` (with
+`retry_after`), `ContextOverflow`, `ModelNotFound`, `ProviderDown`,
+`UnsupportedProvider`. The loop acts on the type — compaction on overflow, a
+retry on a rate limit — and the message names the binding, the URL or the
+variable.
+
+## Windows
+
+`model.window` is the context the model can hold, when the provider says.
+Ollama's `/api/ps` is queried for the real loaded value; otherwise the library
+assumes a size for the provider and labels it as an assumption. Compaction
+uses it.

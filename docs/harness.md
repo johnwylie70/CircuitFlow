@@ -1,0 +1,121 @@
+# Harness
+
+A harness is a step that does work: a standing brief, a project folder, a
+curated tool set and named ways to finish. It is headless — it returns a
+result and a trace, and whatever called it decides how to show them.
+
+```python
+from circuitflow import harness
+
+@harness(brief_file="briefs/build.md", tools=["files", "shell"], project=".")
+def build(ticket: dict) -> dict:
+    pass
+
+result = build({"id": "T-104", "title": "Add CSV export"})
+print(result["exit"], result["summary"])
+```
+
+## The brief
+
+The brief is the standing role — who this station is, what it may do, how it
+must finish. In order of preference:
+
+```python
+@harness(brief="You are the build station. ...")
+@harness(brief_file="briefs/build.md")
+@harness()          # the docstring is the brief
+```
+
+A `brief_file` resolves relative to the file that declares the harness and
+fails loudly if it is missing — the file is the artifact, so a dangling brief
+is an error, not an empty prompt.
+
+`context=` adds material for this run only; `brief` stays the same every time,
+which is what makes it cacheable.
+
+## Tools
+
+`tools=` mixes named grants with your own functions and `Tool` specs:
+
+```python
+@harness(brief="...", tools=["files", "shell", my_tool])
+```
+
+Grant groups:
+
+| Grant | Tools |
+|---|---|
+| `files` | `read`, `write`, `list`, `search` |
+| `shell` | `shell` |
+
+Every path resolves inside `project` and nowhere else. Results are bounded, so
+one careless read of a large file cannot consume the session.
+
+`knowledge=` works exactly as it does for an agent (see [Knowledge](knowledge.md)),
+and `@proc` functions in the module are exposed automatically.
+
+## Exit operations
+
+A harness does not finish by answering; it finishes by calling an operation:
+
+| Operation | Payload |
+|---|---|
+| `complete` | `summary` |
+| `send_back` | `findings`, optional `to` |
+| `give_up` | `reason` |
+| `file_ticket` | `title`, optional `body` |
+| `attach` | `path`, optional `note` |
+| `notify` | `message` |
+
+The default set is `complete`, `send_back`, `give_up`. Choose with
+`exits=["complete", "send_back", "give_up"]`.
+
+A prose reply is not a result. It is nudged twice ("call one of these now") and
+then the session fails with `MissingExit`. An invalid call — `complete` with an
+empty summary — is reported back to the model so it can try again.
+
+## The result
+
+```python
+{
+  "summary": "Added CSV export and a test.",
+  "exit": "complete",
+  "steps": 7,
+  "usage": {"prompt": 8123, "completion": 640},
+  "compacted": 1,
+  "trace": [
+      {"type": "tool", "name": "read", "ok": True, "chars": 512, "step": 1},
+      {"type": "compaction", "generation": 1, "before": 24000, "after": 6000},
+      {"type": "exit", "name": "complete", "step": 7},
+      {"type": "finished", "name": "complete", "step": 7}
+  ],
+}
+```
+
+The payload is merged at the top level, so a flow can pass `result` straight to
+the next station. `trace` is the interface a UI or a board formats.
+
+## Sessions and compaction
+
+One harness call is one session: its own brief, its own context, its own
+transcript. Nothing is shared with the next station except the payload it
+returns.
+
+When the window fills, the session compacts: the older tool rounds are
+summarised, the original request is kept in front, and the newest rounds stay
+verbatim. A compaction that fails or produces the wrong shape is discarded and
+live history is kept; that is why a bad summary can cost a turn but never the
+run.
+
+## CLI agents
+
+A harness whose model is a CLI agent (`claude`, `opencode`, …) is delegated:
+the CLI brings its own tools and memory, so no tool schemas are sent and the
+session does not compact. The final text becomes the `complete` summary. Step
+and time limits still apply.
+
+## Limits
+
+`max_steps` (default 20) bounds the tool loop; `max_nudges` (default 2) bounds
+prose replies; `context_share` (default 0.55) is how much of the window the
+conversation may use.

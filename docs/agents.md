@@ -1,0 +1,113 @@
+# Agents
+
+`@agent` turns a function into one model step: a prompt, some material, an
+optional set of tools, and a result. It has its own disposable context — it
+does not remember the last call.
+
+```python
+from circuitflow import agent
+
+@agent(model="fast")
+def classify(ticket: dict) -> str:
+    'Is this ticket urgent, normal or spam?'
+
+severity = classify({"subject": "Server down", "body": "Everything is offline"})
+```
+
+- The **docstring is the prompt**.
+- The **arguments are the material**: a single value is sent as JSON, several
+  are sent as `{"args": [...], "kwargs": {...}}`.
+- The **return annotation decides the result**: `str` is the text, `dict` and
+  `list` parse JSON (code fences tolerated), `int`/`float`/`bool` convert.
+- A model that returns prose ends the step. A model that asks for tools keeps
+  going, up to `max_steps` (default 20).
+
+## Tools
+
+A tool is a function. Its schema is read from the signature and docstring:
+
+```python
+def lookup_order(orderId: str, include_items: bool = False) -> dict:
+    """Look up an order by its ID.
+
+    orderId: the order identifier
+    include_items: include line items in the result
+    """
+    ...
+
+@agent(model="default", tools=[lookup_order])
+def support(ticket: dict) -> str:
+    'Answer the customer. Use lookup_order for order questions.'
+```
+
+### An explicit schema
+
+When a signature cannot say enough — a third-party callable, a renamed tool, a
+JSON Schema you already have — use a `Tool`:
+
+```python
+from circuitflow import Tool
+
+lookup = Tool(
+    fn=lookup_order,
+    name="lookup_order",
+    description="Look up an order by its ID. Use when the user mentions one.",
+    parameters={
+        "type": "object",
+        "properties": {"orderId": {"type": "string"}},
+        "required": ["orderId"],
+    },
+)
+
+@agent(model="default", tools=[lookup])
+def support(ticket: dict) -> str: ...
+```
+
+Any object with a `.tools()` method also works, which is how an MCP server or a
+tool registry plugs in.
+
+## Knowledge
+
+Attach stores and the agent can look things up:
+
+```python
+@agent(model="apple-intelligence", knowledge=["Kestrelwood Knowledge"])
+def write_reply(ticket: dict) -> str:
+    'Answer only from the shop knowledge you are given.'
+```
+
+The store is announced in the prompt, a `search_<store>` tool is registered
+for models that can call tools, and the top passages are pre-fetched for
+models that cannot. See [Knowledge](knowledge.md).
+
+## Procedures
+
+A function marked `@proc` in the same module becomes a `proc_<name>` tool
+automatically — the canvas's procedure behaviour, with no registration step:
+
+```python
+from circuitflow import proc
+
+@proc(description="Look up an order by its ID. Use when the user mentions one.")
+def lookup_order(orderId: str) -> dict: ...
+
+@agent(model="default")
+def support(ticket: dict) -> str:
+    'Answer the customer. Use proc_lookup_order for order questions.'
+```
+
+Pass `procs=False` to turn the automatic exposure off for one agent. See
+[Procedures](procedures.md).
+
+## Failures
+
+A tool that raises does not crash the step: the error text goes back to the
+model, which can retry or explain. A missing tool is reported the same way. The
+step stops at `max_steps` with `StepLimit`; provider errors surface by type
+(`AuthError`, `RateLimit`, …).
+
+## What it is not
+
+An agent is not a harness. It has no project folder, no file or shell tools by
+default, and no exit contract. When a step must do work rather than answer, use
+[`@harness`](harness.md).
