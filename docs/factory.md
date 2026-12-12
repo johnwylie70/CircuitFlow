@@ -100,6 +100,31 @@ def release(ticket: dict) -> dict:
 The declaration form is for the template (the pipeline is fixed); the decorator
 form is for a path that needs its own logic.
 
+### Hooks (optional)
+
+A station can wrap its session with deterministic code on either side. It is
+not part of the simple demo; it is here for when a station genuinely needs
+code, and it keeps the body empty.
+
+```python
+@station(
+    role="review",
+    context="Use headless Playwright for testing: npx playwright test.",
+    before=attach_renders,     # (envelope) -> envelope, before the session
+    after=verify_captures,     # (result) -> result, after it
+)
+def review(work: dict) -> dict: ...
+```
+
+- **`before(envelope)`** — prepare or check the input, attach artifacts, fail
+  fast. Raising stops the station before the model is called.
+- **`after(result)`** — check or shape the result before the envelope moves on.
+  Raising is a station error, routed like any other.
+- Both are plain functions: testable without a model, and visible to the writer
+  and reader by name.
+- The body stays `...`. Hooks are the code path; nothing hides in an empty
+  function.
+
 ## The manager
 
 A factory's scheduler is its own role: what work is ready, how many lanes, what
