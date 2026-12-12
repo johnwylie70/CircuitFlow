@@ -11,11 +11,17 @@ Status: the runner core is implemented — the shortform declaration and the
 longform lane body, board claim/allocate/walk, loop-backs with bounds, the
 per-pass gate hold, `then` steps, worktree lanes, `once()` and `serve()`, over
 the local (sqlite), memory, or a custom board. Standalone, `serve()` also
-serves the board itself in the browser (its core slice: lanes as columns,
-ticket detail and trails, claim, and gate approve/reject — behind a login
-when `serve(password=…)` is set, see below). Not yet: the remaining served
-board parity slices (config panel, station monitor, run log, integration
-settings), the Jira/GitHub board adapters, and the AI-backed manager
+serves the board itself in the browser, in Circuitry's own visual language:
+dark lanes (Queued / In Progress / Review / Approved / Triage, renamable),
+drag-a-card lane moves, ticket detail and trails, claim and gate
+approve/reject, and the factory config panel (models, limits, loop-back
+bound, house rules and test strategies, worktree policy, lane names,
+GitHub/Jira connection settings) persisted to the project's
+`.circuitflow/config.json` and read by the plant — behind a login when
+`serve(password=…)` is set. GitHub/Jira lanes appear when those integrations
+are connected in config. Not yet: the station monitor and run-log parity
+slices, the Jira/GitHub mirroring adapters behind those lanes, and the
+AI-backed manager
 session (a custom manager callable works today; `@manager` declares its
 model/brief for that path). Nothing here needs a real task to use its
 mechanics — stations are harness sessions, testable with a scripted model.

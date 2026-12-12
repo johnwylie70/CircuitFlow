@@ -47,7 +47,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional
 
 from .board import MemoryBoard, SqliteBoard, check_board
-from .board_server import BoardServer
+from .board_server import BoardConfig, BoardServer
 from .models.base import CircuitFlowError
 from .stations import ROLES, Station, make_station, resolve_station, station_key
 
@@ -247,13 +247,15 @@ class Factory:
         pipeline: Optional[Iterable[Any]] = None,
         lane: Optional[Callable[..., Any]] = None,
         loopbacks: Optional[Dict[Any, Any]] = None,
-        loopback_retries: int = 3,
+        loopback_retries: Optional[int] = None,
         gate: Optional[str] = None,
         then: Optional[Iterable[Any]] = None,
         stations: Optional[Iterable[Any]] = None,
         gate_handler: Optional[Callable[[List[Dict[str, Any]]], Dict[str, str]]] = None,
         name: Optional[str] = None,
     ) -> None:
+        # loopback_retries=None means "not pinned in code": the board-edited
+        # project config supplies it, else the default 3.
         if lane is not None and pipeline:
             raise ValueError("a factory takes a pipeline (shortform) or a lane subflow (longform), not both")
         if lane is None and not pipeline:
@@ -272,7 +274,9 @@ class Factory:
         self.lane_fn = lane
         self.pipeline_items = list(pipeline or [])
         self.then_items = list(then or [])
-        self.loopback_retries = loopback_retries
+        self._loopback_retries_explicit = loopback_retries
+        self.loopback_retries = loopback_retries if loopback_retries is not None else 3
+        self._loopbacks_raw = loopbacks
         self.gate = gate
         self.gate_handler = gate_handler
         self._pipeline = [
@@ -281,7 +285,7 @@ class Factory:
         keys = [key for key, _ in self._pipeline]
         if len(set(keys)) != len(keys):
             raise ValueError("pipeline station names must be unique: %s" % (keys,))
-        self.loopbacks = _normalise_loopbacks(loopbacks, keys, loopback_retries)
+        self.loopbacks = _normalise_loopbacks(loopbacks, keys, self.loopback_retries)
         self._registry: Dict[str, Any] = {}
         for item in list(self.pipeline_items) + list(self.then_items) + list(stations or []):
             self._registry[station_key(item, resolve_station(item))] = item
@@ -342,6 +346,24 @@ class Factory:
         if self.worktrees:
             self._require_git()
         return self._board
+
+    def _config_path(self) -> Path:
+        return self._root / ".circuitflow" / "config.json"
+
+    def _load_config(self) -> Dict[str, Any]:
+        return BoardConfig(self._config_path()).all() if self._root is not None else {}
+
+    def _refresh_loopbacks(self) -> None:
+        """Re-derive the loopback bound: code pins it, else board config, else 3."""
+        if self._loopbacks_raw is None:
+            return
+        bound = self._loopback_retries_explicit
+        if bound is None:
+            configured = self._load_config().get("loopbackRetries")
+            bound = int(configured) if isinstance(configured, int) and configured >= 1 else 3
+        self.loopback_retries = bound
+        keys = [key for key, _ in self._pipeline]
+        self.loopbacks = _normalise_loopbacks(self._loopbacks_raw, keys, bound)
 
     def _require_git(self) -> None:
         result = subprocess.run(
@@ -519,6 +541,13 @@ class Factory:
                 "findings": None,
                 "pass_id": pass_id,
             }
+            board_cfg = self._load_config()
+            if board_cfg.get("houseRules"):
+                envelope["house_rules"] = board_cfg["houseRules"]
+            strategy = (board_cfg.get("cloudTestStrategy") if board_cfg.get("environment") == "cloud"
+                        else board_cfg.get("localTestStrategy"))
+            if strategy:
+                envelope["test_strategy"] = strategy
             project = self._root
             if self.worktrees:
                 worktree = self._make_worktree(ticket)
@@ -611,6 +640,7 @@ class Factory:
         return report
 
     def _claim_batch(self, free_lanes: int, pass_id: str) -> List[Dict[str, Any]]:
+        self._refresh_loopbacks()
         board = self._board
         ready = board.ready(self.queue)
         if not ready or free_lanes < 1:
@@ -705,7 +735,9 @@ class Factory:
         served_url: Optional[str] = None
         try:
             if serving_password is not None:
-                server = BoardServer(self._board, password=serving_password or None)
+                server = BoardServer(self._board, password=serving_password or None,
+                                     config=BoardConfig(self._config_path()),
+                                     project_label=str(self._root))
                 try:
                     served_url = server.start(host, 8000 if port is None else port)
                 except OSError as exc:
@@ -753,7 +785,7 @@ def factory(
     pipeline: Optional[Iterable[Any]] = None,
     lane: Optional[Callable[..., Any]] = None,
     loopbacks: Optional[Dict[Any, Any]] = None,
-    loopback_retries: int = 3,
+    loopback_retries: Optional[int] = None,
     gate: Optional[str] = None,
     then: Optional[Iterable[Any]] = None,
     stations: Optional[Iterable[Any]] = None,

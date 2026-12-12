@@ -391,7 +391,7 @@ def test_served_board_shows_the_board_and_approves_the_gate(tmp_path):
         with _get(plant.board_url) as response:
             page = response.read().decode()
         assert "Widget sprocket" in page
-        assert "Review — at the gate" in page
+        assert "Review" in page and "Approved" in page and "In Progress" in page
         # Approve the gate over HTTP: the held pass drains.
         import urllib.request
         request = urllib.request.Request(plant.board_url + "/gate/T1/approve", data=b"", method="POST")
@@ -436,6 +436,80 @@ def test_served_board_login_password_set_in_code(tmp_path):
     finally:
         stop.set()
         thread.join(timeout=10)
+
+
+def test_served_board_config_panel_saves_renames_and_connects_provider_lanes(tmp_path):
+    import json
+    import urllib.parse
+    import urllib.request
+
+    board = MemoryBoard([ticket("T1")])
+    plant, stop, thread = _start_served_plant(board, tmp_path, board_ui=True)
+    try:
+        assert wait_for(lambda: board.get("T1")["state"] == "review")
+        with _get(plant.board_url + "/config") as response:
+            assert "Factory config" in response.read().decode()
+        form = urllib.parse.urlencode({
+            "laneName-review": "Human review",
+            "loopbackRetries": "5",
+            "github-enabled": "1", "github-repo": "acme/widgets",
+            "jira-enabled": "1", "jira-site": "acme.atlassian.net", "jira-project": "OPS",
+        }).encode()
+        request = urllib.request.Request(plant.board_url + "/config", data=form, method="POST")
+        with _get(request) as response:
+            assert "Saved" in response.read().decode()
+        saved = json.loads((tmp_path / ".circuitflow" / "config.json").read_text())
+        assert saved["loopbackRetries"] == 5
+        assert saved["laneNames"]["review"] == "Human review"
+        assert saved["integrations"]["github"]["enabled"] is True
+        with _get(plant.board_url) as response:
+            page = response.read().decode()
+        assert "Human review" in page
+        assert "GitHub Issues" in page and "Jira" in page
+        assert "draggable" in page  # cards drag between lanes
+    finally:
+        stop.set()
+        thread.join(timeout=10)
+
+
+def test_board_server_move_semantics():
+    from circuitflow.board_server import BoardServer
+
+    board = MemoryBoard([ticket("T1"), ticket("T2")])
+    server = BoardServer(board)
+    server.move("T1", "in-flight")
+    assert board.get("T1")["state"] == "in-flight"
+    server.move("T1", "review")
+    server.move("T1", "done")
+    assert board.get("T1")["state"] == "done"
+    assert board.get("T1")["trail"][-1]["event"] == "gate-dispose"
+    server.move("T1", "queued")  # a human drag back to Queued is a fresh run
+    assert board.get("T1")["state"] == "queued"
+    server.move("T2", "triage")
+    assert board.get("T2")["state"] == "triage"
+
+
+def test_loopback_bound_can_come_from_the_board_config(tmp_path):
+    import json
+
+    (tmp_path / ".circuitflow").mkdir(parents=True)
+    (tmp_path / ".circuitflow" / "config.json").write_text(json.dumps({"loopbackRetries": 1}))
+    board = MemoryBoard([ticket()])
+    calls = {"build": 0}
+
+    def build(work):
+        calls["build"] += 1
+        return {"exit": "complete", "summary": "built"}
+
+    def validate(work):
+        return {"exit": "send_back", "findings": "still wrong"}
+
+    plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=1,
+                    pipeline=[fake("build", build), fake("validate", validate)],
+                    loopbacks={"validate": "build"})
+    plant.once()
+    assert calls["build"] == 2  # initial + the one configured loop-back
+    assert board.get("T1")["state"] == "triage"
 
 
 def test_served_board_refuses_a_non_loopback_bind_without_a_password(tmp_path):
