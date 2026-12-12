@@ -75,7 +75,8 @@ main{display:flex;height:calc(100vh - 41px);min-height:0}
 .col>h2{font-size:12px;margin:0;padding:.5rem .75rem;border-bottom:1px solid rgba(63,63,70,.6);font-weight:600;display:flex;gap:.35rem;align-items:center;cursor:grab;color:#d4d4d8;flex:none}
 .col>h2:active{cursor:grabbing} .col.target>h2{color:#f4f4f5}
 .col>h2 .lane-name{font-weight:600} .col.target>h2 .lane-name{color:#f4f4f5!important}
-.col>h2 .lane-extra{color:#71717a;font-weight:400;font-size:9px}
+.col>h2 .lane-extra{color:#71717a;font-weight:400;font-size:12px;display:inline-flex;gap:.3rem;align-items:center}
+.col>h2 svg{flex:none}
 .col.owner-factory>h2{background:rgba(144,170,228,.05)} .col.owner-human>h2{background:rgba(229,168,128,.05)}
 .col .count{margin-left:auto;font-size:10px;color:#71717a;font-weight:400}
 .col .collapse-btn{background:none;border:0;color:#71717a;cursor:pointer;padding:0 .15rem;font-size:15px;line-height:1}
@@ -623,11 +624,22 @@ class BoardServer:
                     if col.get("provider") == "github":
                         glyph_html = ("<svg width='14' height='14' viewBox='0 0 24 24' fill='#a1a1aa' aria-hidden='true'>"
                                       "<path d='M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12'/></svg>")
+                    elif key == "triage":
+                        glyph_html = ("<svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='#90AAE4' stroke-width='2'>"
+                                      "<path d='M22 12h-6l-2 3h-4l-2-3H2'/><path d='M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z'/></svg>")
                     elif col.get("glyph"):
-                        glyph_html = "<span style='color:%s'>%s</span>" % (col["tint"], _esc(col["glyph"]))
+                        glyph_html = "<span style='color:%s;font-size:14px;line-height:1;display:inline-flex'>%s</span>" % (col["tint"], _esc(col["glyph"]))
                     else:
                         glyph_html = ""
-                    extra_html = ("<span class='lane-extra'>%s</span>" % _esc(col["extra"])) if col.get("extra") else ""
+                    if key == "triage":
+                        extra_html = ("<span class='lane-extra'>"
+                                      "<svg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='#71717a' stroke-width='2'><path d='M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z'/></svg>"
+                                      "<svg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='#71717a' stroke-width='2'><rect x='2' y='4' width='20' height='16' rx='2'/><path d='m22 7-8.97 5.7a2 2 0 0 1-2.06 0L2 7'/></svg>"
+                                      "<svg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='#71717a' stroke-width='2'><path d='M2 20h20M4 20V10l5 4V10l5 4V4h4v16'/></svg>"
+                                      "<svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='#E5A880' stroke-width='2'><circle cx='12' cy='8' r='4'/><path d='M4 21c0-4 3.6-6 8-6s8 2 8 6'/></svg>"
+                                      "</span>")
+                    else:
+                        extra_html = ("<span class='lane-extra'>%s</span>" % _esc(col["extra"])) if col.get("extra") else ""
                     count = len(col["items"]) + len(col.get("releases") or [])
                     parts.append(
                         f"<section class='col{owner_cls}' data-state='{_esc(key)}' style='{width_style}'>"
