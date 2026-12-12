@@ -600,6 +600,12 @@ def test_served_board_empty_states_match_circuitry(tmp_path):
         body = page[page.index("<body>"):]
         assert body.index("collapse-btn") < body.index("lane-name")
         assert "title='Collapse column'>‹</button>" in body
+        # A lane is selected by clicking it (whole column, persisted):
+        # Queued is the default target, and the choice survives a reload.
+        assert "target' data-state='queued'" in body
+        _post(plant.board_url + "/api/prefs", json_body={"target": "specs"})
+        with _get(plant.board_url) as response:
+            assert "target' data-state='specs'" in response.read().decode()
     finally:
         stop.set()
         thread.join(timeout=10)

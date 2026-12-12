@@ -154,13 +154,18 @@ document.getElementById('ccancel').addEventListener('click',()=>{
   composer.classList.remove('open'); document.getElementById('newticket').style.display='';});
 document.getElementById('composer').addEventListener('submit',e=>{
   document.getElementById('ctarget').value=targetCol;});
-document.querySelectorAll('.col>h2').forEach(h=>h.addEventListener('click',e=>{
-  if(e.target.closest('.collapse-btn')) return;
+function applyTarget(col){
   document.querySelectorAll('.col').forEach(c=>c.classList.remove('target'));
-  const col=h.closest('.col'); if(col){col.classList.add('target'); targetCol=col.dataset.state;
-    targetLabel=h.dataset.label||targetCol;
-    const p=document.getElementById('cwhere'); if(p) p.textContent=targetLabel;}
-}));
+  col.classList.add('target'); targetCol=col.dataset.state;
+  const h=col.querySelector('h2'); targetLabel=(h&&h.dataset.label)||targetCol;
+  const p=document.getElementById('cwhere'); if(p) p.textContent=targetLabel;}
+function setTargetColumn(col){
+  applyTarget(col);
+  fetch('/api/prefs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({target:targetCol})});}
+document.querySelectorAll('.col').forEach(col=>col.addEventListener('click',e=>{
+  if(e.target.closest('.card')||e.target.closest('.collapse-btn')||e.target.closest('.resize')) return;
+  setTargetColumn(col);}));
+const initialTarget=document.querySelector('.col.target'); if(initialTarget) applyTarget(initialTarget);
 // search
 const searchbar=document.getElementById('searchbar');
 document.getElementById('searchbtn').addEventListener('click',()=>{
@@ -582,6 +587,8 @@ class BoardServer:
                                _esc(col["name"]), len(col["items"]) + len(col.get("releases") or [])))
                         continue
                     owner_cls = " owner-%s" % col["owner"] if col.get("owner") else ""
+                    if key == (server.config.get("targetColumn") or "queued"):
+                        owner_cls += " target"
                     width_style = ("width:%dpx;flex-basis:%dpx" % (widths[key], widths[key])) if key in widths else ""
                     rename_kind = "lane" if key in ("in-flight", "review", "done") else "list"
                     if col.get("provider") == "github":
@@ -872,8 +879,8 @@ class BoardServer:
                     self._save_config(form)
                     return
                 if path == "/api/prefs":
-                    patch = {k: form[k] for k in ("collapsed", "order", "widths") if k in form}
-                    # JS sends collapsed/order/widths keys; map to config keys.
+                    patch = {k: form[k] for k in ("collapsed", "order", "widths", "target") if k in form}
+                    # JS sends collapsed/order/widths/target; map to config keys.
                     values: Dict[str, Any] = {}
                     if "collapsed" in patch:
                         values["collapsedColumns"] = patch["collapsed"]
@@ -881,6 +888,8 @@ class BoardServer:
                         values["columnOrder"] = patch["order"]
                     if "widths" in patch:
                         values["laneWidths"] = patch["widths"]
+                    if "target" in patch:
+                        values["targetColumn"] = patch["target"]
                     if values:
                         server.config.save(values)
                     self._send(200, "{}", "application/json")
