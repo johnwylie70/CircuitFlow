@@ -569,6 +569,11 @@ def test_served_board_columns_collapse_reorder_composer_and_gear(tmp_path):
         _post(plant.board_url + "/tickets",
               data=urllib.parse.urlencode({"title": "Composed thing", "target": "queued"}).encode())
         assert any(t["title"] == "Composed thing" for t in board.list())
+        # Long text splits: first line is the title, the rest is the notes.
+        _post(plant.board_url + "/tickets",
+              data=urllib.parse.urlencode({"title": "Long ticket\nthe description body", "target": "queued"}).encode())
+        long_ticket = next(t for t in board.list() if t["title"] == "Long ticket")
+        assert long_ticket["notes"] == "the description body"
     finally:
         stop.set()
         thread.join(timeout=10)

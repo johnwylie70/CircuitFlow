@@ -63,10 +63,10 @@ header{display:flex;align-items:center;gap:.5rem;padding:.5rem .75rem;border-bot
 .iconbtn+.iconbtn{margin-left:0}
 #searchbar{display:none;align-items:center;gap:.5rem;padding:.5rem .75rem;border-bottom:1px solid rgba(63,63,70,.6)}
 #searchbar.open{display:flex}
-#composer{display:none;align-items:center;gap:.5rem;flex:1;min-width:280px}
+#composer{display:none;align-items:center;gap:.5rem;flex:1;min-width:280px;flex-wrap:wrap}
 #composer.open{display:flex}
-#composer input{flex:1;min-width:180px;background:rgba(39,39,42,.6);border:1px solid rgba(63,63,70,.7);border-radius:6px;color:#e4e4e7;padding:.4rem .6rem;font-size:12px;outline:none}
-#composer input:focus{border-color:rgba(144,170,228,.7)}
+#composer textarea{flex:1;min-width:180px;background:rgba(39,39,42,.6);border:1px solid rgba(63,63,70,.7);border-radius:6px;color:#e4e4e7;padding:.45rem .6rem;font-size:12px;outline:none;resize:none;overflow:hidden;line-height:1.55;font-family:inherit}
+#composer textarea:focus{border-color:rgba(144,170,228,.7)}
 main{display:flex;height:calc(100vh - 41px);min-height:0}
 #board{display:flex;overflow-x:auto;flex:1;min-width:0;padding:.5rem;align-items:stretch}
 .col{position:relative;width:224px;flex:0 0 224px;display:flex;flex-direction:column;background:rgba(24,24,27,.4);border:1px solid rgba(63,63,70,.6);border-radius:8px;overflow:hidden}
@@ -150,15 +150,41 @@ document.getElementById('newticket').addEventListener('click',()=>{
   composer.classList.add('open'); document.getElementById('newticket').style.display='none';
   document.getElementById('ctitle').focus();
 });
-document.getElementById('ccancel').addEventListener('click',()=>{
-  composer.classList.remove('open'); document.getElementById('newticket').style.display='';});
+function closeComposer(){
+  composer.classList.remove('open'); document.getElementById('newticket').style.display='';
+  const n=document.getElementById('cnotes'); if(n){n.style.display='none'; n.value='';}
+  const t=document.getElementById('ctitle'); if(t){t.value=''; t.style.height='auto';}}
+document.getElementById('ccancel').addEventListener('click',closeComposer);
 document.getElementById('composer').addEventListener('submit',e=>{
   document.getElementById('ctarget').value=targetCol;});
+const ctitle=document.getElementById('ctitle');
+ctitle.addEventListener('input',()=>{
+  ctitle.style.height='auto'; ctitle.style.height=Math.min(ctitle.scrollHeight,160)+'px';});
+ctitle.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){e.preventDefault();closeComposer();}
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();document.getElementById('composer').requestSubmit();}});
+ctitle.addEventListener('paste',e=>{
+  const text=(e.clipboardData||window.clipboardData).getData('text');
+  if(text.includes('\n')||text.length>=100){
+    e.preventDefault();
+    const cut=text.indexOf('\n');
+    ctitle.value=cut>=0?text.slice(0,cut):text.slice(0,60);
+    const notes=document.getElementById('cnotes');
+    notes.value=cut>=0?text.slice(cut+1):text.slice(60);
+    notes.style.display=''; ctitle.style.height='auto';}});
+const GLYPHS=['✎','▦','🚀','◎','📥','🐙'];
+let glyphIdx=0;
+document.getElementById('iconpick').addEventListener('click',()=>{
+  glyphIdx=(glyphIdx+1)%GLYPHS.length;
+  document.getElementById('iconpick').textContent=GLYPHS[glyphIdx];
+  document.getElementById('cicon').value=GLYPHS[glyphIdx];});
 function applyTarget(col){
   document.querySelectorAll('.col').forEach(c=>c.classList.remove('target'));
   col.classList.add('target'); targetCol=col.dataset.state;
   const h=col.querySelector('h2'); targetLabel=(h&&h.dataset.label)||targetCol;
-  const p=document.getElementById('cwhere'); if(p) p.textContent=targetLabel;}
+  const p=document.getElementById('cwhere'); if(p) p.textContent=targetLabel;
+  const ct=document.getElementById('ctitle');
+  if(ct) ct.placeholder=`What needs doing? ⏎ short = title · long = description (name it after) · ${targetLabel} · Esc closes`;}
 function setTargetColumn(col){
   applyTarget(col);
   fetch('/api/prefs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({target:targetCol})});}
@@ -547,10 +573,13 @@ class BoardServer:
                     "<header>",
                     "<button type='button' id='newticket' class='btn-blue'>+ New ticket</button>",
                     "<form id='composer' method='post' action='/tickets'>",
-                    "<span>lands in <b id='cwhere'>Queued</b></span><input id='ctitle' name='title' placeholder='What needs doing? ⏎ commits it'>",
+                    "<button type='button' id='iconpick' class='btn' title='Choose an icon'>✎</button>",
+                    "<input type='hidden' id='cicon' name='icon' value='✎'>",
+                    "<span class='hidden-card' id='cwhere'>Queued</span><textarea id='ctitle' name='title' rows='1' placeholder='What needs doing? ⏎ short = title · long = description (name it after) · Queued · Esc closes'></textarea>",
                     "<input type='hidden' id='ctarget' name='target' value='queued'>",
                     "<button class='btn-blue' type='submit'>Add</button>",
-                    "<button class='btn' type='button' id='ccancel'>✕</button></form>",
+                    "<button class='btn' type='button' id='ccancel'>✕</button>",
+                    "<textarea id='cnotes' name='notes' rows='3' placeholder='Description…' style='display:none;flex-basis:100%'></textarea></form>",
                     "<form method='post' action='/plant/stop'><button class='btn btn-stop' type='submit' title='Stop the factory'>■ Stop</button></form>",
                     "<button class='btn' type='button' id='addlist' title='New list (joins the shelf, left of Triage)'>+ List</button>",
                     "<span style='margin-left:auto;display:flex;gap:.25rem;align-items:center'>" + logout + gear + search + "</span>",
@@ -633,7 +662,8 @@ class BoardServer:
             def _card(self, ticket: Dict[str, Any], by_id: Dict[str, Any]) -> str:
                 tid = quote(str(ticket["id"]))
                 state = ticket.get("state", "queued")
-                glyph = "<span class='spinner'></span>" if state == "in-flight" else "<span style='color:#a1a1aa'>✎</span>"
+                glyph = ("<span class='spinner'></span>" if state == "in-flight"
+                         else "<span style='color:#a1a1aa'>%s</span>" % _esc(ticket.get("icon") or "✎"))
                 prio = ""
                 if ticket.get("priority") in (1, 2, 3):
                     color = {1: "#E36558", 2: "#E5A880", 3: "#90AAE4"}[ticket["priority"]]
@@ -915,17 +945,26 @@ class BoardServer:
                         threading.Thread(target=lambda: (time.sleep(0.1), server.on_stop()), daemon=True).start()
                     return
                 if path == "/tickets":
-                    title = str(form.get("title") or "").strip()
+                    # Short = title; long = first line title, rest description.
+                    raw_title = str(form.get("title") or "")
+                    lines = raw_title.splitlines()
+                    title = lines[0].strip() if lines else ""
+                    notes = str(form.get("notes") or "").strip()
+                    if not notes and len(lines) > 1:
+                        notes = "\n".join(lines[1:]).strip()
                     target = str(form.get("target") or "queued")
                     if title:
                         ticket: Dict[str, Any] = {
                             "id": "T-%s" % uuid.uuid4().hex[:8], "title": title,
                             "kind": "spec" if target == "specs" else "ticket",
+                            "icon": str(form.get("icon") or "✎"),
                             "list": _list_for_column(target),
                             "state": "triage" if target == "triage" else "queued",
                             "status": server.queue.get("status"),
                             "labels": [server.queue["label"]] if server.queue.get("label") else [],
                         }
+                        if notes:
+                            ticket["notes"] = notes
                         server.board.add(ticket)
                     self._redirect("/")
                     return
