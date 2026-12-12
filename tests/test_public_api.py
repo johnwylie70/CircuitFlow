@@ -7,13 +7,13 @@ import sys
 from pathlib import Path
 
 import circuitflow
-from circuitflow import agent, flow, models, tool
+from circuitflow import agent, flow, harness, models, tool
 
 SOURCE = Path(circuitflow.__file__).parent
 
 
 def test_the_public_names_exist():
-    assert circuitflow.__all__ == ["flow", "agent", "tool", "models", "__version__"]
+    assert circuitflow.__all__ == ["flow", "agent", "harness", "tool", "models", "__version__"]
     for name in circuitflow.__all__:
         assert hasattr(circuitflow, name)
 

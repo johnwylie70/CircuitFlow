@@ -169,3 +169,25 @@ def make(
 def get(name: str) -> Model:
     """The process-configured binding (after `configure(CONFIG)`)."""
     return make(name)
+
+
+def resolve(
+    binding: Any,
+    module_globals: Mapping[str, Any],
+    step_name: str = "this step",
+) -> Model:
+    """A decorator's `model=` -> a model: an instance, or a name in the file's CONFIG."""
+    if isinstance(binding, Model) or hasattr(binding, "complete"):
+        return binding
+    name = str(binding)
+    config = module_globals.get("CONFIG")
+    if not isinstance(config, dict):
+        config = {}
+    section = config.get("models") or {}
+    if name == "default" and not section:
+        raise ModelNotFound(
+            "%s has no model configured: add CONFIG = {'models': {'default': "
+            "{'provider': ..., 'model': ...}}} to the file, or name one in "
+            "model=..." % step_name
+        )
+    return make(name, config)

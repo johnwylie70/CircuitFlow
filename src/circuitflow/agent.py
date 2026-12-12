@@ -22,16 +22,14 @@ import re
 import types
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, TypeVar, Union, get_args, get_origin, get_type_hints
 
-from . import models as model_clients
 from .models.base import (
     CircuitFlowError,
-    Model,
-    ModelNotFound,
     ModelReplyError,
     Reply,
     StepLimit,
     ToolCall,
 )
+from .models.registry import resolve as resolve_model
 
 F = TypeVar("F", bound=Callable[..., Any])
 
@@ -212,25 +210,6 @@ def _coerce(text: str, target: Any) -> Any:
     return text
 
 
-def _resolve_model(
-    binding: Any, module_globals: Mapping[str, Any], step_name: str
-) -> Model:
-    if isinstance(binding, Model) or hasattr(binding, "complete"):
-        return binding
-    name = str(binding)
-    config = module_globals.get("CONFIG")
-    if not isinstance(config, dict):
-        config = {}
-    section = config.get("models") or {}
-    if name == "default" and not section:
-        raise ModelNotFound(
-            "%s has no model configured: add CONFIG = {'models': {'default': "
-            "{'provider': ..., 'model': ...}}} to the file, or name one in "
-            "@agent(model=...)" % step_name
-        )
-    return model_clients.make(name, config)
-
-
 def _return_type(fn: Callable[..., Any]) -> Any:
     try:
         return get_type_hints(fn).get("return")
@@ -261,7 +240,7 @@ def agent(
         annotation = output_type if output_type is not None else _return_type(fn)
 
         def run(*args: Any, **kwargs: Any) -> Any:
-            provider = _resolve_model(model, fn.__globals__, fn.__name__)
+            provider = resolve_model(model, fn.__globals__, fn.__name__)
             messages: List[Dict[str, Any]] = [
                 {"role": "system", "content": prompt},
                 {"role": "user", "content": _render_call(args, kwargs)},

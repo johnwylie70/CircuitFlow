@@ -17,7 +17,8 @@ __version__ = "0.0.0"
 
 from .flow import flow
 from .agent import agent
+from .harness.api import harness
 from .tools import tool
 from . import models
 
-__all__ = ["flow", "agent", "tool", "models", "__version__"]
+__all__ = ["flow", "agent", "harness", "tool", "models", "__version__"]
