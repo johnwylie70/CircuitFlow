@@ -16,23 +16,23 @@ builds on — models, agents, harness sessions, exit operations, compaction — 
 @manager(model="fast", brief_file="manager/policy.md")
 def schedule(ready: list[dict]) -> list[dict]: ...
 
-@factory(
+release_factory = factory(
     board="jira", queue={"status": "Ready for Factory", "label": "factory-ready"},
     manager=schedule, lanes=3, worktrees=True,
     pipeline=["plan", "build", "validate", "review"],
     loopbacks={"validate": "build", "review": "build"},
     gate="human", then=["integrate", "deploy", "release-pr"],
 )
-def release(): ...
 
-release.run()
+release_factory.serve()
 ```
 
 Model this in Circuitry Studio and it writes the Python for you; the file is
 the same plant either way.
 
-- **Intake** — `queue` names what "ready" means on the board. `run()` watches
-  it and fires the loop as tickets appear; `once()` takes one batch.
+- **Intake** — `queue` names what "ready" means on the board. `serve()` is the
+  plant's loop: it watches the queue, claims while lanes are free, and keeps
+  claiming while a batch waits at the gate. `once()` takes one batch (CI).
 - **Pipeline** — the station roles in order. Each role has a default title, a
   default brief at `briefs/<role>.md` (editable), default exit operations and a
   default tool surface. Naming the role is enough.
@@ -80,6 +80,28 @@ def review(work: dict) -> dict: ...
 exit operations, the tools and the injected orientation — a brief cannot remove
 those. The function name becomes the station's name; `name=` renames it on the
 board ("Deploy to staging").
+
+### Naming and the service loop
+
+The plant is named for the plant, not its output: `release_factory`, not
+`release`. You start it (`serve()`), you do not call it — the loop, the claim,
+the lane allocation and the gate are the plant's, and it runs until stopped.
+
+`@factory` remains for the other case: a factory whose per-ticket path is
+custom code.
+
+```python
+@factory(board="jira", queue={...}, manager=schedule, gate="human")
+def release(ticket: dict) -> dict:
+    plan = stations.plan(ticket)
+    built = stations.build(plan)
+    stations.validate(built)
+    stations.review(built)
+    return built
+```
+
+The declaration form is for the template (the pipeline is fixed); the decorator
+form is for a path that needs its own logic.
 
 ## The manager
 
@@ -143,7 +165,7 @@ from circuitflow import factory, manager
 @manager(model="default", brief_file="manager/policy.md")
 def schedule(ready: list[dict]) -> list[dict]: ...
 
-@factory(
+release_factory = factory(
     board="jira", project="OPS",
     queue={"status": "Ready for Factory", "label": "factory-ready"},
     manager=schedule, lanes=3, worktrees=True,
@@ -151,17 +173,17 @@ def schedule(ready: list[dict]) -> list[dict]: ...
     loopbacks={"validate": "build", "review": "build"},
     gate="human", then=["integrate", "deploy", "release-pr"],
 )
-def release(): ...
 
 if __name__ == "__main__":
-    release.run()
+    release_factory.serve()
 ```
 
 ## What the runtime does with it
 
 The declaration says what the plant does; the runtime supplies the rest:
 
-- **claims** up to `lanes` issues from the queue (status + label);
+- **claims** up to `lanes` issues from the queue (status + label) and keeps
+  claiming into free lanes while a batch waits at the gate;
 - hands them to the **manager**, which returns the lane plan; the library
   validates the plan and creates a worktree per lane;
 - runs each lane through the **pipeline**;

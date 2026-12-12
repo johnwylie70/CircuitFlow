@@ -53,7 +53,7 @@ from circuitflow import factory, manager
 @manager(model="fast", brief_file="manager/policy.md")
 def schedule(ready: list[dict]) -> list[dict]: ...
 
-@factory(
+release_factory = factory(
     board="jira", project="OPS",
     queue={"status": "Ready for Factory", "label": "factory-ready"},
     manager=schedule, lanes=3, worktrees=True,
@@ -62,13 +62,12 @@ def schedule(ready: list[dict]) -> list[dict]: ...
     gate="human",
     then=["integrate", "deploy", "release-pr"],
 )
-def release(): ...
 
 if __name__ == "__main__":
-    release.run()      # claims, schedules lanes, holds at the gate, releases
+    release_factory.serve()      # the plant keeps running: claims, gates, feeds
 ```
 
-Model this in Circuitry Studio and it writes the Python for you. Every node in the picture is here: intake is `queue`, the loop is `run()`, the stations are the `pipeline` (briefs in `briefs/<role>.md`, editable), the loop-backs are `loopbacks`, the gate is `gate`, Then is `then`, and report out is the factory's own report to the board.
+Model this in Circuitry Studio and it writes the Python for you. Every node in the picture is here: intake is `queue`, the loop is `serve()`, the stations are the `pipeline` (briefs in `briefs/<role>.md`, editable), the loop-backs are `loopbacks`, the gate is `gate`, Then is `then`, and report out is the factory's own report to the board. `serve()` is a service: a batch parked at the gate does not stop intake — free lanes keep taking tickets. `once()` is the CI mode.
 
 The roles match Circuitry's station palette: `plan`, `build`, `validate`, `review`, `security`, `visualqa`, `integrate`, `retro`, `deploy`, `release-pr`. A `@station` is only written to override a default — a context note, a model, an exit set; `run()` watches the board, `once()` takes one batch. Designed, not shipped; the [factory page](docs/factory.md) has the station table and the overrides.
 
