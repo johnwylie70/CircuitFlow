@@ -1,4 +1,4 @@
-# Factory (design — not shipped)
+# Factory
 
 A factory is a flow with a contract: tickets in from a board, stations that do
 the work, a human gate, and an integrate step that lands what passed. It is a
@@ -7,8 +7,15 @@ the same as Python.
 
 ![The release factory designed in Circuitry Studio](assets/release-factory.png)
 
-This page records the design. **Nothing here is implemented yet**; the pieces it
-builds on — models, agents, harness sessions, exit operations, compaction — are.
+Status: the runner core is implemented — the shortform declaration and the
+longform lane body, board claim/allocate/walk, loop-backs with bounds, the
+per-pass gate hold, `then` steps, worktree lanes, `once()` and `serve()`, over
+the local (sqlite), memory, or a custom board. Not yet: the browser board
+`serve()` will serve standalone (a feature-parity port of the Circuitry
+board, below), the Jira/GitHub board adapters, and the AI-backed manager
+session (a custom manager callable works today; `@manager` declares its
+model/brief for that path). Nothing here needs a real task to use its
+mechanics — stations are harness sessions, testable with a scripted model.
 
 ## The shape
 
@@ -117,14 +124,19 @@ the lane allocation and the gate are the plant's, and it runs until stopped.
 custom code.
 
 ```python
-@factory(board="jira", queue={...}, gate="human")
-def release(ticket: dict) -> dict:
+@factory(board="local", queue={...}, gate="human")
+def release(ticket: dict, stations) -> dict:
     plan = stations.plan(ticket)
     built = stations.build(plan)
-    stations.validate(built)
+    verdict = stations.validate(built)
+    if not verdict["passed"]:        # your own loop-back logic
+        built = stations.build(verdict)
     stations.review(built)
     return built
 ```
+
+The `stations` parameter is the lane's station proxy (a one-argument body
+may instead import it: `from circuitflow import stations`).
 
 The declaration form is for the template (the pipeline is fixed); the decorator
 form is for a path that needs its own logic. In the decorator form the body is
@@ -208,8 +220,9 @@ back onto Intake. No new node to learn.
 ## A worked example: Jira → release (target output)
 
 The shape the writer should emit for the release factory template, configured
-to claim Jira issues by status and label. **Not runnable yet** — it names
-constructs the lib still has to ship (`@factory`, `@station`).
+to claim Jira issues by status and label. The constructs exist; this example
+is **not runnable until the Jira board adapter ships** (use `board="local"`
+or a custom board today).
 
 ```python
 """Release factory: Jira → plan/build/validate/review → human gate → release."""

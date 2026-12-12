@@ -1,0 +1,737 @@
+"""The factory: a plant that works a board through stations, exactly as the
+Circuitry factory does.
+
+    release_factory = factory(
+        board="local", queue={"status": "Ready for Factory", "label": "factory-ready"},
+        lanes=3, worktrees=True,
+        pipeline=["plan", "build", "validate", review],
+        loopbacks={"validate": "build", "review": "build"},
+        gate="human",
+        then=["integrate", "deploy", "release-pr"],
+    )
+    release_factory.serve()      # or .once() for one batch (CI)
+
+`serve()` is the plant loop: watch the board, claim ready tickets, let the
+manager allocate them to lanes, run each ticket's lane (the station loop —
+the pipeline, or your own longform body) in its lane, park finished tickets
+at the human gate, and KEEP CLAIMING while a pass waits there. A pass holds
+before its `then` steps until a person drains the gate; the plant never
+does. Gate dispositions arrive by board update (the served board / an
+external tool) or by a `gate_handler` callable in tests and embedding.
+
+The longform is the same plant with a custom lane subflow:
+
+    @factory(board="local", queue={...}, gate="human", lanes=3)
+    def release(ticket, stations):
+        built = stations.build(ticket)
+        if not stations.validate(built)["passed"]:
+            built = stations.build(built)
+        return built
+
+The runtime owns intake, manager, lanes, worktrees, gate and report around
+the lane interior; only the interior is yours.
+"""
+
+from __future__ import annotations
+
+import inspect
+import re
+import subprocess
+import threading
+import time
+import uuid
+from concurrent.futures import ThreadPoolExecutor
+from contextvars import ContextVar
+from pathlib import Path
+from typing import Any, Callable, Dict, Iterable, List, Optional
+
+from .board import MemoryBoard, SqliteBoard, check_board
+from .models.base import CircuitFlowError
+from .stations import ROLES, Station, make_station, resolve_station, station_key
+
+
+# ---------------------------------------------------------------------------
+# The manager: ready tickets -> a validated lane plan. AI by default in the
+# design (a board is rarely clean); deterministic here is the clean-board
+# mode, and a custom callable may judge instead.
+# ---------------------------------------------------------------------------
+
+class DefaultManager:
+    """Deterministic FIFO allocation: the first eligible tickets, in order.
+
+    A ticket whose `depends_on` are not done yet waits — eligibility is the
+    one piece of judgement a clean board needs.
+    """
+
+    def plan(self, ready: List[Dict[str, Any]], free_lanes: int,
+             done_ids: frozenset = frozenset()) -> List[Dict[str, Any]]:
+        assignments: List[Dict[str, Any]] = []
+        for ticket in ready:
+            if len(assignments) >= free_lanes:
+                break
+            deps = set(ticket.get("depends_on") or [])
+            if not deps.issubset(set(done_ids)):
+                continue
+            assignments.append({"ticket_id": ticket["id"], "lane": len(assignments)})
+        return assignments
+
+
+def _coerce_plan(raw: Any, ready: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """A manager's answer -> assignments. Ids, tickets, or assignment dicts."""
+    if raw is None:
+        return []
+    by_id = {t["id"]: t for t in ready}
+    assignments: List[Dict[str, Any]] = []
+    for index, item in enumerate(raw):
+        if isinstance(item, str):
+            assignments.append({"ticket_id": item, "lane": index})
+        elif isinstance(item, dict):
+            ticket_id = item.get("ticket_id") or item.get("id")
+            if ticket_id is None and item.get("title") is not None:
+                # A bare ticket the manager handed back: match by identity.
+                ticket_id = item.get("id")
+            if ticket_id is None:
+                raise ValueError("manager plan entry has no ticket id: %r" % (item,))
+            assignments.append({
+                "ticket_id": str(ticket_id),
+                "lane": item.get("lane", index),
+            })
+        else:
+            raise ValueError("manager plan entries must be ids or dicts, got %r" % (item,))
+    return assignments
+
+
+def _validate_plan(assignments: List[Dict[str, Any]], ready: List[Dict[str, Any]],
+                   free_lanes: int) -> List[Dict[str, Any]]:
+    ready_ids = {t["id"] for t in ready}
+    seen = set()
+    for assignment in assignments:
+        ticket_id = assignment["ticket_id"]
+        if ticket_id in seen:
+            raise ValueError("manager plan assigns ticket %r twice" % ticket_id)
+        seen.add(ticket_id)
+        if ticket_id not in ready_ids:
+            raise ValueError("manager plan assigns unready ticket %r" % ticket_id)
+    if len(assignments) > free_lanes:
+        raise ValueError(
+            "manager plan assigns %d tickets to %d free lane(s)" % (len(assignments), free_lanes)
+        )
+    return assignments
+
+
+class Manager:
+    """A declared manager: a callable the plant asks for an allocation plan.
+
+    The callable receives the ready tickets (dicts) and returns ids,
+    tickets, or assignment dicts — the plant validates the plan before
+    acting on it, whoever made it.
+    """
+
+    def __init__(self, fn: Callable[..., Any], *, model: Any = "default",
+                 brief_file: Optional[str] = None) -> None:
+        self.fn = fn
+        self.model = model
+        self.brief_file = brief_file
+        setattr(self, "__circuitflow_manager__", {
+            "model": model if isinstance(model, str) else getattr(model, "name", ""),
+            "brief_file": brief_file,
+        })
+
+    def plan(self, ready: List[Dict[str, Any]], free_lanes: int,
+             done_ids: frozenset = frozenset()) -> List[Dict[str, Any]]:
+        try:
+            raw = self.fn([dict(t) for t in ready])
+        except TypeError:
+            raw = self.fn(ready, free_lanes)  # type: ignore[call-arg]
+        return _validate_plan(_coerce_plan(raw, ready), ready, free_lanes)
+
+
+def manager(_fn: Optional[Callable[..., Any]] = None, *, model: Any = "default",
+            brief_file: Optional[str] = None) -> Any:
+    """Declare a factory's manager when the default allocation is not enough."""
+
+    def decorate(fn: Callable[..., Any]) -> Manager:
+        return Manager(fn, model=model, brief_file=brief_file)
+
+    return decorate(_fn) if _fn is not None else decorate
+
+
+def _resolve_manager(spec: Any) -> Any:
+    if spec is None:
+        return DefaultManager()
+    if isinstance(spec, (Manager, DefaultManager)):
+        return spec
+    if callable(spec):
+        return Manager(spec)
+    raise TypeError("manager must be a callable, a @manager, or None (the default) — got %r" % (spec,))
+
+
+# ---------------------------------------------------------------------------
+# The `stations` proxy a longform lane body calls through.
+# ---------------------------------------------------------------------------
+
+_current_lane: ContextVar = ContextVar("circuitflow_current_lane", default=None)
+
+
+class StationsProxy:
+    """`stations.plan(work)`, `stations.build(work)`, … inside a lane.
+
+    Bound to the lane that is running: each call runs that station with the
+    lane's project folder. Outside a lane there is no station to call.
+    """
+
+    def _lane(self) -> Dict[str, Any]:
+        lane = _current_lane.get()
+        if lane is None:
+            raise RuntimeError(
+                "stations.* is only available inside a factory lane "
+                "(a longform @factory body or a lane subflow)"
+            )
+        return lane
+
+    def __getattr__(self, name: str) -> Callable[[Dict[str, Any]], Dict[str, Any]]:
+        if name.startswith("_"):
+            raise AttributeError(name)
+        lane = self._lane()
+        return lane["call_station"](name)
+
+    def __getitem__(self, name: str) -> Callable[[Dict[str, Any]], Dict[str, Any]]:
+        return self.__getattr__(name)
+
+    def __repr__(self) -> str:
+        return "<circuitflow stations proxy>"
+
+
+#: The proxy a longform body imports: `from circuitflow import stations`.
+stations = StationsProxy()
+
+
+def _normalise_loopbacks(loopbacks: Optional[Dict[Any, Any]], pipeline_keys: List[str],
+                         default_retries: int) -> Dict[str, Dict[str, Any]]:
+    edges: Dict[str, Dict[str, Any]] = {}
+    for source, spec in (loopbacks or {}).items():
+        source_key = station_key(source, resolve_station(source))
+        retries = default_retries
+        target: Any = spec
+        if isinstance(spec, tuple):
+            target, retries = spec[0], int(spec[1])
+        elif isinstance(spec, dict):
+            target = spec.get("to") or spec.get("target")
+            retries = int(spec.get("retries", default_retries))
+        target_key = station_key(target, resolve_station(target))
+        if source_key not in pipeline_keys:
+            raise ValueError("loopback source %r is not in the pipeline (%s)" % (source_key, pipeline_keys))
+        if target_key not in pipeline_keys:
+            raise ValueError("loopback target %r is not in the pipeline (%s)" % (target_key, pipeline_keys))
+        edges[source_key] = {"to": target_key, "retries": retries}
+    return edges
+
+
+_ENTRY_RESERVED = ("exit", "trace", "usage", "steps", "compacted")
+
+
+class Factory:
+    """A plant. Declare it with `factory(...)`; start it with serve()/once()."""
+
+    def __init__(
+        self,
+        *,
+        board: Any = "local",
+        project: str = ".",
+        queue: Optional[Dict[str, Any]] = None,
+        manager: Any = None,
+        lanes: int = 3,
+        worktrees: bool = False,
+        pipeline: Optional[Iterable[Any]] = None,
+        lane: Optional[Callable[..., Any]] = None,
+        loopbacks: Optional[Dict[Any, Any]] = None,
+        loopback_retries: int = 3,
+        gate: Optional[str] = None,
+        then: Optional[Iterable[Any]] = None,
+        stations: Optional[Iterable[Any]] = None,
+        gate_handler: Optional[Callable[[List[Dict[str, Any]]], Dict[str, str]]] = None,
+        name: Optional[str] = None,
+    ) -> None:
+        if lane is not None and pipeline:
+            raise ValueError("a factory takes a pipeline (shortform) or a lane subflow (longform), not both")
+        if lane is None and not pipeline:
+            raise ValueError("a factory needs a pipeline=[...] (shortform) or lane=<subflow> (longform)")
+        if lanes < 1:
+            raise ValueError("lanes must be at least 1")
+        if gate not in (None, "human"):
+            raise ValueError("gate is 'human' or None — got %r" % (gate,))
+        self.name = name or "factory"
+        self.board_spec = board
+        self.project = project
+        self.queue = queue
+        self.manager = _resolve_manager(manager)
+        self.lanes = lanes
+        self.worktrees = worktrees
+        self.lane_fn = lane
+        self.pipeline_items = list(pipeline or [])
+        self.then_items = list(then or [])
+        self.loopback_retries = loopback_retries
+        self.gate = gate
+        self.gate_handler = gate_handler
+        self._pipeline = [
+            (station_key(item, resolve_station(item)), item) for item in self.pipeline_items
+        ]
+        keys = [key for key, _ in self._pipeline]
+        if len(set(keys)) != len(keys):
+            raise ValueError("pipeline station names must be unique: %s" % (keys,))
+        self.loopbacks = _normalise_loopbacks(loopbacks, keys, loopback_retries)
+        self._registry: Dict[str, Any] = {}
+        for item in list(self.pipeline_items) + list(self.then_items) + list(stations or []):
+            self._registry[station_key(item, resolve_station(item))] = item
+        self._role_stations: Dict[str, Station] = {}
+        self._board: Any = None
+        self._root: Optional[Path] = None
+        self._executor: Optional[ThreadPoolExecutor] = None
+        self._lock = threading.Lock()
+        self._active = 0
+        self._pass_threads: List[threading.Thread] = []
+        self._stop = threading.Event()
+        self._running = False
+
+    # -- declaration introspection (the writer's contract) ------------------
+
+    def describe(self) -> Dict[str, Any]:
+        return {
+            "name": self.name,
+            "board": self.board_spec if isinstance(self.board_spec, str) else type(self.board_spec).__name__,
+            "project": self.project,
+            "queue": self.queue,
+            "lanes": self.lanes,
+            "worktrees": self.worktrees,
+            "pipeline": [key for key, _ in self._pipeline],
+            "lane": getattr(self.lane_fn, "__name__", None) if self.lane_fn else None,
+            "loopbacks": self.loopbacks,
+            "gate": self.gate,
+            "then": [station_key(i, resolve_station(i)) for i in self.then_items],
+        }
+
+    __repr__ = lambda self: "<factory %s lanes=%d>" % (self.name, self.lanes)  # noqa: E731
+
+    # -- setup ---------------------------------------------------------------
+
+    def _start(self) -> Any:
+        if self._board is not None:
+            return self._board
+        root = Path(self.project).expanduser()
+        if not root.is_absolute():
+            root = (Path.cwd() / root).resolve()
+        self._root = root
+        board = self.board_spec
+        if board is None:
+            board = MemoryBoard()
+        elif isinstance(board, str):
+            if board == "local":
+                board = SqliteBoard(root / ".circuitflow" / "board.sqlite3")
+            elif board in ("jira", "github"):
+                raise CircuitFlowError(
+                    "the %s board adapter is not shipped yet — use board='local' "
+                    "or pass a custom board object with the board surface" % board
+                )
+            else:
+                raise ValueError("unknown board %r (expected 'local', 'jira', 'github', None, or a board object)" % board)
+        self._board = check_board(board)
+        if self.worktrees:
+            self._require_git()
+        return self._board
+
+    def _require_git(self) -> None:
+        result = subprocess.run(
+            ["git", "-C", str(self._root), "rev-parse", "--is-inside-work-tree"],
+            capture_output=True, text=True,
+        )
+        if result.returncode != 0 or result.stdout.strip() != "true":
+            raise CircuitFlowError(
+                "worktrees=True but %s is not a git working tree" % self._root
+            )
+
+    # -- station calling -----------------------------------------------------
+
+    def _call_station_item(self, item: Any, work: Dict[str, Any], project: Path) -> Dict[str, Any]:
+        if isinstance(item, Station):
+            return item(work, project=project)
+        if isinstance(item, str):
+            station_obj = self._role_stations.get(item)
+            if station_obj is None:
+                station_obj = make_station(item)
+                self._role_stations[item] = station_obj
+            return station_obj(work, project=project)
+        result = item(work)
+        if isinstance(result, dict):
+            return result
+        return {"exit": "complete", "result": result}
+
+    def _call_station_by_name(self, name: str, work: Dict[str, Any], project: Path) -> Dict[str, Any]:
+        item = self._registry.get(name)
+        if item is not None:
+            return self._call_station_item(item, work, project)
+        if name in ROLES:
+            return self._call_station_item(name, work, project)
+        raise AttributeError("no station named %r in this factory (pipeline: %s)" % (name, sorted(self._registry)))
+
+    @staticmethod
+    def _merge(envelope: Dict[str, Any], result: Dict[str, Any]) -> Dict[str, Any]:
+        merged = dict(envelope)
+        for key, value in result.items():
+            if key not in _ENTRY_RESERVED:
+                merged[key] = value
+        merged["trail"] = list(envelope.get("trail") or [])
+        return merged
+
+    # -- the lane: one ticket, end to end -------------------------------------
+
+    def _run_pipeline(self, envelope: Dict[str, Any], project: Path) -> Dict[str, Any]:
+        keys = [key for key, _ in self._pipeline]
+        index = {key: i for i, key in enumerate(keys)}
+        attempts: Dict[str, int] = {}
+        i = 0
+        current = envelope
+        while i < len(self._pipeline):
+            key, item = self._pipeline[i]
+            result = self._call_station_item(item, dict(current, trail=list(current.get("trail") or [])), project)
+            exit_name = str(result.get("exit", "complete"))
+            trail_entry = {
+                "station": key, "exit": exit_name,
+                "summary": result.get("summary", ""),
+                "findings": result.get("findings", ""),
+                "reason": result.get("reason", ""),
+                "attempts": dict(attempts),
+            }
+            current = self._merge(current, result)
+            current["trail"] = list(current.get("trail") or []) + [trail_entry]
+            current["attempts"] = dict(attempts)
+            if exit_name == "complete" or exit_name in ("notify", "attach", "file_ticket"):
+                if exit_name == "file_ticket" and result.get("title"):
+                    self._board.add({
+                        "id": "%s-filed-%s" % (current.get("id", "ticket"), uuid.uuid4().hex[:8]),
+                        "title": result.get("title"), "status": (self.queue or {}).get("status"),
+                        "labels": list((current.get("ticket") or {}).get("labels") or []),
+                        "body": result.get("body", ""),
+                    })
+                if exit_name == "attach":
+                    current["attachments"] = list(current.get("attachments") or []) + [dict(result)]
+                i += 1
+                continue
+            if exit_name == "send_back":
+                edge = self.loopbacks.get(key)
+                findings = str(result.get("findings", "") or "")
+                if edge is None:
+                    return {"status": "triage", "envelope": current,
+                            "reason": "send_back from %r has no loopback edge; findings: %s" % (key, findings)}
+                edge_key = "%s->%s" % (key, edge["to"])
+                attempts[edge_key] = attempts.get(edge_key, 0) + 1
+                current["attempts"] = dict(attempts)
+                current["findings"] = findings
+                if attempts[edge_key] > edge["retries"]:
+                    return {"status": "triage", "envelope": current,
+                            "reason": "loopback %s exhausted after %d attempt(s); last findings: %s"
+                                     % (edge_key, attempts[edge_key], findings)}
+                i = index[edge["to"]]
+                continue
+            if exit_name == "give_up":
+                return {"status": "triage", "envelope": current,
+                        "reason": "%s gave up: %s" % (key, result.get("reason", ""))}
+            return {"status": "triage", "envelope": current,
+                    "reason": "%s ended with unsupported exit %r" % (key, exit_name)}
+        return {"status": "complete", "envelope": current, "reason": ""}
+
+    def _call_lane_fn(self, envelope: Dict[str, Any], project: Path) -> Dict[str, Any]:
+        lane = {
+            "factory": self,
+            "project": project,
+            "call_station": lambda name: (lambda work: self._call_station_by_name(name, work, project)),
+        }
+        token = _current_lane.set(lane)
+        try:
+            try:
+                params = [p for p in inspect.signature(self.lane_fn).parameters.values()
+                          if p.kind in (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD)]
+            except (TypeError, ValueError):
+                params = [None]
+            if len(params) >= 2:
+                result = self.lane_fn(envelope, StationsProxy())
+            else:
+                result = self.lane_fn(envelope)
+        finally:
+            _current_lane.reset(token)
+        if isinstance(result, dict):
+            return result
+        return {"exit": "complete", "result": result}
+
+    def _run_lane(self, envelope: Dict[str, Any], project: Path) -> Dict[str, Any]:
+        if self.lane_fn is not None:
+            result = self._call_lane_fn(envelope, project)
+            exit_name = str(result.get("exit", "complete"))
+            merged = self._merge(envelope, result)
+            merged["trail"] = list(envelope.get("trail") or []) + [{
+                "station": self.name, "exit": exit_name,
+                "summary": result.get("summary", ""), "findings": result.get("findings", "")} ]
+            if exit_name == "complete" or exit_name in ("notify", "attach", "file_ticket"):
+                return {"status": "complete", "envelope": merged, "reason": ""}
+            if exit_name == "give_up":
+                return {"status": "triage", "envelope": merged,
+                        "reason": "lane gave up: %s" % result.get("reason", "")}
+            return {"status": "triage", "envelope": merged,
+                    "reason": "lane returned exit %r (a longform body routes its own loop-backs)" % exit_name}
+        return self._run_pipeline(envelope, project)
+
+    # -- worktrees --------------------------------------------------------------
+
+    def _make_worktree(self, ticket: Dict[str, Any]) -> Path:
+        slug = re.sub(r"[^a-z0-9]+", "-", str(ticket.get("title", "")).lower()).strip("-")[:40]
+        branch = "factory/%s%s" % (ticket["id"], ("-" + slug) if slug else "")
+        dest = self._root / ".circuitflow" / "worktrees" / str(ticket["id"])
+        result = subprocess.run(
+            ["git", "-C", str(self._root), "worktree", "add", "-b", branch, str(dest), "HEAD"],
+            capture_output=True, text=True,
+        )
+        if result.returncode != 0:
+            raise CircuitFlowError("git worktree add failed for %s: %s" % (ticket["id"], result.stderr.strip()))
+        return dest
+
+    def _remove_worktree(self, dest: Path) -> None:
+        subprocess.run(
+            ["git", "-C", str(self._root), "worktree", "remove", "--force", str(dest)],
+            capture_output=True, text=True,
+        )
+
+    # -- one ticket, in a lane thread --------------------------------------------
+
+    def _run_ticket(self, ticket: Dict[str, Any], pass_id: str) -> Dict[str, Any]:
+        board = self._board
+        with self._lock:
+            self._active += 1
+        worktree: Optional[Path] = None
+        try:
+            envelope: Dict[str, Any] = {
+                **ticket,
+                "ticket": dict(ticket),
+                "trail": list(ticket.get("trail") or []),
+                "attempts": {},
+                "findings": None,
+                "pass_id": pass_id,
+            }
+            project = self._root
+            if self.worktrees:
+                worktree = self._make_worktree(ticket)
+                project = worktree
+                board.update(ticket["id"], worktree=str(worktree))
+            outcome = self._run_lane(envelope, project)
+            final = outcome["envelope"]
+            if outcome["status"] == "complete" and self.gate == "human":
+                board.update(ticket["id"], state="review",
+                             trail={"event": "gate-park", "pass_id": pass_id})
+                return {"status": "gate", "envelope": final, "reason": ""}
+            if outcome["status"] == "complete":
+                board.update(ticket["id"], state="done",
+                             trail={"event": "finished", "pass_id": pass_id})
+                if worktree is not None:
+                    self._remove_worktree(worktree)
+                return {"status": "done", "envelope": final, "reason": ""}
+            board.update(ticket["id"], state="triage",
+                         trail={"event": "triage", "reason": outcome.get("reason", ""), "pass_id": pass_id})
+            if worktree is not None:
+                self._remove_worktree(worktree)
+            return {"status": "triage", "envelope": final, "reason": outcome.get("reason", "")}
+        except Exception as exc:  # a lane failure is a triage outcome, never a lost ticket
+            try:
+                board.update(ticket["id"], state="triage",
+                             trail={"event": "error", "reason": "%s: %s" % (type(exc).__name__, exc)})
+            except Exception:
+                pass
+            if worktree is not None:
+                self._remove_worktree(worktree)
+            return {"status": "triage", "envelope": dict(ticket), "reason": "%s: %s" % (type(exc).__name__, exc)}
+        finally:
+            with self._lock:
+                self._active -= 1
+
+    # -- a pass: one claimed batch, gate hold, then steps, report ----------------
+
+    def _run_pass(self, batch: List[Dict[str, Any]], pass_id: str) -> Dict[str, Any]:
+        board = self._board
+        outcomes: Dict[str, Dict[str, Any]] = {}
+        futures = {self._executor.submit(self._run_ticket, ticket, pass_id): ticket for ticket in batch}
+        for future, ticket in futures.items():
+            outcomes[ticket["id"]] = future.result()
+
+        parked = [tid for tid, o in outcomes.items() if o["status"] == "gate"]
+        held = False
+        if parked and self.gate == "human":
+            if self.gate_handler is not None:
+                dispositions = self.gate_handler([board.get(tid) for tid in parked]) or {}
+                for tid, state in dispositions.items():
+                    if state in ("done", "triage"):
+                        board.update(tid, state=state,
+                                     trail={"event": "gate-dispose", "disposition": state})
+            # The hold: this pass does not walk past the gate while the
+            # review lane has anything in it (the Circuitry rule). Stop
+            # releases the pass without a drain; parked tickets stay parked.
+            while board.list("review") and not self._stop.is_set():
+                self._stop.wait(0.05)
+            held = bool(board.list("review"))
+            for tid in parked:
+                current = board.get(tid)
+                if current and current["state"] == "done":
+                    outcomes[tid] = {**outcomes[tid], "status": "done"}
+
+        then_results: List[Dict[str, Any]] = []
+        approved = [tid for tid, o in outcomes.items() if o["status"] == "done"]
+        if not held and self.then_items and approved:
+            batch_work: Dict[str, Any] = {
+                "tickets": [board.get(tid) for tid in approved],
+                "results": {tid: outcomes[tid]["envelope"] for tid in approved},
+                "pass_id": pass_id,
+            }
+            for item in self.then_items:
+                key = station_key(item, resolve_station(item))
+                result = self._call_station_item(item, dict(batch_work), self._root)
+                then_results.append({"station": key, "exit": str(result.get("exit", "complete")),
+                                     "summary": result.get("summary", "")})
+                if str(result.get("exit", "complete")) not in ("complete", "notify", "attach", "file_ticket"):
+                    break
+
+        report = {
+            "pass_id": pass_id,
+            "tickets": {tid: o["status"] for tid, o in sorted(outcomes.items())},
+            "reasons": {tid: o.get("reason", "") for tid, o in outcomes.items() if o.get("reason")},
+            "then": then_results,
+            "held_at_gate": held,
+            "at": time.time(),
+        }
+        board.report(report)
+        return report
+
+    def _claim_batch(self, free_lanes: int, pass_id: str) -> List[Dict[str, Any]]:
+        board = self._board
+        ready = board.ready(self.queue)
+        if not ready or free_lanes < 1:
+            return []
+        done_ids = frozenset(t["id"] for t in board.list("done"))
+        plan = self.manager.plan(ready, free_lanes, done_ids)
+        plan = _validate_plan(plan, ready, free_lanes)
+        batch: List[Dict[str, Any]] = []
+        for assignment in plan:
+            ticket = board.claim(assignment["ticket_id"], lane=assignment.get("lane"))
+            board.update(ticket["id"], trail={"event": "claimed", "pass_id": pass_id,
+                                              "lane": assignment.get("lane")})
+            batch.append(ticket)
+        return batch
+
+    # -- entry points -------------------------------------------------------------
+
+    def _begin(self) -> None:
+        if self._running:
+            raise CircuitFlowError("factory %r is already running" % self.name)
+        self._start()
+        self._stop.clear()
+        self._executor = ThreadPoolExecutor(max_workers=self.lanes, thread_name_prefix="circuitflow-%s" % self.name)
+        self._running = True
+
+    def _finish(self) -> None:
+        self._stop.set()
+        for thread in self._pass_threads:
+            thread.join()
+        self._pass_threads = []
+        if self._executor is not None:
+            self._executor.shutdown(wait=True)
+            self._executor = None
+        self._running = False
+
+    def once(self) -> Dict[str, Any]:
+        """One batch, end to end, then return its report (the CI mode)."""
+        self._begin()
+        try:
+            pass_id = "pass-%d" % int(time.time() * 1000)
+            batch = self._claim_batch(self.lanes, pass_id)
+            if not batch:
+                return {"pass_id": pass_id, "tickets": {}, "then": [], "idle": True}
+            return self._run_pass(batch, pass_id)
+        finally:
+            self._finish()
+
+    def serve(self, *, poll_interval: float = 0.5,
+              stop_event: Optional[threading.Event] = None) -> Dict[str, Any]:
+        """Run the plant until stopped: watch, claim, allocate, walk, gate.
+
+        Keeps claiming while passes wait at the gate. Stops on Ctrl-C or
+        when `stop_event` is set; a stop releases held passes without a
+        drain (parked tickets stay parked, restartable from the board).
+        """
+        watcher_stop = stop_event or threading.Event()
+        self._begin()
+        passes = 0
+        try:
+            while not watcher_stop.is_set():
+                with self._lock:
+                    self._pass_threads = [t for t in self._pass_threads if t.is_alive()]
+                    free = self.lanes - self._active
+                if free > 0:
+                    pass_id = "pass-%d-%d" % (int(time.time() * 1000), passes)
+                    batch = self._claim_batch(free, pass_id)
+                    if batch:
+                        passes += 1
+                        thread = threading.Thread(
+                            target=self._run_pass, args=(batch, pass_id),
+                            name="circuitflow-pass", daemon=True,
+                        )
+                        self._pass_threads.append(thread)
+                        thread.start()
+                        continue
+                watcher_stop.wait(poll_interval)
+        except KeyboardInterrupt:
+            pass
+        finally:
+            watcher_stop.set()
+            self._finish()
+        reports = self._board.reports() if self._board else []
+        return {"passes": passes, "reports": reports}
+
+
+def factory(
+    _fn: Optional[Callable[..., Any]] = None,
+    *,
+    board: Any = "local",
+    project: str = ".",
+    queue: Optional[Dict[str, Any]] = None,
+    manager: Any = None,
+    lanes: int = 3,
+    worktrees: bool = False,
+    pipeline: Optional[Iterable[Any]] = None,
+    lane: Optional[Callable[..., Any]] = None,
+    loopbacks: Optional[Dict[Any, Any]] = None,
+    loopback_retries: int = 3,
+    gate: Optional[str] = None,
+    then: Optional[Iterable[Any]] = None,
+    stations: Optional[Iterable[Any]] = None,
+    gate_handler: Optional[Callable[[List[Dict[str, Any]]], Dict[str, str]]] = None,
+    name: Optional[str] = None,
+) -> Any:
+    """Declare a plant (shortform), or decorate a lane subflow (longform).
+
+    Shortform: `release_factory = factory(board="local", pipeline=[...])`.
+    Longform:  `@factory(board="local", gate="human")` over a function whose
+    body is the per-ticket lane the manager's streams run.
+    """
+
+    def build(lane_fn: Optional[Callable[..., Any]] = None) -> Factory:
+        return Factory(
+            board=board, project=project, queue=queue, manager=manager, lanes=lanes,
+            worktrees=worktrees, pipeline=pipeline, lane=lane_fn or lane,
+            loopbacks=loopbacks, loopback_retries=loopback_retries, gate=gate,
+            then=then, stations=stations, gate_handler=gate_handler,
+            name=name or (getattr(lane_fn, "__name__", None) if lane_fn else None),
+        )
+
+    # Decorator use (`@factory(board=...)` over a lane body) has neither a
+    # pipeline nor a lane yet — it returns the builder. A call that names a
+    # pipeline/lane is the plant itself. A bare `@factory` passes the fn.
+    if callable(_fn):
+        return build(_fn)  # type: ignore[return-value]
+    if pipeline or lane:
+        return build()
+    return build

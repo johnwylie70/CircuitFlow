@@ -15,15 +15,18 @@ from __future__ import annotations
 
 __version__ = "0.0.0"
 
-from .flow import flow
+from .flow import flow, retry, RetryExhausted
 from .agent import agent
+from .factory import factory, manager, stations
 from .harness.api import harness
 from .knowledge import Knowledge, MemoryStore, HttpStore, register_engine
 from .procs import proc
+from .stations import station
 from .tools import Tool, define_tool, tool
-from . import knowledge, models
+from . import board, knowledge, models
 
 __all__ = [
-    "flow", "agent", "harness", "tool", "proc",
-    "knowledge", "models", "__version__",
+    "flow", "agent", "harness", "factory", "station", "manager", "stations",
+    "retry", "RetryExhausted", "tool", "proc",
+    "board", "knowledge", "models", "__version__",
 ]

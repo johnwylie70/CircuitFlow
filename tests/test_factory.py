@@ -1,0 +1,362 @@
+"""The factory runner, exercised with synthetic tickets and fake stations.
+
+No real tasks, no real models: lane stations are scripted functions, the
+board is memory or a temp sqlite file, and the one git test builds a temp
+repo. What is under test is the plant mechanics — claim, allocate, walk,
+loopback, park, hold, drain, then, report — mirroring Circuitry's factory.
+"""
+
+from __future__ import annotations
+
+import subprocess
+import threading
+import time
+
+import pytest
+
+from circuitflow import RetryExhausted, factory, manager, retry, station
+from circuitflow.board import MemoryBoard, SqliteBoard
+from circuitflow.models.base import Reply, ToolCall
+from circuitflow.stations import ROLES, make_station
+from support import ScriptedModel
+
+
+def wait_for(predicate, timeout=10.0, interval=0.02):
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        if predicate():
+            return True
+        time.sleep(interval)
+    return predicate()
+
+
+def fake(name, fn):
+    fn.__name__ = name
+    return fn
+
+
+def complete(summary="done"):
+    def _fn(work):
+        return {"exit": "complete", "summary": summary}
+    return fake("build", _fn)
+
+
+def ticket(tid="T1", **extra):
+    base = {"id": tid, "title": "Ticket %s" % tid, "status": "Ready", "labels": ["factory-ready"]}
+    base.update(extra)
+    return base
+
+
+QUEUE = {"status": "Ready", "label": "factory-ready"}
+
+
+def approve(tickets):
+    return {t["id"]: "done" for t in tickets}
+
+
+# -- the retry edge ---------------------------------------------------------
+
+def test_retry_loops_back_with_the_findings():
+    seen = []
+
+    def step(work):
+        seen.append(dict(work))
+        return {"draft": len(seen)}
+
+    def judge(result):
+        if result["draft"] < 3:
+            return {"passed": False, "findings": "fix %d" % result["draft"]}
+        return {"passed": True, "findings": ""}
+
+    result = retry(step, judge, {"input": 1}, max_attempts=3)
+    assert result == {"draft": 3}
+    assert seen[1]["feedback"] == "fix 1"
+    assert seen[2]["feedback"] == "fix 2"
+
+
+def test_retry_checks_success_before_the_cap_and_reports_exhaustion():
+    def step(work):
+        return {"draft": 1}
+
+    with pytest.raises(RetryExhausted) as caught:
+        retry(step, lambda r: {"passed": False, "findings": "no"}, {}, max_attempts=2)
+    assert caught.value.attempts == 2
+    assert caught.value.findings == "no"
+    # Passing on the last allowed attempt still passes.
+    assert retry(step, lambda r: True, {}, max_attempts=1) == {"draft": 1}
+
+
+# -- stations ---------------------------------------------------------------
+
+def test_station_role_preset_carries_the_powers():
+    station_obj = make_station("validate")
+    assert station_obj.exits == ROLES["validate"]["exits"]
+    assert "send_back" in station_obj.exits
+    assert station_obj.tools == ROLES["validate"]["tools"]
+    with pytest.raises(ValueError, match="unknown station role"):
+        make_station("nope")
+
+
+def test_station_docstring_is_the_extra_instruction(tmp_path):
+    model = ScriptedModel(
+        Reply(text="", tool_calls=[ToolCall(id="c1", name="complete", arguments={"summary": "ok"})])
+    )
+    source = (
+        "from circuitflow import station\n\n"
+        "@station(role='validate', model=MODEL)\n"
+        "def validate(work: dict) -> dict:\n"
+        "    'Always run the fast suite first.'\n"
+    )
+    namespace = {"__name__": "flow_module", "__file__": str(tmp_path / "flow.py"), "MODEL": model}
+    exec(source, namespace)
+    validate = namespace["validate"]
+    assert validate.instructions == "Always run the fast suite first."
+    assert validate.spec()["role"] == "validate"
+    result = validate({"id": "T1"})
+    assert result["exit"] == "complete"
+    sent = str(model.calls[0]["messages"])
+    assert "Always run the fast suite first." in sent
+
+
+def test_station_rejects_an_unknown_exit_early():
+    with pytest.raises(Exception):
+        station(role="build", exits=["explode"])(lambda work: {})
+
+
+# -- shortform: claim, walk, gate, then, report ------------------------------
+
+def test_once_walks_the_pipeline_to_done_through_the_gate():
+    board = MemoryBoard([ticket()])
+    order = []
+
+    def plan(work):
+        order.append("plan")
+        return {"exit": "complete", "summary": "planned"}
+
+    def build(work):
+        order.append("build")
+        assert work["title"] == "Ticket T1"
+        return {"exit": "complete", "summary": "built"}
+
+    plant = factory(board=board, project=".", queue=QUEUE, lanes=1,
+                    pipeline=[fake("plan", plan), fake("build", build)],
+                    gate="human", gate_handler=approve)
+    report = plant.once()
+    assert order == ["plan", "build"]
+    assert report["tickets"] == {"T1": "done"}
+    parked = board.get("T1")
+    assert parked["state"] == "done"
+    assert [e["event"] for e in parked["trail"]] == ["claimed", "gate-park", "gate-dispose"]
+    assert board.reports()[0]["tickets"] == {"T1": "done"}
+
+
+def test_then_steps_run_once_per_pass_after_the_gate():
+    board = MemoryBoard([ticket("T1"), ticket("T2")])
+    integrated = []
+
+    def build(work):
+        return {"exit": "complete", "summary": "built"}
+
+    def integrate(work):
+        integrated.append([t["id"] for t in work["tickets"]])
+        return {"exit": "complete", "summary": "landed"}
+
+    plant = factory(board=board, project=".", queue=QUEUE, lanes=2,
+                    pipeline=[fake("build", build)], then=[fake("integrate", integrate)],
+                    gate="human", gate_handler=approve)
+    report = plant.once()
+    assert integrated == [["T1", "T2"]]
+    assert report["then"] == [{"station": "integrate", "exit": "complete", "summary": "landed"}]
+
+
+def test_loopback_reruns_the_target_with_the_findings():
+    board = MemoryBoard([ticket()])
+    builds, validations = [], []
+
+    def build(work):
+        builds.append(dict(work))
+        return {"exit": "complete", "summary": "built %d" % len(builds)}
+
+    def validate(work):
+        validations.append(dict(work))
+        if len(validations) == 1:
+            return {"exit": "send_back", "findings": "the flux capacitor is uncalibrated"}
+        return {"exit": "complete", "summary": "valid"}
+
+    plant = factory(board=board, project=".", queue=QUEUE, lanes=1,
+                    pipeline=[fake("build", build), fake("validate", validate)],
+                    loopbacks={"validate": "build"},
+                    gate="human", gate_handler=approve)
+    plant.once()
+    assert len(builds) == 2
+    assert builds[1]["findings"] == "the flux capacitor is uncalibrated"
+    assert board.get("T1")["state"] == "done"
+
+
+def test_loopback_exhaustion_sends_the_ticket_to_triage():
+    board = MemoryBoard([ticket()])
+    calls = {"build": 0}
+
+    def build(work):
+        calls["build"] += 1
+        return {"exit": "complete", "summary": "built"}
+
+    def validate(work):
+        return {"exit": "send_back", "findings": "still wrong"}
+
+    plant = factory(board=board, project=".", queue=QUEUE, lanes=1,
+                    pipeline=[fake("build", build), fake("validate", validate)],
+                    loopbacks={"validate": "build"}, loopback_retries=2,
+                    gate="human", gate_handler=approve)
+    plant.once()
+    assert board.get("T1")["state"] == "triage"
+    assert calls["build"] == 3  # initial + 2 loop-backs, third send_back exhausts
+
+
+def test_give_up_goes_to_triage_with_the_reason_on_the_trail():
+    board = MemoryBoard([ticket()])
+
+    def build(work):
+        return {"exit": "give_up", "reason": "the repo has no tests to satisfy"}
+
+    plant = factory(board=board, project=".", queue=QUEUE, lanes=1,
+                    pipeline=[fake("build", build)])
+    plant.once()
+    parked = board.get("T1")
+    assert parked["state"] == "triage"
+    assert "no tests" in parked["trail"][-1]["reason"]
+
+
+def test_manager_plan_is_validated_before_anything_runs():
+    board = MemoryBoard([ticket()])
+
+    @manager
+    def schedule(ready):
+        return ["NOT-ON-THE-BOARD"]
+
+    plant = factory(board=board, project=".", queue=QUEUE, lanes=1, manager=schedule,
+                    pipeline=[fake("build", complete())])
+    with pytest.raises(ValueError, match="unready ticket"):
+        plant.once()
+    assert board.get("T1")["state"] == "queued"
+
+
+def test_default_manager_waits_for_dependencies():
+    board = MemoryBoard([ticket("T2", depends_on=["T1"]), ticket("T1")])
+    plant = factory(board=board, project=".", queue=QUEUE, lanes=1,
+                    pipeline=[fake("build", complete())])
+    plant.once()  # one batch: T1 (T2's dependency) — FIFO order is T2 first in the dict
+    states = {t["id"]: t["state"] for t in board.list()}
+    assert states["T1"] == "done"
+    assert states["T2"] == "queued"
+    plant.once()
+    assert board.get("T2")["state"] == "done"
+
+
+# -- serve(): the plant keeps claiming while a pass waits at the gate ---------
+
+def test_serve_claims_new_tickets_while_a_pass_is_parked_at_the_gate():
+    board = MemoryBoard([ticket("T1")])
+    release = threading.Event()
+    parked_at_handler = []
+
+    def handler(tickets):
+        parked_at_handler.extend(t["id"] for t in tickets)
+        release.wait(timeout=15)
+        return {t["id"]: "done" for t in tickets}
+
+    plant = factory(board=board, project=".", queue=QUEUE, lanes=1,
+                    pipeline=[fake("build", complete())],
+                    gate="human", gate_handler=handler)
+    stop = threading.Event()
+    thread = threading.Thread(target=lambda: plant.serve(poll_interval=0.02, stop_event=stop), daemon=True)
+    thread.start()
+    try:
+        assert wait_for(lambda: (board.get("T1") or {}).get("state") == "review")
+        board.add(ticket("T2"))  # arrives while T1's pass is held at the gate
+        assert wait_for(lambda: (board.get("T2") or {}).get("state") == "review")
+        release.set()
+        assert wait_for(lambda: board.get("T1")["state"] == "done" and board.get("T2")["state"] == "done")
+    finally:
+        release.set()
+        stop.set()
+        thread.join(timeout=10)
+    assert sorted(parked_at_handler) == ["T1", "T2"]
+
+
+# -- persistence + worktrees -----------------------------------------------------
+
+def test_sqlite_board_survives_reopen_and_the_plant_uses_it(tmp_path):
+    path = tmp_path / ".circuitflow" / "board.sqlite3"
+    board = SqliteBoard(path, [ticket()])
+    plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=1,
+                    pipeline=[fake("build", complete())],
+                    gate="human", gate_handler=approve)
+    plant.once()
+    reopened = SqliteBoard(path)
+    assert reopened.get("T1")["state"] == "done"
+    assert reopened.reports()[0]["tickets"] == {"T1": "done"}
+
+
+def test_worktree_lane_runs_in_a_tree_that_is_cleaned_up_afterwards(tmp_path):
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "config", "user.email", "t@t.t"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "config", "user.name", "t"], cwd=tmp_path, check=True)
+    (tmp_path / "a.txt").write_text("a")
+    subprocess.run(["git", "add", "."], cwd=tmp_path, check=True)
+    subprocess.run(["git", "commit", "-qm", "init"], cwd=tmp_path, check=True)
+
+    board = MemoryBoard([ticket("T9", title="A tiny change")])
+    seen_projects = []
+
+    def build(work):
+        return {"exit": "complete", "summary": "built"}
+
+    plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=1,
+                    worktrees=True, pipeline=[fake("build", build)])
+    # A plain callable cannot see its project; the worktree is asserted via
+    # the board record + git itself below.
+    plant.once()
+    recorded = board.get("T9")
+    assert recorded["state"] == "done"
+    assert recorded["worktree"].startswith(str(tmp_path))
+    branches = subprocess.run(["git", "branch", "--list", "factory/T9*"],
+                              cwd=tmp_path, capture_output=True, text=True).stdout
+    assert "factory/T9" in branches
+    trees = subprocess.run(["git", "worktree", "list"], cwd=tmp_path,
+                           capture_output=True, text=True).stdout
+    assert recorded["worktree"] not in trees  # tree removed, branch kept
+
+
+# -- longform ---------------------------------------------------------------------
+
+def test_longform_lane_subflow_with_the_stations_proxy():
+    board = MemoryBoard([ticket()])
+    order = []
+
+    def build(work):
+        order.append("build")
+        return {"exit": "complete", "summary": "built"}
+
+    def validate(work):
+        order.append("validate")
+        return {"exit": "complete", "passed": True, "summary": "valid"}
+
+    @factory(board=board, project=".", queue=QUEUE, lanes=1, gate="human",
+             gate_handler=approve, stations=[fake("build", build), fake("validate", validate)])
+    def release(ticket, stations):
+        built = stations.build(ticket)
+        verdict = stations.validate(built)
+        assert verdict["passed"]
+        return {"exit": "complete", "summary": "shipped"}
+
+    assert release.name == "release"
+    report = release.once()
+    assert order == ["build", "validate"]
+    assert report["tickets"] == {"T1": "done"}
+
+
+def test_longform_stations_global_proxy_needs_a_lane():
+    from circuitflow import stations
+    with pytest.raises(RuntimeError, match="only available inside a factory lane"):
+        stations.build({})

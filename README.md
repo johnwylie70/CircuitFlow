@@ -80,9 +80,10 @@ with an editable brief. A default manager allocates the lanes; declare
 station; the `@station` above is the tuned one, so it goes in the pipeline as
 the function. That is the pattern for tuning any station — swap the role and
 the instruction; a station can also take optional `before=`/`after=` hooks for
-deterministic code around its session. Designed, not shipped; the
-[factory page](docs/factory.md) has the station table, the hooks and the rest
-of the API.
+deterministic code around its session. The runner core is implemented; the
+standalone browser board and the Jira/GitHub adapters are the next slices —
+the [factory page](docs/factory.md) has the station table, the hooks, the
+status, and the rest of the API.
 
 ## It runs on its own
 

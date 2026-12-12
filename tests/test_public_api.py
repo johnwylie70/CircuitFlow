@@ -14,8 +14,9 @@ SOURCE = Path(circuitflow.__file__).parent
 
 def test_the_public_names_exist():
     assert circuitflow.__all__ == [
-        "flow", "agent", "harness", "tool", "proc",
-        "knowledge", "models", "__version__",
+        "flow", "agent", "harness", "factory", "station", "manager", "stations",
+        "retry", "RetryExhausted", "tool", "proc",
+        "board", "knowledge", "models", "__version__",
     ]
     for name in circuitflow.__all__:
         assert hasattr(circuitflow, name)

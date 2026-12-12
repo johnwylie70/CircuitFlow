@@ -1,0 +1,281 @@
+"""Stations: a harness session with a role.
+
+A station is one step of a factory lane — research, build, validate, review.
+The ROLE is the preset: it supplies the exit operations (how the station may
+finish), the tool grants (what it may touch) and the standing brief. A brief
+or docstring can add instructions; it can never remove the role's powers.
+
+    # Extra instructions to the review station
+    @station(role="review")
+    def review(work: dict) -> dict:
+        'Use headless Playwright for testing.'
+
+is a review station tuned with one extra instruction. A station with nothing
+extra needs no function at all — name the role in the pipeline and its
+default station runs. The function body is the docstring, never code: code
+around a session goes in the optional `before=`/`after=` hooks.
+"""
+
+from __future__ import annotations
+
+import inspect
+from pathlib import Path
+from typing import Any, Callable, Dict, Iterable, List, Optional
+
+from .harness.api import harness as _harness
+from .harness.exit import resolve_definitions
+
+
+#: The role palette and what each role brings. Exits are the powers a brief
+#: cannot remove; tools are harness grants (browser/git extras ride `tools=`).
+ROLES: Dict[str, Dict[str, Any]] = {
+    "plan": {
+        "title": "Plan",
+        "exits": ("complete", "give_up", "file_ticket", "notify"),
+        "tools": ("read", "list", "search"),
+        "brief": "You research the work and write the plan: what to change, "
+                 "in what order, and how each part will be checked. You do not "
+                 "make the change yourself.",
+    },
+    "build": {
+        "title": "Build",
+        "exits": ("complete", "give_up"),
+        "tools": ("read", "write", "list", "search", "shell"),
+        "brief": "You make the change the ticket asks for, in this project. "
+                 "Keep it the smallest change that satisfies the ticket.",
+    },
+    "validate": {
+        "title": "Validate",
+        "exits": ("complete", "send_back"),
+        "tools": ("read", "list", "search", "shell"),
+        "brief": "You check the work for correctness: run the project's checks "
+                 "and gather evidence. If it is wrong, send it back naming "
+                 "exactly what is wrong and what would satisfy it.",
+    },
+    "review": {
+        "title": "Review",
+        "exits": ("complete", "send_back", "file_ticket", "attach"),
+        "tools": ("read", "list", "search"),
+        "brief": "You judge fitness: drive or render what was built and say "
+                 "whether it is fit to ship. Attach captures as evidence.",
+    },
+    "security": {
+        "title": "Security",
+        "exits": ("complete", "send_back", "notify"),
+        "tools": ("read", "list", "search"),
+        "brief": "You audit the change for security: secrets, injection, "
+                 "unsafe defaults, exposed surfaces. Send back anything unsafe.",
+    },
+    "visualqa": {
+        "title": "Visual QA",
+        "exits": ("complete", "send_back", "attach"),
+        "tools": ("read", "list", "search"),
+        "brief": "You look at the rendered change and judge it visually. "
+                 "Attach captures of what you saw.",
+    },
+    "integrate": {
+        "title": "Integrate",
+        "exits": ("complete", "send_back", "give_up", "file_ticket", "notify"),
+        "tools": ("read", "write", "list", "search", "shell"),
+        "brief": "You land the finished work: merge the lane's work into the "
+                 "mainline in dependency order, and verify the combined tree "
+                 "works — not each change alone.",
+    },
+    "retro": {
+        "title": "Retro",
+        "exits": ("complete", "file_ticket", "notify"),
+        "tools": ("read", "list", "search"),
+        "brief": "You write the retrospective for this batch: what worked, "
+                 "what failed, and the one change worth making next time.",
+    },
+    "deploy": {
+        "title": "Deploy",
+        "exits": ("complete", "give_up", "file_ticket", "notify"),
+        "tools": ("read", "list", "search", "shell"),
+        "brief": "You deploy the integrated work using the project's own "
+                 "deploy path, and confirm it is live.",
+    },
+    "release-pr": {
+        "title": "Release PR",
+        "exits": ("complete", "give_up", "file_ticket", "notify"),
+        "tools": ("read", "list", "search", "shell"),
+        "brief": "You open the release pull request from the integrated "
+                 "work, with a summary of what ships and its evidence.",
+    },
+}
+
+
+def _role(role: str) -> Dict[str, Any]:
+    try:
+        return ROLES[role]
+    except KeyError:
+        raise ValueError(
+            "unknown station role %r (roles: %s)" % (role, ", ".join(sorted(ROLES)))
+        ) from None
+
+
+class Station:
+    """A tuned (or default) station: a callable step, `work -> result dict`.
+
+    Calling it runs one harness session — the role's brief (from the project's
+    `briefs/<role>.md` when present, else the built-in standing brief), the
+    extra instructions from the decorating function's docstring, the role's
+    exits and tools. The result is the harness dict: the exit payload plus
+    ``exit``, ``steps``, ``usage`` and ``trace``.
+    """
+
+    def __init__(
+        self,
+        fn: Optional[Callable[..., Any]] = None,
+        *,
+        role: str,
+        name: Optional[str] = None,
+        model: Any = "default",
+        brief_file: Optional[str] = None,
+        tools: Optional[Iterable[Any]] = None,
+        exits: Optional[Iterable[str]] = None,
+        project: str = ".",
+        before: Optional[Callable[[Dict[str, Any]], Dict[str, Any]]] = None,
+        after: Optional[Callable[[Dict[str, Any]], Dict[str, Any]]] = None,
+    ) -> None:
+        preset = _role(role)
+        self.role = role
+        self.name = name or (fn.__name__ if fn else role)
+        self.title = preset["title"]
+        self.fn = fn
+        self.model = model
+        self.brief_file = brief_file
+        self.tools = tuple(tools) if tools is not None else tuple(preset["tools"])
+        chosen_exits = tuple(exits) if exits is not None else tuple(preset["exits"])
+        resolve_definitions(chosen_exits)  # fail early on an unknown exit
+        self.exits = chosen_exits
+        self.project = project
+        self.before = before
+        self.after = after
+        self.instructions = (inspect.getdoc(fn) or "") if fn else ""
+        self._globals = fn.__globals__ if fn else {}
+        self._module_dir = (
+            Path(fn.__globals__.get("__file__", ".")).resolve().parent
+            if fn and fn.__globals__.get("__file__")
+            else Path.cwd()
+        )
+        setattr(self, "__circuitflow_station__", {
+            "name": self.name, "role": role, "title": self.title,
+            "exits": list(self.exits), "brief_file": brief_file,
+            "instructions": self.instructions,
+            "before": getattr(before, "__name__", None),
+            "after": getattr(after, "__name__", None),
+        })
+
+    def __call__(self, work: Dict[str, Any], *, project: Optional[Any] = None) -> Dict[str, Any]:
+        current: Dict[str, Any] = work
+        if self.before is not None:
+            prepared = self.before(current)
+            if prepared is not None:
+                current = prepared
+        root = Path(project).expanduser() if project is not None else None
+        brief: Optional[str] = None
+        brief_file = self.brief_file
+        if brief_file is None and root is not None:
+            candidate = root / "briefs" / ("%s.md" % self.role)
+            if candidate.is_file():
+                brief_file = str(candidate)
+        if brief_file is None:
+            brief = ROLES[self.role]["brief"]
+        # A harness session over the decorating function (its globals carry
+        # CONFIG/model resolution); a default station has no function, so
+        # borrow this module's globals with a placeholder-shaped callable.
+        target = self.fn or _default_target(self.role)
+        runner = _harness(
+            model=self._effective_model(),
+            brief=brief,
+            brief_file=brief_file,
+            context=self.instructions or None,
+            tools=list(self.tools),
+            exits=list(self.exits),
+            project=str(root) if root is not None else self.project,
+        )(target)  # type: ignore[arg-type]
+        result = runner(current)
+        if self.after is not None:
+            checked = self.after(result)
+            if checked is not None:
+                result = checked
+        return result  # type: ignore[return-value]
+
+    def _effective_model(self) -> Any:
+        # A default station has no user module globals to resolve "default"
+        # from; the process-configured binding is the fallback, and a named
+        # instance/binding passes straight through.
+        if isinstance(self.model, str) and self.model == "default":
+            try:
+                from .models.registry import get as _configured_model
+
+                return _configured_model("default")
+            except Exception:
+                return self.model
+        return self.model
+
+    def spec(self) -> Dict[str, Any]:
+        return dict(getattr(self, "__circuitflow_station__"))
+
+
+def _default_target(role: str) -> Callable[..., Any]:
+    def _station(work: Dict[str, Any]) -> Dict[str, Any]:
+        return work
+    _station.__name__ = role
+    return _station
+
+
+def station(
+    _fn: Optional[Callable[..., Any]] = None,
+    *,
+    role: str,
+    name: Optional[str] = None,
+    model: Any = "default",
+    brief_file: Optional[str] = None,
+    tools: Optional[Iterable[Any]] = None,
+    exits: Optional[Iterable[str]] = None,
+    project: str = ".",
+    before: Optional[Callable[[Dict[str, Any]], Dict[str, Any]]] = None,
+    after: Optional[Callable[[Dict[str, Any]], Dict[str, Any]]] = None,
+) -> Any:
+    """Declare a tuned station. `role=` selects the powers; the function name
+    is the station's name; its docstring is the extra instructions."""
+
+    def decorate(fn: Callable[..., Any]) -> Station:
+        return Station(
+            fn, role=role, name=name, model=model, brief_file=brief_file,
+            tools=tools, exits=exits, project=project, before=before, after=after,
+        )
+
+    return decorate(_fn) if _fn is not None else decorate
+
+
+def make_station(role: str, **overrides: Any) -> Station:
+    """The default station for a role (what a role name in a pipeline means)."""
+    return Station(role=role, name=role, **overrides)
+
+
+def resolve_station(item: Any) -> Callable[..., Dict[str, Any]]:
+    """A pipeline entry -> the callable that runs one step of a lane.
+
+    A role name uses that role's default station; a `Station` is itself; any
+    other callable is used as-is (a plain function is a station whose work is
+    the function — the factory's tests and escape hatches rely on this).
+    """
+    if isinstance(item, str):
+        return make_station(item)
+    if isinstance(item, Station) or callable(item):
+        return item
+    raise TypeError(
+        "pipeline entries are role names, @station functions, or callables — got %r" % (item,)
+    )
+
+
+def station_key(item: Any, resolved: Callable[..., Any]) -> str:
+    """The name loopbacks and the trail refer to a pipeline entry by."""
+    if isinstance(resolved, Station):
+        return resolved.name
+    if isinstance(item, str):
+        return item
+    return getattr(resolved, "__name__", "station")
