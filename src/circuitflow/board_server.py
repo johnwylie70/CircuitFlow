@@ -128,7 +128,7 @@ document.querySelectorAll('.collapse-btn').forEach(b=>b.addEventListener('click'
   prefs({collapsed:[...collapsedNow]});
 }));
 document.querySelectorAll('.shelf').forEach(s=>s.addEventListener('click',()=>{
-  const k=s.dataset.key; collapsedNow.delete(k); prefs({collapsed:[...collapsedNow]});}));
+  const k=s.dataset.state; collapsedNow.delete(k); prefs({collapsed:[...collapsedNow]});}));
 // rename by double-click (derived lanes + lists)
 document.querySelectorAll('h2[data-rename]').forEach(h=>h.addEventListener('dblclick',e=>{
   e.stopPropagation();

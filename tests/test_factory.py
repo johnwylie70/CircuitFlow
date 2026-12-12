@@ -545,6 +545,11 @@ def test_served_board_columns_collapse_reorder_composer_and_gear(tmp_path):
         # Collapse the Queued lane -> shelf strip.
         _post(plant.board_url + "/api/prefs", json_body={"collapsed": ["queued"]})
         with _get(plant.board_url) as response:
+            script = response.read().decode()
+        # The shelf carries data-state; its click handler must read that key
+        # (regression: it read dataset.key and never reopened).
+        assert "querySelectorAll('.shelf')" in script and "s.dataset.state" in script
+        with _get(plant.board_url) as response:
             assert "class='shelf' data-state='queued'" in response.read().decode()
         # Rearrange: Approved first.
         _post(plant.board_url + "/api/prefs", json_body={
