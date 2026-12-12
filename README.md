@@ -78,8 +78,10 @@ report. `serve()` is a service: a batch parked at the gate does not stop intake.
 with an editable brief. A role name in `pipeline` uses that role's default
 station; the `@station` above is the tuned one, so it goes in the pipeline as
 the function. That is the pattern for tuning any station — swap the role and
-the instruction. Designed, not shipped; the
-[factory page](docs/factory.md) has the station table.
+the instruction; a station can also take optional `before=`/`after=` hooks for
+deterministic code around its session. Designed, not shipped; the
+[factory page](docs/factory.md) has the station table, the hooks and the rest
+of the API.
 
 ## It runs on its own
 
