@@ -31,13 +31,10 @@ the same plant either way.
   plant's loop: it watches the queue, claims while lanes are free, and keeps
   claiming while a batch waits at the gate. `once()` takes one batch (CI).
   The entry is `serve()`, not `run()`, because a plant never runs to
-  completion — it serves, indefinitely, until stopped. Serving a board is
-  optional and follows ownership: for a lib-owned board, `serve()` also
-  serves it in the browser (stdlib HTTP, localhost by default — columns,
-  live lanes, the gate queue and its dispositions); for an external board —
-  Jira, GitHub Issues, or a custom board object — the plant simply feeds
-  from it and serves no board of its own. Both are equal modes of the same
-  plant.
+  completion — it serves, indefinitely, until stopped. The plant serves no
+  board UI of its own, in any mode: boards stay where they are (the
+  Circuitry board, Jira, GitHub Issues, or a custom board object the plant
+  feeds from).
 - **Pipeline** — the station roles in order. Each role has a default title, a
   default brief at `briefs/<role>.md` (editable), default exit operations and a
   default tool surface. Naming the role is enough.
@@ -54,6 +51,13 @@ the same plant either way.
   so even with nothing running, new arrivals are processed as they land.
 - **Then** — the batch steps after the gate, in order.
 - **Report out** — the factory reports the run to the board itself.
+- **Configuration** — a factory works on a project folder (the same binding a
+  harness has). Config is supplied two ways into that one home: in the
+  program (the declaration above, the module `CONFIG`), or edited on the
+  board's config surface, which writes the same values into the project —
+  house rules, test strategy, and the station briefs all live as files in
+  the project folder. The plant reads only the project folder and the code;
+  it never looks a value up in a host at run time.
 
 ### The stations
 
