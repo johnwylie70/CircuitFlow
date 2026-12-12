@@ -69,14 +69,17 @@ Writing a `@station` is only needed when the role's defaults are not enough:
 
 ```python
 # Extra instructions to the review station.
-@station(role="review", context="Use headless Playwright for testing: npx playwright test.")
-def review(work: dict) -> dict: ...
+@station(role="review")
+def review(work: dict) -> dict:
+    'Use headless Playwright for testing: npx playwright test.'
 ```
 
-`context` is the user's own note for this station. The role still supplies the
-exit operations, the tools and the injected orientation — a brief cannot remove
-those. The function name becomes the station's name; `name=` renames it on the
-board ("Deploy to staging").
+The **docstring is the station's extra instructions** — the per-node context,
+the same way an `@agent` docstring is its prompt. The role still supplies the
+exit operations, the tools and the injected orientation; a brief or docstring
+cannot remove those. The function name becomes the station's name; `name=`
+renames it on the board ("Deploy to staging"). A station with nothing extra
+needs no function at all — put the role name in the pipeline.
 
 ### Naming and the service loop
 
@@ -104,16 +107,16 @@ form is for a path that needs its own logic.
 
 A station can wrap its session with deterministic code on either side. It is
 not part of the simple demo; it is here for when a station genuinely needs
-code, and it keeps the body empty.
+code.
 
 ```python
 @station(
     role="review",
-    context="Use headless Playwright for testing: npx playwright test.",
     before=attach_renders,     # (envelope) -> envelope, before the session
     after=verify_captures,     # (result) -> result, after it
 )
-def review(work: dict) -> dict: ...
+def review(work: dict) -> dict:
+    'Use headless Playwright for testing: npx playwright test.'
 ```
 
 - **`before(envelope)`** — prepare or check the input, attach artifacts, fail

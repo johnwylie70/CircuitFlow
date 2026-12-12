@@ -51,8 +51,9 @@ Planning, building, validating and reviewing are stations in a lane, the loop-ba
 from circuitflow import factory, station
 
 # Extra instructions to the review station
-@station(role="review", context="Use headless Playwright for testing: npx playwright test.")
-def review(work: dict) -> dict: ...
+@station(role="review")
+def review(work: dict) -> dict:
+    'Use headless Playwright for testing: npx playwright test.'
 
 release_factory = factory(
     board="jira", project="OPS",
