@@ -39,8 +39,11 @@ the same plant either way.
   to triage.
 - **Manager** — allocates the ready tickets to lanes; the library validates the
   plan and creates the worktrees.
-- **Gate** — a blocking wait: the work parks until a person disposes. The gate
-  state persists, so a parked factory survives a restart.
+- **Gate** — a blocking wait *per pass*: a walk parks its tickets (persisted,
+  so the factory survives a restart) and that pass does not proceed to `then`
+  until a person drains it. The plant is not braked — the watcher keeps
+  claiming and walking new tickets to the gate while one pass waits there,
+  so even with nothing running, new arrivals are processed as they land.
 - **Then** — the batch steps after the gate, in order.
 - **Report out** — the factory reports the run to the board itself.
 
@@ -101,7 +104,11 @@ def release(ticket: dict) -> dict:
 ```
 
 The declaration form is for the template (the pipeline is fixed); the decorator
-form is for a path that needs its own logic.
+form is for a path that needs its own logic. In the decorator form the body is
+the *lane subflow* — the station loop the manager's streams run, one
+invocation per ticket — customised however the path needs. The runtime still
+owns intake, the manager, the lanes, the worktrees, the gate and the report
+around it; only the lane interior is yours.
 
 ### Hooks (optional)
 
@@ -125,8 +132,8 @@ def review(work: dict) -> dict:
   Raising is a station error, routed like any other.
 - Both are plain functions: testable without a model, and visible to the writer
   and reader by name.
-- The body stays `...`. Hooks are the code path; nothing hides in an empty
-  function.
+- The body is the docstring (the station's extra instructions). Hooks are the
+  code path around the session; nothing hides in an empty function.
 
 ## The manager
 
