@@ -119,6 +119,9 @@ class Plan:
     cover: List[Dict[str, Any]]
     tail: List[Dict[str, Any]]
     replaced_tokens: int
+    #: Messages before this index are never replaced by the snapshot — the
+    #: session keeps the original request in front of everything.
+    keep_head: int = 0
 
 
 def _turn_starts(messages: Sequence[Dict[str, Any]], start: int = 0) -> List[int]:
@@ -129,40 +132,69 @@ def _turn_starts(messages: Sequence[Dict[str, Any]], start: int = 0) -> List[int
     ]
 
 
-def plan_compaction(messages: Sequence[Dict[str, Any]], tail_tokens: int) -> Optional[Plan]:
-    """Cut at a turn boundary, keeping the newest turns that fit `tail_tokens`.
+def plan_compaction(
+    messages: Sequence[Dict[str, Any]],
+    tail_tokens: int,
+    boundaries: str = "user",
+    keep_head: int = 0,
+) -> Optional[Plan]:
+    """Cut at a safe boundary, keeping the newest units that fit `tail_tokens`.
+
+    `boundaries="user"` cuts between turns (a chat). `boundaries="assistant"`
+    cuts between tool rounds — the shape of a harness session, which has ONE
+    user request and many rounds, so turn boundaries would never allow a
+    compaction at all.
+
+    `keep_head` protects the first messages (a session keeps its original
+    request) from being replaced, though they are still shown to the
+    summariser.
 
     The conversation carries no system brief (the harness keeps that apart); a
-    leading system message is a PREVIOUS summary and is never covered again, it
-    is replaced by the new one when this plan is applied.
+    leading system message is a PREVIOUS summary and is replaced by the new one
+    when this plan is applied.
 
-    Returns None when there is nothing worth compacting: too few turns, or the
-    newest turn alone is larger than the tail (summarising everything would
-    leave no verbatim context at all).
+    Returns None when there is nothing worth compacting.
     """
     prefix = 0
     while prefix < len(messages) and messages[prefix].get("role") == "system":
         prefix += 1
-    starts = _turn_starts(messages, prefix)
+    head = max(prefix, keep_head)
+    if boundaries == "assistant":
+        starts = [
+            index
+            for index, message in enumerate(messages)
+            if index >= head and message.get("role") == "assistant"
+        ]
+    else:
+        starts = _turn_starts(messages, head)
     if len(starts) <= MIN_TAIL_TURNS:
         return None
     keep_from = len(starts)
     used = 0
     for index in range(len(starts) - 1, -1, -1):
         end = starts[index + 1] if index + 1 < len(starts) else len(messages)
-        turn = messages[starts[index] : end]
-        turn_tokens = messages_tokens(turn)
-        if used + turn_tokens > tail_tokens:
+        unit = messages[starts[index] : end]
+        unit_tokens = messages_tokens(unit)
+        if used + unit_tokens > tail_tokens:
             break
-        used += turn_tokens
+        used += unit_tokens
         keep_from = index
     if keep_from >= len(starts):
-        return None
+        # Even the newest unit does not fit the tail: keep it anyway and cover
+        # everything older. Refusing here would leave a long session with no
+        # way to shrink at all (the summary still replaces many rounds).
+        keep_from = len(starts) - 1
     cut = starts[keep_from]
-    if cut <= prefix:
+    if cut <= head:
         return None
     cover = messages[:cut]
-    return Plan(cut=cut, cover=cover, tail=messages[cut:], replaced_tokens=messages_tokens(cover))
+    return Plan(
+        cut=cut,
+        cover=cover,
+        tail=messages[cut:],
+        replaced_tokens=messages_tokens(cover),
+        keep_head=keep_head,
+    )
 
 
 # ── The model-free record ───────────────────────────────────────────────────
@@ -323,6 +355,7 @@ def validate_summary(summary: str, replaced_tokens: int) -> Verdict:
 class Compaction:
     summary: str
     cut: int
+    keep_head: int = 0
     generation: int = 1
     before_tokens: int = 0
     after_tokens: int = 0
@@ -341,9 +374,14 @@ def render_snapshot(summary: str) -> Dict[str, Any]:
 
 
 def apply_compaction(messages: Sequence[Dict[str, Any]], compaction: Compaction) -> List[Dict[str, Any]]:
-    """The conversation with the covered prefix replaced by the snapshot."""
+    """The conversation with the covered prefix replaced by the snapshot.
+
+    Messages the plan protected (`keep_head`) stay in place after the snapshot,
+    so a session keeps its original request in front of the remaining rounds.
+    """
     cut = max(0, min(compaction.cut, len(messages)))
-    return [render_snapshot(compaction.summary), *messages[cut:]]
+    head = max(0, min(getattr(compaction, "keep_head", 0), cut))
+    return [render_snapshot(compaction.summary), *messages[:head], *messages[cut:]]
 
 
 def build_compaction(
@@ -354,12 +392,14 @@ def build_compaction(
 ) -> Compaction:
     """Assemble the record the caller keeps after a summary was accepted."""
     snapshot = render_snapshot(summary)
+    kept_head = list(messages[: plan.keep_head])
     return Compaction(
         summary=summary.strip(),
         cut=plan.cut,
+        keep_head=plan.keep_head,
         generation=generation,
         before_tokens=messages_tokens(messages),
-        after_tokens=messages_tokens([snapshot, *plan.tail]),
+        after_tokens=messages_tokens([snapshot, *kept_head, *plan.tail]),
         ledger=build_ledger(plan.cover),
         requests=build_requests(plan.cover),
     )

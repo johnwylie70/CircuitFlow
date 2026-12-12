@@ -17,6 +17,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional, Sequence
 
+from .. import knowledge as knowledge_api
 from ..models.base import (
     CircuitFlowError,
     ContextOverflow,
@@ -39,6 +40,7 @@ from .compaction import (
     validate_summary,
     NUDGE,
 )
+from ..tools import Tool
 from .exit import Exit, ExitDefinition, contract, schemas as exit_schemas, validate as validate_exit
 from .tokens import estimate_text
 from .tools import Workspace
@@ -102,6 +104,8 @@ class Session:
         brief: str,
         context: Optional[str] = None,
         tools: Optional[Mapping[str, Callable[..., Any]]] = None,
+        extra_tools: Optional[Sequence[Tool]] = None,
+        knowledge: Optional[Sequence[knowledge_api.Knowledge]] = None,
         workspace: Optional[Workspace] = None,
         exits: Optional[Sequence[ExitDefinition]] = None,
         max_steps: int = 20,
@@ -115,6 +119,8 @@ class Session:
             raise CircuitFlowError("a harness session needs a brief")
         self.context = (context or "").strip()
         self.tools = dict(tools or {})
+        self.extra_tools = {tool.tool_name: tool for tool in (extra_tools or [])}
+        self.attachments = list(knowledge or [])
         self.workspace = workspace
         self.exits = list(exits or [])
         self.max_steps = max_steps
@@ -141,12 +147,25 @@ class Session:
                 "## Finishing\nWhen the work is done, answer with the finished result as plain "
                 "text. Do not describe what you would do — do it, then report it."
             )
-        self.system = "\n\n".join(parts)
+        self.base_system = "\n\n".join(parts)
+        self.system = self.base_system
 
     # ── the run ─────────────────────────────────────────────────────────────
 
     def run(self, material: Any) -> SessionResult:
-        self.history = [{"role": "user", "content": material if isinstance(material, str) else json.dumps(material, default=str)}]
+        prepared = knowledge_api.prepare(
+            self.attachments, material, supports_tools=not self.delegated
+        )
+        self.system = self.base_system + ("\n\n" + prepared.note if prepared.note else "")
+        for tool in prepared.tools:
+            self.extra_tools.setdefault(tool.tool_name, tool)
+        user_text = material if isinstance(material, str) else json.dumps(material, default=str)
+        if prepared.prefix:
+            user_text = prepared.prefix + "\n\n" + user_text
+            self.trace.append(
+                {"type": "knowledge", "stores": [a.name for a in self.attachments]}
+            )
+        self.history = [{"role": "user", "content": user_text}]
         tool_schemas = self._tool_schemas()
         nudges = 0
         for step in range(1, self.max_steps + 1):
@@ -246,7 +265,8 @@ class Session:
         return None
 
     def _call_tool(self, call: Any, step: int) -> str:
-        handler = self.tools.get(call.name)
+        extra = self.extra_tools.get(call.name)
+        handler = extra.fn if extra is not None else self.tools.get(call.name)
         if handler is None:
             self.trace.append({"type": "tool", "name": call.name, "ok": False, "why": "unknown"})
             return "error: no tool named %r (available: %s)" % (
@@ -270,9 +290,10 @@ class Session:
     def _tool_schemas(self) -> Optional[List[Dict[str, Any]]]:
         if self.delegated:
             return None
-        from ..agent import tool_schema  # shared signature reader; no import cycle at module load
+        from ..agent import schema_for_tool, tool_schema  # shared readers, imported lazily
 
         schemas = [tool_schema(handler) for handler in self.tools.values()]
+        schemas.extend(schema_for_tool(tool) for tool in self.extra_tools.values())
         schemas.extend(exit_schemas(self.exits))
         return schemas or None
 
@@ -310,10 +331,21 @@ class Session:
         trigger = trigger_for_window(window.tokens, room, overhead)
         if not force and not should_compact(used, room, self.failures, growth, trigger):
             return False
-        tail_tokens = 15_000 if window.source == "server" else int(room * 0.3)
+        # A session has one user request and many tool rounds, so it cuts
+        # between rounds and keeps its request in front of the summary.
+        if window.source == "server":
+            tail_tokens = min(15_000, max(1, int(room * 0.5)))
+        else:
+            tail_tokens = int(room * 0.3)
         if force:
             tail_tokens = min(tail_tokens, int(room * 0.2), int(used * 0.3) or 1)
-        plan = plan_compaction(self.history, max(1, tail_tokens))
+        keep_head = 1 if self.history and self.history[0].get("role") == "user" else 0
+        plan = plan_compaction(
+            self.history,
+            max(1, tail_tokens),
+            boundaries="assistant",
+            keep_head=keep_head,
+        )
         if plan is None:
             return False
         request = [*plan.cover, {"role": "user", "content": summary_instruction()}]

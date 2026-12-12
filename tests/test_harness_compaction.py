@@ -110,8 +110,11 @@ def test_the_cut_lands_on_a_turn_boundary():
     assert len(plan.cover) == 4
 
 
-def test_a_tail_too_small_for_even_one_turn_compacts_nothing():
-    assert plan_compaction(conversation(4), tail_tokens=1) is None
+def test_a_tail_too_small_for_even_one_turn_still_keeps_the_newest():
+    plan = plan_compaction(conversation(4), tail_tokens=1)
+    assert plan is not None
+    assert plan.cut == 6  # everything older is covered, the newest turn stays
+    assert len(plan.tail) == 2
 
 
 def test_a_previous_snapshot_is_never_covered_again():
@@ -216,3 +219,40 @@ def test_a_compaction_measures_its_saving_and_keeps_its_record():
     assert compaction.summary == GOOD_SUMMARY
     compacted = apply_compaction(messages, compaction)
     assert compacted[0]["role"] == "system"
+
+
+def rounds(count: int, size: int = 4_000):
+    """A session shape: one request, then many assistant/tool rounds."""
+    messages = [{"role": "user", "content": "the original request"}]
+    for index in range(count):
+        messages.append(
+            {
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [
+                    {"id": "c%d" % index, "type": "function", "function": {"name": "read", "arguments": "{}"}}
+                ],
+            }
+        )
+        messages.append({"role": "tool", "tool_call_id": "c%d" % index, "content": "x" * size})
+    return messages
+
+
+def test_round_boundaries_cut_between_tool_rounds_and_keep_the_request():
+    messages = rounds(6)
+    last_round = messages[-2:]
+    plan = plan_compaction(
+        messages, messages_tokens(last_round), boundaries="assistant", keep_head=1
+    )
+    assert plan is not None
+    assert messages[plan.cut]["role"] == "assistant"
+    compaction = build_compaction(messages, plan, GOOD_SUMMARY)
+    compacted = apply_compaction(messages, compaction)
+    assert compacted[0]["role"] == "system"
+    assert compacted[1] == {"role": "user", "content": "the original request"}
+    assert compacted[2:] == last_round
+
+
+def test_round_boundaries_need_more_than_one_round():
+    messages = rounds(1)
+    assert plan_compaction(messages, 10, boundaries="assistant", keep_head=1) is None

@@ -205,21 +205,16 @@ def agent(
             config = config if isinstance(config, dict) else {}
             attachments = [knowledge_api.resolve(item, config) for item in attachments_spec]
 
+            material = _material_value(args, kwargs)
+            prepared = knowledge_api.prepare(
+                attachments, material, supports_tools=bool(getattr(provider, "supports_tools", True))
+            )
             chosen: Dict[str, Tool] = {tool.tool_name: tool for tool in declared}
             if procs:
                 for tool in procs_api.discover(fn.__globals__):
                     chosen.setdefault(tool.tool_name, tool)
-            for attachment in attachments:
-                supplied = knowledge_api.search_tool(attachment)
-                chosen.setdefault(
-                    attachment.tool_name,
-                    Tool(
-                        fn=supplied["fn"],
-                        name=attachment.tool_name,
-                        description="Search %r. %s" % (attachment.name, attachment.description),
-                        parameters=supplied["parameters"],
-                    ),
-                )
+            for tool in prepared.tools:
+                chosen.setdefault(tool.tool_name, tool)
             schemas = [schema_for_tool(tool) for tool in chosen.values()]
             tool_map = {name: tool.fn for name, tool in chosen.items()}
             if not getattr(provider, "supports_tools", True):
@@ -229,26 +224,12 @@ def agent(
                 tool_map = {}
 
             system_prompt = prompt
-            note = knowledge_api.block(attachments)
-            if note:
-                system_prompt = system_prompt + "\n\n" + note
+            if prepared.note:
+                system_prompt = system_prompt + "\n\n" + prepared.note
 
-            material = _material_value(args, kwargs)
             user_text = _render_call(args, kwargs)
-            prefetched: List[str] = []
-            for attachment in attachments:
-                should = attachment.prefetch
-                if should is None:
-                    should = not bool(getattr(provider, "supports_tools", True))
-                if should:
-                    query = knowledge_api.query_for(attachment, material)
-                    chunks = attachment.search(query)
-                    if chunks:
-                        prefetched.append(
-                            "## From %s\n%s" % (attachment.name, knowledge_api.passages(chunks))
-                        )
-            if prefetched:
-                user_text = "\n\n".join(prefetched) + "\n\n" + user_text
+            if prepared.prefix:
+                user_text = prepared.prefix + "\n\n" + user_text
 
             messages: List[Dict[str, Any]] = [
                 {"role": "system", "content": system_prompt},

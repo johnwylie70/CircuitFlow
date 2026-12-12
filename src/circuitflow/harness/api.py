@@ -17,10 +17,13 @@ from __future__ import annotations
 
 import inspect
 from pathlib import Path
-from typing import Any, Callable, Iterable, Optional, Sequence, TypeVar
+from typing import Any, Callable, Iterable, List, Optional, Sequence, TypeVar
 
+from .. import knowledge as knowledge_api
+from .. import procs as procs_api
 from ..models.base import CircuitFlowError
 from ..models.registry import resolve as resolve_model
+from ..tools import Tool, as_tools
 from .exit import ExitDefinition, resolve_definitions
 from .session import Session, SessionResult, material_text
 from .tools import Workspace, build_tools, expand_grants
@@ -60,7 +63,9 @@ def harness(
     brief: Optional[str] = None,
     brief_file: Optional[str] = None,
     context: Optional[str] = None,
-    tools: Iterable[str] = ("files", "shell"),
+    tools: Iterable[Any] = ("files", "shell"),
+    knowledge: Optional[Sequence[Any]] = None,
+    procs: bool = True,
     project: str = ".",
     exits: Optional[Sequence[str]] = None,
     max_steps: int = 20,
@@ -80,17 +85,35 @@ def harness(
         root = Path(project).expanduser()
         if not root.is_absolute():
             root = module_dir / root
-        grants = expand_grants(tools)
+        grants: List[str] = []
+        declared: List[Tool] = []
+        for item in tools:
+            if isinstance(item, str):
+                grants.append(item)
+            else:
+                declared.extend(as_tools([item]))
+        granted = expand_grants(grants)
         definitions = resolve_definitions(exits)
+        attachments_spec = list(knowledge or [])
 
         def run(*args: Any, **kwargs: Any) -> Any:
             provider = resolve_model(model, fn.__globals__, fn.__name__)
+            config = fn.__globals__.get("CONFIG")
+            config = config if isinstance(config, dict) else {}
+            attachments = [
+                knowledge_api.resolve(item, config) for item in attachments_spec
+            ]
+            extra = list(declared)
+            if procs:
+                extra.extend(procs_api.discover(fn.__globals__))
             workspace = Workspace(root)
             session = Session(
                 provider,
                 prompt,
                 context=context,
-                tools=build_tools(workspace, grants),
+                tools=build_tools(workspace, granted),
+                extra_tools=extra,
+                knowledge=attachments,
                 workspace=workspace,
                 exits=definitions,
                 max_steps=max_steps,
@@ -111,7 +134,10 @@ def harness(
                 "model": model if isinstance(model, str) else getattr(model, "name", ""),
                 "brief_file": brief_file,
                 "brief": prompt,
-                "tools": grants,
+                "tools": granted,
+                "extra_tools": [tool.tool_name for tool in declared],
+                "knowledge": [str(item) for item in attachments_spec],
+                "procs": procs,
                 "project": str(root),
                 "exits": [definition.name for definition in definitions],
             },

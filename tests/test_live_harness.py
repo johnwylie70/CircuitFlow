@@ -49,3 +49,35 @@ def test_a_session_reads_a_file_and_finishes(tmp_path):
     tool_messages = [m for m in result.messages if m.get("role") == "tool"]
     assert any("hello" in m["content"] for m in tool_messages)
     assert any(event["type"] == "tool" and event["name"] == "read" for event in result.trace)
+
+
+def test_a_session_compacts_with_the_live_model(tmp_path):
+    from circuitflow.harness import Session
+    from circuitflow.harness.exit import resolve_definitions
+
+    model = models.make(
+        "live",
+        {"models": {"live": {"provider": PROVIDER, "base_url": URL, "model": MODEL}}},
+        environ=os.environ,
+    )
+    # A deliberately small window so the trigger is reachable in a test.
+    model.window = 4096
+    session = Session(model, "You are a build station.", exits=resolve_definitions())
+    messages = [{"role": "user", "content": "Build the feature described in the spec."}]
+    for index in range(10):
+        messages.append(
+            {
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [
+                    {"id": "c%d" % index, "type": "function", "function": {"name": "read", "arguments": "{}"}}
+                ],
+            }
+        )
+        messages.append({"role": "tool", "tool_call_id": "c%d" % index, "content": "x" * 8_000})
+    session.history = messages
+
+    assert session.compact(force=True) is True, session.trace
+    assert session.history[0]["role"] == "system"
+    assert session.history[1]["role"] == "user"
+    assert len(session.history) < len(messages)

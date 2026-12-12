@@ -25,6 +25,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional, Protocol, Sequence, Tuple
 
 from .models.base import CircuitFlowError, ProviderDown
+from .tools import Tool
 
 
 class StoreNotFound(CircuitFlowError):
@@ -303,3 +304,48 @@ def search_tool(knowledge: Knowledge) -> Dict[str, Any]:
         "required": ["query"],
     }
     return {"fn": search, "parameters": parameters}
+
+
+@dataclass
+class Prepared:
+    """What an attachment contributes to one call."""
+
+    note: str = ""
+    tools: List[Tool] = field(default_factory=list)
+    prefix: str = ""
+
+
+def prepare(
+    attachments: Sequence[Knowledge],
+    material: Any,
+    supports_tools: bool = True,
+) -> Prepared:
+    """The note, the search tools, and the passages for this input.
+
+    One implementation for @agent and the harness session, so a station and a
+    step behave identically when a store is wired to them.
+    """
+    if not attachments:
+        return Prepared()
+    tools: List[Tool] = []
+    passages_text: List[str] = []
+    for attachment in attachments:
+        supplied = search_tool(attachment)
+        tools.append(
+            Tool(
+                fn=supplied["fn"],
+                name=attachment.tool_name,
+                description="Search %r. %s" % (attachment.name, attachment.description),
+                parameters=supplied["parameters"],
+            )
+        )
+        should = attachment.prefetch
+        if should is None:
+            should = not supports_tools
+        if should:
+            chunks = attachment.search(query_for(attachment, material))
+            if chunks:
+                passages_text.append(
+                    "## From %s\n%s" % (attachment.name, passages(chunks))
+                )
+    return Prepared(note=block(attachments), tools=tools, prefix="\n\n".join(passages_text))
