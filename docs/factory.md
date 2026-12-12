@@ -15,7 +15,7 @@ builds on — models, agents, harness sessions, exit operations, compaction — 
 ```python
 release_factory = factory(
     board="jira", queue={"status": "Ready for Factory", "label": "factory-ready"},
-    manager="manager", lanes=3, worktrees=True,
+    lanes=3, worktrees=True,
     pipeline=["plan", "build", "validate", "review"],
     loopbacks={"validate": "build", "review": "build"},
     gate="human", then=["integrate", "deploy", "release-pr"],
@@ -88,7 +88,7 @@ the lane allocation and the gate are the plant's, and it runs until stopped.
 custom code.
 
 ```python
-@factory(board="jira", queue={...}, manager=schedule, gate="human")
+@factory(board="jira", queue={...}, gate="human")
 def release(ticket: dict) -> dict:
     plan = stations.plan(ticket)
     built = stations.build(plan)
@@ -133,8 +133,9 @@ goes on each, what waits, and where a worktree is created.
 **It is an AI role by default**, because a board is not guaranteed to be clean.
 Well-formed tickets — parent, acceptance, dependencies, type — can be scheduled
 deterministically. Real boards have orphans, vague titles, duplicates and
-missing links, and those need judgement. The default is `manager="manager"`;
-declare one when the policy needs to say something specific.
+missing links, and those need judgement. A default manager runs when a
+factory declares none; declare one when the policy needs to say something
+specific.
 
 ```python
 @manager(model="fast", brief_file="manager/policy.md")
@@ -188,7 +189,7 @@ from circuitflow import factory, manager
 release_factory = factory(
     board="jira", project="OPS",
     queue={"status": "Ready for Factory", "label": "factory-ready"},
-    manager="manager", lanes=3, worktrees=True,
+    lanes=3, worktrees=True,
     pipeline=["plan", "build", "validate", "review"],
     loopbacks={"validate": "build", "review": "build"},
     gate="human", then=["integrate", "deploy", "release-pr"],

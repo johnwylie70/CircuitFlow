@@ -57,7 +57,6 @@ def review(work: dict) -> dict: ...
 release_factory = factory(
     board="jira", project="OPS",
     queue={"status": "Ready for Factory", "label": "factory-ready"},
-    manager="manager",    # default; declare @manager(...) to set its policy
     lanes=3, worktrees=True,
     pipeline=["plan", "build", "validate", review],   # roles by name; the tuned station as itself
     loopbacks={"validate": "build", "review": "build"},
@@ -75,7 +74,8 @@ the picture is here — intake (`queue`), the loop (`serve()`), the stations
 report. `serve()` is a service: a batch parked at the gate does not stop intake.
 `once()` is the CI mode. The roles are `plan`, `build`, `validate`, `review`,
 `security`, `visualqa`, `integrate`, `retro`, `deploy` and `release-pr`, each
-with an editable brief. A role name in `pipeline` uses that role's default
+with an editable brief. A default manager allocates the lanes; declare
+`@manager(...)` when its policy needs to say something specific. A role name in `pipeline` uses that role's default
 station; the `@station` above is the tuned one, so it goes in the pipeline as
 the function. That is the pattern for tuning any station — swap the role and
 the instruction; a station can also take optional `before=`/`after=` hooks for
