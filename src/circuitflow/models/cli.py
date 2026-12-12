@@ -2,29 +2,35 @@
 
 The CLI brings its own tools, its own login and its own context management,
 so this adapter is deliberately thin: render the messages into one prompt, run
-the command, return its output. Tool schemas are NOT passed (a subprocess
+the command, return its answer. Tool schemas are NOT passed (a subprocess
 cannot call our functions); the harness enforces its exit contract on the
 returned text instead of on a tool call.
 
-Platform-gated and honestly failed: a missing binary says so, with the name it
-looked for, rather than looking like a model error.
+Where the executable lives is platform-specific and often off the PATH a
+launcher hands us, so `discovery` searches the usual install directories and
+remembers the answer for the life of the process.
+
+Everything fails honestly: a missing binary names itself, a non-zero exit
+carries the CLI's own message, and an empty answer is an error rather than an
+empty string the loop would treat as "finished".
 """
 
 from __future__ import annotations
 
 import json
 import os
-import shutil
 import subprocess
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-from .base import ModelReplyError, ProviderDown, Reply
+from .base import ModelReplyError, ProviderDown, Reply, Usage
+from .discovery import find_executable
 
-#: How the built-in commands are invoked; `{prompt}` is stdin, not argv.
-DEFAULT_COMMANDS = {
+#: How each built-in command is invoked. `{prompt}` means the prompt is an
+#: argument; without it the prompt goes on stdin (no argv length limit).
+DEFAULT_COMMANDS: Dict[str, List[str]] = {
     "claude-code": ["claude", "-p"],
     "claude": ["claude", "-p"],
-    "opencode": ["opencode", "run"],
+    "opencode": ["opencode", "run", "--format", "json"],
     "codex": ["codex", "exec"],
     "gemini": ["gemini", "-p"],
 }
@@ -37,19 +43,63 @@ def render_prompt(messages: Sequence[Dict[str, Any]]) -> str:
     material; tool results are labelled rather than silently merged.
     """
     parts: List[str] = []
-    for msg in messages:
-        role = str(msg.get("role") or "user").upper()
-        content = msg.get("content")
+    for message in messages:
+        role = str(message.get("role") or "user").upper()
+        content = message.get("content")
         if isinstance(content, (dict, list)):
             content = json.dumps(content, default=str)
-        if msg.get("tool_calls"):
-            calls = [
-                "%s(%s)" % (c.get("function", {}).get("name"), c.get("function", {}).get("arguments"))
-                for c in msg["tool_calls"]
-            ]
-            content = "%s\nCALLED: %s" % (content or "", "; ".join(calls))
+        calls = message.get("tool_calls") or []
+        if calls:
+            made = []
+            for call in calls:
+                function = call.get("function") or {}
+                made.append("%s(%s)" % (function.get("name"), function.get("arguments")))
+            content = "%s\nCALLED: %s" % (content or "", "; ".join(made))
         parts.append("%s:\n%s" % (role, content or ""))
     return "\n\n".join(parts)
+
+
+def _windows_launch(path: str, args: Sequence[str]) -> List[str]:
+    """`.cmd`/`.bat` need cmd.exe; a native .exe runs directly."""
+    if os.name != "nt":
+        return [path, *args]
+    if path.lower().endswith((".cmd", ".bat")):
+        return ["cmd.exe", "/d", "/s", "/c", path, *args]
+    return [path, *args]
+
+
+def _parse_opencode(stdout: str) -> Reply:
+    """`opencode run --format json` prints one JSON object per line."""
+    texts: List[str] = []
+    usage = Usage()
+    finish = ""
+    for line in stdout.splitlines():
+        line = line.strip()
+        if not line.startswith("{"):
+            continue
+        try:
+            event = json.loads(line)
+        except ValueError:
+            continue
+        kind = event.get("type")
+        part = event.get("part") or {}
+        if kind == "text":
+            if part.get("text"):
+                texts.append(str(part["text"]))
+        elif kind == "step_finish":
+            tokens = part.get("tokens") or {}
+            usage = Usage(
+                prompt_tokens=int(tokens.get("input") or 0),
+                completion_tokens=int(tokens.get("output") or 0),
+                total_tokens=int(tokens.get("input") or 0) + int(tokens.get("output") or 0),
+            )
+            finish = str(part.get("reason") or "")
+    text = "\n".join(texts).strip()
+    if not text:
+        raise ModelReplyError(
+            "opencode returned no text (stdout: %r)" % stdout[-300:].strip()
+        )
+    return Reply(text=text, usage=usage, finish_reason=finish, raw=stdout)
 
 
 class CliModel:
@@ -65,12 +115,14 @@ class CliModel:
         cwd: Optional[str] = None,
         env: Optional[Dict[str, str]] = None,
         window: Optional[int] = None,
+        executable: Optional[str] = None,
     ) -> None:
         self.name = model
         self.command = list(command) if command else list(DEFAULT_COMMANDS.get(model, [model]))
         self.timeout = timeout
         self.cwd = cwd
         self.env = dict(env or {})
+        self.executable = executable
         # The CLI owns its context; we do not compact for it.
         self.window = window
 
@@ -82,19 +134,16 @@ class CliModel:
     ) -> Reply:
         if not self.command:
             raise ProviderDown("no command configured for CLI model %r" % self.name)
-        executable = self.command[0]
-        if shutil.which(executable) is None:
-            raise ProviderDown(
-                "CLI model %r is not installed: %r is not on PATH"
-                % (self.name, executable)
-            )
         prompt = render_prompt(messages)
+        argv, stdin = self._argv(prompt)
+        path = self._resolve(argv[0])
+        launch = _windows_launch(path, argv[1:])
         environment = dict(os.environ)
         environment.update(self.env)
         try:
             result = subprocess.run(
-                self.command,
-                input=prompt,
+                launch,
+                input=stdin,
                 capture_output=True,
                 text=True,
                 timeout=self.timeout,
@@ -113,7 +162,32 @@ class CliModel:
                 "CLI model %r exited with %s: %s"
                 % (self.name, result.returncode, " ".join(detail.split())[:300])
             )
+        tool = os.path.basename(self.command[0]) if self.command else ""
+        if tool == "opencode":
+            return _parse_opencode(result.stdout)
         text = (result.stdout or "").strip()
         if not text:
             raise ModelReplyError("CLI model %r returned nothing" % self.name)
         return Reply(text=text, finish_reason="stop", raw=result.stdout)
+
+    def _argv(self, prompt: str) -> Tuple[List[str], Optional[str]]:
+        if any("{prompt}" in token for token in self.command):
+            argv = [token.replace("{prompt}", prompt) for token in self.command]
+            return argv, None
+        return list(self.command), prompt
+
+    def _resolve(self, executable: str) -> str:
+        if self.executable:
+            return self.executable
+        if os.sep in executable or "/" in executable:
+            if os.path.isfile(executable):
+                return executable
+            raise ProviderDown("CLI model %r is not runnable at %s" % (self.name, executable))
+        found = find_executable(executable)
+        if not found:
+            raise ProviderDown(
+                "CLI model %r is not installed: %r is not on PATH or in the usual "
+                "install directories (set CIRCUITFLOW_%s_PATH to point at it)"
+                % (self.name, executable, executable.upper().replace("-", "_"))
+            )
+        return found

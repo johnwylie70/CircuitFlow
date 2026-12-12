@@ -1,0 +1,124 @@
+"""CLI models: discovery by platform, the process cache, and the invocation."""
+
+from __future__ import annotations
+
+import os
+import sys
+from pathlib import Path
+
+import pytest
+
+from circuitflow.models import clear_cache, find_executable, user_bin_dirs
+from circuitflow.models.base import ModelReplyError, ProviderDown
+from circuitflow.models.cli import CliModel, _parse_opencode
+from circuitflow.models.discovery import require_executable
+
+
+def test_macos_dirs_include_homebrew_and_the_user_bin():
+    dirs = user_bin_dirs("darwin", home="/Users/tester")
+    assert "/opt/homebrew/bin" in dirs
+    assert "/Users/tester/.local/bin" in dirs
+    assert "/Users/tester/.opencode/bin" in dirs
+
+
+def test_linux_dirs_include_snap():
+    assert "/snap/bin" in user_bin_dirs("linux", home="/home/tester")
+
+
+def test_windows_dirs_include_npm_and_the_native_installer_root(monkeypatch):
+    monkeypatch.setenv("APPDATA", r"C:\Users\tester\AppData\Roaming")
+    monkeypatch.setenv("LOCALAPPDATA", r"C:\Users\tester\AppData\Local")
+    dirs = [d.replace("/", "\\") for d in user_bin_dirs("win32", home=r"C:\Users\tester")]
+    assert any(d.endswith(r"AppData\Roaming\npm") for d in dirs)
+    assert any(d.endswith(r"AppData\Local\Programs") for d in dirs)
+
+
+def test_an_extra_directory_is_searched_and_then_remembered(tmp_path, monkeypatch):
+    clear_cache()
+    directory = tmp_path / "bin"
+    directory.mkdir()
+    tool = directory / "hello-tool"
+    tool.write_text("#!/bin/sh\necho hi\n")
+    tool.chmod(0o755)
+    monkeypatch.setenv("CIRCUITFLOW_BIN_DIRS", str(directory))
+
+    assert find_executable("hello-tool") == str(tool)
+    tool.unlink()
+    # The answer is cached for the process: a tool does not move between calls.
+    assert find_executable("hello-tool") == str(tool)
+    clear_cache()
+    assert find_executable("hello-tool") is None
+
+
+def test_an_override_variable_wins(tmp_path, monkeypatch):
+    clear_cache()
+    tool = tmp_path / "custom-claude"
+    tool.write_text("#!/bin/sh\n")
+    tool.chmod(0o755)
+    monkeypatch.setenv("CIRCUITFLOW_CUSTOM_CLAUDE_PATH", str(tool))
+    assert find_executable("custom-claude") == str(tool)
+
+
+def test_a_missing_tool_says_where_it_looked():
+    clear_cache()
+    with pytest.raises(FileNotFoundError, match="not installed"):
+        require_executable("definitely-not-a-real-tool-xyz")
+
+
+def test_opencode_json_lines_become_text_and_usage():
+    stdout = "\n".join(
+        [
+            '{"type":"step_start","part":{}}',
+            '{"type":"text","part":{"type":"text","text":"Hello!"}}',
+            '{"type":"step_finish","part":{"reason":"stop","tokens":{"input":3,"output":8}}}',
+        ]
+    )
+    reply = _parse_opencode(stdout)
+    assert reply.text == "Hello!"
+    assert reply.usage.prompt_tokens == 3
+    assert reply.finish_reason == "stop"
+
+
+def test_opencode_without_text_is_an_error():
+    with pytest.raises(ModelReplyError, match="no text"):
+        _parse_opencode('{"type":"step_start","part":{}}')
+
+
+def test_a_prompt_template_becomes_an_argument():
+    model = CliModel("custom", command=[sys.executable, "-c", "print(1)", "{prompt}"])
+    argv, stdin = model._argv("say hello")
+    assert argv[-1] == "say hello"
+    assert stdin is None
+
+
+def test_without_a_template_the_prompt_goes_on_stdin():
+    model = CliModel("custom", command=[sys.executable, "-c", "print(1)"])
+    argv, stdin = model._argv("say hello")
+    assert stdin == "say hello"
+    assert argv == [sys.executable, "-c", "print(1)"]
+
+
+def test_a_model_can_be_run_end_to_end_with_stdin():
+    model = CliModel(
+        "echoer",
+        command=[sys.executable, "-c", "import sys; print('HELLO', sys.stdin.read().strip())"],
+    )
+    reply = model.complete([{"role": "user", "content": "from the test"}])
+    assert reply.text.startswith("HELLO USER:")
+    assert "from the test" in reply.text
+
+
+def test_an_absent_binary_names_itself():
+    clear_cache()
+    model = CliModel("ghost-cli", command=["ghost-cli-xyz", "run"])
+    with pytest.raises(ProviderDown, match="ghost-cli-xyz"):
+        model.complete([{"role": "user", "content": "hi"}])
+
+
+def test_a_non_zero_exit_carries_the_message():
+    model = CliModel(
+        "failing",
+        command=[sys.executable, "-c", "import sys; sys.stderr.write('boom'); sys.exit(3)"],
+    )
+    with pytest.raises(ProviderDown, match="exited with 3.*boom"):
+        model.complete([{"role": "user", "content": "hi"}])

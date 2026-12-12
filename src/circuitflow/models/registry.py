@@ -132,6 +132,7 @@ def make(
             cwd=entry.get("cwd"),
             env=dict(entry.get("env") or {}),
             window=entry.get("window"),
+            executable=entry.get("path") or entry.get("executable"),
         )
 
     if provider == "ollama":

@@ -25,6 +25,7 @@ from .base import (
     Usage,
 )
 from .cli import CliModel
+from .discovery import clear_cache, find_executable, user_bin_dirs
 from .ollama import OllamaModel
 from .openai_compat import BASE_URLS, OpenAICompatModel
 from .registry import CONVENTIONAL_KEYS, configure, get, make
@@ -47,7 +48,10 @@ __all__ = [
     "ToolCall",
     "UnsupportedProvider",
     "Usage",
+    "clear_cache",
     "configure",
+    "find_executable",
     "get",
     "make",
+    "user_bin_dirs",
 ]
