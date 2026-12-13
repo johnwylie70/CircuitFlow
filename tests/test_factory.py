@@ -717,6 +717,22 @@ def test_served_board_pause_stops_claiming_but_board_stays_up(tmp_path):
         thread.join(timeout=10)
 
 
+def test_serve_can_start_paused(tmp_path):
+    board = MemoryBoard([ticket("T1")])
+    plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=1,
+                    pipeline=[fake("build", complete())])
+    stop = threading.Event()
+    thread = threading.Thread(
+        target=lambda: plant.serve(poll_interval=0.02, stop_event=stop, start_paused=True), daemon=True)
+    thread.start()
+    try:
+        time.sleep(0.4)
+        assert board.get("T1")["state"] == "queued"  # paused from the start: nothing claimed
+    finally:
+        stop.set()
+        thread.join(timeout=10)
+
+
 def test_served_board_refuses_a_non_loopback_bind_without_a_password(tmp_path):
     plant = factory(board=MemoryBoard([ticket()]), project=str(tmp_path), queue=QUEUE,
                     lanes=1, pipeline=[fake("build", complete())])

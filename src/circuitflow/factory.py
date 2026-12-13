@@ -725,7 +725,8 @@ class Factory:
               stop_event: Optional[threading.Event] = None,
               host: str = "127.0.0.1", port: Optional[int] = None,
               password: Optional[str] = None,
-              board_ui: Optional[bool] = None) -> Dict[str, Any]:
+              board_ui: Optional[bool] = None,
+              start_paused: bool = False) -> Dict[str, Any]:
         """Run the plant until stopped: watch, claim, allocate, walk, gate.
 
         Keeps claiming while passes wait at the gate. Stops on Ctrl-C or
@@ -733,6 +734,7 @@ class Factory:
         drain (parked tickets stay parked, restartable from the board).
         The served board's Pause button pauses claiming only (running
         walks finish to the gate) and Play resumes — the board stays up.
+        `start_paused=True` comes up paused the same way.
 
         With a lib-owned board this also serves the board in the browser
         (the plant's own board, §26.12) at `http://host:port` — see
@@ -743,6 +745,8 @@ class Factory:
         serving_password = self._serving(board_ui, host, password)
         watcher_stop = stop_event or threading.Event()
         paused = threading.Event()
+        if start_paused:
+            paused.set()
         self._begin()
         passes = 0
         served_url: Optional[str] = None

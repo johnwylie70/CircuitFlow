@@ -1,40 +1,24 @@
 {
-  "collapsedColumns": [],
-  "boardName": null,
-  "model": null,
-  "utilityModel": null,
-  "fallbackModel": null,
-  "maxSteps": null,
-  "maxDuration": null,
-  "loopbackRetries": null,
-  "maximizeThroughput": true,
-  "houseRules": "",
-  "localTestStrategy": "",
-  "cloudTestStrategy": "",
-  "environment": "local",
-  "worktreeScope": "ticket",
-  "maxWorktrees": null,
-  "maxThreads": 10,
-  "stationTrace": true,
-  "laneNames": {},
   "integrations": {
     "github": {
-      "enabled": false,
-      "repo": "",
+      "enabled": true,
+      "repo": "orbitly/platform",
       "extraRepos": [],
-      "pollSeconds": null
+      "pollSeconds": 60
     },
     "jira": {
-      "enabled": false,
-      "site": "",
-      "project": "",
-      "type": "",
+      "enabled": true,
+      "site": "orbitly.atlassian.net",
+      "project": "ORB",
+      "type": "Story",
       "statusMap": {
-        "claimed": "",
-        "inProgress": ""
+        "claimed": "In Progress",
+        "inProgress": "In Progress"
       },
-      "watchStatuses": []
+      "watchStatuses": [
+        "To Do",
+        "In Progress"
+      ]
     }
-  },
-  "targetColumn": "triage"
+  }
 }
