@@ -75,12 +75,13 @@ at the gate never stops the plant claiming new work.
 
 ```python
 if __name__ == "__main__":
-    release_factory.serve(port=8000)   # the board's port — yours to set
+    release_factory.serve(port=8765)   # the board's port — yours to set
 ```
 
 `serve()` prints nothing and runs until stopped. Open
-**http://127.0.0.1:8000** in your browser — that is the board URL it
-serves (loopback, port 8000 unless you pass `port=`; `host=` binds other
+**http://127.0.0.1:8765** in your browser — that is the board URL it
+serves (loopback; port 8000 is the default when you pass no `port=`;
+`host=` binds other
 interfaces, and a non-loopback bind requires `password=`). This is the
 same board as in Circuitry, served by the Python process:
 
