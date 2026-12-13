@@ -40,6 +40,7 @@ db = ["sqlalchemy>=2"]
 docs = ["weasyprint"]
 vision = ["rapidocr", "onnxruntime", "snipbg"]
 tovec = ["vtracer"]
+serve = ["fastapi", "uvicorn"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
