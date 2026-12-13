@@ -696,12 +696,24 @@ class BoardServer:
             created.pop("id", None)
             created.update({"id": new_id, "state": "queued", "list": _list_for_column(column),
                             "trail": [{"event": "promoted", "from": source_list, "to": column, "via": "served-board"}]})
+            if column == "queued":
+                if self.queue.get("status"):
+                    created["status"] = self.queue["status"]
+                if self.queue.get("label"):
+                    created["labels"] = sorted(set(created.get("labels") or []) | {self.queue["label"]})
             return self.board.add(created)
         if column in ("in-flight", "review", "done", "triage"):
             return self.move(ticket_id, column)
         if column == "queued":
+            # Queued is the feed: stamp the queue's status/label so the plant
+            # claims it next poll, exactly like a promoted mirror issue.
+            fields: Dict[str, Any] = {}
+            if self.queue.get("status"):
+                fields["status"] = self.queue["status"]
+            if self.queue.get("label"):
+                fields["labels"] = sorted(set(ticket.get("labels") or []) | {self.queue["label"]})
             return self.board.update(ticket_id, state="queued", list="queued",
-                                     trail={"event": "manual-move", "to": "queued", "via": "served-board"})
+                                     trail={"event": "manual-move", "to": "queued", "via": "served-board"}, **fields)
         if column == "specs":
             return self.board.update(ticket_id, state="queued", list="specs", kind="spec",
                                      trail={"event": "manual-move", "to": "specs", "via": "served-board"})

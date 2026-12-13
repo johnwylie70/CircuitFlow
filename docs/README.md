@@ -50,6 +50,10 @@ Standalone, `serve()` serves the ticket board itself in the browser — the same
 
 - [Factory](factory.md) — the plant: boards, stations, lanes, gate, the
   served board, and the code↔panel configuration
+- [Board](board.md) — how a ticket moves: queued → in progress → review →
+  approved/shipped, and triage when it can't be resolved
+- [Issues](issues.md) — Jira and GitHub tracking: connecting, credentials,
+  and the mirror lanes
 
 ## Reference
 

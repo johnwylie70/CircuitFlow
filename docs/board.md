@@ -1,0 +1,56 @@
+# The board: how a ticket moves
+
+> [Docs](README.md) · [Tutorial](tutorial.md) · [API](api.md) · [Models](models.md) · [Agents](agents.md) · [Harness](harness.md) · [Knowledge](knowledge.md) · [Procedures](procedures.md) · [Flows](flows.md) · [Factory](factory.md) · [Board](board.md) · [Issues](issues.md)
+
+The board is where work is picked, watched and disposed of. The plant
+claims only from **Queued**; everything else is the human's curation
+surface and the trail of what happened.
+
+## The lanes
+
+- **Specs** — abstract briefs (goal, acceptance, no file paths). In
+  Circuitry, "Create backlog tickets" splits a spec into jobs filed to
+  Backlog. In the Python library, specs are the shelf the split will
+  read from (the split itself is a pending slice).
+- **Issues / Jira** — mirrors of your trackers when connected; drag an
+  issue onto a lane to take it on (see [Issues](issues.md)).
+- **Backlog** — the curation shelf. Work waits here until you pick it.
+- **Triage** — the allocation desk: captures, adaptors, and everything
+  the plant could not finish lands here with its reason attached.
+- **Queued** — the feed. Dragging a card here is the act that says the
+  factory may pick this up.
+- **In Progress, Review, Approved** — derived lanes: where cards
+  actually are in their walk (working / parked at the human gate /
+  approved), whatever lane they were dragged from.
+- **Shipped** — one card per push: what landed, as one record per batch.
+
+## One ticket end to end
+
+1. **Queue.** You drag a Backlog (or Triage, or mirror) card to Queued.
+   Dependencies gate the claim: a prerequisite that isn't done keeps the
+   ticket waiting.
+2. **Claim.** Intake claims claimable Queued stock, the manager
+   allocates it to lanes, and the card moves to **In Progress**. In the
+   Python library the claim matches your `queue` (status + label);
+   dragging a card to Queued stamps that match, so promoted issues are
+   claimable next poll.
+3. **Pipeline.** Plan → Build → Validate → Review, each a harness
+   session in the lane's worktree. A `send_back` loops back with the
+   findings, bounded; over the bound — or on `give_up`/`error` — the
+   ticket files to **Triage** with the model's own reason, and unrelated
+   work keeps running.
+4. **Gate.** A completed ticket parks in **Review**. That pass then
+   holds until the Review lane is empty — but the plant is not braked:
+   other passes keep claiming while tickets accumulate in Review.
+5. **Your call.** Approve (button, or drag to **Approved**), reject to
+   Triage with a comment, or drag back to **Queued** for another pass —
+   a fresh envelope, the full report trail preserved for every station
+   to read.
+6. **After the gate.** The `then` steps run for the drained batch —
+   Integrate merges the approved work, then whatever your factory
+   defines (Deploy, Release PR) — and the plant files its report. In
+   Circuitry a feature's tree merges only when its last member is Done;
+   a member still walking holds that tree.
+
+Approve at your cadence, drag at yours: the board is the projection of
+every station op, so the card's trail is the whole story of the walk.

@@ -228,6 +228,22 @@ def test_give_up_goes_to_triage_with_the_reason_on_the_trail():
     assert "no tests" in parked["trail"][-1]["reason"]
 
 
+def test_error_exit_files_to_triage_with_the_message_verbatim(tmp_path):
+    board = MemoryBoard([ticket()])
+
+    def build(work):
+        return {"exit": "error", "message": "provider refused the request (403)"}
+
+    plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=1,
+                    pipeline=[fake("build", build)])
+    plant.once()
+    assert board.get("T1")["state"] == "triage"
+    assert "403" in board.get("T1")["trail"][-1]["reason"]
+    # Factory defaults match the conceptual doc: 60 steps / 60 minutes.
+    assert plant._effective_max_steps() == 60
+    assert plant._effective_max_duration() == 60.0
+
+
 def test_manager_plan_is_validated_before_anything_runs():
     board = MemoryBoard([ticket()])
 
@@ -826,6 +842,40 @@ def test_board_username_from_code_config_is_enforced_at_login(tmp_path):
     finally:
         stop.set()
         thread.join(timeout=10)
+
+
+def test_promoted_mirror_issue_is_claimable_from_queued(tmp_path):
+    # Circuitry parity: dragging an issue onto Queued creates a ticket the
+    # plant claims next poll (queue status/label stamped at promotion).
+    from circuitflow.board_server import BoardServer
+
+    board = MemoryBoard([
+        {"id": "GH-7", "title": "From GitHub", "list": "github", "state": "queued",
+         "status": "Open", "labels": ["bug"],
+         "issue": {"provider": "github", "number": 7}},
+    ])
+    server = BoardServer(board, queue=QUEUE)
+    server.move_to_column("GH-7", "queued")
+    taken = board.get("GH-7-taken")
+    assert taken["status"] == QUEUE["status"] and QUEUE["label"] in taken["labels"]
+    plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=1,
+                    pipeline=[fake("build", complete())])
+    plant.once()
+    assert board.get("GH-7-taken")["state"] == "done"
+
+
+def test_github_jira_code_config_seeds_the_project_config(tmp_path):
+    import json as _json
+
+    plant = factory(board=MemoryBoard(), project=str(tmp_path), queue=QUEUE, lanes=1,
+                    pipeline=[fake("build", complete())],
+                    github={"enabled": True, "repo": "orbitly/platform"},
+                    jira={"enabled": True, "site": "orbitly.atlassian.net", "project": "ORB"})
+    plant._start()
+    saved = _json.loads((tmp_path / ".circuitflow" / "config.json").read_text())
+    assert saved["integrations"]["github"]["repo"] == "orbitly/platform"
+    assert saved["integrations"]["jira"]["project"] == "ORB"
+    assert plant.describe()["config"]["integrations"]["github"]["enabled"] is True
 
 
 def test_served_board_refuses_a_non_loopback_bind_without_a_password(tmp_path):

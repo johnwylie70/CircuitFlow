@@ -98,9 +98,16 @@ NOTIFY = ExitDefinition(
     required=("message",),
 )
 
+ERROR = ExitDefinition(
+    name="error",
+    description="The session could not act (a tool failed, the provider refused, the state is broken). Say what happened; the ticket files to Triage with your message verbatim.",
+    properties={"message": {"type": "string", "description": "What went wrong, concretely."}},
+    required=("message",),
+)
+
 ALL: Dict[str, ExitDefinition] = {
     definition.name: definition
-    for definition in (COMPLETE, SEND_BACK, GIVE_UP, FILE_TICKET, ATTACH, NOTIFY)
+    for definition in (COMPLETE, SEND_BACK, GIVE_UP, FILE_TICKET, ATTACH, NOTIFY, ERROR)
 }
 
 DEFAULT_NAMES = ("complete", "send_back", "give_up")

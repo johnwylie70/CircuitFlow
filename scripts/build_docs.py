@@ -31,6 +31,8 @@ PAGES = [
     ("models", "models.md", "Models", "Models and knowledge"),
     ("knowledge", "knowledge.md", "Knowledge", "Models and knowledge"),
     ("factory", "factory.md", "Factory", "Factories"),
+    ("board", "board.md", "The board", "Factories"),
+    ("issues", "issues.md", "Jira and GitHub issues", "Factories"),
     ("api", "api.md", "API at a glance", "Reference"),
 ]
 

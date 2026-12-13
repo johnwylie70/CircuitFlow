@@ -271,6 +271,8 @@ class Factory:
         max_threads: Optional[int] = None,
         station_trace: Optional[bool] = None,
         lane_names: Optional[Dict[str, str]] = None,
+        github: Optional[Dict[str, Any]] = None,
+        jira: Optional[Dict[str, Any]] = None,
     ) -> None:
         # Every config-panel field has a code equivalent here (the declaration
         # defaults); board-edited config in the project overrides operational
@@ -304,6 +306,8 @@ class Factory:
         self.max_threads = max_threads
         self.station_trace = station_trace
         self.lane_names = lane_names
+        self.github = github
+        self.jira = jira
         self._wt_counts: Dict[str, int] = {}
         self.board_spec = board
         self.project = project
@@ -360,6 +364,7 @@ class Factory:
                 "worktreeScope": self.worktree_scope, "maxWorktrees": self.max_worktrees,
                 "maxThreads": self.max_threads, "stationTrace": self.station_trace,
                 "laneNames": self.lane_names,
+                "integrations": {"github": self.github, "jira": self.jira},
             },
             "board": self.board_spec if isinstance(self.board_spec, str) else type(self.board_spec).__name__,
             "project": self.project,
@@ -400,6 +405,17 @@ class Factory:
         self._board = check_board(board)
         if self.worktrees:
             self._require_git()
+        if self.github or self.jira:
+            # Code-supplied integration config seeds the project config;
+            # values already edited on the board panel win per key.
+            cfg = BoardConfig(self._config_path())
+            existing = cfg.integrations()
+            merged = {
+                "github": {**(self.github or {}), **(existing.get("github") or {})},
+                "jira": {**(self.jira or {}), **(existing.get("jira") or {})},
+            }
+            if merged != existing:
+                cfg.save({"integrations": merged})
         return self._board
 
     def _project_root(self) -> Path:
@@ -426,13 +442,15 @@ class Factory:
     def _effective_model(self) -> Any:
         return self._effective("model", self.model)
 
-    def _effective_max_steps(self) -> Optional[int]:
+    def _effective_max_steps(self) -> int:
         value = self._effective("maxSteps", self.max_steps)
-        return int(value) if isinstance(value, (int, float)) else None
+        # The factory default (conceptual §4): 60 steps — the harness's own
+        # 20 is the chat default, not the plant's.
+        return int(value) if isinstance(value, (int, float)) else 60
 
-    def _effective_max_duration(self) -> Optional[float]:
+    def _effective_max_duration(self) -> float:
         value = self._effective("maxDuration", self.max_duration)
-        return float(value) if isinstance(value, (int, float)) else None
+        return float(value) if isinstance(value, (int, float)) else 60.0
 
     def _effective_lanes(self) -> int:
         cap = self._effective("maxThreads", self.max_threads)
@@ -482,6 +500,11 @@ class Factory:
     # -- station calling -----------------------------------------------------
 
     def _call_station_item(self, item: Any, work: Dict[str, Any], project: Path) -> Dict[str, Any]:
+        # Test strategy folds only into the judging stations (Validate/Review/
+        # VisualQA) — Plan and Build never see it (conceptual §4).
+        role = item.role if isinstance(item, Station) else item if isinstance(item, str) else getattr(item, "__name__", None)
+        if role not in ("validate", "review", "visualqa") and "test_strategy" in work:
+            work = {k: v for k, v in work.items() if k != "test_strategy"}
         if isinstance(item, Station):
             return item(work, project=project, model=self._effective_model(),
                         max_steps=self._effective_max_steps(), max_duration=self._effective_max_duration())
@@ -568,6 +591,9 @@ class Factory:
             if exit_name == "give_up":
                 return {"status": "triage", "envelope": current,
                         "reason": "%s gave up: %s" % (key, result.get("reason", ""))}
+            if exit_name == "error":
+                return {"status": "triage", "envelope": current,
+                        "reason": "%s error: %s" % (key, result.get("message") or result.get("reason", ""))}
             return {"status": "triage", "envelope": current,
                     "reason": "%s ended with unsupported exit %r" % (key, exit_name)}
         return {"status": "complete", "envelope": current, "reason": ""}
@@ -655,6 +681,15 @@ class Factory:
                 self._wt_counts[str(dest)] = remaining
                 return
             self._wt_counts.pop(str(dest), None)
+        # Never delete a dirty tree: uncommitted work is preserved for a human
+        # (conceptual standing rule) — the branch and tree stay put.
+        if dest.exists():
+            dirty = subprocess.run(
+                ["git", "-C", str(dest), "status", "--porcelain"],
+                capture_output=True, text=True,
+            )
+            if dirty.stdout.strip():
+                return
         subprocess.run(
             ["git", "-C", str(self._root), "worktree", "remove", "--force", str(dest)],
             capture_output=True, text=True,
@@ -971,6 +1006,8 @@ def factory(
     max_threads: Optional[int] = None,
     station_trace: Optional[bool] = None,
     lane_names: Optional[Dict[str, str]] = None,
+    github: Optional[Dict[str, Any]] = None,
+    jira: Optional[Dict[str, Any]] = None,
 ) -> Any:
     """Declare a plant (shortform), or decorate a lane subflow (longform).
 
@@ -994,6 +1031,7 @@ def factory(
             environment=environment, worktree_scope=worktree_scope,
             max_worktrees=max_worktrees, max_threads=max_threads,
             station_trace=station_trace, lane_names=lane_names,
+            github=github, jira=jira,
         )
 
     # Decorator use (`@factory(board=...)` over a lane body) has neither a

@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jira and GitHub issues — CircuitFlow docs</title>
+<link rel="icon" href="assets/logo-white.png">
+<style>
+*{box-sizing:border-box} html,body{height:100%}
+body{margin:0;font-family:system-ui,sans-serif;background:#0c0c0e;color:#d4d4d8}
+aside{width:264px;border-right:1px solid #27272a;background:#101012;position:fixed;left:0;top:0;bottom:0;overflow-y:auto;padding:1rem .75rem;z-index:10}
+.brand{display:flex;align-items:center;gap:6px;margin:.25rem .5rem 1rem;text-decoration:none}
+.brand img{border-radius:4px}
+.wordmark{font-weight:700;font-size:18px;line-height:28px;background:linear-gradient(90deg,#06b6d4,#c084fc);-webkit-background-clip:text;background-clip:text;color:transparent}
+nav h3{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#71717a;margin:1rem .5rem .35rem}
+nav a{display:block;padding:.35rem .5rem;border-radius:6px;color:#a1a1aa;text-decoration:none;font-size:13px}
+nav a:hover{background:#27272a;color:#e4e4e7}
+nav a.on{background:rgba(144,170,228,.15);color:#90AAE4;font-weight:500}
+main{margin-left:264px;padding:2rem 2.5rem;max-width:1164px}
+main h1{font-size:1.7rem;color:#f4f4f5} main h2{color:#f4f4f5;border-bottom:1px solid #27272a;padding-bottom:.35rem;margin-top:2.2rem}
+main h3{color:#e4e4e7} main a{color:#90AAE4} main p,main li{line-height:1.65;color:#c8c8cc}
+main code{background:#27272a;border-radius:4px;padding:.1rem .35rem;font-size:.86em;color:#e4e4e7}
+main pre{background:#141416;border:1px solid #27272a;border-radius:8px;padding:1rem;overflow-x:auto}
+main pre code{background:none;padding:0;color:#e6edf3}
+.sourceCode .kw,.sourceCode .cf,.sourceCode .im{color:#ff7b72;font-weight:600}
+.sourceCode .st{color:#a5d6ff}
+.sourceCode .co{color:#8b949e;font-style:italic}
+.sourceCode .dv,.sourceCode .op,.sourceCode .on{color:#79c0ff}
+.sourceCode .at,.sourceCode .bu{color:#ffa657}
+.sourceCode .fu{color:#d2a8ff}
+.sourceCode .va{color:#e6edf3}
+.sourceCode .cn{color:#ffa657}
+.sourceCode .er{color:#ff7b72}
+main table{border-collapse:collapse;width:100%;margin:1rem 0}
+main th,main td{border:1px solid #27272a;padding:.45rem .7rem;text-align:left;font-size:.92em}
+main th{background:#18181b;color:#f4f4f5}
+main img{max-width:100%;border-radius:8px;border:1px solid #27272a}
+main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;color:#a1a1aa}
+@media (max-width:760px){aside{display:none} main{margin-left:0;padding:1.25rem}}
+</style>
+</head>
+<body>
+<aside>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<nav>
+<a href="index.html">Docs home</a>
+<h3>Getting started</h3>
+<a href="tutorial.html">Tutorial: your first factory</a>
+<h3>Steps</h3>
+<a href="agents.html">Agents</a>
+<a href="harness.html">Harness</a>
+<a href="flows.html">Flows</a>
+<a href="procedures.html">Procedures</a>
+<h3>Models and knowledge</h3>
+<a href="models.html">Models</a>
+<a href="knowledge.html">Knowledge</a>
+<h3>Factories</h3>
+<a href="factory.html">Factory</a>
+<a href="board.html">The board</a>
+<a href="issues.html" class="on" aria-current="page">Jira and GitHub issues</a>
+<h3>Reference</h3>
+<a href="api.html">API at a glance</a>
+</nav>
+</aside>
+<main>
+<h1 id="jira-and-github-issue-tracking">Jira and GitHub issue
+tracking</h1>
+<blockquote>
+<p><a href="index.html">Docs</a> · <a href="tutorial.html">Tutorial</a> ·
+<a href="api.html">API</a> · <a href="models.html">Models</a> · <a
+href="agents.html">Agents</a> · <a href="harness.html">Harness</a> · <a
+href="knowledge.html">Knowledge</a> · <a
+href="procedures.html">Procedures</a> · <a href="flows.html">Flows</a> · <a
+href="factory.html">Factory</a> · <a href="board.html">Board</a> · <a
+href="issues.html">Issues</a></p>
+</blockquote>
+<p>Connect a tracker and its open issues appear in their own lane on the
+board — <strong>Issues</strong> for GitHub, <strong>Jira</strong> for
+Jira — between Specs and the working lanes. Drag an issue onto Queued
+(or any lane) to take it on: a factory ticket is created there carrying
+the issue link, and the plant claims it like any other Queued ticket.
+The board never closes the provider issue itself; shipping does
+that.</p>
+<h2 id="configure-it-on-the-board-panel">Configure it on the board
+panel</h2>
+<p>Open the board’s gear (factory config) → <strong>Issue
+tracking</strong>:</p>
+<ul>
+<li><strong>GitHub</strong> — the lane mirrors the bound folder’s own
+git remote by default. Override the repo (<code>owner/name</code>) when
+the code repo is private but tickets live elsewhere, add extra repos
+(one per line; all mirror into the one lane), and set the poll interval.
+Public repos sync unauthenticated; private repos use your
+<code>gh</code> token.</li>
+<li><strong>Jira</strong> — enable the lane and set the
+<strong>site</strong> (e.g. <code>acme.atlassian.net</code>),
+<strong>project</strong> key (e.g. <code>ORB</code>), issue
+<strong>type</strong>, the statuses a claimed/in-progress ticket moves
+the issue to, and the <strong>watch statuses</strong> to mirror.</li>
+</ul>
+<h2 id="configure-it-in-code">Configure it in code</h2>
+<p>The same settings are factory arguments, seeded into the project
+config the panel edits (panel values win per key):</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>factory(</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    board<span class="op">=</span><span class="st">&quot;jira&quot;</span>, board_project<span class="op">=</span><span class="st">&quot;ORB&quot;</span>, project<span class="op">=</span><span class="st">&quot;.&quot;</span>,   <span class="co"># your own board object when running headless</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    github<span class="op">=</span>{<span class="st">&quot;enabled&quot;</span>: <span class="va">True</span>, <span class="st">&quot;repo&quot;</span>: <span class="st">&quot;orbitly/platform&quot;</span>, <span class="st">&quot;pollSeconds&quot;</span>: <span class="dv">60</span>},</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    jira<span class="op">=</span>{<span class="st">&quot;enabled&quot;</span>: <span class="va">True</span>, <span class="st">&quot;site&quot;</span>: <span class="st">&quot;orbitly.atlassian.net&quot;</span>, <span class="st">&quot;project&quot;</span>: <span class="st">&quot;ORB&quot;</span>,</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>          <span class="st">&quot;type&quot;</span>: <span class="st">&quot;Story&quot;</span>, <span class="st">&quot;statusMap&quot;</span>: {<span class="st">&quot;claimed&quot;</span>: <span class="st">&quot;In Progress&quot;</span>},</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>          <span class="st">&quot;watchStatuses&quot;</span>: [<span class="st">&quot;To Do&quot;</span>, <span class="st">&quot;In Progress&quot;</span>]},</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<h2 id="credentials-environment-variables-never-cells">Credentials:
+environment variables, never cells</h2>
+<p>Keys never live in code or in
+<code>.circuitflow/config.json</code>:</p>
+<ul>
+<li>Jira: <code>JIRA_EMAIL</code> and <code>JIRA_API_TOKEN</code> (an
+Atlassian API token for that account) in the environment of the process
+running the plant.</li>
+<li>GitHub private repos: a token with repo read (<code>GH_TOKEN</code>,
+or your existing <code>gh</code> login).</li>
+</ul>
+<h2 id="status">Status</h2>
+<p>In Circuitry the mirroring is live today. In the Python library the
+lanes appear when connected and promoted/manual tickets work end to end;
+the sync adapters themselves (pulling provider issues into the lane,
+closing them on ship) are the next slice.</p>
+
+</main>
+</body>
+</html>

@@ -31,7 +31,7 @@ from .harness.exit import resolve_definitions
 ROLES: Dict[str, Dict[str, Any]] = {
     "plan": {
         "title": "Plan",
-        "exits": ("complete", "give_up", "file_ticket", "notify"),
+        "exits": ("complete", "give_up", "file_ticket", "notify", "error"),
         "tools": ("read", "list", "search"),
         "brief": "You research the work and write the plan: what to change, "
                  "in what order, and how each part will be checked. You do not "
@@ -39,14 +39,14 @@ ROLES: Dict[str, Dict[str, Any]] = {
     },
     "build": {
         "title": "Build",
-        "exits": ("complete", "give_up"),
+        "exits": ("complete", "give_up", "error"),
         "tools": ("read", "write", "list", "search", "shell"),
         "brief": "You make the change the ticket asks for, in this project. "
                  "Keep it the smallest change that satisfies the ticket.",
     },
     "validate": {
         "title": "Validate",
-        "exits": ("complete", "send_back"),
+        "exits": ("complete", "send_back", "error"),
         "tools": ("read", "list", "search", "shell"),
         "brief": "You check the work for correctness: run the project's checks "
                  "and gather evidence. If it is wrong, send it back naming "
@@ -54,28 +54,28 @@ ROLES: Dict[str, Dict[str, Any]] = {
     },
     "review": {
         "title": "Review",
-        "exits": ("complete", "send_back", "file_ticket", "attach"),
+        "exits": ("complete", "send_back", "file_ticket", "attach", "error"),
         "tools": ("read", "list", "search"),
         "brief": "You judge fitness: drive or render what was built and say "
                  "whether it is fit to ship. Attach captures as evidence.",
     },
     "security": {
         "title": "Security",
-        "exits": ("complete", "send_back", "notify"),
+        "exits": ("complete", "send_back", "notify", "error"),
         "tools": ("read", "list", "search"),
         "brief": "You audit the change for security: secrets, injection, "
                  "unsafe defaults, exposed surfaces. Send back anything unsafe.",
     },
     "visualqa": {
         "title": "Visual QA",
-        "exits": ("complete", "send_back", "attach"),
+        "exits": ("complete", "send_back", "attach", "error"),
         "tools": ("read", "list", "search"),
         "brief": "You look at the rendered change and judge it visually. "
                  "Attach captures of what you saw.",
     },
     "integrate": {
         "title": "Integrate",
-        "exits": ("complete", "send_back", "give_up", "file_ticket", "notify"),
+        "exits": ("complete", "send_back", "give_up", "file_ticket", "notify", "error"),
         "tools": ("read", "write", "list", "search", "shell"),
         "brief": "You land the finished work: merge the lane's work into the "
                  "mainline in dependency order, and verify the combined tree "
@@ -83,21 +83,21 @@ ROLES: Dict[str, Dict[str, Any]] = {
     },
     "retro": {
         "title": "Retro",
-        "exits": ("complete", "file_ticket", "notify"),
+        "exits": ("complete", "file_ticket", "notify", "error"),
         "tools": ("read", "list", "search"),
         "brief": "You write the retrospective for this batch: what worked, "
                  "what failed, and the one change worth making next time.",
     },
     "deploy": {
         "title": "Deploy",
-        "exits": ("complete", "give_up", "file_ticket", "notify"),
+        "exits": ("complete", "give_up", "file_ticket", "notify", "error"),
         "tools": ("read", "list", "search", "shell"),
         "brief": "You deploy the integrated work using the project's own "
                  "deploy path, and confirm it is live.",
     },
     "release-pr": {
         "title": "Release PR",
-        "exits": ("complete", "give_up", "file_ticket", "notify"),
+        "exits": ("complete", "give_up", "file_ticket", "notify", "error"),
         "tools": ("read", "list", "search", "shell"),
         "brief": "You open the release pull request from the integrated "
                  "work, with a summary of what ships and its evidence.",
