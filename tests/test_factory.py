@@ -616,6 +616,31 @@ def test_served_board_empty_states_match_circuitry(tmp_path):
         thread.join(timeout=10)
 
 
+def test_served_board_identity_logo_and_board_name(tmp_path):
+    from circuitflow.board_server import BoardServer
+
+    board = MemoryBoard([ticket("T1")])
+    server = BoardServer(board, board_name="Release Factory")
+    url = server.start("127.0.0.1", 0)
+    try:
+        with _get(url + "/logo.svg") as response:
+            assert response.headers.get_content_type() == "image/svg+xml"
+            assert "<text" in response.read().decode()
+        with _get(url) as response:
+            page = response.read().decode()
+        assert "<title>Release Factory</title>" in page  # browser-tab identity
+        assert "class='wordmark'>Release Factory</span>" in page
+        assert "src='/logo.svg'" in page
+    finally:
+        server.stop()
+    # The factory declaration carries it too.
+    plant = factory(board=board, project=".", queue=QUEUE, lanes=1,
+                    pipeline=[fake("build", complete())], board_name="Release Factory")
+    assert plant.describe()["board_name"] == "Release Factory"
+    # Default identity is CircuitFlow.
+    assert BoardServer(board).display_name() == "CircuitFlow"
+
+
 def test_served_board_refuses_a_non_loopback_bind_without_a_password(tmp_path):
     plant = factory(board=MemoryBoard([ticket()]), project=str(tmp_path), queue=QUEUE,
                     lanes=1, pipeline=[fake("build", complete())])

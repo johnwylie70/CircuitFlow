@@ -67,7 +67,11 @@ header{display:flex;align-items:center;gap:.5rem;padding:.5rem .75rem;border-bot
 #composer.open{display:flex}
 #composer textarea{flex:1;min-width:180px;background:rgba(39,39,42,.6);border:1px solid rgba(63,63,70,.7);border-radius:6px;color:#e4e4e7;padding:.45rem .6rem;font-size:12px;outline:none;resize:none;overflow:hidden;line-height:1.55;font-family:inherit}
 #composer textarea:focus{border-color:rgba(144,170,228,.7)}
-main{display:flex;height:calc(100vh - 41px);min-height:0}
+main{display:flex;height:calc(100vh - 45px);min-height:0}
+.brand{display:flex;align-items:center;gap:6px;margin-right:.5rem;flex:none}
+.brand img{border-radius:4px}
+.wordmark{font-weight:700;font-size:18px;line-height:28px;white-space:nowrap;
+background:linear-gradient(90deg,#06b6d4,#c084fc);-webkit-background-clip:text;background-clip:text;color:transparent}
 #board{display:flex;overflow-x:auto;flex:1;min-width:0;padding:.5rem;align-items:stretch}
 .col{position:relative;width:224px;flex:0 0 224px;display:flex;flex-direction:column;background:rgba(24,24,27,.4);border:1px solid rgba(63,63,70,.6);border-radius:8px;overflow:hidden}
 .col.owner-factory{border-color:rgba(144,170,228,.3)} .col.owner-human{border-color:rgba(229,168,128,.3)}
@@ -256,6 +260,18 @@ def _esc(value: Any) -> str:
     return html.escape(str(value), quote=True)
 
 
+# The mark the plant serves at /logo.svg: a rounded tile with the gradient C,
+# twin to Circuitry's header logo (22px in the header bar).
+_LOGO_SVG = (
+    "<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'>"
+    "<defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'>"
+    "<stop offset='0' stop-color='#06b6d4'/><stop offset='1' stop-color='#c084fc'/>"
+    "</linearGradient></defs><rect width='64' height='64' rx='14' fill='#18181b'/>"
+    "<text x='32' y='45' font-family='system-ui,sans-serif' font-size='38' font-weight='700' "
+    "text-anchor='middle' fill='url(#g)'>C</text></svg>"
+)
+
+
 class BoardConfig:
     """The factory config the served board edits — one JSON file in the project.
 
@@ -354,13 +370,18 @@ class BoardServer:
     def __init__(self, board: Any, *, password: Optional[str] = None,
                  config: Optional[BoardConfig] = None, project_label: Optional[str] = None,
                  queue: Optional[Dict[str, Any]] = None,
-                 on_stop: Optional[Any] = None) -> None:
+                 on_stop: Optional[Any] = None, board_name: Optional[str] = None) -> None:
         self.board = board
         self.password = password
         self.config = config or BoardConfig()
         self.project_label = project_label
         self.queue = queue or {}
         self.on_stop = on_stop
+        self.board_name = board_name
+
+    def display_name(self) -> str:
+        """The wordmark text: board-edited config, else factory(board_name=), else CircuitFlow."""
+        return str(self.config.get("boardName") or self.board_name or "CircuitFlow")
         self._sessions = set()
         self._lock = threading.Lock()
         self._httpd: Optional[ThreadingHTTPServer] = None
@@ -572,6 +593,8 @@ class BoardServer:
                           '<button class="btn" type="submit">Log out</button></form>') if server.password else ""
                 return "".join([
                     "<header>",
+                    "<a class='brand' href='/' title='%s board'><img src='/logo.svg' width='22' height='22' alt='CircuitFlow logo'>"
+                    "<span class='wordmark'>%s</span></a>" % (_esc(server.display_name()), _esc(server.display_name())),
                     "<button type='button' id='newticket' class='btn-blue'>+ New ticket</button>",
                     "<form id='composer' method='post' action='/tickets'>",
                     "<button type='button' id='iconpick' class='btn' title='Choose an icon'>✎</button>",
@@ -669,7 +692,7 @@ class BoardServer:
                 parts.append(self._config_panel(params))
                 if params.get("saved"):
                     parts.append("<div class='badge' style='position:fixed;left:1rem;bottom:1rem'>Saved</div>")
-                self._send(200, self._page("Factory board", "".join(parts), _JS))
+                self._send(200, self._page(server.display_name(), "".join(parts), _JS))
 
             def _card(self, ticket: Dict[str, Any], by_id: Dict[str, Any]) -> str:
                 tid = quote(str(ticket["id"]))
@@ -780,6 +803,7 @@ class BoardServer:
                     "<div class='cbody'>",
                     "<div><h2>Project folder</h2><div style='color:#d4d4d8'>📁 %s</div></div>"
                     % _esc(server.project_label or "(embedded board)"),
+                    text("boardName", "Board name", cfg.get("boardName") or "", hint="The wordmark text beside the logo", placeholder="CircuitFlow"),
                     "<div><h2>Deploy servers</h2><div class='hint'>Standalone plant — the project folder above is where this server works.</div></div>",
                     text("model", "Main model", cfg.get("model") or "", hint="The model every station runs on unless a station overrides it", placeholder="default"),
                     text("utilityModel", "Utility model", cfg.get("utilityModel") or "", hint="None = factory main model", placeholder="None (use factory model)"),
@@ -824,6 +848,7 @@ class BoardServer:
                 def lines(key):
                     return [ln.strip() for ln in str(form.get(key) or "").splitlines() if ln.strip()]
                 values: Dict[str, Any] = {
+                    "boardName": str(form.get("boardName") or "").strip() or None,
                     "model": str(form.get("model") or "").strip() or None,
                     "utilityModel": str(form.get("utilityModel") or "").strip() or None,
                     "fallbackModel": str(form.get("fallbackModel") or "").strip() or None,
@@ -872,6 +897,9 @@ class BoardServer:
             def do_GET(self) -> None:  # noqa: N802
                 parsed = urlparse(self.path)
                 path, params = parsed.path, parse_qs(parsed.query)
+                if path == "/logo.svg":  # the plant's own mark, served by Python
+                    self._send(200, _LOGO_SVG, "image/svg+xml")
+                    return
                 if path == "/login":
                     if self._authed():
                         self._redirect("/")

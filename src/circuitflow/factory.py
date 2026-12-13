@@ -253,6 +253,7 @@ class Factory:
         stations: Optional[Iterable[Any]] = None,
         gate_handler: Optional[Callable[[List[Dict[str, Any]]], Dict[str, str]]] = None,
         name: Optional[str] = None,
+        board_name: Optional[str] = None,
     ) -> None:
         # loopback_retries=None means "not pinned in code": the board-edited
         # project config supplies it, else the default 3.
@@ -265,6 +266,7 @@ class Factory:
         if gate not in (None, "human"):
             raise ValueError("gate is 'human' or None — got %r" % (gate,))
         self.name = name or "factory"
+        self.board_name = board_name
         self.board_spec = board
         self.project = project
         self.queue = queue
@@ -306,6 +308,7 @@ class Factory:
     def describe(self) -> Dict[str, Any]:
         return {
             "name": self.name,
+            "board_name": self.board_name,
             "board": self.board_spec if isinstance(self.board_spec, str) else type(self.board_spec).__name__,
             "project": self.project,
             "queue": self.queue,
@@ -738,7 +741,7 @@ class Factory:
                 server = BoardServer(self._board, password=serving_password or None,
                                      config=BoardConfig(self._config_path()),
                                      project_label=str(self._root), queue=self.queue,
-                                     on_stop=watcher_stop.set)
+                                     on_stop=watcher_stop.set, board_name=self.board_name)
                 try:
                     served_url = server.start(host, 8000 if port is None else port)
                 except OSError as exc:
@@ -792,6 +795,7 @@ def factory(
     stations: Optional[Iterable[Any]] = None,
     gate_handler: Optional[Callable[[List[Dict[str, Any]]], Dict[str, str]]] = None,
     name: Optional[str] = None,
+    board_name: Optional[str] = None,
 ) -> Any:
     """Declare a plant (shortform), or decorate a lane subflow (longform).
 
@@ -807,6 +811,7 @@ def factory(
             loopbacks=loopbacks, loopback_retries=loopback_retries, gate=gate,
             then=then, stations=stations, gate_handler=gate_handler,
             name=name or (getattr(lane_fn, "__name__", None) if lane_fn else None),
+            board_name=board_name,
         )
 
     # Decorator use (`@factory(board=...)` over a lane body) has neither a
