@@ -30,7 +30,9 @@ from .langgraph import LaneState, build_lane_graph, route_loopback, run_lane_gra
 from .graphrunner import GraphRunner, arun_graph, async_station_node, run_graph
 from .adk import build_lane_workflow, run_lane_workflow, station_event
 from .openai_agents import build_lane_agents, run_lane_agents, set_default_model, stash_result, station_agent, station_tool
-from . import board, knowledge, models
+from .nodefns import (env, file, files, gather, http, mcp, next_run, save,
+                      schedule, ui, vectorstore, wait)
+from . import board, database, imgops, knowledge, models, notify, pdf, tovec, vision
 
 __all__ = [
     "flow", "agent", "harness", "factory", "station", "manager", "stations", "merge_station_result",
@@ -41,5 +43,7 @@ __all__ = [
     "GraphRunner", "run_graph", "arun_graph", "async_station_node",
     "build_lane_workflow", "run_lane_workflow", "station_event",
     "build_lane_agents", "run_lane_agents", "set_default_model", "stash_result", "station_agent", "station_tool",
-    "board", "knowledge", "models", "__version__",
+    "http", "gather", "wait", "file", "files", "save", "ui", "vectorstore", "mcp",
+    "env", "schedule", "next_run",
+    "board", "knowledge", "models", "imgops", "database", "notify", "vision", "tovec", "pdf", "__version__",
 ]

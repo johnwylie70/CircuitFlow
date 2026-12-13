@@ -1,14 +1,34 @@
-"""The stdlib node functions — the Tier-1 catalog's core tier.
+"""The stdlib node functions — re-exported from `circuitflow.nodefns`.
 
-files(dir) → FileDescriptor list (a loop's default iterable); save(items,
-destination, naming=...); wait(seconds); env(name); ui_confirm/message/
-choice/form/file (CLI prompts v1, interrupt() under [langgraph]); http.*
-primitives. Everything doable with the standard library lives here, so
-circuitflow core installs with nothing.
+The families live at package top level because generated files import
+them by name (`from circuitflow import http, wait, ui, ...`). This
+module stays as the core-tier address for the same surface:
 
-Extras (circuitflow[x]) add the rest of the catalog: [ai] pydantic-ai /
-provider SDKs, [langgraph], [data] pandas, [db] sqlalchemy, [stores] chroma,
-[mcp], [images] pillow/opencv, [vision], [http] httpx, [notify], [docs],
-[serve] fastapi, [cron]. Canvas-only node types (display, web, 3d, notes)
-are not in Python at all — markers in the Python view.
+    http, gather, wait, file, files, save, ui, vectorstore, mcp,
+    env, schedule, next_run
+
+Tier-2 families are their own modules: `imgops` [images], `database`
+[db], `notify` (stdlib), `vision` [vision], `tovec` [tovec], `pdf`
+[docs]. Canvas-only node types (display, web, 3d, notes) are not in
+Python at all — markers in the Python view.
 """
+
+from circuitflow.nodefns import (  # noqa: F401
+    env,
+    file,
+    files,
+    gather,
+    http,
+    mcp,
+    next_run,
+    save,
+    schedule,
+    ui,
+    vectorstore,
+    wait,
+)
+
+__all__ = [
+    "http", "gather", "wait", "file", "files", "save", "ui",
+    "vectorstore", "mcp", "env", "schedule", "next_run",
+]
