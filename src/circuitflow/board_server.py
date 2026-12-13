@@ -378,14 +378,14 @@ class BoardServer:
         self.queue = queue or {}
         self.on_stop = on_stop
         self.board_name = board_name
-
-    def display_name(self) -> str:
-        """The wordmark text: board-edited config, else factory(board_name=), else CircuitFlow."""
-        return str(self.config.get("boardName") or self.board_name or "CircuitFlow")
         self._sessions = set()
         self._lock = threading.Lock()
         self._httpd: Optional[ThreadingHTTPServer] = None
         self._thread: Optional[threading.Thread] = None
+
+    def display_name(self) -> str:
+        """The wordmark text: board-edited config, else factory(board_name=), else CircuitFlow."""
+        return str(self.config.get("boardName") or self.board_name or "CircuitFlow")
 
     @property
     def url(self) -> Optional[str]:
