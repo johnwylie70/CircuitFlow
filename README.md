@@ -69,6 +69,11 @@ if __name__ == "__main__":
     release_factory.serve()      # the plant keeps running: claims, gates, feeds
 ```
 
+Standalone, `serve()` serves the ticket board itself in the browser — the
+same board as Circuitry's, served by the Python process to manage the project:
+
+![The factory board served by serve() — specs, backlog, triage, queued, in progress, review, approved and shipped lanes](docs/assets/served-board.png)
+
 Model this in Circuitry Studio and it writes the Python for you. Every node in
 the picture is here — intake (`queue`), the loop (`serve()`), the stations
 (`pipeline`), the loop-backs (`loopbacks`), the gate, Then (`then`) and the
@@ -80,9 +85,9 @@ with an editable brief. A default manager allocates the lanes; declare
 station; the `@station` above is the tuned one, so it goes in the pipeline as
 the function. That is the pattern for tuning any station — swap the role and
 the instruction; a station can also take optional `before=`/`after=` hooks for
-deterministic code around its session. The runner core is implemented; the
-standalone browser board and the Jira/GitHub adapters are the next slices —
-the [factory page](docs/factory.md) has the station table, the hooks, the
+deterministic code around its session. The runner core and the served board
+above are implemented; the Jira/GitHub adapters are the next slice — the
+[factory page](docs/factory.md) has the station table, the hooks, the
 status, and the rest of the API.
 
 ## It runs on its own
