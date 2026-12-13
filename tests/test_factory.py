@@ -436,7 +436,8 @@ def test_served_board_login_password_set_in_code(tmp_path):
             data=urllib.parse.urlencode({"password": "sprocket-pw"}).encode(), method="POST")
         with opener.open(right, timeout=5) as response:
             assert response.status == 200
-            assert "Max-Age=2592000" in (response.headers.get("Set-Cookie") or "")
+        session_cookies = [c for c in jar if c.name == "board_session"]
+        assert session_cookies and session_cookies[0].expires > time.time() + 2_000_000  # ~30 days, persistent
         with opener.open(plant.board_url, timeout=5) as response:
             page = response.read().decode()
             assert "CircuitFlow" in page and "wordmark" in page
