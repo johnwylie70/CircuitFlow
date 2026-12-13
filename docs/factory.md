@@ -287,10 +287,20 @@ or a custom board today).
 from circuitflow import factory, manager
 
 # Credentials come from the environment (JIRA_EMAIL / JIRA_TOKEN, the model
-# provider's own variable). Models and bindings can also live in CONFIG.
+# provider's own variable). Models and bindings live in CONFIG.
+
+CONFIG = {
+    "models": {
+        "claude-code": {"provider": "cli", "cli": "claude-code",
+                        "model": "claude-sonnet-5-5", "effort": "high"},
+        "opencode": {"provider": "cli", "cli": "opencode",
+                     "model": "opencode/deepseek-v4.1-flash-free"},
+    }
+}
 
 release_factory = factory(
     board="jira", board_project="OPS", project="/path/to/your-project", model="claude-code",
+    fallback_model="opencode",
     queue={"status": "Ready for Factory", "label": "factory-ready"},
     lanes=3, worktrees=True,
     pipeline=["plan", "build", "validate", "review"],

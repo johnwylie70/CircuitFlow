@@ -57,8 +57,18 @@ from circuitflow import factory, station
 def review(work: dict) -> dict:
     'Use headless Playwright for visual review.'
 
+CONFIG = {
+    "models": {
+        "claude-code": {"provider": "cli", "cli": "claude-code",
+                        "model": "claude-sonnet-5-5", "effort": "high"},
+        "opencode": {"provider": "cli", "cli": "opencode",
+                     "model": "opencode/deepseek-v4.1-flash-free"},
+    }
+}
+
 release_factory = factory(
     board="jira", board_project="OPS", project="/path/to/your-project", model="claude-code",
+    fallback_model="opencode",
     queue={"status": "Ready for Factory", "label": "factory-ready"},
     lanes=3, worktrees=True,
     pipeline=["plan", "build", "validate", review],   # roles by name; the tuned station as itself

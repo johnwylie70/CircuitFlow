@@ -36,12 +36,16 @@ CONFIG = {
     "models": {
         "claude-code": {"provider": "cli", "cli": "claude-code",
                         "model": "claude-sonnet-5-5", "effort": "high"},
+        "opencode": {"provider": "cli", "cli": "opencode",
+                     "model": "opencode/deepseek-v4.1-flash-free"},
     }
 }
 ```
 
 The factory then writes `model="claude-code"`: the CLI's name, bound
-above to Sonnet 5.5 thinking at high effort.
+above to Sonnet 5.5 thinking at high effort. `fallback_model="opencode"`
+names the second binding — OpenCode running its DeepSeek model — for
+the connection cycle and the one quirk retry.
 
 ## 3. Tune one station, name the rest by role
 
@@ -68,6 +72,7 @@ from circuitflow import factory
 
 release_factory = factory(
     board=board, project="/path/to/your-project", model="claude-code",
+    fallback_model="opencode",
     queue={"status": "Ready for Factory", "label": "factory-ready"},
     lanes=2, worktrees=True,
     pipeline=["plan", "build", "validate", review],
