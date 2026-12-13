@@ -389,8 +389,10 @@ itself.</li>
 <li><strong>The plan is data.</strong> It is stored with the run, so
 “why was this deferred?” is answerable, and a test can replay it.</li>
 <li><strong>The spec split has its own brief file.</strong> “Create
-backlog tickets” runs the plant’s model over a spec with a planning
-brief, like a station’s: put your text in
+backlog tickets” runs a harness session over a spec (board reads plus a
+<code>split</code> tool that files the jobs, like Circuitry’s split
+harness; CLI models that cannot call our tools use the one-shot JSON
+path instead), with a planning brief like a station’s: put your text in
 <code>&lt;project&gt;/briefs/spec-split.md</code>, or name a file with
 <code>factory(spec_split_brief_file=...)</code>; with neither, the
 built-in brief (research-first prerequisites, artefact deliverables,

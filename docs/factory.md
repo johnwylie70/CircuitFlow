@@ -255,7 +255,10 @@ def schedule(work: dict) -> dict:
 - **The plan is data.** It is stored with the run, so "why was this deferred?"
   is answerable, and a test can replay it.
 - **The spec split has its own brief file.** "Create backlog tickets" runs
-  the plant's model over a spec with a planning brief, like a station's:
+  a harness session over a spec (board reads plus a `split` tool that
+  files the jobs, like Circuitry's split harness; CLI models that cannot
+  call our tools use the one-shot JSON path instead), with a planning
+  brief like a station's:
   put your text in `<project>/briefs/spec-split.md`, or name a file with
   `factory(spec_split_brief_file=...)`; with neither, the built-in brief
   (research-first prerequisites, artefact deliverables, sizing by

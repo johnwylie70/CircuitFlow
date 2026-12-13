@@ -351,10 +351,29 @@ SPEC_SPLIT_BRIEF = (
     "researches the repo), and do not restate the spec.\n\n"
     "If one job consumes another's output, set depends_on explicitly; the order "
     "of the jobs array is not a dependency.\n\n"
-    "Reply with JSON only: {\"jobs\": [{\"title\": \"...\", \"notes\": \"...\", "
-    "\"depends_on\": [1]}]} — depends_on entries are 1-based positions in this "
-    "jobs array (or sibling titles) for jobs whose output this one consumes; "
-    "omit it otherwise. Never more than 12 jobs."
+    "File the jobs with the split tool when one is offered (depends_on entries "
+    "are 1-based positions in the jobs array, or sibling titles). Without tools, "
+    "reply with JSON only: {\"jobs\": [{\"title\": \"...\", \"notes\": \"...\", "
+    "\"depends_on\": [1]}]} — same depends_on rule. Never more than 12 jobs."
+)
+
+#: How a harness-model split run uses its tools (the one-shot CLI fallback
+#: ignores this — a delegated CLI model cannot call our functions, the same
+#: limitation Circuitry's CLI split route answers with its MCP server).
+SPEC_SPLIT_INSTRUCTIONS = (
+    "Your tools (the only board writes this run has):\n"
+    "- board_search / board_fetch — read the board (specs, backlog titles, "
+    "related work) before you plan.\n"
+    "- split(jobs) — THE planning verb: file the whole split in ONE call. "
+    "Each job files to Backlog as a child of this spec; explicit depends_on "
+    "entries (1-based positions, sibling titles or ids) win, otherwise the "
+    "job carries no dependencies. Titles already filed from this spec are "
+    "skipped, so repeating a split is safe.\n"
+    "- create(title, notes, depends_on) — file ONE additional Backlog ticket.\n\n"
+    "Call split exactly once with the whole jobs array, then call complete. "
+    "If a tool call is refused, report the refusal in your summary and stop "
+    "— never work around it. The machinery acts on the tool calls; your "
+    "reply text is just a note."
 )
 
 _SCHEDULE_SCHEMA: Dict[str, Any] = {
@@ -980,10 +999,9 @@ class Factory:
         if spec is None:
             raise KeyError("no such ticket: %r" % spec_id)
         if self.splitter is not None:
-            drafts = self.splitter(dict(spec)) or []
+            filed = self._file_split_drafts(spec, self.splitter(dict(spec)) or [])
         else:
-            drafts = self._model_spec_split(spec)
-        filed = self._file_split_drafts(spec, drafts)
+            filed = self._model_spec_split(spec)  # files its own drafts (harness tool or one-shot)
         if filed:
             _log.info("spec split %s filed %d backlog jobs", spec_id, len(filed))
             self._board.update(spec_id, trail={"event": "spec-split", "filed": list(filed),
@@ -1011,8 +1029,14 @@ class Factory:
                 return text
         return SPEC_SPLIT_BRIEF
 
-    def _model_spec_split(self, spec: Dict[str, Any]) -> List[Dict[str, Any]]:
-        """One model call that plans a spec into coarse backlog jobs."""
+    def _model_spec_split(self, spec: Dict[str, Any]) -> List[str]:
+        """Plan a spec into coarse backlog jobs with the plant's model; returns filed ids.
+
+        Tool-capable models run as a harness session (Circuitry's shape:
+        board reads, one `split` call, then complete). Delegated CLI
+        models cannot call our tools — they run one-shot and reply with
+        JSON jobs, the same limitation Circuitry answers with its MCP
+        server (the lib has no MCP server yet)."""
         model = self._resolved_model(
             self._effective("utilityModel", self.utility_model) or self._effective_model())
         if isinstance(model, str):
@@ -1020,6 +1044,58 @@ class Factory:
             model = _resolve_model(model, {"CONFIG": self._config or {}}, "the spec split")
         if model is None:
             raise CircuitFlowError("spec split needs a model: name one with model=/utility_model=")
+        if getattr(model, "supports_tools", True):
+            return self._harness_spec_split(spec, model)
+        return self._oneshot_spec_split(spec, model)
+
+    def _harness_spec_split(self, spec: Dict[str, Any], model: Any) -> List[str]:
+        filed: List[str] = []
+        called = {"split": False}
+
+        def split(jobs: List[Dict[str, Any]]) -> Dict[str, Any]:
+            """File the split: break the spec into ordered backlog jobs.
+
+            jobs: list of {title, notes, depends_on} — depends_on entries are
+            1-based positions in this array, sibling titles, or ticket ids.
+            """
+            drafts = []
+            for job in jobs or []:
+                if not isinstance(job, dict):
+                    continue
+                draft = dict(job)
+                if "depends_on" not in draft:
+                    draft["depends_on"] = []  # explicit chains only, like Circuitry's factory.split
+                drafts.append(draft)
+            called["split"] = True
+            new = self._file_split_drafts(spec, drafts[:12])
+            filed.extend(new)
+            return {"filed": list(filed)}
+
+        def create(title: str, notes: str = "", depends_on: Optional[List[Any]] = None) -> Dict[str, Any]:
+            """File ONE additional backlog ticket for this spec."""
+            called["split"] = True
+            new = self._file_split_drafts(
+                spec, [{"title": title, "notes": notes, "depends_on": list(depends_on or [])}])
+            filed.extend(new)
+            return {"filed": list(new)}
+
+        def target(work: Dict[str, Any]) -> Dict[str, Any]:
+            return work
+
+        runner = _harness(model=model, brief=self._split_brief_text(),
+                          context=SPEC_SPLIT_INSTRUCTIONS,
+                          tools=self._board_tools() + [split, create],
+                          exits=["complete"], project=str(self._project_root()))(target)
+        runner({"spec_id": spec["id"], "title": spec.get("title", ""),
+                "notes": spec.get("notes") or "",
+                "instruction": "Read the board, plan the split, call split once, then complete."})
+        if not called["split"]:
+            raise CircuitFlowError(
+                "spec split session ended without calling split (the model filed nothing)")
+        return filed
+
+    def _oneshot_spec_split(self, spec: Dict[str, Any], model: Any) -> List[str]:
+        """The delegated-CLI path: one completion, JSON jobs out, filed here."""
         everyone = [t for t in self._board.list() if t["id"] != spec["id"]]
         spec_lines = ["- [%s] %s — %s" % (t["id"], t.get("title", ""),
                                           str(t.get("notes") or "")[:160].replace("\n", " "))
@@ -1055,7 +1131,7 @@ class Factory:
         if not isinstance(jobs, list):
             raise CircuitFlowError("spec split returned no jobs list: %r" % text[:200])
         drafts = [j for j in jobs if isinstance(j, dict) and str(j.get("title") or "").strip()]
-        return drafts[:12]
+        return self._file_split_drafts(spec, drafts[:12])
 
     def _call_station_once(self, item: Any, work: Dict[str, Any], project: Path,
                            model_override: Any = None) -> Dict[str, Any]:

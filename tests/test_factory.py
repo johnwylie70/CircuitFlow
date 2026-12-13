@@ -1010,13 +1010,21 @@ def test_served_board_card_menu_duplicate_decline_delete_dispatch(tmp_path):
 
 def test_spec_split_button_files_backlog_jobs_with_dependencies(tmp_path):
     import urllib.parse
-    jobs = {"jobs": [
+    jobs = [
         {"title": "First job", "notes": "Objective\nthe first deliverable\nDone when\nit exists",
          "depends_on": []},
         {"title": "Second job", "notes": "Objective\nthe second deliverable\nDone when\nit exists",
          "depends_on": [1]},
-    ]}
-    scripted = ScriptedModel(Reply(text=json.dumps(jobs)), Reply(text=json.dumps(jobs)))
+    ]
+
+    def split_replies():
+        return [
+            Reply(text="", tool_calls=[ToolCall(id="s1", name="split", arguments={"jobs": jobs})]),
+            Reply(text="", tool_calls=[ToolCall(id="s2", name="complete",
+                                                arguments={"summary": "filed"})]),
+        ]
+
+    scripted = ScriptedModel(*(split_replies() + split_replies()))
     board = MemoryBoard([ticket("S1", title="Big spec", kind="spec", list="specs",
                                 notes="Build the whole thing")])
     plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=1,
@@ -1048,6 +1056,7 @@ def test_spec_split_brief_file_overrides_the_builtin(tmp_path):
     class CaptureModel:
         name = "capture"
         window = 128_000
+        supports_tools = False  # delegated: exercises the one-shot JSON path
 
         def __init__(self):
             self.messages = None
