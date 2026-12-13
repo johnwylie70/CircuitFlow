@@ -14,7 +14,7 @@ SOURCE = Path(circuitflow.__file__).parent
 
 def test_the_public_names_exist():
     assert circuitflow.__all__ == [
-        "flow", "agent", "harness", "factory", "station", "manager", "stations",
+        "flow", "agent", "harness", "factory", "station", "manager", "stations", "merge_station_result",
         "retry", "RetryExhausted", "tool", "proc",
         "create_ticket", "get_ticket", "list_tickets", "update_ticket",
         "delete_ticket", "move_ticket", "configure_logging",

@@ -582,6 +582,37 @@ def _normalise_loopbacks(loopbacks: Optional[Dict[Any, Any]], pipeline_keys: Lis
 _ENTRY_RESERVED = ("exit", "trace", "usage", "steps", "compacted")
 
 
+def merge_station_result(work: Dict[str, Any], result: Dict[str, Any], station: str) -> Dict[str, Any]:
+    """Thread the ticket envelope through one station call.
+
+    A station returns only its exit payload; the next station needs the
+    whole envelope. This is the merge the compact runtime applies per
+    station, exposed for longform/LangGraph lane bodies (and the
+    LangGraph bridge) so hand-written bodies thread identically:
+
+    - result fields ride on top of the envelope (reserved session keys —
+      exit/steps/usage/trace/compacted — never merge);
+    - the result is kept keyed as `artifacts[station]`;
+    - a trail entry for the station is appended;
+    - Plan's sections are handed on as `plan_for_build`/`plan_for_check`.
+
+    Library machinery — bodies call it, they don't edit it.
+    """
+    payload = {k: v for k, v in result.items() if k not in _ENTRY_RESERVED}
+    merged = {**work, **payload}
+    artifacts = {k: dict(v) for k, v in (work.get("artifacts") or {}).items()}
+    artifacts[station] = {"status": result.get("exit", "complete"), **payload}
+    merged["artifacts"] = artifacts
+    if station == "plan":
+        merged["plan_for_build"] = artifacts["plan"].get("for_build", artifacts["plan"])
+        merged["plan_for_check"] = artifacts["plan"].get("for_check", artifacts["plan"])
+    merged["trail"] = [*list(work.get("trail") or []), {
+        "station": station, "exit": result.get("exit", "complete"), "at": time.time(),
+        "summary": result.get("summary", ""), "findings": result.get("findings", ""),
+        "reason": result.get("reason", "")}]
+    return merged
+
+
 class Factory:
     """A plant. Declare it with `factory(...)`; start it with serve()/once()."""
 

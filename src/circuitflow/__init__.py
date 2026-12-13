@@ -17,7 +17,7 @@ __version__ = "0.0.0"
 
 from .flow import flow, retry, RetryExhausted
 from .agent import agent
-from .factory import factory, manager, stations
+from .factory import factory, manager, merge_station_result, stations
 from .harness.api import harness
 from .knowledge import Knowledge, MemoryStore, HttpStore, register_engine
 from .procs import proc
@@ -30,7 +30,7 @@ from .langgraph import LaneState, build_lane_graph, route_loopback, run_lane_gra
 from . import board, knowledge, models
 
 __all__ = [
-    "flow", "agent", "harness", "factory", "station", "manager", "stations",
+    "flow", "agent", "harness", "factory", "station", "manager", "stations", "merge_station_result",
     "retry", "RetryExhausted", "tool", "proc",
     "create_ticket", "get_ticket", "list_tickets", "update_ticket",
     "delete_ticket", "move_ticket", "configure_logging",

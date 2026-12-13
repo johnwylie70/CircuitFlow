@@ -492,6 +492,26 @@ def test_longform_body_trail_survives_to_the_board(tmp_path):
     assert trail[-1]["station"] == "release"  # the lane's own entry rides on top
 
 
+def test_merge_station_result_threads_envelope_artifacts_and_plan():
+    from circuitflow import merge_station_result
+
+    work = {"id": "T1", "title": "Task", "trail": []}
+    planned = merge_station_result(
+        work, {"exit": "complete", "summary": "planned", "steps": 4,
+               "for_build": {"steps": ["a"]}, "for_check": {"rows": ["b"]}}, "plan")
+    assert planned["id"] == "T1" and planned["title"] == "Task"  # envelope survives
+    assert "steps" not in planned  # reserved session keys never merge
+    assert planned["artifacts"]["plan"]["status"] == "complete"
+    assert planned["plan_for_build"] == {"steps": ["a"]}
+    assert planned["plan_for_check"] == {"rows": ["b"]}
+
+    built = merge_station_result(planned, {"exit": "send_back", "findings": "nope"}, "validate")
+    assert built["findings"] == "nope"
+    assert built["artifacts"]["plan"]["summary"] == "planned"  # prior artifacts kept
+    assert built["artifacts"]["validate"]["status"] == "send_back"
+    assert [e["station"] for e in built["trail"]] == ["plan", "validate"]
+
+
 # -- the served board ---------------------------------------------------------
 
 def _get(url, opener=None):

@@ -54,7 +54,6 @@ importing this module never requires it; building a graph does.
 
 from __future__ import annotations
 
-import time
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple, Union
 from typing import TypedDict
 
@@ -62,10 +61,6 @@ from .debuglog import get_logger
 from .models.base import CircuitFlowError
 
 _log = get_logger("langgraph")
-
-#: Result keys that never merge into the envelope (the factory's reserved set).
-_RESERVED = ("exit", "trace", "usage", "steps", "compacted")
-
 
 class LaneState(TypedDict, total=False):
     """The lane state shape: envelope, last verdict, loop-back counters."""
@@ -173,20 +168,9 @@ def station_node(
         attempts: Dict[str, Any] = dict(state.get(attempts_key) or {})
         if edge is not None and exit_name == "send_back":
             attempts[edge] = int(attempts.get(edge, 0)) + 1
-        merged = dict(work)
-        for name, value in result.items():
-            if name not in _RESERVED:
-                merged[name] = value
-        merged["trail"] = list(work.get("trail") or []) + [{
-            "station": key, "exit": exit_name, "at": time.time(),
-            "summary": result.get("summary", ""),
-            "findings": result.get("findings", ""),
-            "reason": result.get("reason", ""),
-        }]
-        artifacts = {k: dict(v) for k, v in (work.get("artifacts") or {}).items()}
-        artifacts[key] = {"status": exit_name,
-                          **{k: v for k, v in result.items() if k not in _RESERVED}}
-        merged["artifacts"] = artifacts
+        from .factory import merge_station_result
+
+        merged = merge_station_result(work, result, key)
         merged["attempts"] = attempts
         return {
             work_key: merged,
