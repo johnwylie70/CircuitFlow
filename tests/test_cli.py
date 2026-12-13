@@ -12,7 +12,7 @@ from circuitflow.models import clear_cache, find_executable, user_bin_dirs
 from circuitflow.models.base import ModelReplyError, ProviderDown
 from circuitflow.models.cli import CliModel, _parse_opencode
 from circuitflow.models.discovery import require_executable
-from circuitflow.models.probe import parse_claude_help, parse_opencode_models, probe
+from circuitflow.models.probe import model_ids_from_bytes, parse_claude_help, parse_opencode_models, probe
 
 
 def test_macos_dirs_include_homebrew_and_the_user_bin():
@@ -184,6 +184,11 @@ def test_bare_cli_name_resolves_as_a_cli_model():
     bound = make("builder", {"models": {"builder": {
         "provider": "cli", "cli": "claude-code", "model": "sonnet", "effort": "high"}}})
     assert bound.model_id == "sonnet" and bound.effort == "high"
+
+
+def test_model_ids_extracted_from_binary_bytes_are_numbered_and_sorted():
+    blob = b"noise claude-sonnet-4-5 claude-sonnet-5-5 claude-sonnet-5-5-v1 claude-opus-4-8 x claude-sonnet-4-5-20250929-"
+    assert model_ids_from_bytes(blob) == ["claude-sonnet-5-5", "claude-sonnet-4-5-20250929", "claude-sonnet-4-5", "claude-opus-4-8"]
 
 
 def test_probe_reports_a_missing_cli_honestly():

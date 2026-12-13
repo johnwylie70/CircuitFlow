@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import re
 import subprocess
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from .discovery import find_executable
@@ -63,6 +64,32 @@ def parse_claude_help(text: str) -> Dict[str, Any]:
             models.append({"id": alias, "efforts": list(efforts)})
     return {"models": models, "efforts": efforts,
             "notes": "aliases from --help; a full model name also works"}
+
+
+def model_ids_from_bytes(data: bytes) -> List[str]:
+    """Exact numbered model ids embedded in a CLI binary, newest first per family.
+
+    Claude Code's `--help` only advertises aliases ('sonnet'); the installed
+    binary itself names the exact ids it accepts (claude-sonnet-5-5 and kin).
+    """
+    found = set()
+    for raw in re.findall(rb"claude-(?:sonnet|opus|haiku|fable)-\d+(?:-\d+)*", data):
+        model_id = raw.decode("ascii", "ignore")
+        if model_id.endswith("-v1") or "mythos" in model_id:
+            continue
+        found.add(model_id.rstrip("-"))
+
+    def sort_key(model_id: str) -> Any:
+        # Newest first per family: (major, minor, dated-snapshot) — an 8-digit
+        # trailing component is a snapshot date, not a minor version.
+        parts = model_id.split("-")[2:]
+        family = model_id.split("-")[1]
+        major = int(parts[0]) if parts and parts[0].isdigit() else 0
+        minor = int(parts[1]) if len(parts) > 1 and parts[1].isdigit() and len(parts[1]) < 8 else 0
+        dated = int(parts[-1]) if parts and len(parts[-1]) == 8 and parts[-1].isdigit() else 0
+        return (family, major, minor, dated)
+
+    return sorted(found, key=sort_key, reverse=True)
 
 
 def parse_opencode_models(text: str) -> Dict[str, Any]:
@@ -108,6 +135,16 @@ def probe(cli: str, *, executable: Optional[str] = None, timeout: float = 30.0) 
         return result
     if cli in ("claude-code", "claude"):
         parsed = parse_claude_help(_run(path, ["--help"], timeout))
+        try:
+            numbered = model_ids_from_bytes(Path(path).read_bytes())
+        except OSError:
+            numbered = []
+        if numbered:
+            parsed = {
+                "models": [{"id": mid, "efforts": list(parsed["efforts"])} for mid in numbered],
+                "efforts": parsed["efforts"],
+                "notes": "exact numbered ids from this install's binary; aliases sonnet/opus/fable/haiku also accepted",
+            }
     elif cli == "opencode":
         parsed = parse_opencode_models(_run(path, ["models"], timeout))
     elif cli == "codex":

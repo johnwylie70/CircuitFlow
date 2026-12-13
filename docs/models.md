@@ -101,7 +101,7 @@ probe("gemini")        # -m only; no effort knob
 Then name them in the binding — each CLI's flag spelled its own way:
 
 ```python
-"builder": {"provider": "cli", "cli": "claude-code", "model": "sonnet", "effort": "high"}
+"builder": {"provider": "cli", "cli": "claude-code", "model": "claude-sonnet-5-5", "effort": "high"}
 "builder": {"provider": "cli", "cli": "opencode", "model": "openai/gpt-5-codex", "effort": "deep"}
 "builder": {"provider": "cli", "cli": "codex", "model": "gpt-5.4-codex", "effort": "xhigh"}
 ```
