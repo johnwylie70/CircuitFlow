@@ -420,7 +420,11 @@ def test_served_board_login_password_set_in_code(tmp_path):
         opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
         with opener.open(plant.board_url, timeout=5) as response:  # redirected to /login
             assert "/login" in response.geturl()
-            assert "Password" in response.read().decode()
+            login_page = response.read().decode()
+            assert "Password" in login_page
+            # Password-manager friendly: username field + current-password autocomplete.
+            assert "autocomplete='username'" in login_page
+            assert "autocomplete='current-password'" in login_page
         wrong = urllib.request.Request(
             plant.board_url + "/login",
             data=urllib.parse.urlencode({"password": "nope"}).encode(), method="POST")
@@ -432,6 +436,7 @@ def test_served_board_login_password_set_in_code(tmp_path):
             data=urllib.parse.urlencode({"password": "sprocket-pw"}).encode(), method="POST")
         with opener.open(right, timeout=5) as response:
             assert response.status == 200
+            assert "Max-Age=2592000" in (response.headers.get("Set-Cookie") or "")
         with opener.open(plant.board_url, timeout=5) as response:
             page = response.read().decode()
             assert "CircuitFlow" in page and "wordmark" in page

@@ -1248,7 +1248,7 @@ class BoardServer:
                         token = secrets.token_hex(16)
                         with server._lock:
                             server._sessions.add(token)
-                        self._redirect("/", {"Set-Cookie": "board_session=%s; HttpOnly; Path=/; SameSite=Lax" % token})
+                        self._redirect("/", {"Set-Cookie": "board_session=%s; HttpOnly; Path=/; SameSite=Lax; Max-Age=2592000" % token})
                     else:
                         self._login_page("Wrong password.")
                     return
@@ -1403,8 +1403,10 @@ class BoardServer:
             def _login_page(self, error: str = "") -> None:
                 body = ("<div class='panel' style='max-width:360px;margin:4rem auto;background:#18181b;border:1px solid #3f3f46;border-radius:10px;padding:1.2rem'>"
                         "<h1 style='font-size:1rem'>Factory board</h1>%s"
-                        "<form method='post' action='/login'><div class='field'><label>Password</label>"
-                        "<input type='password' name='password' autofocus style='width:100%%;background:#27272a;border:1px solid #3f3f46;border-radius:6px;color:#f4f4f5;padding:.45rem .6rem'></div>"
+                        "<form method='post' action='/login' autocomplete='on'>"
+                        "<input type='text' name='username' autocomplete='username' style='display:none' aria-hidden='true' tabindex='-1'>"
+                        "<div class='field'><label>Password</label>"
+                        "<input type='password' name='password' id='board-password' autocomplete='current-password' required autofocus style='width:100%%;background:#27272a;border:1px solid #3f3f46;border-radius:6px;color:#f4f4f5;padding:.45rem .6rem'></div>"
                         "<button class='btn-blue' type='submit' style='margin-top:.6rem'>Log in</button></form></div>"
                         % ("<p>%s</p>" % _esc(error) if error else ""))
                 self._send(401 if error else 200, self._page("Log in", body))
