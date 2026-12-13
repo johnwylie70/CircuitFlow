@@ -505,13 +505,79 @@ connection cycle, board tools included); outside a lane, pass
 which is also how a CLI coding harness becomes a node in a graph that
 owes the factory nothing.
 
+## Other frameworks' graphs as lane bodies
+
+Any graph-shaped object can be a lane body through the generic runner —
+sync or async-first, invoked or streamed. The runner finds the entry
+point (`ainvoke`, `invoke`, `run_async`, `run`, a stream), crosses the
+sync-lane/async-graph boundary per invocation, maps the envelope to the
+framework's state and back (custom `to_state=`/`from_state=`/`invoke=`
+when a framework's signature differs), and forwards streaming chunks as
+events — to your `on_event=` callback and, inside a lane, onto the board
+ticket's trail:
+
+```python
+from circuitflow import factory, run_graph
+
+
+@factory(board="local", gate="human", name="release")
+def release_lane(ticket):
+    return run_graph(my_graph, ticket)
+
+
+release = release_lane  # the plant; release.serve()
+```
+
+## The Google ADK dialect
+
+The factory writer's dialect choice also writes the lane as a Google ADK
+workflow (`pip install circuitflow[adk]`). Short form: the bridge
+assembles the workflow for you — `build_lane_workflow([...],
+loopbacks={...})` and `run_lane_workflow(workflow, ticket)` in the lane.
+Long form: the workflow written out ADK-style, one editable node
+function per station:
+
+```python
+from google.adk.workflow import DEFAULT_ROUTE, START, Edge, Workflow, node
+
+from circuitflow import factory, stations
+from circuitflow.adk import END_ROUTE, end_node, run_lane_workflow, station_event
+
+
+@node(name="validate")
+async def step_validate(ctx):
+    result = stations.validate(ctx.state["work"])
+    return station_event(ctx, result, "validate", loopback=("build", 3))
+
+
+end = end_node()  # give_up/error/exhaustion route here; the branch ends
+
+lane_workflow = Workflow(name="release", edges=[
+    (START, step_build),
+    Edge(from_node=step_build, to_node=step_validate, route=DEFAULT_ROUTE),
+    Edge(from_node=step_build, to_node=end, route=END_ROUTE),
+    Edge(from_node=step_validate, to_node=step_build, route="build"),
+    Edge(from_node=step_validate, to_node=end, route=END_ROUTE),
+])
+```
+
+`station_event` performs the merge/attempts/routing (`merge_station_result`
+semantics, the route the edges match) so the node body stays a station
+call plus one line; the merge stays lib-owned, identical across dialects.
+ADK's dynamic form works too: a driver node (`@node(rerun_on_resume=True)`)
+looping `await ctx.run_node(step)` imperatively, with the step nodes as
+ordinary `@node` functions. Inside a lane the node adapters call through
+the plant's station proxy; the workflow runs through an in-memory ADK
+session per ticket (`run_lane_workflow`), so no session service is needed
+to use ADK graphs as lane bodies.
+
 ## Status and remaining slices
 
 Implemented: the runner core (shortform + longform, manager validation,
 loop-backs, gate hold, `then`, worktrees, reports), the board protocol
 with local/sqlite and custom boards, the served browser board, the
 full code↔panel configuration, and the factory writer in Circuitry —
-the factory editor's Python button generating all three code styles
+the factory editor's Python button generating all the code styles
 above. Next slices, in order: the Jira/GitHub
 board adapters, the AI-backed manager session, git tools beyond
 worktrees, browser captures for review stations (see the plan's §31),

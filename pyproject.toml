@@ -26,6 +26,7 @@ classifiers = [
 test = ["pytest>=7"]
 postgres = ["psycopg[binary]>=3.1"]
 langgraph = ["langgraph"]
+adk = ["google-adk"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
