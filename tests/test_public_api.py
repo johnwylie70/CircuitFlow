@@ -23,7 +23,7 @@ def test_the_public_names_exist():
         "build_lane_workflow", "run_lane_workflow", "station_event",
         "build_lane_agents", "run_lane_agents", "set_default_model", "stash_result", "station_agent", "station_tool",
         "http", "gather", "wait", "file", "files", "save", "ui", "vectorstore", "mcp",
-        "env", "schedule", "next_run",
+        "env", "schedule", "next_run", "store",
         "board", "knowledge", "models", "imgops", "database", "notify", "vision", "tovec", "pdf", "__version__",
     ]
     for name in circuitflow.__all__:

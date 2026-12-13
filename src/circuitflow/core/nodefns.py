@@ -23,6 +23,7 @@ from circuitflow.nodefns import (  # noqa: F401
     next_run,
     save,
     schedule,
+    store,
     ui,
     vectorstore,
     wait,
@@ -30,5 +31,5 @@ from circuitflow.nodefns import (  # noqa: F401
 
 __all__ = [
     "http", "gather", "wait", "file", "files", "save", "ui",
-    "vectorstore", "mcp", "env", "schedule", "next_run",
+    "vectorstore", "mcp", "env", "schedule", "next_run", "store",
 ]

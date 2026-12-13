@@ -658,6 +658,24 @@ class _Mcp:
 mcp = _Mcp()
 
 
+# ── store — the @store/@tool branch-head contract ──────────────────────────
+
+def store(fn: Optional[Callable] = None, *, name: Optional[str] = None) -> Any:
+    """Mark a function as a store-shaped branch head.
+
+    The writer emits `@store` over a fork branch whose head is a
+    vectorstore node, so the parse can re-type the gather call site from
+    the decorator. Inert marker, like @flow: the body (a vectorstore
+    search) is the behaviour; the decorator is the editor's signal.
+    """
+
+    def mark(function: Callable) -> Callable:
+        setattr(function, "__circuitflow_store__", {"name": name or function.__name__})
+        return function
+
+    return mark(fn) if fn is not None else mark
+
+
 # ── schedule — the trigger node's decorator (§10: trigger → @schedule) ─────
 
 def schedule(fn: Optional[Callable] = None, *, cron: Optional[str] = None,
@@ -735,5 +753,5 @@ def next_run(spec_or_fn: Any, after: Optional[_dt.datetime] = None) -> _dt.datet
 
 __all__ = [
     "http", "gather", "wait", "file", "files", "save", "ui",
-    "vectorstore", "mcp", "env", "schedule", "next_run",
+    "vectorstore", "mcp", "env", "schedule", "next_run", "store",
 ]
