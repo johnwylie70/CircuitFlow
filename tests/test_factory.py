@@ -686,6 +686,27 @@ def test_served_board_preview_panel_details_report_comment_and_update(tmp_path):
         thread.join(timeout=10)
 
 
+def test_served_board_pause_stops_claiming_but_board_stays_up(tmp_path):
+    board = MemoryBoard([ticket("T1")])
+    plant, stop, thread = _start_served_plant(board, tmp_path, board_ui=True)
+    try:
+        assert wait_for(lambda: board.get("T1")["state"] == "review")
+        with _get(plant.board_url) as response:
+            assert "Pause" in response.read().decode()
+        _post(plant.board_url + "/plant/pause")
+        with _get(plant.board_url) as response:  # board still served, now offering Play
+            page = response.read().decode()
+        assert "Play" in page and "btn-run" in page
+        board.add(ticket("T2"))
+        time.sleep(0.4)
+        assert board.get("T2")["state"] == "queued"  # paused: nothing claimed
+        _post(plant.board_url + "/plant/play")
+        assert wait_for(lambda: board.get("T2")["state"] == "review")
+    finally:
+        stop.set()
+        thread.join(timeout=10)
+
+
 def test_served_board_refuses_a_non_loopback_bind_without_a_password(tmp_path):
     plant = factory(board=MemoryBoard([ticket()]), project=str(tmp_path), queue=QUEUE,
                     lanes=1, pipeline=[fake("build", complete())])

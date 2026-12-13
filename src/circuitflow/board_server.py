@@ -474,13 +474,16 @@ class BoardServer:
     def __init__(self, board: Any, *, password: Optional[str] = None,
                  config: Optional[BoardConfig] = None, project_label: Optional[str] = None,
                  queue: Optional[Dict[str, Any]] = None,
-                 on_stop: Optional[Any] = None, board_name: Optional[str] = None) -> None:
+                 on_pause: Optional[Any] = None, on_resume: Optional[Any] = None,
+                 is_paused: Optional[Any] = None, board_name: Optional[str] = None) -> None:
         self.board = board
         self.password = password
         self.config = config or BoardConfig()
         self.project_label = project_label
         self.queue = queue or {}
-        self.on_stop = on_stop
+        self.on_pause = on_pause
+        self.on_resume = on_resume
+        self.is_paused = is_paused
         self.board_name = board_name
         self._sessions = set()
         self._lock = threading.Lock()
@@ -712,7 +715,9 @@ class BoardServer:
                     "<div id='cform2' style='display:none;flex-basis:100%;flex-direction:column;gap:.4rem'>"
                     "<input id='ftitle' placeholder='Name this ticket…' style='width:100%;background:rgba(39,39,42,.6);border:1px solid rgba(144,170,228,.6);border-radius:6px;color:#f4f4f5;padding:.45rem .6rem;font-size:13px;font-weight:500;outline:none'>"
                     "<textarea id='fnotes' rows='4' placeholder='Description…' style='width:100%'></textarea></div></form>",
-                    "<form method='post' action='/plant/stop'><button class='btn btn-stop' type='submit' title='Stop the factory'>■ Stop</button></form>",
+                    (("<form method='post' action='/plant/play'><button class='btn btn-run' type='submit' title='Resume the factory'>▶ Play</button></form>")
+                     if (server.is_paused and server.is_paused()) else
+                     ("<form method='post' action='/plant/pause'><button class='btn btn-stop' type='submit' title='Pause the factory — the board stays up'>❚❚ Pause</button></form>")),
                     "<button class='btn' type='button' id='addlist' title='New list (joins the shelf, left of Triage)'>+ List</button>",
                     "<span style='margin-left:auto;display:flex;gap:.25rem;align-items:center'>" + logout + gear + search + "</span>",
                     "</header>",
@@ -1215,10 +1220,17 @@ class BoardServer:
                             server.config.save({"listNames": names})
                     self._send(200, "{}", "application/json")
                     return
-                if path == "/plant/stop":
-                    self._send(200, self._page("Stopping", "<div class='panel'><h1>Stopping the factory…</h1></div>"))
-                    if server.on_stop is not None:
-                        threading.Thread(target=lambda: (time.sleep(0.1), server.on_stop()), daemon=True).start()
+                if path in ("/plant/pause", "/plant/stop"):
+                    # Pause, don't kill: the board stays served; the watcher
+                    # simply stops claiming until Play.
+                    if server.on_pause is not None:
+                        server.on_pause()
+                    self._redirect("/")
+                    return
+                if path == "/plant/play":
+                    if server.on_resume is not None:
+                        server.on_resume()
+                    self._redirect("/")
                     return
                 if path == "/tickets":
                     # Short = title; long = first line title, rest description.

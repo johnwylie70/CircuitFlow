@@ -731,6 +731,8 @@ class Factory:
         Keeps claiming while passes wait at the gate. Stops on Ctrl-C or
         when `stop_event` is set; a stop releases held passes without a
         drain (parked tickets stay parked, restartable from the board).
+        The served board's Pause button pauses claiming only (running
+        walks finish to the gate) and Play resumes — the board stays up.
 
         With a lib-owned board this also serves the board in the browser
         (the plant's own board, §26.12) at `http://host:port` — see
@@ -740,6 +742,7 @@ class Factory:
         """
         serving_password = self._serving(board_ui, host, password)
         watcher_stop = stop_event or threading.Event()
+        paused = threading.Event()
         self._begin()
         passes = 0
         served_url: Optional[str] = None
@@ -748,7 +751,8 @@ class Factory:
                 server = BoardServer(self._board, password=serving_password or None,
                                      config=BoardConfig(self._config_path()),
                                      project_label=str(self._root), queue=self.queue,
-                                     on_stop=watcher_stop.set, board_name=self.board_name)
+                                     on_pause=paused.set, on_resume=paused.clear,
+                                     is_paused=paused.is_set, board_name=self.board_name)
                 try:
                     served_url = server.start(host, 8000 if port is None else port)
                 except OSError as exc:
@@ -758,6 +762,9 @@ class Factory:
                 self._board_server = server
                 self.board_url = served_url
             while not watcher_stop.is_set():
+                if paused.is_set():
+                    watcher_stop.wait(poll_interval)
+                    continue
                 with self._lock:
                     self._pass_threads = [t for t in self._pass_threads if t.is_alive()]
                     free = self.lanes - self._active
