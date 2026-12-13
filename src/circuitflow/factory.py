@@ -37,7 +37,9 @@ from __future__ import annotations
 import inspect
 import os
 import re
+import shutil
 import subprocess
+import sys
 import threading
 import time
 import uuid
@@ -823,7 +825,59 @@ class Factory:
             with self._lock:
                 self._wt_counts.pop(str(dest), None)
             raise CircuitFlowError("git worktree add failed for %s: %s" % (ticket["id"], result.stderr.strip()))
+        self._onboard_worktree(dest)
         return dest
+
+    def _onboard_worktree(self, dest: Path) -> None:
+        """Materialize the main checkout's untracked state into a fresh tree.
+
+        Mirror of Circuitry's worktree onboarding: enumerate collapsed
+        untracked + ignored entries (`git ls-files --others --directory`),
+        then copy-on-write clone them (APFS `cp -Rc`, Linux reflink) so
+        node_modules/.env/caches are instantly there as REAL files — never
+        a top-level symlink (bundlers reject those), never a byte copy on
+        CoW filesystems. Best-effort: a failure leaves a usable tree.
+        """
+        entries: List[str] = []
+        for args in (["--others", "--directory", "--exclude-standard"],
+                     ["--others", "--ignored", "--directory", "--exclude-standard"]):
+            try:
+                out = subprocess.run(
+                    ["git", "-C", str(self._root), "ls-files", *args, "-z"],
+                    capture_output=True, timeout=30,
+                ).stdout.decode("utf-8", "ignore")
+            except (OSError, subprocess.TimeoutExpired):
+                return
+            for rel in out.split("\0"):
+                rel = rel.strip()
+                if rel and rel not in entries:
+                    entries.append(rel)
+        for rel in entries:
+            if rel.startswith((".worktrees/", ".circuitflow/")):
+                continue
+            source = self._root / rel
+            target = dest / rel
+            if target.exists() or not source.exists():
+                continue
+            try:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                if sys.platform == "darwin":
+                    subprocess.run(["cp", "-Rc", str(source), str(target)], timeout=180, check=True)
+                elif sys.platform.startswith("linux"):
+                    done = subprocess.run(["cp", "-a", "--reflink=auto", str(source), str(target)], timeout=180)
+                    if done.returncode != 0:
+                        self._copy_entry(source, target)
+                else:
+                    self._copy_entry(source, target)
+            except (OSError, subprocess.SubprocessError):
+                continue
+
+    @staticmethod
+    def _copy_entry(source: Path, target: Path) -> None:
+        if source.is_dir() and not source.is_symlink():
+            shutil.copytree(source, target, symlinks=True)
+        else:
+            shutil.copy2(source, target, follow_symlinks=False)
 
     def _release_worktree(self, dest: Path) -> None:
         with self._lock:
