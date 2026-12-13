@@ -878,6 +878,119 @@ def test_github_jira_code_config_seeds_the_project_config(tmp_path):
     assert plant.describe()["config"]["integrations"]["github"]["enabled"] is True
 
 
+def test_default_manager_groups_features_one_per_lane():
+    from circuitflow.factory import DefaultManager
+
+    ready = [
+        ticket("A", parent_id="SPEC-1"), ticket("B", parent_id="SPEC-1"),
+        ticket("C"),
+    ]
+    plan = DefaultManager().plan(ready, 2)
+    assert [a["ticket_id"] for a in plan] == ["A", "C"]  # one feature per lane this claim
+    assert plan[0]["feature"] == {"id": "SPEC-1", "members": ["A", "B"], "order": 0, "reason": "spec parent"}
+    assert plan[1]["lane"] == 1
+    # A dependency chain is one feature too, served in order: with X done
+    # (no longer in the ready list), Y is the chain's next link.
+    chained = DefaultManager().plan([ticket("Y", depends_on=["X"])], 2, frozenset({"X"}))
+    assert [a["ticket_id"] for a in chained] == ["Y"]
+    assert chained[0]["feature"]["id"] == "Y"
+
+
+def test_dead_ticket_triages_its_dependents(tmp_path):
+    board = MemoryBoard([ticket("T1"), ticket("T2", depends_on=["T1"])])
+
+    def build(work):
+        return {"exit": "give_up", "reason": "the thing is impossible"}
+
+    plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=2,
+                    pipeline=[fake("build", build)])
+    plant.once()
+    assert board.get("T1")["state"] == "triage"
+    assert board.get("T2")["state"] == "triage"
+    assert "T1" in board.get("T2")["trail"][-1]["reason"]
+
+
+def test_spec_is_claimed_first_and_split_on_approval(tmp_path):
+    board = MemoryBoard([
+        ticket("SPEC-9", title="Import from CSV", kind="spec", list="specs", notes="Goal\n- import rows"),
+        ticket("T1"),
+    ])
+    plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=1,
+                    pipeline=[fake("plan", complete("planned")), fake("build", complete())],
+                    gate="human", gate_handler=approve)
+    plant.once()
+    assert board.get("SPEC-9")["state"] == "done"
+    filed = [t for t in board.list() if t.get("parent_id") == "SPEC-9"]
+    assert len(filed) == 1 and filed[0]["list"] == "Backlog" and filed[0]["state"] == "queued"
+
+
+def test_loopback_routes_the_incoming_envelope_and_memory(tmp_path):
+    board = MemoryBoard([ticket()])
+    builds = []
+
+    def plan(work):
+        return {"exit": "complete", "summary": "mapped", "for_build": {"files": ["a.py"]}}
+
+    def build(work):
+        builds.append(dict(work))
+        return {"exit": "complete", "summary": "built"}
+
+    def validate(work):
+        if len(builds) == 1:
+            return {"exit": "send_back", "findings": "nope"}
+        return {"exit": "complete", "summary": "ok"}
+
+    plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=1,
+                    pipeline=[fake("plan", plan), fake("build", build), fake("validate", validate)],
+                    loopbacks={"validate": "build"})
+    plant.once()
+    assert builds[0]["plan_for_build"] == {"files": ["a.py"]}
+    # Re-entry: incoming envelope (no validate artifact), findings + memory ride along.
+    assert "validate" not in builds[1].get("artifacts", {})
+    assert builds[1]["findings"] == "nope"
+    assert "Last pass here" in builds[1].get("memory", "")
+
+
+def test_integrate_holds_while_a_feature_sibling_is_still_walking(tmp_path):
+    board = MemoryBoard([
+        ticket("A", parent_id="SPEC-1"), ticket("B", parent_id="SPEC-1"),
+    ])
+    integrated = []
+
+    def integrate(work):
+        integrated.append(work)
+        return {"exit": "complete", "summary": "merged"}
+
+    plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=1,
+                    pipeline=[fake("build", complete())], then=[fake("integrate", integrate)],
+                    gate="human", gate_handler=approve)
+    report = plant.once()
+    assert integrated == []  # B still queued: the tree is held, never partial
+    assert report["then"][0]["exit"] == "held"
+
+
+def test_station_board_tools_search_the_board(tmp_path):
+    model = ScriptedModel(
+        Reply(text="", tool_calls=[ToolCall(id="c1", name="board_search", arguments={"query": "sprocket"})]),
+        Reply(text="", tool_calls=[ToolCall(id="c2", name="complete", arguments={"summary": "searched"})]),
+    )
+    source = (
+        "from circuitflow import station\n\n"
+        "@station(role='build', model=MODEL)\n"
+        "def build(work: dict) -> dict:\n"
+        "    'Build it.'\n"
+    )
+    namespace = {"__name__": "flow_module", "__file__": str(tmp_path / "flow.py"), "MODEL": model}
+    exec(source, namespace)
+    board = MemoryBoard([ticket("T1", title="Sprocket ticket"), ticket("T2", title="Other work")])
+    plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=1,
+                    pipeline=[namespace["build"]])
+    plant.once()
+    assert board.get("T1")["state"] == "done"
+    tool_messages = [str(m) for call in model.calls for m in call["messages"] if m.get("role") == "tool"]
+    assert any("T1" in m for m in tool_messages)
+
+
 def test_served_board_refuses_a_non_loopback_bind_without_a_password(tmp_path):
     plant = factory(board=MemoryBoard([ticket()]), project=str(tmp_path), queue=QUEUE,
                     lanes=1, pipeline=[fake("build", complete())])

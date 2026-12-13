@@ -174,7 +174,8 @@ class Station:
 
     def __call__(self, work: Dict[str, Any], *, project: Optional[Any] = None,
                  model: Any = None, max_steps: Optional[int] = None,
-                 max_duration: Optional[float] = None) -> Dict[str, Any]:
+                 max_duration: Optional[float] = None,
+                 extra_tools: Optional[Iterable[Any]] = None) -> Dict[str, Any]:
         current: Dict[str, Any] = work
         if self.before is not None:
             prepared = self.before(current)
@@ -199,7 +200,7 @@ class Station:
             brief=brief,
             brief_file=brief_file,
             context=self.instructions or None,
-            tools=list(self.tools),
+            tools=list(self.tools) + list(extra_tools or []),
             exits=list(self.exits),
             project=str(root) if root is not None else self.project,
             max_steps=max_steps if max_steps is not None else (self.max_steps or 20),

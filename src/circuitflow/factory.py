@@ -58,23 +58,75 @@ from .stations import ROLES, Station, make_station, resolve_station, station_key
 # mode, and a custom callable may judge instead.
 # ---------------------------------------------------------------------------
 
-class DefaultManager:
-    """Deterministic FIFO allocation: the first eligible tickets, in order.
+def _parent_of(ticket: Dict[str, Any]) -> Optional[str]:
+    value = ticket.get("parent_id") or ticket.get("parentId") or ticket.get("parent")
+    return str(value) if value else None
 
-    A ticket whose `depends_on` are not done yet waits — eligibility is the
-    one piece of judgement a clean board needs.
+
+def _deps_of(ticket: Dict[str, Any]) -> List[str]:
+    return [str(d) for d in (ticket.get("depends_on") or ticket.get("dependsOn") or [])]
+
+
+class DefaultManager:
+    """Deterministic allocation with feature grouping (advisory, §2 claim).
+
+    The spec is the feature: tickets sharing a parent form one feature, a
+    `dependsOn` chain is one feature in order, independent tickets are
+    their own. The lane pool serves **one feature per lane**: this batch
+    takes each feature's first eligible ticket (dependencies done), lanes
+    fill feature by feature, and a chain advances one link per claim —
+    a single-lane plant degenerates to a total order. The grouping is
+    stamped on each ticket as `thread_group` for the board to show.
     """
 
     def plan(self, ready: List[Dict[str, Any]], free_lanes: int,
              done_ids: frozenset = frozenset()) -> List[Dict[str, Any]]:
+        done = set(done_ids)
+        eligible = [t for t in ready if set(_deps_of(t)).issubset(done)]
+        if free_lanes < 1 or not eligible:
+            return []
+        by_id = {t["id"]: t for t in ready}
+
+        def feature_of(ticket: Dict[str, Any]) -> Any:
+            parent = _parent_of(ticket)
+            if parent:
+                return parent, "spec parent"
+            # Follow the dependency chain to its root within the ready set.
+            seen = set()
+            current = ticket
+            while True:
+                deps = [by_id[d] for d in _deps_of(current) if d in by_id and d not in seen]
+                if not deps:
+                    break
+                seen.add(current["id"])
+                current = deps[0]
+            root_parent = _parent_of(current)
+            if root_parent:
+                return root_parent, "spec parent"
+            return current["id"], ("dependsOn chain" if current["id"] != ticket["id"] else "standalone")
+
+        groups: Dict[str, Dict[str, Any]] = {}
+        order: List[str] = []
+        for ticket in eligible:
+            fid, reason = feature_of(ticket)
+            if fid not in groups:
+                groups[fid] = {"id": fid, "reason": reason, "members": []}
+                order.append(fid)
+            groups[fid]["members"].append(ticket["id"])
+
         assignments: List[Dict[str, Any]] = []
-        for ticket in ready:
-            if len(assignments) >= free_lanes:
+        lane = 0
+        for fid in order:
+            if lane >= free_lanes:
                 break
-            deps = set(ticket.get("depends_on") or [])
-            if not deps.issubset(set(done_ids)):
-                continue
-            assignments.append({"ticket_id": ticket["id"], "lane": len(assignments)})
+            group = groups[fid]
+            first_id = group["members"][0]
+            assignments.append({
+                "ticket_id": first_id, "lane": lane,
+                "feature": {"id": fid, "members": list(group["members"]),
+                            "order": lane, "reason": group["reason"]},
+            })
+            lane += 1
         return assignments
 
 
@@ -273,6 +325,7 @@ class Factory:
         lane_names: Optional[Dict[str, str]] = None,
         github: Optional[Dict[str, Any]] = None,
         jira: Optional[Dict[str, Any]] = None,
+        splitter: Optional[Callable[[Dict[str, Any]], List[Dict[str, Any]]]] = None,
     ) -> None:
         # Every config-panel field has a code equivalent here (the declaration
         # defaults); board-edited config in the project overrides operational
@@ -308,6 +361,7 @@ class Factory:
         self.lane_names = lane_names
         self.github = github
         self.jira = jira
+        self.splitter = splitter
         self._wt_counts: Dict[str, int] = {}
         self.board_spec = board
         self.project = project
@@ -499,6 +553,74 @@ class Factory:
 
     # -- station calling -----------------------------------------------------
 
+    def _board_tools(self) -> List[Any]:
+        """Read-only board tools for station sessions (search/fetch by query/id)."""
+        board = self._board
+
+        def board_search(query: str) -> List[Dict[str, Any]]:
+            """Search the factory board by text in id, title or notes. Returns ticket summaries."""
+            needle = query.lower()
+            return [{"id": t["id"], "title": t.get("title", ""), "state": t.get("state"),
+                     "list": t.get("list", "")}
+                    for t in board.list()
+                    if needle in t["id"].lower() or needle in str(t.get("title", "")).lower()
+                    or needle in str(t.get("notes", "")).lower()]
+
+        def board_fetch(ticket_id: str) -> Dict[str, Any]:
+            """Fetch one board ticket in full, trail included."""
+            found = board.get(ticket_id)
+            return found if found is not None else {"error": "no such ticket: %s" % ticket_id}
+
+        return [board_search, board_fetch]
+
+    def _triage_dependents(self, dead_id: str) -> None:
+        """The dead lane's aftermath: transitive dependents triage with the blocker named."""
+        board = self._board
+        seen = {dead_id}
+        changed = True
+        while changed:
+            changed = False
+            for ticket in board.list("queued"):
+                if ticket["id"] in seen:
+                    continue
+                blockers = [d for d in _deps_of(ticket) if d in seen]
+                if blockers:
+                    board.update(ticket["id"], state="triage", trail={
+                        "event": "triage",
+                        "reason": "Maker blocker %s triaged — dependent triaged with it" % blockers[0],
+                        "at": time.time()})
+                    seen.add(ticket["id"])
+                    changed = True
+
+    def _split_spec(self, spec: Dict[str, Any]) -> List[str]:
+        """File an approved spec's jobs to Backlog (the split, minimal default).
+
+        The default splitter files the spec as one job serving it; a custom
+        `splitter=` callable (the model-backed split) returns the drafts.
+        """
+        if self.splitter is not None:
+            drafts = self.splitter(dict(spec)) or []
+        else:
+            drafts = [{"title": spec.get("title", ""), "notes": spec.get("notes", "")}]
+        filed: List[str] = []
+        previous: Optional[str] = None
+        for i, draft in enumerate(drafts):
+            ticket_id = str(draft.get("id") or "%s-%d" % (spec["id"], i + 1))
+            if self._board.get(ticket_id) is not None:
+                ticket_id = "%s-%s" % (ticket_id, uuid.uuid4().hex[:4])
+            self._board.add({
+                "id": ticket_id,
+                "title": draft.get("title") or spec.get("title", ""),
+                "kind": "ticket", "list": "Backlog", "state": "queued",
+                "status": spec.get("status"), "labels": list(spec.get("labels") or []),
+                "priority": spec.get("priority"), "parent_id": spec["id"],
+                "depends_on": [previous] if previous else [],
+                "notes": draft.get("notes", ""),
+            })
+            filed.append(ticket_id)
+            previous = ticket_id
+        return filed
+
     def _call_station_item(self, item: Any, work: Dict[str, Any], project: Path) -> Dict[str, Any]:
         # Test strategy folds only into the judging stations (Validate/Review/
         # VisualQA) — Plan and Build never see it (conceptual §4).
@@ -507,7 +629,8 @@ class Factory:
             work = {k: v for k, v in work.items() if k != "test_strategy"}
         if isinstance(item, Station):
             return item(work, project=project, model=self._effective_model(),
-                        max_steps=self._effective_max_steps(), max_duration=self._effective_max_duration())
+                        max_steps=self._effective_max_steps(), max_duration=self._effective_max_duration(),
+                        extra_tools=self._board_tools())
         if isinstance(item, str):
             station_obj = self._role_stations.get(item)
             if station_obj is None:
@@ -515,7 +638,8 @@ class Factory:
                 self._role_stations[item] = station_obj
             return station_obj(work, project=project, model=self._effective_model(),
                                 max_steps=self._effective_max_steps(),
-                                max_duration=self._effective_max_duration())
+                                max_duration=self._effective_max_duration(),
+                                extra_tools=self._board_tools())
         result = item(work)
         if isinstance(result, dict):
             return result
@@ -548,7 +672,26 @@ class Factory:
         current = envelope
         while i < len(self._pipeline):
             key, item = self._pipeline[i]
-            result = self._call_station_item(item, dict(current, trail=list(current.get("trail") or [])), project)
+            # Incoming snapshot: a send_back routes a copy of the INCOMING
+            # envelope to the fail target (conceptual §2.1), findings riding
+            # the trail rather than this station's artifact.
+            incoming = dict(current, trail=list(current.get("trail") or []),
+                            artifacts=dict(current.get("artifacts") or {}))
+            work = dict(incoming)
+            artifacts = {k: dict(v) for k, v in (incoming.get("artifacts") or {}).items()}
+            work["artifacts"] = artifacts
+            plan_artifact = artifacts.get("plan") or {}
+            if key == "build" and plan_artifact:
+                work["plan_for_build"] = plan_artifact.get("for_build", plan_artifact)
+            if key in ("validate", "review") and plan_artifact:
+                work["plan_for_check"] = plan_artifact.get("for_check", plan_artifact)
+            prior = [e for e in incoming.get("trail") or []
+                     if isinstance(e, dict) and e.get("station") == key]
+            if prior:
+                last = prior[-1]
+                work["memory"] = "Last pass here: exited %s — %s" % (
+                    last.get("exit", ""), last.get("summary") or last.get("findings") or last.get("reason") or "")
+            result = self._call_station_item(item, work, project)
             exit_name = str(result.get("exit", "complete"))
             trail_entry = {
                 "station": key, "exit": exit_name, "at": time.time(),
@@ -557,9 +700,13 @@ class Factory:
                 "reason": result.get("reason", ""),
                 "attempts": dict(attempts),
             }
-            current = self._merge(current, result)
-            current["trail"] = list(current.get("trail") or []) + [trail_entry]
+            current = self._merge(work, result)
+            current["trail"] = list(work.get("trail") or []) + [trail_entry]
             current["attempts"] = dict(attempts)
+            new_artifacts = dict(artifacts)
+            new_artifacts[key] = {"status": exit_name,
+                                  **{k: v for k, v in result.items() if k not in _ENTRY_RESERVED}}
+            current["artifacts"] = new_artifacts
             if exit_name == "complete" or exit_name in ("notify", "attach", "file_ticket"):
                 if exit_name == "file_ticket" and result.get("title"):
                     self._board.add({
@@ -580,6 +727,10 @@ class Factory:
                             "reason": "send_back from %r has no loopback edge; findings: %s" % (key, findings)}
                 edge_key = "%s->%s" % (key, edge["to"])
                 attempts[edge_key] = attempts.get(edge_key, 0) + 1
+                # Route the INCOMING envelope to the fail target (§2.1): the
+                # failing station's artifact stays on its trail row only.
+                current = dict(incoming, trail=list(incoming.get("trail") or []) + [trail_entry],
+                               artifacts=dict(incoming.get("artifacts") or {}))
                 current["attempts"] = dict(attempts)
                 current["findings"] = findings
                 if attempts[edge_key] > edge["retries"]:
@@ -740,6 +891,7 @@ class Factory:
                 return {"status": "done", "envelope": final, "reason": ""}
             board.update(ticket["id"], state="triage",
                          trail={"event": "triage", "reason": outcome.get("reason", ""), "pass_id": pass_id, "at": time.time()})
+            self._triage_dependents(ticket["id"])
             if worktree is not None and not shared_tree:
                 self._release_worktree(worktree)
             return {"status": "triage", "envelope": final, "reason": outcome.get("reason", "")}
@@ -747,6 +899,7 @@ class Factory:
             try:
                 board.update(ticket["id"], state="triage",
                              trail={"event": "error", "reason": "%s: %s" % (type(exc).__name__, exc)})
+                self._triage_dependents(ticket["id"])
             except Exception:
                 pass
             if worktree is not None and self._worktree_scope() == "ticket":
@@ -791,6 +944,15 @@ class Factory:
                 if record and record.get("worktree") and record.get("state") != "review":
                     self._release_worktree(Path(record["worktree"]))
 
+        # An approved spec draft is pinned and split: its jobs file to Backlog.
+        if not held:
+            for tid, outcome in outcomes.items():
+                if outcome["status"] != "done":
+                    continue
+                record = board.get(tid)
+                if record and record.get("kind") == "spec":
+                    self._split_spec(record)
+
         then_results: List[Dict[str, Any]] = []
         approved = [tid for tid, o in outcomes.items() if o["status"] == "done"]
         if not held and self.then_items and approved:
@@ -801,6 +963,27 @@ class Factory:
             }
             for item in self.then_items:
                 key = station_key(item, resolve_station(item))
+                role = item.role if isinstance(item, Station) else item if isinstance(item, str) else key
+                if role == "integrate":
+                    # THE LAST-MEMBER RULE: a feature's tree merges only when
+                    # its last member is Done — a sibling still walking (or
+                    # live elsewhere) holds the merge, never partial.
+                    held_features = []
+                    for tid in approved:
+                        record = board.get(tid) or {}
+                        parent = _parent_of(record)
+                        if not parent:
+                            continue
+                        siblings = [t for t in board.list()
+                                    if _parent_of(t) == parent and t["id"] != tid
+                                    and t.get("state") not in ("done", "triage")]
+                        if siblings:
+                            held_features.append(parent)
+                    if held_features:
+                        then_results.append({"station": key, "exit": "held",
+                                             "summary": "integrate-held: feature(s) %s still have members walking"
+                                                        % ", ".join(sorted(set(held_features)))})
+                        continue
                 result = self._call_station_item(item, dict(batch_work), self._root)
                 then_results.append({"station": key, "exit": str(result.get("exit", "complete")),
                                      "summary": result.get("summary", "")})
@@ -821,18 +1004,33 @@ class Factory:
     def _claim_batch(self, free_lanes: int, pass_id: str) -> List[Dict[str, Any]]:
         self._refresh_loopbacks()
         board = self._board
-        ready = board.ready(self.queue)
-        if not ready or free_lanes < 1:
+        if free_lanes < 1:
             return []
         done_ids = frozenset(t["id"] for t in board.list("done"))
-        plan = self.manager.plan(ready, free_lanes, done_ids)
-        plan = _validate_plan(plan, ready, free_lanes)
+        # Specs first (the conceptual claim order): a draft spec is claimed
+        # ahead of tickets, walks the pipeline, and is split on approval.
+        specs = [t for t in board.list("queued")
+                 if t.get("kind") == "spec" and str(t.get("list") or "").lower() == "specs"]
+        plan: List[Dict[str, Any]] = []
+        for spec in specs[:free_lanes]:
+            plan.append({"ticket_id": spec["id"], "lane": len(plan),
+                         "feature": {"id": spec["id"], "members": [spec["id"]],
+                                     "order": len(plan), "reason": "spec draft"}})
+        ready = board.ready(self.queue)
+        if ready and len(plan) < free_lanes:
+            ticket_plan = self.manager.plan(ready, free_lanes - len(plan), done_ids)
+            plan += _validate_plan(ticket_plan, ready, free_lanes - len(plan))
+        elif not plan:
+            return []
         batch: List[Dict[str, Any]] = []
         for assignment in plan:
+            fields: Dict[str, Any] = {}
+            if assignment.get("feature"):
+                fields["thread_group"] = assignment["feature"]
             ticket = board.claim(assignment["ticket_id"], lane=assignment.get("lane"))
             board.update(ticket["id"], trail={"event": "claimed", "pass_id": pass_id, "at": time.time(),
-                                              "lane": assignment.get("lane")})
-            batch.append(ticket)
+                                              "lane": assignment.get("lane")}, **fields)
+            batch.append(board.get(ticket["id"]) or ticket)
         return batch
 
     # -- entry points -------------------------------------------------------------
@@ -1008,6 +1206,7 @@ def factory(
     lane_names: Optional[Dict[str, str]] = None,
     github: Optional[Dict[str, Any]] = None,
     jira: Optional[Dict[str, Any]] = None,
+    splitter: Optional[Callable[[Dict[str, Any]], List[Dict[str, Any]]]] = None,
 ) -> Any:
     """Declare a plant (shortform), or decorate a lane subflow (longform).
 
@@ -1031,7 +1230,7 @@ def factory(
             environment=environment, worktree_scope=worktree_scope,
             max_worktrees=max_worktrees, max_threads=max_threads,
             station_trace=station_trace, lane_names=lane_names,
-            github=github, jira=jira,
+            github=github, jira=jira, splitter=splitter,
         )
 
     # Decorator use (`@factory(board=...)` over a lane body) has neither a
