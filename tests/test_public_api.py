@@ -100,6 +100,16 @@ def test_importing_circuitflow_pulls_no_third_party():
     assert proc.stdout.strip() == "", proc.stdout
 
 
+def test_version_matches_pyproject():
+    # __version__ and the distribution version are one fact in two
+    # places; this test is the reminder to bump both together.
+    import tomllib
+    from pathlib import Path as _P
+
+    pyproject = tomllib.loads((_P(__file__).parent.parent / "pyproject.toml").read_text())
+    assert circuitflow.__version__ == pyproject["project"]["version"]
+
+
 def test_models_exposes_the_adapters():
     assert models.OpenAICompatModel is not None
     assert models.OllamaModel is not None

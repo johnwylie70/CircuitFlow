@@ -1,0 +1,78 @@
+# Node functions
+
+Most canvas nodes need no library at all. A code node is a function, a
+branch is an `if`, a loop is a `for`, a Set Variable is a local, a
+Database node on sqlite is inline `sqlite3`, a Text or Sheet node is a
+literal. The generated file reads like Python a Python developer would
+write, because Circuitry writes it that way on purpose.
+
+The nodes that *do* need a runtime surface are the ones with side
+effects or a pause in them. Those are the family names a generated file
+imports — `from circuitflow import flow, agent, http, gather, wait,
+file, files, save, ui, vectorstore, mcp` — and they are all standard
+library, so a generated flow runs anywhere Python does:
+
+| Canvas node | Python |
+|---|---|
+| HTTP / Action | `http.post(url, method="POST", body=...)` — JSON responses parse; HTTP errors return `{"error", "status", "data"}` instead of raising |
+| Fork / Join | `gather(branch_a(input), branch_b(input))` — collects branch results, in order |
+| Wait | `wait.seconds(n)` / `wait.until(iso)` |
+| File | `file.read(path)` / `file.write(path, data)` — write passes data through |
+| Files | `files.iterate(dir)` (descriptors) / `files.collect(dir, items)` |
+| Save | `save.files(dest, items)` — mirrors source names; tabular data saves as one CSV |
+| Confirmation / Choice / Form / Message / File Upload | `ui.confirm()`, `ui.choice([...])`, `ui.form([...])`, `ui.message(...), ui.file()` — terminal prompts; headless runs auto-decide |
+| Vector Store (as a step) | `vectorstore.search(store, query=..., top_k=...)` — stores register with `vectorstore.register(name, store)` or come from `CONFIG["stores"]` |
+| MCP | `mcp.tools(server_id, filter=[...])` — real stdio MCP client; servers register with `mcp.register_server(id, command=[...])` |
+| Trigger (schedule) | `@schedule(cron="30 9 * * *")`, `@schedule(every=60)`, `@schedule(daily="09:30")` |
+| (anywhere) | `env("API_KEY")` — an environment variable, the Python spelling of `{{env.API_KEY}}` |
+
+Two honest divergences to know about. `wait.seconds(n)` cannot pass
+the canvas input through (the emitted call carries no value), so it
+returns the seconds slept — pass `wait.seconds(n, value)` to get the
+canvas behaviour. And `gather(...)` collects already-evaluated branch
+results, so it cannot parallelise after the fact; the join's output is
+the list, in branch order.
+
+## Heavier nodes: one module and one extra each
+
+Nothing below is imported until its function is called. Using one
+without its extra installed fails with an error naming the exact
+`pip install circuitflow[...]` — the library never drags a backend in
+for code paths you don't take, and `import circuitflow` stays
+standard-library-only.
+
+| Canvas node | Module | Extra | What it does |
+|---|---|---|---|
+| Image Ops | `imgops` | `[images]` | resize/rotate/flip/crop/convert/strip-metadata/watermark/layers/icon sets (Pillow); canny/threshold/find-contours/detect-shapes (OpenCV, with a numpy fallback where OpenCV is absent) |
+| Database (non-sqlite) | `database` | `[db]` | `database.query(sql, params, engine=..., dsn=...)` / `execute(...)` via SQLAlchemy; sqlite works stdlib-only |
+| Send Message | `notify` | — (stdlib) | `notify.send(text, channel="slack"\|"discord"\|"teams"\|"telegram"\|"email", ...)`; credentials from the environment |
+| Vision (OCR, remove-background) | `vision` | `[vision]` | RapidOCR + snipbg (onnxruntime, pip-only); pytesseract/rembg fall back when present |
+| To Vector | `tovec` | `[tovec]` | raster → SVG via vtracer |
+| PDF | `pdf` | `[docs]` | `pdf.render(html)` → PDF bytes via weasyprint |
+| Webhook serve | `serve` | `[serve]` | `build_app({"/path": flow})` — FastAPI endpoints; POST JSON in, flow result out |
+
+Display-only canvas nodes (chart, web widgets, 3D, notes) have no
+Python execution meaning and deliberately have no function here.
+
+## Where each piece runs
+
+| | Desktop pip | Pyodide (browser) | iOS bundled Python |
+|---|---|---|---|
+| Tier-1 families | ✓ | ✓ | ✓ |
+| imgops Pillow ops | ✓ | ✓ (Pillow bundled) | ✓ (Pillow bundled) |
+| imgops detect ops | ✓ | ✓ (OpenCV in Pyodide's catalog) | ✓ via numpy fallback |
+| database (SQLAlchemy) | ✓ | ✓ (bundled) | ✗ — sqlite stdlib still works |
+| vision (onnxruntime) | ✓ | ✗ named error | ✗ named error |
+
+A named error on a runtime without the backend is a routing fact, not
+a failure of the flow: the run resolver sends the step to a runtime
+that can serve it (Pyodide, the device, or a connected computer).
+
+## Running a generated file
+
+```bash
+pip install circuitflow
+circuitflow run triage.py --input '{"ticket_id": 7}'   # NDJSON node events
+circuitflow graph triage.py                            # marked-callable inventory
+python triage.py                                       # or just run it
+```

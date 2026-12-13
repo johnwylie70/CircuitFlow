@@ -28,6 +28,7 @@ PAGES = [
     ("harness", "harness.md", "Harness", "Steps"),
     ("flows", "flows.md", "Flows", "Steps"),
     ("procedures", "procedures.md", "Procedures", "Steps"),
+    ("nodes", "nodes.md", "Node functions", "Steps"),
     ("models", "models.md", "Models", "Models and knowledge"),
     ("knowledge", "knowledge.md", "Knowledge", "Models and knowledge"),
     ("factory", "factory.md", "Factory", "Factories"),

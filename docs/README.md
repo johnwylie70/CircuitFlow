@@ -73,6 +73,8 @@ From source instead: clone this repository and run
   sessions and compaction
 - [Flows](flows.md) — `@flow`, control, branches, loops and the retry edge
 - [Procedures](procedures.md) — `@proc`, schemas, when an agent should call one
+- [Node functions](nodes.md) — what canvas nodes compile to, the family
+  surface, heavier backends and their extras, where each piece runs
 
 ## Models and knowledge
 
