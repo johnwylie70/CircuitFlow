@@ -57,11 +57,25 @@ def test_station_node_runs_a_real_station_on_a_scripted_model(tmp_path):
 
 
 def test_route_loopback_within_and_over_the_bound():
+    from langgraph.graph import END
+
     route = route_loopback("validate", "build", retries=3, next_node="review")
     base = {"exit": "send_back", "attempts": {"validate->build": 3}}
     assert route(base) == "build"
+    # Exhausted: END (the plant triages), not fall-through to the next station.
     over = {"exit": "send_back", "attempts": {"validate->build": 4}}
-    assert route(over) == "review"
+    assert route(over) == END
+    assert route({"exit": "complete", "attempts": {}}) == "review"
+
+
+def test_route_loopback_stops_on_give_up_and_exhaustion():
+    from langgraph.graph import END
+
+    route = route_loopback("validate", "build", retries=2, next_node="review")
+    assert route({"exit": "give_up", "attempts": {}}) == END
+    assert route({"exit": "error", "attempts": {}}) == END
+    assert route({"exit": "send_back", "attempts": {"validate->build": 3}}) == END
+    assert route({"exit": "send_back", "attempts": {"validate->build": 2}}) == "build"
     assert route({"exit": "complete", "attempts": {}}) == "review"
 
 
@@ -98,6 +112,27 @@ def test_build_lane_graph_loops_back_through_conditional_edges():
     assert calls == {"build": 2, "validate": 2}
     assert final["artifacts"]["validate"]["status"] == "complete"
     assert final["attempts"]["validate->build"] == 1
+
+
+def test_build_lane_graph_give_up_stops_the_walk_and_preserves_exit():
+    pytest.importorskip("langgraph")
+    from circuitflow.langgraph import build_lane_graph, run_lane_graph
+
+    calls = []
+
+    def build(work):
+        calls.append("build")
+        return {"exit": "give_up", "reason": "blocked"}
+
+    def validate(work):
+        calls.append("validate")
+        return {"exit": "complete"}
+
+    graph = build_lane_graph([fake("build", build), fake("validate", validate)],
+                             loopbacks={"validate": ("build", 3)})
+    final = run_lane_graph(graph, {"id": "T1"})
+    assert calls == ["build"]  # give_up never reaches Validate
+    assert final["exit"] == "give_up"
 
 
 def test_lane_graph_as_factory_longform_body():

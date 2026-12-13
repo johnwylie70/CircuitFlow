@@ -389,12 +389,15 @@ Python button (and its config `codeStyle`, compact by default) picks one:
 - **Longform** — the `@factory` decorator over a lane body written out:
   `stations.build(...)`, `stations.validate(...)`, and each drawn
   loop-back as a bounded `while` the reader can follow step by step.
-- **LangGraph** — the lane interior as a `StateGraph`: one node per
-  station, conditional edges and an attempts counter for the loop-backs
-  (LangGraph's own way), compiled once and invoked per ticket inside the
-  longform body. The board/intake/manager/worktree machinery has no
-  LangGraph equivalent — it is host code around the graph in every
-  dialect; here `serve()` is that host loop, packaged.
+- **LangGraph** — the lane interior as a graph built with the
+  `circuitflow.langgraph` bridge (`build_lane_graph`/`run_lane_graph`:
+  station nodes, conditional-edge loop-backs, attempts in state),
+  invoked per ticket inside the longform body — the smallest LangGraph
+  form. Prefer the graph written out by hand? `station_node` and
+  `route_loopback` are the same pieces, exported for exactly that. The
+  board/intake/manager/worktree machinery has no LangGraph equivalent —
+  it is host code around the graph in every dialect; here `serve()` is
+  that host loop, packaged.
 
 The lib runs all three because they are one plant at three levels of
 expansion: compact is a declaration the longform runtime expands, and

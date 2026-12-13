@@ -195,17 +195,32 @@ def route_loopback(
     """The conditional router for one loop-back edge (LangGraph's way).
 
     Returns `to_key` while the last station exited `send_back` and the
-    edge's attempts are within the bound, else `next_node` (END when
-    omitted). Pair with `add_conditional_edges(src, route, [to, next])`.
+    edge's attempts are within the bound; `END` when the bound is
+    exhausted or the exit is `give_up`/`error` (the plant triages those,
+    as compact does); else `next_node` (END when omitted). Pair with
+    `add_conditional_edges(src, route, [to, next])`.
     """
     edge = "%s->%s" % (from_key, to_key)
 
     def route(state: Dict[str, Any]) -> Any:
+        exit_name = str(state.get(exit_key, ""))
+        if exit_name in ("give_up", "error"):
+            return _end()
         attempts = state.get(attempts_key) or {}
-        if (str(state.get(exit_key, "")) == "send_back"
-                and int(attempts.get(edge, 0)) <= retries):
-            return to_key
+        if exit_name == "send_back":
+            return to_key if int(attempts.get(edge, 0)) <= retries else _end()
         return next_node if next_node is not None else _end()
+
+    return route
+
+
+def _stop_or_next(next_node: Any, *, exit_key: str = "exit") -> Callable[[Dict[str, Any]], Any]:
+    """Route for a station with no loop-back: END on give_up/error (the
+    plant triages), else the next node — compact's stop semantics."""
+    def route(state: Dict[str, Any]) -> Any:
+        if str(state.get(exit_key, "")) in ("give_up", "error"):
+            return _end()
+        return next_node
 
     return route
 
@@ -254,6 +269,8 @@ def build_lane_graph(
             builder.add_conditional_edges(
                 key, route_loopback(key, target, retries=retries, next_node=nxt),
                 [target, nxt])
+        elif idx + 1 < len(keys):
+            builder.add_conditional_edges(key, _stop_or_next(nxt), [nxt, END])
         else:
             builder.add_edge(key, nxt)
     return builder.compile()
@@ -262,7 +279,9 @@ def build_lane_graph(
 def run_lane_graph(graph: Any, ticket: Dict[str, Any], *,
                    work_key: str = "work") -> Dict[str, Any]:
     """Run a compiled lane graph over one ticket envelope; return the
-    final envelope. This is the longform-lane one-liner:
+    final envelope WITH its exit restored (the merged work excludes it,
+    but the plant routes on it — give_up/error/send_back-exhausted must
+    survive the lane boundary to Triage). The longform-lane one-liner:
 
         @factory(board="local", gate="human")
         def release(ticket, stations):
@@ -270,5 +289,5 @@ def run_lane_graph(graph: Any, ticket: Dict[str, Any], *,
     """
     final = graph.invoke({work_key: ticket, "exit": "", "findings": "", "attempts": {}})
     if isinstance(final, dict) and isinstance(final.get(work_key), dict):
-        return final[work_key]
+        return {**final[work_key], "exit": final.get("exit") or "complete"}
     return dict(ticket)
