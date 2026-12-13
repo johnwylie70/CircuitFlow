@@ -759,7 +759,10 @@ class BoardServer:
     @staticmethod
     def _column_for(ticket: Dict[str, Any], connected: List[str]) -> str:
         state = ticket.get("state", "queued")
-        if state in ("in-flight", "review", "done"):
+        # Derived lanes win over the shelf a ticket came from: a Backlog
+        # ticket moved to Triage keeps list="Backlog" in its record, and
+        # must still render in Triage, not back in Backlog.
+        if state in ("in-flight", "review", "done", "triage"):
             return state
         listed = str(ticket.get("list") or "")
         if listed in ("github", "jira") and listed in connected:
@@ -770,7 +773,7 @@ class BoardServer:
             return "custom:Backlog"
         if ticket.get("kind") == "spec" or listed == "specs":
             return "specs"
-        if state == "triage" or listed == "triage":
+        if listed == "triage":
             return "triage"
         return "queued"
 
@@ -802,7 +805,10 @@ class BoardServer:
             trail = {"event": "gate-dispose", "disposition": "done", "via": "served-board"}
         if to_state == "triage" and ticket.get("state") == "review":
             trail = {"event": "gate-dispose", "disposition": "triage", "via": "served-board"}
-        return self.board.update(ticket_id, state=to_state, trail=trail)
+        fields: Dict[str, Any] = {}
+        if to_state == "triage":
+            fields["list"] = "triage"  # keep the shelf field honest with the state
+        return self.board.update(ticket_id, state=to_state, trail=trail, **fields)
 
     def move_to_column(self, ticket_id: str, column: str) -> Dict[str, Any]:
         ticket = self.board.get(ticket_id)

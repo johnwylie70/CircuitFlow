@@ -935,6 +935,28 @@ def test_served_board_multi_drag_moves_selection_as_block(tmp_path):
         thread.join(timeout=10)
 
 
+def test_served_board_backlog_multi_drag_to_triage_lands_in_triage(tmp_path):
+    import urllib.parse
+    board = MemoryBoard([
+        ticket("B1", list="Backlog"), ticket("B2", list="Backlog"), ticket("B3", list="Backlog"),
+        ticket("T1", state="triage"), ticket("T2", state="triage"), ticket("T3", state="triage"),
+    ])
+    plant, stop, thread = _start_served_plant(board, tmp_path, board_ui=True, start_paused=True)
+    try:
+        _post(plant.board_url + "/move", data=urllib.parse.urlencode(
+            {"id": "B1", "ids": "B1,B2", "to": "triage", "before": "T2"}).encode())
+        assert board.get("B1")["state"] == "triage" and board.get("B1")["list"] == "triage"
+        assert board.get("B2")["state"] == "triage"
+        assert [t["id"] for t in board.list("triage")] == ["T1", "B1", "B2", "T2", "T3"]
+        with _get(plant.board_url) as response:
+            page = response.read().decode()
+        triage_at = page.index("data-state='triage'")
+        assert triage_at < page.index("data-id='B1'", triage_at) < page.index("data-id='T2'", triage_at)
+    finally:
+        stop.set()
+        thread.join(timeout=10)
+
+
 def _serve_started(plant, **kwargs):
     stop = threading.Event()
     options = {"poll_interval": 0.02, "stop_event": stop, "port": 0, "board_ui": True,
