@@ -149,5 +149,6 @@ def test_board_cli_models_endpoint_and_panel_controls(tmp_path, monkeypatch):
         assert "name='cli-main'" in page
         assert "Search CLI models" in page
         assert "cliModel-utility" in page
+        assert "resize:vertical" in page  # the model list is resizable
     finally:
         stop.set()
