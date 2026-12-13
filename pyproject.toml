@@ -41,6 +41,7 @@ docs = ["weasyprint"]
 vision = ["rapidocr", "onnxruntime", "snipbg"]
 tovec = ["vtracer"]
 serve = ["fastapi", "uvicorn"]
+stores = ["chromadb"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

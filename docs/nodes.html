@@ -237,6 +237,15 @@ JSON in, flow result out</td>
 one model call; returns the document plus <code>outputExt</code>/mime
 hints so <code>save.files</code> names it</td>
 </tr>
+<tr>
+<td>Vector stores (real backend)</td>
+<td><code>stores</code></td>
+<td><code>[stores]</code></td>
+<td>Chroma behind the knowledge <code>search()</code> protocol:
+<code>chroma_store(name, documents, path)</code> in code, or
+<code>register_engines()</code> + <code>CONFIG["stores"]</code> with
+<code>engine="chroma"</code></td>
+</tr>
 </tbody>
 </table>
 <p>Display-only canvas nodes (chart, web widgets, 3D, notes) have no
