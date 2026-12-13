@@ -76,6 +76,30 @@ def test_core_imports_only_the_standard_library():
     assert offenders == [], "third-party imports in the lib: %s" % offenders
 
 
+def test_importing_circuitflow_pulls_no_third_party():
+    # The promise in behaviour, not just AST: importing the package (and
+    # its Tier-2 submodules) loads no backend. Backends arrive only when
+    # their node family is used — then either the extra is installed or
+    # the call fails naming `pip install circuitflow[<extra>]`.
+    import os
+    import subprocess
+
+    code = (
+        "import sys, circuitflow\n"
+        "from circuitflow import imgops, vision, database, pdf, tovec, notify\n"
+        "bad = [m for m in ('PIL', 'cv2', 'numpy', 'onnxruntime', 'sqlalchemy',"
+        " 'weasyprint', 'vtracer', 'snipbg', 'rapidocr', 'pytesseract', 'rembg')"
+        " if m in sys.modules]\n"
+        "print(','.join(bad))\n"
+    )
+    env = {**os.environ, "PYTHONPATH": str(SOURCE.parent)}
+    proc = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True,
+        timeout=60, env=env, cwd=str(SOURCE.parent.parent))
+    assert proc.returncode == 0, proc.stderr
+    assert proc.stdout.strip() == "", proc.stdout
+
+
 def test_models_exposes_the_adapters():
     assert models.OpenAICompatModel is not None
     assert models.OllamaModel is not None
