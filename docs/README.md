@@ -4,6 +4,8 @@ The library's documentation lives here, in the library's repo. Circuitry's
 user help will carry a copy at release; these pages are the source, so the two
 never describe different software.
 
+- [Tutorial](tutorial.md) — your first factory, step by step
+- [API](api.md) — every public name, one line each
 - [Models](models.md) — bindings, providers, credentials, CLI agents, windows
 - [Agents](agents.md) — `@agent`, prompts, tools, knowledge, procedures
 - [Harness](harness.md) — `@harness`, briefs, project tools, exit operations,

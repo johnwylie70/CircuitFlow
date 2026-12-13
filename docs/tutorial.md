@@ -1,0 +1,97 @@
+# Tutorial: your first factory
+
+This builds one small factory end to end: a board with a spec on it, a
+pipeline that plans, builds, validates and reviews, a human gate, and the
+board the plant serves in your browser while it runs. No prior reading
+needed; each step adds a few lines to one file, `my_factory.py`.
+
+![The release factory drawn on a canvas — stations wired in a loop between intake and a human gate](assets/release-factory.png)
+
+## 1. Put work on the board
+
+A factory reads tickets from a board. The local board is a sqlite file in
+your project folder — no server to run, nothing to sign up for.
+
+```python
+from circuitflow.board import SqliteBoard
+
+board = SqliteBoard(".circuitflow/board.sqlite3")
+board.add({
+    "id": "WEB-1", "title": "Export CSV includes hidden columns",
+    "status": "Ready for Factory", "labels": ["factory-ready"],
+})
+```
+
+## 2. Pick the model the stations will use
+
+Ask each CLI what it accepts, then name a binding. (The probe section in
+[Models](models.md) has the ten-line program; `claude-sonnet-5-5` is what
+it returns for a current Claude Code install.)
+
+```python
+CONFIG = {"models": {"claude-sonnet-5-5": {"provider": "cli", "cli": "claude-code",
+                                            "model": "claude-sonnet-5-5", "effort": "high"}}}
+```
+
+## 3. Tune one station, name the rest by role
+
+A role name in the pipeline uses that role's default station. Write a
+`@station` only where this project does something its own way — here,
+review always renders in a headless browser:
+
+```python
+from circuitflow import station
+
+# Extra instructions to the review station
+@station(role="review")
+def review(work: dict) -> dict:
+    'Use headless Playwright for testing.'
+```
+
+## 4. Declare the plant
+
+```python
+from circuitflow import factory
+
+release_factory = factory(
+    board=board, project=".", model="claude-sonnet-5-5",
+    queue={"status": "Ready for Factory", "label": "factory-ready"},
+    lanes=2, worktrees=True,
+    pipeline=["plan", "build", "validate", review],
+    loopbacks={"validate": "build", "review": "build"},
+    gate="human",
+    then=["integrate", "deploy", "release-pr"],
+)
+```
+
+Finished tickets park at the human gate. Failed validation loops back to
+Build with the findings (twice by default, then Triage). A batch parked
+at the gate never stops the plant claiming new work.
+
+## 5. Run it, watch it, approve it
+
+```python
+if __name__ == "__main__":
+    release_factory.serve()
+```
+
+`serve()` prints nothing and runs until stopped. Open the board URL it
+serves (loopback port 8000 by default) — this is the same board as in
+Circuitry, served by the Python process:
+
+![The served ticket board: Specs, Backlog, Triage, Queued, In Progress, Review, Approved and Shipped lanes](assets/served-board.png)
+
+- **Pause** (header) stops claiming; **Play** resumes. The board stays up either way.
+- Approve work in **Review** (button or drag to Approved); the held pass then runs its `then` steps.
+- The **gear** opens the config panel. Values saved there (`.circuitflow/config.json`) override the code defaults at runtime — loop-back bound, board name, lane names, house rules and test strategies.
+
+For CI, `once()` runs one batch and returns its report instead of serving
+forever.
+
+## Where to go next
+
+- [Factory](factory.md) — the longform, the manager, hooks, and the
+  whole configuration in code.
+- [Models](models.md) — bindings, probing CLIs, effort levels.
+- [Harness](harness.md) — what a station session actually is.
+- [API](api.md) — every public name, one line each.

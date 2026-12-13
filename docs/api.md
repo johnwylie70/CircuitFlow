@@ -1,0 +1,55 @@
+# API at a glance
+
+Every public name in `circuitflow`, one line each. The linked page for
+each group has the long form with examples. `from circuitflow import ...`
+covers the top block; the rest live under their modules.
+
+## Build steps
+
+| Name | What it is | Page |
+|---|---|---|
+| `agent` | One model step: docstring prompt, tools, structured result | [Agents](agents.md) |
+| `harness` | A coding step: brief, project folder, tool grants, exit ops | [Harness](harness.md) |
+| `station` | A harness with a role (exits/tools/brief preset); docstring = extra instructions | [Factory](factory.md) |
+| `manager` | Declare a custom lane allocator (validated plan) | [Factory](factory.md) |
+| `factory` | The plant: shortform declaration or `@factory` longform lane | [Factory](factory.md) / [Tutorial](tutorial.md) |
+| `flow` | Marker: this function is a workflow (body is the structure) | [Flows](flows.md) |
+| `retry` / `RetryExhausted` | Bounded back-edge: verdict first, findings ride forward | [Flows](flows.md) |
+| `tool` / `Tool` / `define_tool` | A Python function as a model-callable tool | [Agents](agents.md) |
+| `proc` | Mark a function for automatic exposure as a tool | [Procedures](procedures.md) |
+| `stations` | Proxy usable inside a longform lane: `stations.build(work)` | [Factory](factory.md) |
+
+## Models — `circuitflow.models`
+
+| Name | What it is |
+|---|---|
+| `make(name, CONFIG)` / `get(name)` / `configure(CONFIG)` | Resolve a binding to a model object |
+| `probe(cli)` | Ask a CLI agent its exact model ids and effort levels |
+| `CliModel` | A CLI coding agent as a model (`model_id=`, `effort=`) |
+| `OpenAICompatModel` / `OllamaModel` | Hosted/LAN and native-Ollama wires |
+| `find_executable` / `user_bin_dirs` / `clear_cache` | Where CLIs live, per platform |
+| `Reply`, `ToolCall`, `Usage` | The reply shape every provider returns |
+| `CircuitFlowError` + `AuthError`, `RateLimit`, `ModelNotFound`, `ProviderDown`, `UnsupportedProvider`, `ModelReplyError`, `ContextOverflow` | Typed failures the loop acts on |
+
+See [Models](models.md).
+
+## Knowledge — `circuitflow.knowledge`
+
+| Name | What it is |
+|---|---|
+| `Knowledge` | A named store resolved from CONFIG; queryable with `search()` |
+| `MemoryStore` / `HttpStore` | In-process and HTTP store engines |
+| `register_engine(name, factory)` | Add a store engine (chroma/qdrant/…) as an extra |
+
+See [Knowledge](knowledge.md).
+
+## Board — `circuitflow.board`
+
+| Name | What it is |
+|---|---|
+| `Board` | The protocol: `add/ready/claim/update/get/list/report/reports` |
+| `MemoryBoard` | Ephemeral board (tests, embedding) |
+| `SqliteBoard` | The local board: tickets + reports in the project's sqlite file |
+
+A custom board (Jira/GitHub adapter, your own system) implements the
+same surface and feeds the plant unchanged. See [Factory](factory.md).
