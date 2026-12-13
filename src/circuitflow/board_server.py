@@ -380,17 +380,44 @@ setInterval(()=>{
 },8000);
 // drag: cards between lanes, headers to rearrange, right-edge resize
 const colKeys=()=>[...document.querySelectorAll('.col,.shelf')].map(c=>c.dataset.state);
-function moveTicket(id,to,before){
-  const body=new URLSearchParams({id:id,to:to});
+function moveTicket(ids,to,before){
+  const list=Array.isArray(ids)?ids:[ids];
+  const body=new URLSearchParams({id:list[0]||'',ids:list.join(','),to:to});
   if(before) body.set('before',before);
   fetch('/move',{method:'POST',body:body}).then(()=>location.reload());}
 // the insertion line (Circuitry parity): while a ticket drag hovers a lane,
 // the line shows exactly where the drop lands — before the card under the
 // pointer's midpoint, or at the end.
-let dragTicketId=null;
+let dragIds=[];
+// multi-select (Circuitry parity): ⌘/Ctrl-click toggles a card, Shift-click
+// ranges from the anchor card within the lane; dragging any selected card
+// carries the whole selection. A plain click keeps the preview behaviour.
+const selection=new Set();
+let anchorId=new URLSearchParams(location.search).get('selected');
+if(anchorId)selection.add(anchorId);
+function paintSelection(){document.querySelectorAll('.card[data-id]').forEach(c=>c.classList.toggle('selected',selection.has(c.dataset.id)));}
+paintSelection();
+document.querySelectorAll('.card[data-id]').forEach(c=>{
+  c.addEventListener('click',e=>{
+    const id=c.dataset.id;
+    if(e.shiftKey&&anchorId&&anchorId!==id){
+      e.preventDefault();
+      const col=c.closest('.col');if(!col)return;
+      const ids=[...col.querySelectorAll('.card[data-id]')].map(x=>x.dataset.id);
+      const a=ids.indexOf(anchorId),b=ids.indexOf(id);
+      if(a>=0&&b>=0){const lo=Math.min(a,b),hi=Math.max(a,b);for(let i=lo;i<=hi;i++)selection.add(ids[i]);}
+      paintSelection();return;
+    }
+    if(e.metaKey||e.ctrlKey){
+      e.preventDefault();
+      if(selection.has(id))selection.delete(id);else selection.add(id);
+      anchorId=id;paintSelection();return;
+    }
+    selection.clear();selection.add(id);anchorId=id;paintSelection();
+  });});
 function clearInsertLine(col){const l=col.querySelector('.insert-line');if(l)l.remove();}
 function insertionBefore(col,clientY){
-  const cards=[...col.querySelectorAll('.card[data-id]')].filter(c=>c.dataset.id!==dragTicketId);
+  const cards=[...col.querySelectorAll('.card[data-id]')].filter(c=>!dragIds.includes(c.dataset.id));
   for(const c of cards){const r=c.getBoundingClientRect();if(clientY<r.top+r.height/2)return c.dataset.id;}
   return null;}
 function showInsertLine(col,beforeId){
@@ -400,14 +427,16 @@ function showInsertLine(col,beforeId){
   const target=beforeId?[...wrap.querySelectorAll('.card[data-id]')].find(c=>c.dataset.id===beforeId):null;
   if(target)wrap.insertBefore(line,target);
   else{const tail=wrap.querySelector('.empty')||[...wrap.children].find(el=>el.classList.contains('card')&&!el.dataset.id);wrap.insertBefore(line,tail||null);}}
-document.addEventListener('dragend',()=>{dragTicketId=null;document.querySelectorAll('.insert-line').forEach(l=>l.remove());});
+document.addEventListener('dragend',()=>{dragIds=[];document.querySelectorAll('.insert-line').forEach(l=>l.remove());});
 function reorder(dragKey,beforeKey){
   const keys=colKeys().filter(k=>k&&k!==dragKey);
   const at=beforeKey?keys.indexOf(beforeKey):keys.length;
   keys.splice(at<0?keys.length:at,0,dragKey); prefs({order:keys});}
 document.querySelectorAll('.card[draggable="true"]').forEach(c=>{
-  c.addEventListener('dragstart',e=>{dragTicketId=c.dataset.id;
-    e.dataTransfer.setData('application/x-ticket',c.dataset.id);
+  c.addEventListener('dragstart',e=>{
+    dragIds=selection.has(c.dataset.id)?[...selection]:[c.dataset.id];
+    if(dragIds.length===1){selection.clear();selection.add(c.dataset.id);anchorId=c.dataset.id;paintSelection();}
+    e.dataTransfer.setData('application/x-ticket',JSON.stringify(dragIds));
     e.dataTransfer.setData('text/plain',c.dataset.id);e.dataTransfer.effectAllowed='move';e.stopPropagation();});});
 document.querySelectorAll('.col>h2').forEach(h=>{
   h.setAttribute('draggable','true');
@@ -424,8 +453,9 @@ document.querySelectorAll('.col,.shelf').forEach(col=>{
     const before=col._insertBefore||null;col._insertBefore=undefined;
     const colKey=e.dataTransfer.getData('application/x-column');
     if(colKey){reorder(colKey,col.dataset.state);return;}
-    const id=e.dataTransfer.getData('application/x-ticket')||e.dataTransfer.getData('text/plain');
-    if(id) moveTicket(id,col.dataset.state,before);});});
+    let ids=[];try{const p=JSON.parse(e.dataTransfer.getData('application/x-ticket'));if(Array.isArray(p))ids=p;}catch(_){}
+    if(!ids.length){const one=e.dataTransfer.getData('text/plain');if(one)ids=[one];}
+    if(ids.length) moveTicket(ids,col.dataset.state,before);});});
 document.querySelectorAll('.resize').forEach(r=>r.addEventListener('pointerdown',e=>{
   e.preventDefault();e.stopPropagation();
   const col=r.closest('.col');const x0=e.clientX;const w0=col.getBoundingClientRect().width;
@@ -807,40 +837,56 @@ class BoardServer:
         raise ValueError("cannot drop a ticket onto lane %r" % column)
 
     def reorder(self, ticket_id: str, column: str, before_id: Optional[str] = None) -> Dict[str, Any]:
-        """Drop a ticket into `column` before `before_id` (None = the end).
+        """Drop one ticket into `column` before `before_id` (None = the end)."""
+        return self.reorder_many([ticket_id], column, before_id)
 
-        Circuitry parity (InboxEditor's insertion line): intra-lane drags
-        re-sequence only; cross-lane drags move (promoting a mirror issue)
-        and then take their place. The lane's sequence is stamped as
-        `order` on every ticket in it, so the rendered order, a restart,
-        and the claim order all agree. Shipped takes no position — a drop
-        there is a release, as before.
+    def reorder_many(self, ticket_ids: List[str], column: str,
+                     before_id: Optional[str] = None) -> Dict[str, Any]:
+        """Drop a selection of tickets into `column` at `before_id`, as a block.
+
+        Circuitry parity (InboxEditor's insertion line + multi-select drag):
+        intra-lane drags re-sequence only; cross-lane drags move (promoting
+        mirror issues) and then take their place — the dragged tickets keep
+        their relative order and land together at the insertion point. The
+        lane's sequence is stamped as `order` on every ticket in it, so the
+        rendered order, a restart, and the claim order all agree. Shipped
+        takes no position — a drop there releases each ticket, as before.
         """
+        ids_in = [str(t) for t in ticket_ids if str(t)]
+        if not ids_in:
+            raise ValueError("no ticket to move")
         if column == "shipped":
-            return self.move_to_column(ticket_id, column)
-        ticket = self.board.get(ticket_id)
-        if ticket is None:
-            raise KeyError("no such ticket: %r" % ticket_id)
-        current = next((c["key"] for c in self._columns()
-                        if any(t["id"] == ticket_id for t in c["items"])), None)
-        effective_id = ticket_id
-        if current != column:
-            moved = self.move_to_column(ticket_id, column)
-            if isinstance(moved, dict) and moved.get("id"):
-                effective_id = str(moved["id"])  # a promoted mirror's new ticket
+            result: Dict[str, Any] = {}
+            for ticket_id in ids_in:
+                result = self.move_to_column(ticket_id, column)
+            return result
+        for ticket_id in ids_in:
+            if self.board.get(ticket_id) is None:
+                raise KeyError("no such ticket: %r" % ticket_id)
+        col_of: Dict[str, str] = {}
+        for col in self._columns():
+            for item in col["items"]:
+                col_of[item["id"]] = col["key"]
+        effective: List[str] = []
+        for ticket_id in ids_in:
+            if col_of.get(ticket_id) == column:
+                effective.append(ticket_id)
+            else:
+                moved = self.move_to_column(ticket_id, column)
+                effective.append(str(moved["id"]) if isinstance(moved, dict) and moved.get("id")
+                                   else ticket_id)  # a promoted mirror's new ticket
         col = next((c for c in self._columns() if c["key"] == column), None)
         if col is None:
             raise ValueError("no such lane: %r" % column)
-        ids = [t["id"] for t in col["items"] if t["id"] != effective_id]
-        if before_id and before_id in ids:
-            ids.insert(ids.index(before_id), effective_id)
-        else:
-            ids.append(effective_id)
+        dest = [t["id"] for t in col["items"] if t["id"] not in effective]
+        block = [tid for tid in effective if tid not in dest and tid in {t["id"] for t in col["items"]}]
+        at = dest.index(before_id) if before_id in dest else len(dest)
+        ids = dest[:at] + block + dest[at:]
         for index, tid in enumerate(ids):
             current_ticket = self.board.get(tid)
             if current_ticket is not None and current_ticket.get("order") != index:
                 self.board.update(tid, order=index)
-        return self.board.get(effective_id) or ticket
+        return self.board.get(block[-1]) if block else {}
 
     # -- card context-menu actions (Circuitry parity) -------------------------
 
@@ -1579,8 +1625,10 @@ class BoardServer:
                     return
                 if path == "/move":
                     try:
-                        server.reorder(str(form.get("id", "")), str(form.get("to", "")),
-                                       str(form.get("before") or "") or None)
+                        raw_ids = str(form.get("ids") or form.get("id") or "")
+                        server.reorder_many([p for p in raw_ids.split(",") if p],
+                                            str(form.get("to", "")),
+                                            str(form.get("before") or "") or None)
                     except (KeyError, ValueError):
                         pass
                     self._redirect("/")

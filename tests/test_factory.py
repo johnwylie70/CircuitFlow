@@ -907,6 +907,34 @@ def test_station_own_model_beats_the_plant_model(tmp_path):
     assert resolved.model_id == "claude-opus-5-5" and resolved.effort == "max"
 
 
+def test_served_board_multi_drag_moves_selection_as_block(tmp_path):
+    import urllib.parse
+    board = MemoryBoard([ticket("A"), ticket("B"), ticket("C"), ticket("D")])
+    plant, stop, thread = _start_served_plant(board, tmp_path, board_ui=True, start_paused=True)
+    try:
+        def move(ids, to, before=None):
+            form = {"ids": ",".join(ids), "id": ids[0], "to": to}
+            if before is not None:
+                form["before"] = before
+            _post(plant.board_url + "/move", data=urllib.parse.urlencode(form).encode())
+
+        move(["B", "C"], "queued", "A")  # the selection lands as a block before A
+        assert [t["id"] for t in board.ready(QUEUE)] == ["B", "C", "A", "D"]
+        with _get(plant.board_url) as response:
+            page = response.read().decode()
+        positions = [page.index("data-id='%s'" % tid) for tid in "BCAD"]
+        assert positions == sorted(positions)
+        move(["B", "C"], "triage")  # cross-lane: both file to Triage, order kept
+        assert board.get("B")["state"] == "triage" and board.get("C")["state"] == "triage"
+        move(["D", "A"], "triage", "B")  # insertion point inside the target lane
+        triage = [t for t in board.list("triage")]
+        assert [t["id"] for t in triage] == ["D", "A", "B", "C"]
+        assert [t["id"] for t in board.ready(QUEUE)] == []
+    finally:
+        stop.set()
+        thread.join(timeout=10)
+
+
 def _serve_started(plant, **kwargs):
     stop = threading.Event()
     options = {"poll_interval": 0.02, "stop_event": stop, "port": 0, "board_ui": True,

@@ -60,6 +60,15 @@ Right-click a card (same menu as Circuitry's board):
   store with its reason.
 - **Delete** — removed from the store.
 
+## Selecting several tickets
+
+⌘/Ctrl-click toggles a card in or out of the selection; Shift-click
+ranges from the last clicked card within the lane. Dragging any selected
+card carries the **whole selection** — dropped at the insertion line it
+lands as a block, in the selection's order, in another lane or at a new
+position in its own. The block's tickets take consecutive `order` stamps
+at the drop point, so claims follow the dragged order.
+
 ## One ticket end to end
 
 1. **Queue.** You drag a Backlog (or Triage, or mirror) card to Queued.
