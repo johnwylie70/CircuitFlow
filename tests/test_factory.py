@@ -547,6 +547,7 @@ def test_served_board_columns_collapse_reorder_composer_and_gear(tmp_path):
         import re
         # Ids accessed with ?. are preview-only and may be absent on the bare board.
         referenced = set(re.findall(r"getElementById\('([^']+)'\)(?!\?)", page))
+        referenced -= {"notesView", "notesEdit", "noteseditbtn", "pvlayout"}  # preview-only, guarded by ?./existence
         present = set(re.findall(r"id='([^']+)'", page))
         assert referenced <= present, referenced - present
         assert "New ticket" in page

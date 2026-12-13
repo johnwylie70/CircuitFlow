@@ -342,6 +342,7 @@ document.getElementById('addlist').addEventListener('click',()=>{
 // preview: notes Edit/View toggle + layout (beside/below)
 document.getElementById('noteseditbtn')?.addEventListener('click',()=>{
   const v=document.getElementById('notesView'),e=document.getElementById('notesEdit');
+  if(!v||!e) return;
   const editing=e.style.display!=='none';
   e.style.display=editing?'none':''; v.style.display=editing?'':'none';
   document.getElementById('noteseditbtn').textContent=editing?'Edit':'View';});
