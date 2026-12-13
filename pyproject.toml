@@ -29,6 +29,7 @@ langgraph = ["langgraph"]
 adk = ["google-adk"]
 maf = ["agent-framework"]
 openai = ["openai-agents"]
+beeai = ["beeai-framework"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

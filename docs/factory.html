@@ -704,6 +704,36 @@ adapters call through the plant’s station proxy; the workflow runs
 through an in-memory ADK session per ticket
 (<code>run_lane_workflow</code>), so no session service is needed to use
 ADK graphs as lane bodies.</p>
+<h2 id="the-ibm-beeai-dialect">The IBM BeeAI dialect</h2>
+<p>The factory writer’s dialect choice also writes the lane as an IBM
+BeeAI workflow (<code>pip install circuitflow[beeai]</code>;
+beeai-framework requires Python &gt;=3.11,&lt;3.14). Short form: the
+bridge assembles the workflow for you —
+<code>build_lane_workflow([...], loopbacks={...})</code> and
+<code>run_lane_workflow(workflow, ticket)</code> in the lane. Long form:
+the workflow written out BeeAI-style, one editable step function per
+station, routing by the returned step name:</p>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> beeai_framework.workflows <span class="im">import</span> Workflow</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> factory, stations</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.beeai <span class="im">import</span> LaneState, apply_station_result, run_lane_workflow</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> step_validate(state):</span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>    result <span class="op">=</span> stations.validate(state.work)</span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> apply_station_result(state, result, <span class="st">&quot;validate&quot;</span>,</span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>                                loopback<span class="op">=</span>(<span class="st">&quot;build&quot;</span>, <span class="dv">3</span>))</span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a>lane_workflow <span class="op">=</span> Workflow(schema<span class="op">=</span>LaneState, name<span class="op">=</span><span class="st">&quot;release&quot;</span>)</span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a>lane_workflow.add_step(<span class="st">&quot;build&quot;</span>, step_build)</span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a>lane_workflow.add_step(<span class="st">&quot;validate&quot;</span>, step_validate)</span></code></pre></div>
+<p><code>apply_station_result</code> performs the merge/attempts/routing
+(the next step’s name, the loop-back target within its bound, or
+<code>Workflow.END</code> for give_up/error/exhaustion) so the step body
+stays a station call plus one line. Inside a lane the step adapters call
+through the plant’s station proxy, exactly as in the other dialects.</p>
 <h2 id="status-and-remaining-slices">Status and remaining slices</h2>
 <p>Implemented: the runner core (shortform + longform, manager
 validation, loop-backs, gate hold, <code>then</code>, worktrees,

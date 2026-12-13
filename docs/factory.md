@@ -571,6 +571,40 @@ the plant's station proxy; the workflow runs through an in-memory ADK
 session per ticket (`run_lane_workflow`), so no session service is needed
 to use ADK graphs as lane bodies.
 
+## The IBM BeeAI dialect
+
+The factory writer's dialect choice also writes the lane as an IBM
+BeeAI workflow (`pip install circuitflow[beeai]`; beeai-framework
+requires Python >=3.11,<3.14). Short form: the bridge assembles the
+workflow for you — `build_lane_workflow([...], loopbacks={...})` and
+`run_lane_workflow(workflow, ticket)` in the lane. Long form: the
+workflow written out BeeAI-style, one editable step function per
+station, routing by the returned step name:
+
+```python
+from beeai_framework.workflows import Workflow
+
+from circuitflow import factory, stations
+from circuitflow.beeai import LaneState, apply_station_result, run_lane_workflow
+
+
+def step_validate(state):
+    result = stations.validate(state.work)
+    return apply_station_result(state, result, "validate",
+                                loopback=("build", 3))
+
+
+lane_workflow = Workflow(schema=LaneState, name="release")
+lane_workflow.add_step("build", step_build)
+lane_workflow.add_step("validate", step_validate)
+```
+
+`apply_station_result` performs the merge/attempts/routing (the next
+step's name, the loop-back target within its bound, or `Workflow.END`
+for give_up/error/exhaustion) so the step body stays a station call
+plus one line. Inside a lane the step adapters call through the plant's
+station proxy, exactly as in the other dialects.
+
 ## Status and remaining slices
 
 Implemented: the runner core (shortform + longform, manager validation,
