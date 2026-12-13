@@ -100,11 +100,13 @@ background:linear-gradient(90deg,#06b6d4,#c084fc);-webkit-background-clip:text;b
 .col .collapse-btn:hover{color:#d4d4d8}
 .resize{position:absolute;right:-3px;top:0;bottom:0;width:6px;cursor:col-resize;z-index:2}
 .resize:hover{background:rgba(144,170,228,.4)}
-.cards{padding:.375rem;display:flex;flex-direction:column;gap:.375rem;overflow-y:auto;flex:1}
+.cards{position:relative;padding:.375rem;display:flex;flex-direction:column;gap:.375rem;overflow-y:auto;flex:1}
 .card{background:rgba(39,39,42,.6);border:1px solid rgba(63,63,70,.7);border-radius:6px;padding:.5rem;cursor:grab;font-size:12px;color:#e4e4e7}
 .card:active{cursor:grabbing} .card:hover{border-color:#52525b}
+.card{user-select:none;-webkit-user-select:none}
+.ttl-link{cursor:pointer}
 .card.selected{border-color:rgba(144,170,228,.7);background:rgba(144,170,228,.1)}
-.insert-line{height:2px;border-radius:999px;background:#90AAE4;box-shadow:0 0 6px rgba(144,170,228,.8);flex:none}
+.insert-line{position:absolute;left:6px;right:6px;height:2px;border-radius:999px;background:#90AAE4;box-shadow:0 0 6px rgba(144,170,228,.8);pointer-events:none}
 .ctxmenu{position:fixed;z-index:9999;min-width:176px;padding:4px 0;border-radius:6px;border:1px solid #3f3f46;background:#18181b;box-shadow:0 8px 24px rgba(0,0,0,.5);font-size:12px}
 .ctx-item{display:flex;align-items:center;gap:.4rem;width:100%;text-align:left;background:none;border:0;color:#d4d4d8;padding:4px 12px;cursor:pointer;font-size:12px}
 .ctx-item:hover{background:#27272a}
@@ -414,11 +416,15 @@ document.querySelectorAll('.card[data-id]').forEach(c=>{
       if(selection.has(id))selection.delete(id);else selection.add(id);
       anchorId=id;paintSelection();return;
     }
+    if(e.target.closest('button,form,input,textarea,select'))return; // approve/triage forms keep their own clicks
     selection.clear();selection.add(id);anchorId=id;paintSelection();
-    // Persist the anchor in the URL (no reload): the idle poller reloads
-    // the page every few seconds, and a JS-only anchor would be lost
-    // before the Shift-click that ranges from it.
+    // Persist the anchor in the URL: the idle poller reloads the page
+    // every few seconds, and a JS-only anchor would be lost before the
+    // Shift-click that ranges from it. The navigation itself is the
+    // preview load (the title is a span now, so a drag can start anywhere
+    // on the card — an <a> inside a draggable card swallows dragstart).
     history.replaceState({},'',(location.pathname+'?selected='+encodeURIComponent(id)));
+    location.href=(location.pathname+'?selected='+encodeURIComponent(id));
   });});
 function clearInsertLine(col){const l=col.querySelector('.insert-line');if(l)l.remove();}
 function insertionBefore(col,clientY){
@@ -428,10 +434,16 @@ function insertionBefore(col,clientY){
 function showInsertLine(col,beforeId){
   clearInsertLine(col);
   const wrap=col.querySelector('.cards');if(!wrap)return;
+  // Absolute overlay, never in-flow: inserting the line into layout shifts
+  // the cards on every dragover, which destabilises Chrome's drop
+  // hit-testing (releases near a card midpoint then never fire drop).
   const line=document.createElement('div');line.className='insert-line';line.setAttribute('aria-hidden','true');
-  const target=beforeId?[...wrap.querySelectorAll('.card[data-id]')].find(c=>c.dataset.id===beforeId):null;
-  if(target)wrap.insertBefore(line,target);
-  else{const tail=wrap.querySelector('.empty')||[...wrap.children].find(el=>el.classList.contains('card')&&!el.dataset.id);wrap.insertBefore(line,tail||null);}}
+  const cards=[...wrap.querySelectorAll('.card[data-id]')];
+  const target=beforeId?cards.find(c=>c.dataset.id===beforeId):null;
+  if(target)line.style.top=Math.max(0,target.offsetTop-4)+'px';
+  else if(cards.length){const last=cards[cards.length-1];line.style.top=(last.offsetTop+last.offsetHeight+2)+'px';}
+  else line.style.top='6px';
+  wrap.appendChild(line);}
 document.addEventListener('dragend',()=>{dragIds=[];document.querySelectorAll('.insert-line').forEach(l=>l.remove());});
 function reorder(dragKey,beforeKey){
   const keys=colKeys().filter(k=>k&&k!==dragKey);
@@ -449,6 +461,7 @@ document.querySelectorAll('.col>h2').forEach(h=>{
     e.dataTransfer.effectAllowed='move';e.stopPropagation();});});
 document.querySelectorAll('.col,.shelf').forEach(col=>{
   col.addEventListener('dragover',e=>{e.preventDefault();col.classList.add('drop');
+    if(e.dataTransfer.types.includes('application/x-ticket'))e.dataTransfer.dropEffect='move';
     if(e.dataTransfer.types.includes('application/x-ticket')&&col.dataset.state!=='shipped'){
       col._insertBefore=insertionBefore(col,e.clientY);
       showInsertLine(col,col._insertBefore);}});
@@ -1135,8 +1148,8 @@ class BoardServer:
                 trail = ticket.get("trail") or []
                 rcount = "<span class='rcount' title='%d trail entries'>%d</span>" % (len(trail), len(trail)) if trail else ""
                 bits = [("<div class='card' draggable='true' data-id='%s' data-state='%s' data-kind='%s'><div class='topline'>"
-                         "<span class='ttl'>%s<a href='/?selected=%s'>%s</a></span>%s%s</div>"
-                         % (_esc(ticket["id"]), _esc(state), _esc(ticket.get("kind") or "ticket"), glyph, tid,
+                         "<span class='ttl'>%s<span class='ttl-link' data-id='%s'>%s</span></span>%s%s</div>"
+                         % (_esc(ticket["id"]), _esc(state), _esc(ticket.get("kind") or "ticket"), glyph, _esc(ticket["id"]),
                             _esc(ticket.get("title", "")) or "<span style='font-style:italic;color:#71717a'>unnamed — name it in the preview</span>", prio, rcount))]
                 issue = ticket.get("issue") if isinstance(ticket.get("issue"), dict) else None
                 if issue:
