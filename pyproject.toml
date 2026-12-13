@@ -27,6 +27,7 @@ test = ["pytest>=7"]
 postgres = ["psycopg[binary]>=3.1"]
 langgraph = ["langgraph"]
 adk = ["google-adk"]
+maf = ["agent-framework"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
