@@ -70,6 +70,7 @@ class OpenAICompatModel:
         timeout: float = 120.0,
         window: Optional[int] = None,
         headers: Optional[Dict[str, str]] = None,
+        effort: Optional[str] = None,
     ) -> None:
         self.name = model
         self.provider = provider
@@ -78,6 +79,9 @@ class OpenAICompatModel:
         self.timeout = timeout
         self.window = window
         self.headers = dict(headers or {})
+        # Reasoning effort (binding `effort:`): sent as reasoning_effort
+        # where the server accepts it; "off"/None sends nothing.
+        self.effort = effort or None
 
     def complete(
         self,
@@ -85,6 +89,7 @@ class OpenAICompatModel:
         tools: Optional[Sequence[Dict[str, Any]]] = None,
         **kwargs: Any,
     ) -> Reply:
+        effort = kwargs.pop("effort", self.effort)
         body: Dict[str, Any] = {"model": self.name, "messages": list(messages)}
         if tools:
             body["tools"] = list(tools)
@@ -92,6 +97,8 @@ class OpenAICompatModel:
         for key, value in kwargs.items():  # call-site options win
             if value is not None:
                 body[key] = value
+        if effort and effort != "off" and "reasoning_effort" not in body:
+            body["reasoning_effort"] = effort
         data = request_json(
             self.base_url + "/chat/completions",
             payload=body,

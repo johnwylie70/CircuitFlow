@@ -172,12 +172,28 @@ def make(
         timeout=timeout,
         window=entry.get("window"),
         headers=dict(entry.get("headers") or {}),
+        effort=str(entry["effort"]) if entry.get("effort") else None,
     )
 
 
 def get(name: str) -> Model:
     """The process-configured binding (after `configure(CONFIG)`)."""
     return make(name)
+
+
+def binding_model(entry: Any) -> Model:
+    """Build a model from a binding DICT directly (no name lookup).
+
+    The board-panel path: config.json carries `{cli, model, effort}` (or a
+    hosted `{model, provider, base_url, effort}`) assembled from the panel
+    selections, and the plant resolves it through exactly the same
+    construction a CONFIG binding takes.
+    """
+    if isinstance(entry, str):
+        entry = {"model": entry}
+    if not isinstance(entry, dict):
+        raise ModelNotFound("model binding must be a dict or a string — got %r" % (entry,))
+    return make("__binding__", {"models": {"__binding__": entry}})
 
 
 def resolve(

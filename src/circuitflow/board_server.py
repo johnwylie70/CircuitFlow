@@ -1415,6 +1415,43 @@ class BoardServer:
                                    for v in options)
                     return "<div><h2>%s</h2><select name='%s'>%s</select></div>" % (_esc(label), key, opts)
 
+                # Per-picker CLI model/effort controls (owner, 2026-12-13 —
+                # parity with Circuitry's factory config panel): pick a CLI
+                # and its OWN probed model list appears (searchable), with
+                # its effort levels; a hosted/local model gets the effort
+                # selector only. Writes modelOptions.<picker> = {cli, model,
+                # effort} into config.json; the plant resolves it.
+                _all_opts = cfg.get("modelOptions") or {}
+                _clis = ["claude-code", "opencode", "codex", "gemini", "antigravity", "qwen", "dsh"]
+
+                def cli_controls(picker, model_input):
+                    opts = _all_opts.get(picker) if isinstance(_all_opts, dict) else None
+                    opts = opts if isinstance(opts, dict) else {}
+                    sel_cli = str(opts.get("cli") or "")
+                    effort_now = str(opts.get("effort") or "")
+                    cli_options = "".join(
+                        "<option value='%s'%s>%s</option>" % (_esc(c), " selected" if c == sel_cli else "", _esc(c))
+                        for c in _clis)
+                    hosted_options = "".join(
+                        "<option value='%s'%s>Effort: %s</option>" % (_esc(v), " selected" if v == effort_now else "", _esc(v or "auto"))
+                        for v in ["", "minimal", "low", "medium", "high"])
+                    return (
+                        "<details class='cliopts' data-picker='%s' data-modelinput='%s' style='margin:-4px 0 8px'%s>"
+                        "<summary style='cursor:pointer;color:#a1a1aa' title='CLI model + effort for this picker (defaults to the CLI’s own last-used model)'>⚙ Model options</summary>"
+                        "<select name='cli-%s' class='cli-select' title='Run this picker on a CLI coding harness: its own model list and effort levels, probed from the CLI'>"
+                        "<option value=''>No CLI — hosted/local model</option>%s</select>"
+                        "<div class='cli-detail' hidden>"
+                        "<input type='search' class='cli-search' placeholder='Search CLI models…' style='margin-top:4px'>"
+                        "<div class='cli-list' style='max-height:140px;overflow:auto;border:1px solid #3f3f46;border-radius:6px;margin-top:4px'></div>"
+                        "<input type='hidden' name='cliModel-%s' value='%s'>"
+                        "<select name='cliEffort-%s' class='cli-effort' data-current='%s' style='margin-top:4px'></select>"
+                        "</div>"
+                        "<select name='effort-%s' class='hosted-effort' title='Reasoning effort for a hosted/local model'>%s</select>"
+                        "</details>"
+                        % (_esc(picker), _esc(model_input), " open" if opts else "", _esc(picker), cli_options,
+                           _esc(picker), _esc(str(opts.get("model") or "")), _esc(picker),
+                           _esc(effort_now), _esc(picker), hosted_options))
+
                 return "".join([
                     "<aside id='configPanel'><div class='chead'><b>Factory config</b>",
                     "<button type='button' id='configclose' class='iconbtn' style='margin-left:auto' title='Close factory config'>✕</button></div>",
@@ -1426,8 +1463,11 @@ class BoardServer:
                     text("username", "Username", cfg.get("username") or "", hint="Login name for the served board (with the password)", placeholder="operator"),
                     "<div><h2>Deploy servers</h2><div class='hint'>Standalone plant — the project folder above is where this server works.</div></div>",
                     text("model", "Main model", cfg.get("model") or "", hint="The model every station runs on unless a station overrides it", placeholder="default"),
+                    cli_controls("main", "model"),
                     text("utilityModel", "Utility model", cfg.get("utilityModel") or "", hint="None = factory main model", placeholder="None (use factory model)"),
+                    cli_controls("utility", "utilityModel"),
                     text("fallbackModel", "Fallback model", cfg.get("fallbackModel") or "", hint="One retry when the main model is down", placeholder="None"),
+                    cli_controls("fallback", "fallbackModel"),
                     text("maxSteps", "Max steps", cfg.get("maxSteps") or "", kind="number", hint="Step cap per station run", placeholder="60 (app default)"),
                     text("maxDuration", "Max duration (min)", cfg.get("maxDuration") or "", kind="number", hint="Wall-clock cap per station run", placeholder="60 (factory default)"),
                     text("loopbackRetries", "Loop-back retries", cfg.get("loopbackRetries") or "", kind="number", hint="Default attempts before a looped-back ticket files to Triage", placeholder="3 (default)"),
@@ -1459,6 +1499,31 @@ class BoardServer:
                     "<div class='hint'>Credentials come from the environment (JIRA_EMAIL / JIRA_API_TOKEN, gh token) — never stored here.</div>",
                     "<button class='btn-blue' type='submit'>Save config</button>",
                     "</div></form></aside>",
+                    "<script>document.querySelectorAll('.cliopts').forEach(function(box){"
+                    "var picker=box.dataset.picker, sel=box.querySelector('.cli-select'),"
+                    "detail=box.querySelector('.cli-detail'), search=box.querySelector('.cli-search'),"
+                    "list=box.querySelector('.cli-list'), hidden=box.querySelector(\"input[name='cliModel-\"+picker+\"']\"),"
+                    "effortSel=box.querySelector('.cli-effort'), hosted=box.querySelector('.hosted-effort'), models=[];"
+                    "function renderList(){var q=(search.value||'').toLowerCase(); list.innerHTML='';"
+                    "[{id:'',label:'(CLI default)'}].concat(models).forEach(function(m){"
+                    "if(q && m.id.toLowerCase().indexOf(q)<0) return;"
+                    "var row=document.createElement('div'); row.textContent=m.label||m.id||'(CLI default)';"
+                    "row.style.cssText='padding:3px 8px;cursor:pointer;'+(hidden.value===m.id?'background:#2563eb;color:#fff':'');"
+                    "row.onclick=function(){hidden.value=m.id; renderList();}; list.appendChild(row);});}"
+                    "function load(cli){if(!cli){detail.hidden=true; hosted.style.display=''; return;}"
+                    "hosted.style.display='none'; detail.hidden=false;"
+                    "fetch('/api/cli-models?cli='+encodeURIComponent(cli)).then(function(r){return r.json();}).then(function(data){"
+                    "models=(data.models||[]).map(function(m){return {id:m.id, label:m.id};});"
+                    "var efforts=data.efforts||[], cur=effortSel.dataset.current||'';"
+                    "effortSel.innerHTML='<option value=\"\">Effort: auto</option>'+efforts.map(function(e){return '<option value=\"'+e+'\"'+(e===cur?' selected':'')+'>Effort: '+e+'</option>';}).join('');"
+                    "effortSel.style.display=efforts.length?'':'none'; renderList();"
+                    "}).catch(function(){models=[]; renderList();});}"
+                    "sel.addEventListener('change', function(){load(sel.value);"
+                    "var nameInput=document.querySelector(\"input[name='\"+box.dataset.modelinput+\"']\");"
+                    "if(nameInput && sel.value) nameInput.value=sel.value;});"
+                    "search.addEventListener('input', renderList);"
+                    "if(sel.value) load(sel.value);"
+                    "});</script>",
                 ])
 
             def _save_config(self, form: Dict[str, Any]) -> None:
@@ -1467,12 +1532,26 @@ class BoardServer:
                     return int(raw) if raw.lstrip("-").isdigit() else None
                 def lines(key):
                     return [ln.strip() for ln in str(form.get(key) or "").splitlines() if ln.strip()]
+                def picker_opts(picker):
+                    cli = str(form.get("cli-" + picker) or "").strip()
+                    sub = str(form.get("cliModel-" + picker) or "").strip()
+                    effort = str(form.get("cliEffort-" + picker) or form.get("effort-" + picker) or "").strip()
+                    out = {}
+                    if cli:
+                        out["cli"] = cli
+                    if sub:
+                        out["model"] = sub
+                    if effort and effort != "off":
+                        out["effort"] = effort
+                    return out
+                model_options = {p: picker_opts(p) for p in ("main", "utility", "fallback")}
                 values: Dict[str, Any] = {
                     "boardName": str(form.get("boardName") or "").strip() or None,
                     "username": str(form.get("username") or "").strip() or None,
                     "model": str(form.get("model") or "").strip() or None,
                     "utilityModel": str(form.get("utilityModel") or "").strip() or None,
                     "fallbackModel": str(form.get("fallbackModel") or "").strip() or None,
+                    "modelOptions": {k: v for k, v in model_options.items() if v},
                     "maxSteps": num("maxSteps"),
                     "maxDuration": num("maxDuration"),
                     "loopbackRetries": num("loopbackRetries"),
@@ -1547,6 +1626,17 @@ class BoardServer:
                     self._redirect("/?config=1")
                 elif path == "/api/tickets":
                     self._send(200, json.dumps({"tickets": server.board.list()}), "application/json")
+                elif path == "/api/cli-models":
+                    # What the picked CLI itself accepts (models + efforts),
+                    # probed live — the config panel's CLI selector reads it.
+                    cli = (params.get("cli") or [""])[0]
+                    try:
+                        from .models.probe import probe
+
+                        info = probe(cli) if cli else {"models": [], "efforts": []}
+                    except Exception as exc:
+                        info = {"models": [], "efforts": [], "error": str(exc)}
+                    self._send(200, json.dumps(info), "application/json")
                 elif path.startswith("/tickets/"):
                     self._redirect("/?selected=%s" % quote(unquote(path[len("/tickets/"):])))
                 else:

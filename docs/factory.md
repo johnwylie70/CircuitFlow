@@ -104,7 +104,13 @@ body, below under "Naming and the service loop".
   `max_threads`, `station_trace`, `lane_names`, `board_name`, and
   `board_project` (the external board's project key, e.g. Jira's `OPS` —
   distinct from `project`, the folder) — so the
-  declaration in code is the whole default configuration. The plant reads
+  declaration in code is the whole default configuration. Per-picker model
+  options ride the same record as `modelOptions` (`main`/`utility`/
+  `fallback`, each `{cli, model, effort}`): the CLI sub-model and effort
+  the config panels' gear expanders pick from the CLI's own probed list
+  (unset = the CLI's last-used model). The plant resolves them into the
+  same bindings a CONFIG entry would build, and the Circuitry writer
+  emits them as CONFIG bindings in the generated file. The plant reads
   only the project folder and the code;
   it never looks a value up in a host at run time. Precedence: the code
   declaration is the default; board-edited values override it at run time

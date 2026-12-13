@@ -503,7 +503,7 @@ class _ManagerSession:
 
     def _model(self) -> Any:
         factory = self.factory
-        model = factory._effective("utilityModel", factory.utility_model)
+        model = factory._picker_model("utility")
         if model is None:
             model = factory._effective_model()
         return factory._resolved_model(model)
@@ -716,6 +716,7 @@ class Factory:
             "config": {
                 "project": self.project, "model": self.model, "username": self.board_username,
                 "utilityModel": self.utility_model, "fallbackModel": self.fallback_model,
+                "modelOptions": self._load_config().get("modelOptions") or {},
                 "maxSteps": self.max_steps, "maxDuration": self.max_duration,
                 "loopbackRetries": self._loopback_retries_explicit,
                 "maximizeThroughput": self.maximize_throughput,
@@ -803,8 +804,45 @@ class Factory:
             return configured
         return code_value if code_value is not None else default
 
+    _PICKER_KEYS = {"main": "model", "utility": "utilityModel", "fallback": "fallbackModel"}
+
+    def _picker_model(self, picker: str) -> Any:
+        """The effective model for one config-panel picker (main/utility/
+        fallback), honoring the panel's per-picker modelOptions: a CLI
+        sub-model + effort (`{cli, model, effort}` — the board panel's CLI
+        selector, probed from the CLI itself) or a hosted effort. Returns
+        a binding dict when options apply; `_resolved_model` builds it.
+        """
+        code_value = {"main": self.model, "utility": self.utility_model,
+                      "fallback": self.fallback_model}[picker]
+        value = self._effective(self._PICKER_KEYS[picker], code_value)
+        opts = (self._load_config().get("modelOptions") or {}).get(picker)
+        if not isinstance(opts, dict) or not opts:
+            return value
+        from .models.cli import DEFAULT_COMMANDS
+
+        effort = str(opts["effort"]) if opts.get("effort") else None
+        sub = str(opts["model"]) if opts.get("model") else None
+        cli = str(opts["cli"]) if opts.get("cli") else None
+        if cli or (isinstance(value, str) and value in DEFAULT_COMMANDS):
+            binding: Dict[str, Any] = {"provider": "cli", "cli": cli or value}
+            if sub:
+                binding["model"] = sub
+            if effort and effort != "off":
+                binding["effort"] = effort
+            return binding
+        if effort and effort != "off":
+            binding = {"model": sub or value}
+            if opts.get("provider"):
+                binding["provider"] = str(opts["provider"])
+            if opts.get("base_url"):
+                binding["base_url"] = str(opts["base_url"])
+            binding["effort"] = effort
+            return binding
+        return sub or value
+
     def _effective_model(self) -> Any:
-        return self._effective("model", self.model)
+        return self._picker_model("main")
 
     def _resolved_model(self, value: Any) -> Any:
         """A model name -> the object it binds to, via this plant's CONFIG.
@@ -815,6 +853,11 @@ class Factory:
         for every station alike. Without a captured CONFIG the name
         travels as-is, exactly as before.
         """
+        if isinstance(value, dict):
+            # A panel-assembled binding (modelOptions): build it directly.
+            from .models.registry import binding_model
+
+            return binding_model(value)
         if not isinstance(value, str) or self._config is None:
             return value
         from .models.registry import resolve as _resolve_model
@@ -1063,7 +1106,7 @@ class Factory:
         JSON jobs, the same limitation Circuitry answers with its MCP
         server (the lib has no MCP server yet)."""
         model = self._resolved_model(
-            self._effective("utilityModel", self.utility_model) or self._effective_model())
+            self._picker_model("utility") or self._effective_model())
         if isinstance(model, str):
             from .models.registry import resolve as _resolve_model
             model = _resolve_model(model, {"CONFIG": self._config or {}}, "the spec split")
@@ -1210,7 +1253,7 @@ class Factory:
         if role not in ("validate", "review", "visualqa") and "test_strategy" in work:
             work = {k: v for k, v in work.items() if k != "test_strategy"}
         self._clear_connection(work)
-        fallback = self._effective("fallbackModel", self.fallback_model)
+        fallback = self._picker_model("fallback")
         quirk_retried = False
         attempt = 1
         model_override: Any = None
