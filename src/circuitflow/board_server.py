@@ -114,6 +114,7 @@ background:linear-gradient(90deg,#06b6d4,#c084fc);-webkit-background-clip:text;b
 .ctx-sep{border-top:1px solid #3f3f46;margin:4px 0}
 .ai-badge{margin-left:auto;font-size:9px;font-weight:600;line-height:1;padding:2px 4px;border-radius:3px;color:#98BE84;background:rgba(152,190,132,.2)}
 .card.splitting{opacity:.55;cursor:wait}
+.split-error{background:rgba(220,38,38,.15);color:#FCA5A5;border-bottom:1px solid rgba(220,38,38,.4);padding:.5rem .75rem;font-size:12px}
 .card .topline{display:flex;align-items:flex-start;justify-content:space-between;gap:.25rem}
 .card .ttl{color:#e4e4e7;line-height:1.35;display:flex;gap:.35rem;align-items:flex-start}
 .card .prio{font-size:10px;flex:none} .card .rcount{font-size:10px;color:#71717a;flex:none}
@@ -397,6 +398,7 @@ setInterval(()=>{
   const panelOpen=document.getElementById('configPanel')&&document.getElementById('configPanel').classList.contains('open');
   if(typing||comp||panelOpen) return;
   if(typeof selection!=='undefined'&&selection.size>1) return; // a live multi-selection is work in progress
+  if(typeof splitInFlight!=='undefined'&&splitInFlight) return; // a spec-split model call is running
   location.reload();
 },8000);
 // drag: cards between lanes, headers to rearrange, right-edge resize
@@ -414,10 +416,18 @@ let dragIds=[];
 // ranges from the anchor card within the lane; dragging any selected card
 // carries the whole selection. A plain click keeps the preview behaviour.
 const selection=new Set();
+let splitInFlight=false;
 let anchorId=new URLSearchParams(location.search).get('selected');
 if(anchorId)selection.add(anchorId);
 function paintSelection(){document.querySelectorAll('.card[data-id]').forEach(c=>c.classList.toggle('selected',selection.has(c.dataset.id)));}
 paintSelection();
+// A failed spec split redirects back with ?split_error=…&msg=… (and the
+// reason on the spec's trail): surface it instead of silently doing nothing.
+if(new URLSearchParams(location.search).get('split_error')){
+  const b=document.createElement('div');b.className='split-error';b.setAttribute('role','alert');
+  b.textContent='Create backlog tickets failed: '+(new URLSearchParams(location.search).get('msg')||'the model returned no jobs')+' (recorded on the spec trail)';
+  document.body.prepend(b);
+  const u=new URL(location);u.searchParams.delete('split_error');u.searchParams.delete('msg');history.replaceState({},'',u.pathname+u.search+u.hash);}
 document.querySelectorAll('.card[data-id]').forEach(c=>{
   c.addEventListener('click',e=>{
     const id=c.dataset.id;
@@ -526,10 +536,10 @@ document.querySelectorAll('.card[data-id]').forEach(c=>{
       sep();
     }
     if(c.dataset.kind==='spec'||colState==='specs'){
-      menu.appendChild(ctxItem('✦ Create backlog tickets',()=>{c.classList.add('splitting');
+      menu.appendChild(ctxItem('✦ Create backlog tickets',()=>{c.classList.add('splitting');splitInFlight=true;
         const tl=c.querySelector('.topline');
         if(tl&&!tl.querySelector('[data-split-spin]')){const s=document.createElement('span');s.className='spinner';s.dataset.splitSpin='1';s.title='Creating backlog tickets…';tl.prepend(s);}
-        ctxPost('/spec-split',{id:id});},'#90AAE4',"Run a harness on this spec (the board's model): it reads the board and files the spec's jobs into Backlog",'AI'));
+        ctxPost('/spec-split',{id:id}).finally(()=>{splitInFlight=false;});},'#90AAE4',"Run a harness on this spec (the board's model): it reads the board and files the spec's jobs into Backlog",'AI'));
       sep();
     }
     menu.appendChild(ctxItem('Duplicate',()=>ctxPost('/duplicate',{id:id})));
@@ -1678,7 +1688,26 @@ class BoardServer:
                         pass
                     self._redirect("/")
                     return
-                if path in ("/duplicate", "/decline", "/delete", "/dispatch", "/spec-split"):
+                if path == "/spec-split":
+                    ticket_id = str(form.get("id", ""))
+                    try:
+                        server.spec_split(ticket_id)
+                    except Exception as exc:
+                        # Never silent: the reason lands on the spec's trail
+                        # and the redirect carries it to an error banner.
+                        try:
+                            server.board.update(
+                                ticket_id,
+                                trail={"event": "spec-split-error", "error": str(exc)[:300],
+                                       "via": "served-board"})
+                        except Exception:
+                            pass
+                        self._redirect("/?split_error=%s&msg=%s"
+                                       % (quote(ticket_id), quote(str(exc)[:160])))
+                        return
+                    self._redirect("/")
+                    return
+                if path in ("/duplicate", "/decline", "/delete", "/dispatch"):
                     try:
                         ticket_id = str(form.get("id", ""))
                         if path == "/duplicate":
@@ -1687,10 +1716,8 @@ class BoardServer:
                             server.decline_ticket(ticket_id)
                         elif path == "/delete":
                             server.delete_ticket(ticket_id)
-                        elif path == "/dispatch":
-                            server.dispatch_ticket(ticket_id, str(form.get("station", "")))
                         else:
-                            server.spec_split(ticket_id)
+                            server.dispatch_ticket(ticket_id, str(form.get("station", "")))
                     except Exception:
                         pass  # a refused gesture changes nothing (the board reloads as-is)
                     self._redirect("/")

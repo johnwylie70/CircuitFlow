@@ -1042,6 +1042,33 @@ def test_spec_split_button_files_backlog_jobs_with_dependencies(tmp_path):
         thread.join(timeout=10)
 
 
+def test_spec_split_failure_records_trail_and_redirects_with_error(tmp_path):
+    import urllib.parse
+    import urllib.request
+
+    def boom(spec):
+        raise RuntimeError("model returned no text")
+
+    board = MemoryBoard([ticket("S1", title="Fragile spec", kind="spec", list="specs")])
+    plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=1,
+                    pipeline=[fake("build", complete())], gate="human", splitter=boom)
+    stop, thread = _serve_started(plant)
+    try:
+        request = urllib.request.Request(
+            plant.board_url + "/spec-split",
+            data=urllib.parse.urlencode({"id": "S1"}).encode(), method="POST")
+        with _get(request) as response:
+            final_url = response.geturl()
+        assert "split_error=S1" in final_url and "model%20returned%20no%20text" in final_url
+        assert [t for t in board.list() if t.get("parent_id") == "S1"] == []  # nothing filed
+        trail = board.get("S1")["trail"]
+        assert any(e.get("event") == "spec-split-error" and "no text" in str(e.get("error"))
+                   for e in trail)
+    finally:
+        stop.set()
+        thread.join(timeout=10)
+
+
 def test_serve_can_start_paused(tmp_path):
     board = MemoryBoard([ticket("T1")])
     plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=1,
