@@ -69,6 +69,43 @@ lands as a block, in the selection's order, in another lane or at a new
 position in its own. The block's tickets take consecutive `order` stamps
 at the drop point, so claims follow the dragged order.
 
+## The board API: CRUD and move
+
+The same operations the served board's UI performs are plain functions
+over any board object (`circuitflow.board`, re-exported at top level):
+
+| Function | What it does |
+|---|---|
+| `create_ticket(board, {...})` | Add a ticket; returns the stored ticket |
+| `get_ticket(board, id)` | Read one ticket, or `None` |
+| `list_tickets(board, state=None)` | List tickets in lane order |
+| `update_ticket(board, id, **fields)` | Set fields (`state=`, `list=`, `order=`, `trail=`, …) |
+| `delete_ticket(board, id)` | Remove the ticket from the store |
+| `move_ticket(board, id, state=None, to_list=None, order=None, before_id=None)` | Move a ticket between lanes/states |
+
+```python
+from circuitflow import create_ticket, move_ticket, board as board_api
+
+ticket = create_ticket(my_board, {
+    "id": "WEB-9", "title": "Export CSV includes hidden columns",
+    "status": "Ready for Factory", "labels": ["factory-ready"],
+})
+
+# Lane moves are data, not gestures: state/list change, order stamps the
+# position, and the trail records the move. `before_id` inserts into that
+# ticket's lane at that point — the whole lane is restamped, so the order
+# the factory claims from is the order you just set.
+move_ticket(my_board, "WEB-9", state="queued", to_list="queued")
+move_ticket(my_board, "WEB-9", before_id="WEB-3")   # top of WEB-3's lane, next claim
+board_api.delete_ticket(my_board, "WEB-9")
+```
+
+A custom board implements the protocol surface — `add`, `ready`,
+`claim`, `update`, `get`, `list`, `report`, `reports` are what the plant
+requires; `delete` and `move` complete the parity (the helpers above
+delegate to them when present, and `move_ticket` falls back to `update`
+when a board has no `move`).
+
 ## One ticket end to end
 
 1. **Queue.** You drag a Backlog (or Triage, or mirror) card to Queued.

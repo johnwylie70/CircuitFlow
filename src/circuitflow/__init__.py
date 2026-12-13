@@ -23,10 +23,14 @@ from .knowledge import Knowledge, MemoryStore, HttpStore, register_engine
 from .procs import proc
 from .stations import station
 from .tools import Tool, define_tool, tool
+from .board import (create_ticket, delete_ticket, get_ticket, list_tickets,
+                    move_ticket, update_ticket)
 from . import board, knowledge, models
 
 __all__ = [
     "flow", "agent", "harness", "factory", "station", "manager", "stations",
     "retry", "RetryExhausted", "tool", "proc",
+    "create_ticket", "get_ticket", "list_tickets", "update_ticket",
+    "delete_ticket", "move_ticket",
     "board", "knowledge", "models", "__version__",
 ]

@@ -247,7 +247,7 @@ href="tutorial.html">Tutorial</a></td>
 <tr>
 <td><code>Board</code></td>
 <td>The protocol:
-<code>add/ready/claim/update/get/delete/list/report/reports</code></td>
+<code>add/ready/claim/update/get/delete/move/list/report/reports</code></td>
 </tr>
 <tr>
 <td><code>MemoryBoard</code></td>
@@ -256,6 +256,14 @@ href="tutorial.html">Tutorial</a></td>
 <tr>
 <td><code>SqliteBoard</code></td>
 <td>The local board: tickets + reports in the project’s sqlite file</td>
+</tr>
+<tr>
+<td><code>create_ticket</code> / <code>get_ticket</code> /
+<code>list_tickets</code> / <code>update_ticket</code> /
+<code>delete_ticket</code> / <code>move_ticket</code></td>
+<td>CRUD + lane moves over any board
+(<code>move_ticket(..., before_id=…)</code> stamps the lane order the
+factory claims from)</td>
 </tr>
 </tbody>
 </table>

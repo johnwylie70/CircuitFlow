@@ -16,6 +16,8 @@ def test_the_public_names_exist():
     assert circuitflow.__all__ == [
         "flow", "agent", "harness", "factory", "station", "manager", "stations",
         "retry", "RetryExhausted", "tool", "proc",
+        "create_ticket", "get_ticket", "list_tickets", "update_ticket",
+        "delete_ticket", "move_ticket",
         "board", "knowledge", "models", "__version__",
     ]
     for name in circuitflow.__all__:

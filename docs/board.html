@@ -144,6 +144,71 @@ insertion line it lands as a block, in the selection’s order, in another
 lane or at a new position in its own. The block’s tickets take
 consecutive <code>order</code> stamps at the drop point, so claims
 follow the dragged order.</p>
+<h2 id="the-board-api-crud-and-move">The board API: CRUD and move</h2>
+<p>The same operations the served board’s UI performs are plain
+functions over any board object (<code>circuitflow.board</code>,
+re-exported at top level):</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Function</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>create_ticket(board, {...})</code></td>
+<td>Add a ticket; returns the stored ticket</td>
+</tr>
+<tr>
+<td><code>get_ticket(board, id)</code></td>
+<td>Read one ticket, or <code>None</code></td>
+</tr>
+<tr>
+<td><code>list_tickets(board, state=None)</code></td>
+<td>List tickets in lane order</td>
+</tr>
+<tr>
+<td><code>update_ticket(board, id, **fields)</code></td>
+<td>Set fields (<code>state=</code>, <code>list=</code>,
+<code>order=</code>, <code>trail=</code>, …)</td>
+</tr>
+<tr>
+<td><code>delete_ticket(board, id)</code></td>
+<td>Remove the ticket from the store</td>
+</tr>
+<tr>
+<td><code>move_ticket(board, id, state=None, to_list=None, order=None, before_id=None)</code></td>
+<td>Move a ticket between lanes/states</td>
+</tr>
+</tbody>
+</table>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> create_ticket, move_ticket, board <span class="im">as</span> board_api</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>ticket <span class="op">=</span> create_ticket(my_board, {</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;id&quot;</span>: <span class="st">&quot;WEB-9&quot;</span>, <span class="st">&quot;title&quot;</span>: <span class="st">&quot;Export CSV includes hidden columns&quot;</span>,</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;status&quot;</span>: <span class="st">&quot;Ready for Factory&quot;</span>, <span class="st">&quot;labels&quot;</span>: [<span class="st">&quot;factory-ready&quot;</span>],</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Lane moves are data, not gestures: state/list change, order stamps the</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="co"># position, and the trail records the move. `before_id` inserts into that</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="co"># ticket&#39;s lane at that point — the whole lane is restamped, so the order</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="co"># the factory claims from is the order you just set.</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>move_ticket(my_board, <span class="st">&quot;WEB-9&quot;</span>, state<span class="op">=</span><span class="st">&quot;queued&quot;</span>, to_list<span class="op">=</span><span class="st">&quot;queued&quot;</span>)</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>move_ticket(my_board, <span class="st">&quot;WEB-9&quot;</span>, before_id<span class="op">=</span><span class="st">&quot;WEB-3&quot;</span>)   <span class="co"># top of WEB-3&#39;s lane, next claim</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>board_api.delete_ticket(my_board, <span class="st">&quot;WEB-9&quot;</span>)</span></code></pre></div>
+<p>A custom board implements the protocol surface — <code>add</code>,
+<code>ready</code>, <code>claim</code>, <code>update</code>,
+<code>get</code>, <code>list</code>, <code>report</code>,
+<code>reports</code> are what the plant requires; <code>delete</code>
+and <code>move</code> complete the parity (the helpers above delegate to
+them when present, and <code>move_ticket</code> falls back to
+<code>update</code> when a board has no <code>move</code>).</p>
 <h2 id="one-ticket-end-to-end">One ticket end to end</h2>
 <ol type="1">
 <li><strong>Queue.</strong> You drag a Backlog (or Triage, or mirror)

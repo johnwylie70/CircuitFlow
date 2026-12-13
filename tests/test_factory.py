@@ -1319,6 +1319,44 @@ def test_manager_session_overlay_groups_and_comments(tmp_path):
     assert board.get("B")["state"] == "queued"
 
 
+def test_board_crud_and_move_api(tmp_path):
+    from circuitflow import (create_ticket, delete_ticket, get_ticket, list_tickets,
+                             move_ticket, update_ticket)
+    from circuitflow.board import SqliteBoard as _SqliteBoard
+
+    for board in (MemoryBoard(), _SqliteBoard(tmp_path / "b.sqlite3")):
+        create_ticket(board, ticket("A"))
+        create_ticket(board, ticket("B"))
+        create_ticket(board, ticket("C"))
+        assert get_ticket(board, "B")["title"] == "Ticket B"
+        assert get_ticket(board, "ZZ") is None
+        assert [t["id"] for t in list_tickets(board, "queued")] == ["A", "B", "C"]
+        update_ticket(board, "B", priority=1)
+        assert board.get("B")["priority"] == 1
+        moved = move_ticket(board, "C", before_id="A")  # top of A's lane
+        assert moved["order"] == 0
+        assert [t["id"] for t in board.list("queued")] == ["C", "A", "B"]
+        moved = move_ticket(board, "C", state="triage", to_list="triage")
+        assert moved["state"] == "triage" and moved["list"] == "triage"
+        assert any(e.get("event") == "move" for e in moved["trail"])
+        delete_ticket(board, "B")
+        assert get_ticket(board, "B") is None
+        with pytest.raises(KeyError):
+            move_ticket(board, "ZZ", state="triage")
+
+
+def test_move_ticket_falls_back_to_update_without_board_move():
+    from circuitflow.board import move_ticket
+
+    class LegacyBoard(MemoryBoard):
+        move = None  # no move surface: the helper must fall back to update
+
+    board = LegacyBoard([ticket("A"), ticket("B")])
+    moved = move_ticket(board, "B", before_id="A")
+    assert moved["order"] == 0
+    assert [t["id"] for t in board.list("queued")] == ["B", "A"]
+
+
 def test_served_board_refuses_a_non_loopback_bind_without_a_password(tmp_path):
     plant = factory(board=MemoryBoard([ticket()]), project=str(tmp_path), queue=QUEUE,
                     lanes=1, pipeline=[fake("build", complete())])

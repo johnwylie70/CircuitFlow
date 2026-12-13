@@ -91,6 +91,9 @@ class Board(Protocol):
 
     def delete(self, ticket_id: str) -> None: ...
 
+    def move(self, ticket_id: str, *, state: Optional[str] = None,
+             to_list: Optional[str] = None, order: Optional[float] = None) -> Dict[str, Any]: ...
+
     def list(self, state: Optional[str] = None) -> List[Dict[str, Any]]: ...
 
     def report(self, record: Dict[str, Any]) -> Dict[str, Any]: ...
@@ -156,6 +159,16 @@ class MemoryBoard:
     def delete(self, ticket_id: str) -> None:
         with self._lock:
             self._tickets.pop(str(ticket_id), None)
+
+    def move(self, ticket_id: str, *, state: Optional[str] = None,
+             to_list: Optional[str] = None, order: Optional[float] = None) -> Dict[str, Any]:
+        fields: Dict[str, Any] = {}
+        if to_list is not None:
+            fields["list"] = to_list
+        if order is not None:
+            fields["order"] = order
+        return self.update(ticket_id, state=state,
+                           trail={"event": "move", "to_state": state, "to_list": to_list}, **fields)
 
     def list(self, state: Optional[str] = None) -> List[Dict[str, Any]]:
         with self._lock:
@@ -236,6 +249,16 @@ class SqliteBoard:
             self._conn.execute("DELETE FROM tickets WHERE id = ?", (str(ticket_id),))
             self._conn.commit()
 
+    def move(self, ticket_id: str, *, state: Optional[str] = None,
+             to_list: Optional[str] = None, order: Optional[float] = None) -> Dict[str, Any]:
+        fields: Dict[str, Any] = {}
+        if to_list is not None:
+            fields["list"] = to_list
+        if order is not None:
+            fields["order"] = order
+        return self.update(ticket_id, state=state,
+                           trail={"event": "move", "to_state": state, "to_list": to_list}, **fields)
+
     def list(self, state: Optional[str] = None) -> List[Dict[str, Any]]:
         with self._lock:
             rows = self._conn.execute("SELECT data FROM tickets ORDER BY rowid").fetchall()
@@ -258,3 +281,94 @@ class SqliteBoard:
     def close(self) -> None:
         with self._lock:
             self._conn.close()
+
+
+# ---------------------------------------------------------------------------
+# The board CRUD + move API: plain functions over any board object.
+#
+# The same operations the served board's UI performs, callable from code
+# (and from stations/agents) against whatever board the plant feeds from.
+# They delegate to the board's own methods when it has them; `move_ticket`
+# falls back to `update` for boards without a `move`.
+# ---------------------------------------------------------------------------
+
+def create_ticket(board: Any, ticket: Dict[str, Any]) -> Dict[str, Any]:
+    """Create (add) a ticket on the board. Returns the stored ticket."""
+    return board.add(dict(ticket))
+
+
+def get_ticket(board: Any, ticket_id: str) -> Optional[Dict[str, Any]]:
+    """Read one ticket by id, or None."""
+    return board.get(str(ticket_id))
+
+
+def list_tickets(board: Any, state: Optional[str] = None) -> List[Dict[str, Any]]:
+    """List tickets (optionally one state), in the board's lane order."""
+    return board.list(state)
+
+
+def update_ticket(board: Any, ticket_id: str, **fields: Any) -> Dict[str, Any]:
+    """Update fields on a ticket (`state=`, `list=`, `order=`, `trail=`...)."""
+    return board.update(str(ticket_id), **fields)
+
+
+def delete_ticket(board: Any, ticket_id: str) -> None:
+    """Delete a ticket from the board. Boards without `delete` say so by name."""
+    delete = getattr(board, "delete", None)
+    if not callable(delete):
+        raise ValueError("this board does not support delete: %r" % type(board).__name__)
+    delete(str(ticket_id))
+
+
+def move_ticket(board: Any, ticket_id: str, *, state: Optional[str] = None,
+                to_list: Optional[str] = None, order: Optional[float] = None,
+                before_id: Optional[str] = None) -> Dict[str, Any]:
+    """Move a ticket to a state and/or list, optionally before another ticket.
+
+    `before_id` inserts the ticket into that ticket's lane at that point:
+    the lane (same state+list) is restamped with sequential `order`
+    values, so the move is the order the factory claims from. With no
+    `state`/`to_list`, the ticket adopts the target ticket's lane.
+    """
+    ticket = board.get(str(ticket_id))
+    if ticket is None:
+        raise KeyError("no such ticket: %r" % (ticket_id,))
+    if before_id is not None and str(before_id) == str(ticket_id):
+        return ticket
+
+    def _move(**kwargs: Any) -> Dict[str, Any]:
+        move = getattr(board, "move", None)
+        if callable(move):
+            return move(str(ticket_id), **kwargs)
+        fields: Dict[str, Any] = {}
+        if kwargs.get("to_list") is not None:
+            fields["list"] = kwargs["to_list"]
+        if kwargs.get("order") is not None:
+            fields["order"] = kwargs["order"]
+        return board.update(str(ticket_id), state=kwargs.get("state"),
+                            trail={"event": "move", "to_state": kwargs.get("state"),
+                                   "to_list": kwargs.get("to_list")}, **fields)
+
+    if before_id is None:
+        return _move(state=state, to_list=to_list, order=order)
+    target = board.get(str(before_id))
+    if target is None:
+        raise KeyError("no such ticket: %r" % (before_id,))
+    lane_state = state if state is not None else (
+        target.get("state") if to_list is None else ticket.get("state"))
+    lane_list = to_list if to_list is not None else (
+        target.get("list") if state is None else ticket.get("list"))
+    moved = _move(state=lane_state, to_list=lane_list, order=order)
+    lane = [t for t in board.list()
+            if t.get("state") == lane_state and (t.get("list") or None) == (lane_list or None)
+            and not t.get("declined")]
+    ids = [t["id"] for t in lane if t["id"] != str(ticket_id)]
+    if str(before_id) in ids:
+        ids.insert(ids.index(str(before_id)), str(ticket_id))
+    else:
+        ids.append(str(ticket_id))
+    for index, tid in enumerate(ids):
+        current = board.get(tid)
+        if current is not None and current.get("order") != index:
+            board.update(tid, order=index)
+    return board.get(str(ticket_id)) or moved
