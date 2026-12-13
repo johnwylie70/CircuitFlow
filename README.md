@@ -62,7 +62,7 @@ CONFIG = {
         "claude-code": {"provider": "cli", "cli": "claude-code",
                         "model": "claude-opus-5-5", "effort": "high"},
         "opencode": {"provider": "cli", "cli": "opencode",
-                     "model": "opencode-go/deepseek-v4-pro"},
+                     "model": "opencode-go/kimi-k3.1-pro", "effort": "deep"},
     }
 }
 

@@ -108,14 +108,14 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a hr
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;claude-code&quot;</span>: {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;cli&quot;</span>, <span class="st">&quot;cli&quot;</span>: <span class="st">&quot;claude-code&quot;</span>,</span>
 <span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>                        <span class="st">&quot;model&quot;</span>: <span class="st">&quot;claude-opus-5-5&quot;</span>, <span class="st">&quot;effort&quot;</span>: <span class="st">&quot;high&quot;</span>},</span>
 <span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;opencode&quot;</span>: {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;cli&quot;</span>, <span class="st">&quot;cli&quot;</span>: <span class="st">&quot;opencode&quot;</span>,</span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>                     <span class="st">&quot;model&quot;</span>: <span class="st">&quot;opencode-go/deepseek-v4-pro&quot;</span>},</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>                     <span class="st">&quot;model&quot;</span>: <span class="st">&quot;opencode-go/kimi-k3.1-pro&quot;</span>, <span class="st">&quot;effort&quot;</span>: <span class="st">&quot;deep&quot;</span>},</span>
 <span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    }</span>
 <span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
 <p>The factory then writes <code>model="claude-code"</code>: the CLI’s
 name, bound above to Opus 5.5 thinking at high effort.
 <code>fallback_model="opencode"</code> names the second binding —
-OpenCode running its DeepSeek model — for the connection cycle and the
-one quirk retry.</p>
+OpenCode running its latest Kimi model — for the connection cycle and
+the one quirk retry.</p>
 <h2 id="tune-one-station-name-the-rest-by-role">3. Tune one station,
 name the rest by role</h2>
 <p>A role name in the pipeline uses that role’s default station. Write a

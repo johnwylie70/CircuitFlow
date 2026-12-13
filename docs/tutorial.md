@@ -37,14 +37,14 @@ CONFIG = {
         "claude-code": {"provider": "cli", "cli": "claude-code",
                         "model": "claude-opus-5-5", "effort": "high"},
         "opencode": {"provider": "cli", "cli": "opencode",
-                     "model": "opencode-go/deepseek-v4-pro"},
+                     "model": "opencode-go/kimi-k3.1-pro", "effort": "deep"},
     }
 }
 ```
 
 The factory then writes `model="claude-code"`: the CLI's name, bound
 above to Opus 5.5 thinking at high effort. `fallback_model="opencode"`
-names the second binding — OpenCode running its DeepSeek model — for
+names the second binding — OpenCode running its latest Kimi model — for
 the connection cycle and the one quirk retry.
 
 ## 3. Tune one station, name the rest by role
