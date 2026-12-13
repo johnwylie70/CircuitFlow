@@ -75,10 +75,17 @@ background:linear-gradient(90deg,#06b6d4,#c084fc);-webkit-background-clip:text;b
 #board{display:flex;overflow-x:auto;flex:1;min-width:0;padding:.5rem;align-items:flex-start}
 .col{position:relative;width:224px;flex:0 0 224px;display:flex;flex-direction:column;background:rgba(24,24,27,.4);border:1px solid rgba(63,63,70,.6);border-radius:8px;overflow:hidden;max-height:100%}
 .lane-addwrap{padding:.25rem .5rem .5rem;flex:none}
-.lane-add{width:100%;background:none;border:1px dashed rgba(82,82,91,.7);border-radius:6px;color:#71717a;font-size:14px;line-height:1.4;cursor:pointer;opacity:0;transition:opacity .15s}
+.lane-add{width:100%;background:rgba(39,39,42,.6);border:1px solid rgba(63,63,70,.6);border-radius:6px;color:#a1a1aa;font-size:14px;line-height:1.4;cursor:pointer;opacity:0;transition:opacity .15s}
 .col:hover .lane-add{opacity:1}
 .col[data-state='specs'] .lane-add{opacity:1}
-.lane-add:hover{color:#e4e4e7;border-color:#71717a}
+.lane-add:hover{color:#e4e4e7;background:#27272a}
+.lane-composer{border-color:#4b8bf5;background:#1c1c1f}
+.lane-composer textarea{width:100%;background:none;border:0;color:#f4f4f5;font-size:13px;outline:none;resize:none;font-family:inherit;min-height:44px}
+.lane-composer textarea::placeholder{color:#71717a}
+.lc-bar{display:flex;align-items:center;justify-content:space-between;margin-top:.35rem}
+.lc-kind{background:#27272a;border:1px solid #3f3f46;border-radius:6px;color:#d4d4d8;font-size:11px;padding:.25rem .4rem;outline:none}
+.lc-go{background:#27272a;border:1px solid #3f3f46;border-radius:6px;color:#d4d4d8;padding:.3rem .55rem;cursor:pointer;font-size:12px}
+.lc-go:hover{background:#3f3f46;color:#fff}
 .col.owner-factory{border-color:rgba(144,170,228,.3)} .col.owner-human{border-color:rgba(229,168,128,.3)}
 .col.drop{border-color:#90AAE4;background:rgba(144,170,228,.08)}
 .col>h2{font-size:12px;margin:0;padding:.5rem .75rem;border-bottom:1px solid rgba(63,63,70,.6);font-weight:600;display:flex;gap:.35rem;align-items:center;cursor:grab;color:#d4d4d8;flex:none}
@@ -281,13 +288,59 @@ document.querySelectorAll('.col').forEach(col=>col.addEventListener('click',e=>{
   if(e.target.closest('.card')||e.target.closest('.collapse-btn')||e.target.closest('.resize')) return;
   setTargetColumn(col);}));
 const initialTarget=document.querySelector('.col.target'); if(initialTarget) applyTarget(initialTarget);
-// Bottom-of-lane + : aim the composer at that lane and open it there.
+// Bottom-of-lane + (Jira-style): an inline title input opens in the lane;
+// Enter creates the ticket there, Esc cancels.
 document.querySelectorAll('.lane-add').forEach(b=>b.addEventListener('click',e=>{
   e.stopPropagation();
-  const col=b.closest('.col'); if(col) applyTarget(col);
-  document.getElementById('ctarget').value=targetCol;
-  composer.classList.add('open'); document.getElementById('newticket').style.display='none';
-  document.getElementById('ctitle').focus();}));
+  const col=b.closest('.col'); if(!col||col.querySelector('.lane-composer')) return;
+  applyTarget(col);
+  const wrap=document.createElement('div'); wrap.className='card lane-composer';
+  const isSpecLane=col.dataset.state==='specs';
+  wrap.innerHTML="<input class='lc-title' placeholder='Name this ticket…' aria-label='Ticket title' style='display:none;width:100%;background:none;border:0;color:#f4f4f5;font-size:13px;font-weight:500;outline:none;margin-bottom:.35rem'>"
+    +"<textarea rows='2' placeholder='What needs to be done?' aria-label='Ticket title'></textarea>"
+    +"<div class='lc-bar'><select class='lc-kind' aria-label='Ticket type'>"
+    +"<option value='ticket'"+(isSpecLane?'':' selected')+">☑ Task</option>"
+    +"<option value='spec'"+(isSpecLane?' selected':'')+">▦ Spec</option></select>"
+    +"<button type='button' class='lc-go' title='Create (Enter)'>↵</button></div>";
+  col.querySelector('.cards').appendChild(wrap);
+  const input=wrap.querySelector('textarea'); input.focus();
+  const titleInput=wrap.querySelector('.lc-title');
+  let expanded=false, boxGrew=false, titleEnters=0;
+  const create=(title,notes)=>{
+    fetch('/tickets',{method:'POST',body:new URLSearchParams({title:title,notes:notes,target:col.dataset.state,
+      kind:wrap.querySelector('.lc-kind').value,icon:document.getElementById('cicon').value})})
+      .then(()=>location.reload());};
+  // Two-step resolution, as Circuitry's composer: short text keeps the title
+  // and offers a description; long text keeps the description and offers a title.
+  const resolveStep=()=>{
+    const raw=input.value.trim(); if(!raw) return;
+    const lines=raw.split('\n').map(l=>l.trim()).filter(Boolean);
+    const long=raw.length>=160||lines.some(l=>l.length>=100)||boxGrew; boxGrew=false;
+    if(long){expandInline('',raw,true);return;}
+    if(lines.length>1){
+      let chain=Promise.resolve();
+      lines.forEach(line=>{chain=chain.then(()=>fetch('/tickets',{method:'POST',
+        body:new URLSearchParams({title:line,target:col.dataset.state,kind:wrap.querySelector('.lc-kind').value,icon:document.getElementById('cicon').value})}))});
+      chain.then(()=>location.reload()); return;}
+    expandInline(raw,'',false);};
+  function expandInline(title,notes,focusTitle){
+    expanded=true; titleInput.style.display=''; titleInput.value=title; input.value=notes; titleEnters=0;
+    (focusTitle?titleInput:input).focus();}
+  const submitExpanded=()=>{
+    if(!input.value.trim()&&!titleInput.value.trim()){wrap.remove();return;}
+    create(titleInput.value.trim(),input.value.trim());};
+  titleInput.addEventListener('keydown',ev=>{
+    if(ev.key==='Escape'){ev.preventDefault();expanded=false;titleInput.style.display='none';input.value=input.value||titleInput.value;input.focus();return;}
+    if(ev.key==='Enter'){ev.preventDefault();titleEnters++;
+      if(titleEnters>=2) submitExpanded(); else input.focus();}});
+  input.addEventListener('input',()=>{boxGrew=input.scrollHeight>44;});
+  input.addEventListener('keydown',ev=>{
+    if(ev.key==='Escape'){wrap.remove();return;}
+    if(ev.key==='Enter'&&!ev.shiftKey){
+      ev.preventDefault(); expanded?submitExpanded():resolveStep();}});
+  wrap.querySelector('.lc-go').addEventListener('click',()=>{expanded?submitExpanded():resolveStep();});
+  wrap.addEventListener('focusout',ev=>{
+    if(!wrap.contains(ev.relatedTarget)&&!input.value.trim()) wrap.remove();});}));
 // search
 const searchbar=document.getElementById('searchbar');
 document.getElementById('searchbtn').addEventListener('click',()=>{
@@ -810,9 +863,8 @@ class BoardServer:
                         empty_text = "Nothing here yet" if col.get("system", True) else "Drop tickets here"
                         parts.append("<div class='empty'>%s</div>" % empty_text)
                     parts.append("</div>")
-                    if key == "specs" or key.startswith("custom:") or col.get("provider"):
-                        parts.append("<div class='lane-addwrap'><button type='button' class='lane-add' title='Add a ticket to %s'>+</button></div>"
-                                     % _esc(col["name"]))
+                    parts.append("<div class='lane-addwrap'><button type='button' class='lane-add' title='Add a ticket to %s'>+</button></div>"
+                                 % _esc(col["name"]))
                     parts.append("<div class='resize' title='Drag to resize'></div></section>")
                 parts.append("</div>")
                 selected = (params.get("selected") or [None])[0]
@@ -1258,12 +1310,13 @@ class BoardServer:
                         notes = "\n".join(lines[1:]).strip()
                     target = str(form.get("target") or "queued")
                     if title or notes:  # a long commit may land unnamed; the preview names it
+                        chosen_kind = str(form.get("kind") or "")
                         ticket: Dict[str, Any] = {
                             "id": "T-%s" % uuid.uuid4().hex[:8], "title": title,
-                            "kind": "spec" if target == "specs" else "ticket",
+                            "kind": chosen_kind if chosen_kind in ("ticket", "spec") else ("spec" if target == "specs" else "ticket"),
                             "icon": str(form.get("icon") or "✎"),
                             "list": _list_for_column(target),
-                            "state": "triage" if target == "triage" else "queued",
+                            "state": target if target in ("queued", "in-flight", "review", "done", "triage") else "queued",
                             "status": server.queue.get("status"),
                             "labels": [server.queue["label"]] if server.queue.get("label") else [],
                         }
