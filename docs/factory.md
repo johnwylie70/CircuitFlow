@@ -44,7 +44,9 @@ release_factory.serve()
 ```
 
 Model this in Circuitry Studio and it writes the Python for you; the file is
-the same plant either way.
+the same plant either way. This declaration is the **shortform** (fixed
+pipeline); the **longform** is the `@factory` decorator with a custom lane
+body, below under "Naming and the service loop".
 
 - **Intake** — `queue` names what "ready" means on the board. `serve()` is the
   plant's loop: it watches the queue, claims while lanes are free, and keeps
@@ -53,9 +55,9 @@ the same plant either way.
   completion — it serves, indefinitely, until stopped. And when the factory
   runs on its own, outside Circuitry — which it must — `serve()` serves the
   board itself in the browser: a direct port of the Circuitry factory board,
-  with the same features — board lanes and ticket/spec cards, live station
-  monitoring, the gate queue with its dispositions, run log and report
-  trail, and the full config panel (models, retry bound, worktree policy,
+  with the same features — board lanes and ticket/spec cards, the gate
+  queue with its dispositions, report trails in the preview pane, and the
+  full config panel (models, retry bound, worktree policy,
   house rules, test strategies, integrations) writing the project's config
   files — served by the Python process (stdlib HTTP, localhost by default)
   over the same board data. When the board already has a UI — inside
@@ -91,7 +93,9 @@ the same plant either way.
   `fallback_model`, `max_steps`, `max_duration`, `loopback_retries`,
   `maximize_throughput`, `house_rules`, `local_test_strategy`,
   `cloud_test_strategy`, `environment`, `worktree_scope`, `max_worktrees`,
-  `max_threads`, `station_trace`, `lane_names`, `board_name` — so the
+  `max_threads`, `station_trace`, `lane_names`, `board_name`, and
+  `board_project` (the external board's project key, e.g. Jira's `OPS` —
+  distinct from `project`, the folder) — so the
   declaration in code is the whole default configuration. The plant reads
   only the project folder and the code;
   it never looks a value up in a host at run time. Precedence: the code
@@ -142,6 +146,14 @@ needs no function at all — put the role name in the pipeline.
 The plant is named for the plant, not its output: `release_factory`, not
 `release`. You start it (`serve()`), you do not call it — the loop, the claim,
 the lane allocation and the gate are the plant's, and it runs until stopped.
+`serve()` stops on Ctrl-C or a stop event; it returns a summary with the
+pass reports and the served board's URL. Its serving options are
+`host`/`port` (loopback, 8000 by default), `password` (board login, or
+`CIRCUITFLOW_BOARD_PASSWORD`), `board_ui` (force the served board on/off —
+by default it follows board ownership), `poll_interval`, and
+`start_paused=True` to come up paused. The board header's Pause button
+pauses claiming only — running walks finish to the gate — and Play resumes;
+the board itself stays up either way.
 
 `@factory` remains for the other case: a factory whose per-ticket path is
 custom code.
@@ -256,7 +268,7 @@ from circuitflow import factory, manager
 # provider's own variable). Models and bindings can also live in CONFIG.
 
 release_factory = factory(
-    board="jira", project="OPS",
+    board="jira", board_project="OPS", project=".", model="claude-sonnet-5-5",
     queue={"status": "Ready for Factory", "label": "factory-ready"},
     lanes=3, worktrees=True,
     pipeline=["plan", "build", "validate", "review"],
@@ -303,22 +315,24 @@ what CI and tests want.
 
 ## What it compiles to
 
-Two dialects, both idiomatic:
+Two dialects, both idiomatic — the same canvas, expanded:
 
-- **CircuitFlow** — plain Python: a `for` for the lanes, `ui.confirm(...)` for
-  the gate, a bounded `for` for the retry.
-- **LangGraph** — `interrupt()` for the gate, conditional edges and a counter
-  for the loop-back, `Send` for the lanes. The converged primitives, so a
-  generated file reads like something a LangGraph engineer wrote.
+- **CircuitFlow** — the declaration above: `pipeline` roles, `loopbacks`
+  on the `retry()` contract (bounded, findings ride forward), the gate as
+  a persisted park on the board, `serve()` as the plant loop.
+- **LangGraph** — `interrupt()` for the gate (with a checkpointer),
+  conditional edges and a counter for the loop-back, `Send` for the
+  lanes. The converged primitives, so a generated file reads like
+  something a LangGraph engineer wrote. The board/intake/manager/worktree
+  machinery has no LangGraph equivalent — it is host code around the
+  graph in every dialect; here `serve()` is that host loop, packaged.
 
-## Build order
+## Status and remaining slices
 
-1. Harness parity and git tools (stations).
-2. The retry edge as a shared construct.
-3. Exit operations routed as edges; attempts on the envelope.
-4. The gate: park, persist, resume.
-5. The board protocol and the sqlite board.
-
-Until then, a factory-shaped workflow in plain Python is a `for` loop over
-tickets calling harness sessions — useful, and the thing the construct will
-formalise.
+Implemented: the runner core (shortform + longform, manager validation,
+loop-backs, gate hold, `then`, worktrees, reports), the board protocol
+with local/sqlite and custom boards, the served browser board, and the
+full code↔panel configuration. Next slices, in order: the Jira/GitHub
+board adapters, the AI-backed manager session, git tools beyond
+worktrees, browser captures for review stations (see the plan's §31),
+and the writer/reader factory family in Circuitry.

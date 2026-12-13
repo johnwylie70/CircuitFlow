@@ -74,7 +74,7 @@ def chroma(name, entry):
 
     return ChromaStore()
 
-register_engine("chroma", Chroma)
+register_engine("chroma", chroma)
 ```
 
 The extra carries `chromadb`; the core stays standard-library, and the file

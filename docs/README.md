@@ -11,7 +11,8 @@ never describe different software.
 - [Knowledge](knowledge.md) — stores, engines, RAG gateways, wiring rules
 - [Procedures](procedures.md) — `@proc`, schemas, when an agent should call one
 - [Flows](flows.md) — `@flow`, control, branches and loops
-- [Factory](factory.md) — the planned construct (design, not shipped)
+- [Factory](factory.md) — the plant: boards, stations, lanes, gate, the
+  served board, and the code↔panel configuration
 
 The docstrings in `src/circuitflow/` are the API source of truth. These pages
 explain the same thing at the level of a task, with working examples.

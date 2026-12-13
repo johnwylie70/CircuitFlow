@@ -14,6 +14,10 @@ def classify(ticket: dict) -> str:
 severity = classify({"subject": "Server down", "body": "Everything is offline"})
 ```
 
+`model=` names a binding in the file's `CONFIG` (see [Models](models.md) —
+including CLI agents and `models.probe()` for the exact model/effort names
+each CLI accepts).
+
 - The **docstring is the prompt**.
 - The **arguments are the material**: a single value is sent as JSON, several
   are sent as `{"args": [...], "kwargs": {...}}`.

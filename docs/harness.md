@@ -112,7 +112,9 @@ run.
 A harness whose model is a CLI agent (`claude`, `opencode`, …) is delegated:
 the CLI brings its own tools and memory, so no tool schemas are sent and the
 session does not compact. The final text becomes the `complete` summary. Step
-and time limits still apply.
+and time limits still apply. Which of the CLI's models to run, and at what
+effort, is the binding's `model`/`effort` — `models.probe()` lists the exact
+names each CLI accepts (see [Models](models.md)).
 
 ## Limits
 

@@ -58,17 +58,23 @@ For an agent to call a flow, mark it with `@proc` instead (see
 
 - `circuitflow run` (tracing, breakpoints, the event stream) — the file runs as
   plain Python today.
-- The retry edge as an explicit construct. A bounded retry is plain Python
-  today:
+
+The retry edge is a helper, `circuitflow.retry(step, judge, work)`: the
+verdict is checked first, then the cap (default 3 attempts), and the
+findings ride forward into the next lap's work. Exhaustion raises
+`RetryExhausted` carrying the last result — the caller decides where it
+goes. Written out longhand it is the bounded loop every Python engineer
+already writes:
 
 ```python
-for attempt in range(3):
-    draft = write(state)
-    review = critique(draft)
-    if review["passed"]:
-        break
-    state = {**state, "feedback": review["findings"]}
+from circuitflow import retry
+
+draft = retry(write, critique, state, max_attempts=3)
+# critique(result) -> {"passed": bool, "findings": str}
+# on rejection the next lap's work carries work["feedback"] = findings
 ```
+
+A factory's `loopbacks` run on this same contract inside a lane.
 
 - Layout (`LAYOUT`) is the editor's concern. Positions live in a deletable
   block at the bottom of a managed file; a generated file re-derives them when

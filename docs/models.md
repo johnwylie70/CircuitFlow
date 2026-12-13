@@ -11,7 +11,7 @@ CONFIG = {
     "models": {
         "default": {"provider": "openai", "model": "gpt-4o-mini"},
         "fast":    {"provider": "openai", "model": "gpt-4o-mini"},
-        "builder": {"provider": "cli", "model": "claude-code"},
+        "builder": {"provider": "cli", "cli": "claude-code", "model": "claude-sonnet-5-5", "effort": "high"},
         "qwen":    {"provider": "ollama", "base_url": "192.168.1.20:11434", "model": "qwen4"},
     },
 }
@@ -69,10 +69,15 @@ tried, so a wrong address never looks like a model problem.
 ## CLI agents
 
 ```python
-"builder": {"provider": "cli", "model": "claude-code"}
-"builder": {"provider": "cli", "model": "opencode"}
-"builder": {"provider": "cli", "command": ["my-agent", "--stdin"]}
+"claude-code": {"provider": "cli", "cli": "claude-code", "model": "claude-sonnet-5-5", "effort": "high"}
+"opencode":    {"provider": "cli", "cli": "opencode", "model": "openai/gpt-5-codex", "effort": "deep"}
+"gemini":      {"provider": "cli", "cli": "gemini", "model": "gemini-2.5-pro"}
+"custom":      {"provider": "cli", "command": ["my-agent", "--stdin"]}
 ```
+
+The preferred spelling names the CLI separately (`"cli":`) and puts that
+CLI's own model id in `"model"`. The older `{"provider": "cli", "model": "claude-code"}`
+still works — there the `model` value names the CLI itself.
 
 Built-in commands: `claude` (`-p`), `opencode` (`run --format json`), `codex`
 (`exec`), `gemini` (`-p`). The prompt goes on stdin unless the command contains
@@ -108,6 +113,25 @@ Then name them in the binding — each CLI's flag spelled its own way:
 
 An effort name the CLI doesn't have fails at construction, naming the
 valid ones — never deep inside a subprocess.
+
+To see what your installs accept, write a ten-line probe program and run
+it — it prints each CLI's exact model ids and effort levels:
+
+```python
+from circuitflow.models import probe
+
+for cli in ("claude-code", "opencode", "codex", "gemini"):
+    info = probe(cli)
+    print(cli, "->", info["executable"])
+    for model in info["models"][:5]:
+        print("  ", model["id"], model["efforts"])
+    print("   efforts:", info["efforts"], "-", info["notes"])
+```
+
+Direct construction is the same spelling without a binding:
+`CliModel("claude-code", model_id="claude-sonnet-5-5", effort="high")`.
+A custom command can take `{model}` / `{effort}` placeholders anywhere a
+token needs them, next to the existing `{prompt}`.
 
 ## Direct use
 
