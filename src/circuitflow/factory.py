@@ -431,7 +431,7 @@ class Factory:
             result = self._call_station_item(item, dict(current, trail=list(current.get("trail") or [])), project)
             exit_name = str(result.get("exit", "complete"))
             trail_entry = {
-                "station": key, "exit": exit_name,
+                "station": key, "exit": exit_name, "at": time.time(),
                 "summary": result.get("summary", ""),
                 "findings": result.get("findings", ""),
                 "reason": result.get("reason", ""),
@@ -567,16 +567,16 @@ class Factory:
             final = outcome["envelope"]
             if outcome["status"] == "complete" and self.gate == "human":
                 board.update(ticket["id"], state="review",
-                             trail={"event": "gate-park", "pass_id": pass_id})
+                             trail={"event": "gate-park", "pass_id": pass_id, "at": time.time()})
                 return {"status": "gate", "envelope": final, "reason": ""}
             if outcome["status"] == "complete":
                 board.update(ticket["id"], state="done",
-                             trail={"event": "finished", "pass_id": pass_id})
+                             trail={"event": "finished", "pass_id": pass_id, "at": time.time()})
                 if worktree is not None:
                     self._remove_worktree(worktree)
                 return {"status": "done", "envelope": final, "reason": ""}
             board.update(ticket["id"], state="triage",
-                         trail={"event": "triage", "reason": outcome.get("reason", ""), "pass_id": pass_id})
+                         trail={"event": "triage", "reason": outcome.get("reason", ""), "pass_id": pass_id, "at": time.time()})
             if worktree is not None:
                 self._remove_worktree(worktree)
             return {"status": "triage", "envelope": final, "reason": outcome.get("reason", "")}
@@ -661,7 +661,7 @@ class Factory:
         batch: List[Dict[str, Any]] = []
         for assignment in plan:
             ticket = board.claim(assignment["ticket_id"], lane=assignment.get("lane"))
-            board.update(ticket["id"], trail={"event": "claimed", "pass_id": pass_id,
+            board.update(ticket["id"], trail={"event": "claimed", "pass_id": pass_id, "at": time.time(),
                                               "lane": assignment.get("lane")})
             batch.append(ticket)
         return batch

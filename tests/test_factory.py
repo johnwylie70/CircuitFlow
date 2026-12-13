@@ -399,9 +399,9 @@ def test_served_board_shows_the_board_and_approves_the_gate(tmp_path):
         with _get(request) as response:
             assert response.status == 200
         assert wait_for(lambda: board.get("T1")["state"] == "done")
-        with _get(plant.board_url + "/tickets/T1") as response:
+        with _get(plant.board_url + "/?selected=T1&tab=trace") as response:
             detail = response.read().decode()
-        assert "gate-park" in detail
+        assert "gate-park" in detail  # trace tab carries the full trail, gate park included
     finally:
         stop.set()
         thread.join(timeout=10)
@@ -545,7 +545,8 @@ def test_served_board_columns_collapse_reorder_composer_and_gear(tmp_path):
         # Every getElementById in the page script must resolve, or the
         # handlers after it (gear, search, drag) silently never register.
         import re
-        referenced = set(re.findall(r"getElementById\('([^']+)'\)", page))
+        # Ids accessed with ?. are preview-only and may be absent on the bare board.
+        referenced = set(re.findall(r"getElementById\('([^']+)'\)(?!\?)", page))
         present = set(re.findall(r"id='([^']+)'", page))
         assert referenced <= present, referenced - present
         assert "New ticket" in page
@@ -641,6 +642,47 @@ def test_served_board_identity_logo_and_board_name(tmp_path):
     assert plant.describe()["board_name"] == "Release Factory"
     # Default identity is CircuitFlow.
     assert BoardServer(board).display_name() == "CircuitFlow"
+
+
+def test_served_board_preview_panel_details_report_comment_and_update(tmp_path):
+    import urllib.parse
+
+    board = MemoryBoard([ticket(
+        "T1", title="Preview me", notes="Goal\n- ship the sprocket\n\nContext line",
+        trail=[{"station": "build", "exit": "complete", "summary": "built the thing", "at": 1700000000}])])
+    plant, stop, thread = _start_served_plant(board, tmp_path, board_ui=True)
+    try:
+        assert wait_for(lambda: board.get("T1")["state"] == "review")
+        # Default tab for a walked ticket is Report (Circuitry's rule).
+        with _get(plant.board_url + "/?selected=T1") as response:
+            page = response.read().decode()
+        assert "built the thing" in page
+        assert "Add a note for the next pass" in page
+        # Details: editable title/notes, priority + lane selects, parsed notes.
+        with _get(plant.board_url + "/?selected=T1&tab=details") as response:
+            page = response.read().decode()
+        assert "pv-notesec-label'>Goal" in page
+        assert "no priority" in page and "P1 — urgent" in page
+        # Update title + priority over HTTP.
+        _post(plant.board_url + "/tickets/T1/update",
+              data=urllib.parse.urlencode({"title": "Renamed sprocket", "priority": "1"}).encode())
+        assert board.get("T1")["title"] == "Renamed sprocket"
+        assert board.get("T1")["priority"] == 1
+        # Comment lands as a note report row.
+        _post(plant.board_url + "/tickets/T1/comment",
+              data=urllib.parse.urlencode({"text": "looks good, ship it"}).encode())
+        assert any(e.get("kind") == "note" for e in board.get("T1")["trail"])
+        # Trace tab shows snapshots.
+        with _get(plant.board_url + "/?selected=T1&tab=trace") as response:
+            assert "snapshot" in response.read().decode()
+        # A long unnamed commit lands title-less with its description.
+        _post(plant.board_url + "/tickets",
+              data=urllib.parse.urlencode({"title": "", "notes": "body only", "target": "queued"}).encode())
+        unnamed = [t for t in board.list() if t.get("notes") == "body only"]
+        assert unnamed and unnamed[0]["title"] == ""
+    finally:
+        stop.set()
+        thread.join(timeout=10)
 
 
 def test_served_board_refuses_a_non_loopback_bind_without_a_password(tmp_path):

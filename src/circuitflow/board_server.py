@@ -129,6 +129,45 @@ footer.sync{display:flex;align-items:center;gap:.4rem;padding:.4rem .6rem;border
 .badge{background:rgba(253,232,154,.15);color:#FDE89A;font-size:10px;padding:.1rem .45rem;border-radius:999px}
 .empty{color:#52525b;font-size:10px;padding:.75rem .25rem;text-align:center}
 .hidden-card{display:none!important}
+#preview{display:flex;flex-direction:column}
+.pv-head{display:flex;align-items:center;gap:.25rem;padding:.5rem .75rem;border-bottom:1px solid rgba(63,63,70,.6);flex:none}
+.pv-tab{font-size:12px;padding:.25rem .5rem;border-radius:6px;color:#a1a1aa;display:inline-flex;gap:.35rem;align-items:center;text-decoration:none}
+.pv-tab:hover{color:#e4e4e7;background:rgba(39,39,42,.6)}
+.pv-tab.on{background:rgba(144,170,228,.15);color:#90AAE4;font-weight:500}
+.pv-count{font-size:10px;padding:0 .3rem;border-radius:4px;background:rgba(253,232,154,.15);color:#FDE89A}
+.pv-tcount{font-size:10px;padding:0 .3rem;border-radius:4px;background:rgba(82,82,91,.6);color:#d4d4d8}
+.pv-icon{color:#71717a;padding:.25rem;border-radius:4px;text-decoration:none;display:inline-flex;background:none;border:0;cursor:pointer;font-size:13px}
+.pv-icon:hover{color:#d4d4d8} .pv-icon.on{background:rgba(63,63,70,.7);color:#f4f4f5}
+.pv-body{overflow-y:auto;padding:.75rem;display:flex;flex-direction:column;gap:.75rem;flex:1}
+.pv-body-col{overflow-y:auto;padding:.75rem;display:flex;flex-direction:column;gap:.5rem;flex:1}
+.pv-titlerow{display:flex;gap:.5rem;align-items:center;flex:none}
+.pv-titlerow input{flex:1;min-width:0;background:rgba(39,39,42,.6);border:1px solid rgba(63,63,70,.7);border-radius:6px;color:#f4f4f5;padding:.45rem .6rem;font-size:13px;font-weight:500;outline:none}
+.pv-titlerow input:focus{border-color:rgba(144,170,228,.7)}
+.pv-glyph{padding:.4rem .5rem;border-radius:6px;border:1px solid rgba(63,63,70,.7);background:rgba(39,39,42,.6);flex:none}
+.pv-selectrow{display:flex;gap:.5rem;flex:none}
+.pv-selectrow select{background:#27272a;border:1px solid #3f3f46;border-radius:4px;color:#d4d4d8;padding:.3rem .4rem;font-size:11px;outline:none}
+.pv-noteshead{display:flex;justify-content:space-between;align-items:center;flex:none}
+.pv-noteshead span{font-size:10px;font-weight:600;color:#a1a1aa}
+.pv-noteshead button{background:none;border:0;color:#90AAE4;font-size:10px;cursor:pointer}
+.pv-notesview{width:100%;min-height:7rem;overflow:auto;border:1px solid rgba(63,63,70,.7);background:rgba(39,39,42,.6);border-radius:6px;padding:.5rem}
+.pv-notesec{margin-bottom:.6rem} .pv-notesec-label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:#90AAE4;margin-bottom:.2rem}
+.pv-noteline{font-size:12px;color:#d4d4d8;display:flex;gap:.35rem} .pv-bullet{color:#90AAE4}
+#notesEdit textarea{width:100%;min-height:7rem;background:rgba(39,39,42,.6);border:1px solid rgba(63,63,70,.7);border-radius:6px;color:#e4e4e7;padding:.5rem;font-size:12px;outline:none;resize:vertical}
+.pv-box{border:1px solid rgba(63,63,70,.6);background:rgba(39,39,42,.4);border-radius:6px;padding:.5rem;flex:none}
+.pv-boxhead{font-size:10px;font-weight:600;color:#a1a1aa;display:flex;gap:.35rem;align-items:center;margin-bottom:.35rem}
+.pv-deprow{display:flex;gap:.4rem;align-items:center;font-size:11px;padding:.15rem 0}
+.pv-deptitle{color:#d4d4d8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pv-row{border:1px solid rgba(63,63,70,.6);background:rgba(39,39,42,.4);border-radius:6px;padding:.5rem}
+.pv-rowhead{display:flex;gap:.4rem;align-items:center;font-size:10px;margin-bottom:.35rem}
+.pv-badge{font-weight:600;padding:.1rem .4rem;border-radius:3px;color:#fff}
+.pv-when{color:#52525b;margin-left:auto}
+.pv-text{font-size:12px;color:#d4d4d8;white-space:pre-wrap}
+.pv-more{color:#90AAE4;font-size:10px;text-decoration:underline;cursor:pointer;margin-top:.3rem}
+.pv-comment{display:flex;gap:.4rem;margin-top:auto;padding-top:.6rem}
+.pv-comment input{flex:1;min-width:0;background:rgba(39,39,42,.6);border:1px solid rgba(63,63,70,.6);border-radius:6px;color:#e4e4e7;padding:.4rem .6rem;font-size:12px;outline:none}
+.pv-empty{font-size:12px;color:#71717a;font-style:italic;text-align:center;padding:.75rem 0}
+.pv-logrow{font-size:11px;color:#a1a1aa;padding:.25rem 0;border-bottom:1px solid #27272a}
+main.below{flex-direction:column} main.below #preview{width:auto;height:42%;flex:none;border-left:0;border-top:1px solid rgba(63,63,70,.6)}
 """.strip()
 
 _JS = r"""
@@ -155,28 +194,68 @@ document.getElementById('newticket').addEventListener('click',()=>{
   composer.classList.add('open'); document.getElementById('newticket').style.display='none';
   document.getElementById('ctitle').focus();
 });
-function closeComposer(){
-  composer.classList.remove('open'); document.getElementById('newticket').style.display='';
-  const n=document.getElementById('cnotes'); if(n){n.style.display='none'; n.value='';}
-  const t=document.getElementById('ctitle'); if(t){t.value=''; t.style.height='auto';}}
-document.getElementById('ccancel').addEventListener('click',closeComposer);
-document.getElementById('composer').addEventListener('submit',e=>{
-  document.getElementById('ctarget').value=targetCol;});
+let expanded=false, boxGrew=false, titleEnters=0;
 const ctitle=document.getElementById('ctitle');
+const ftitle=document.getElementById('ftitle'), fnotes=document.getElementById('fnotes');
+function expandForm(title,notes,focus){
+  expanded=true; ctitle.style.display='none';
+  const f2=document.getElementById('cform2'); f2.style.display='flex';
+  document.getElementById('cback').style.display='';
+  ftitle.value=title; fnotes.value=notes; titleEnters=0;
+  (focus==='notes'?fnotes:ftitle).focus();}
+function collapseToSingle(text){
+  expanded=false; document.getElementById('cform2').style.display='none';
+  document.getElementById('cback').style.display='none';
+  ctitle.style.display=''; ctitle.value=text; ctitle.style.height='auto'; ctitle.focus();}
+function closeComposer(){
+  expanded=false;
+  document.getElementById('cform2').style.display='none';
+  document.getElementById('cback').style.display='none';
+  composer.classList.remove('open'); document.getElementById('newticket').style.display='';
+  ctitle.style.display=''; ctitle.value=''; ctitle.style.height='auto';
+  ftitle.value=''; fnotes.value=''; boxGrew=false;}
+document.getElementById('ccancel').addEventListener('click',closeComposer);
+document.getElementById('cback').addEventListener('click',()=>collapseToSingle(fnotes.value||ftitle.value));
+function commitText(raw){
+  const trimmed=raw.trim(); if(!trimmed) return;
+  const lines=trimmed.split('\n').map(l=>l.trim()).filter(Boolean);
+  const long=trimmed.length>=160||lines.some(l=>l.length>=100)||boxGrew; boxGrew=false;
+  if(long){expandForm('',trimmed,'title');return;}
+  if(lines.length>1){
+    let chain=Promise.resolve();
+    lines.forEach(line=>{chain=chain.then(()=>fetch('/tickets',{method:'POST',
+      body:new URLSearchParams({title:line,target:targetCol,icon:document.getElementById('cicon').value})}))});
+    chain.then(()=>location.reload()); closeComposer(); return;}
+  expandForm(trimmed,'','notes');}
+document.getElementById('composer').addEventListener('submit',e=>{
+  e.preventDefault();
+  document.getElementById('ctarget').value=targetCol;
+  if(expanded){
+    if(!fnotes.value.trim()&&!ftitle.value.trim()){closeComposer();return;}
+    ctitle.value=ftitle.value; document.getElementById('cnotesval').value=fnotes.value;
+    e.target.submit();
+  } else {
+    commitText(ctitle.value);
+  }});
 ctitle.addEventListener('input',()=>{
-  ctitle.style.height='auto'; ctitle.style.height=Math.min(ctitle.scrollHeight,160)+'px';});
+  ctitle.style.height='auto'; boxGrew=ctitle.scrollHeight>40;
+  ctitle.style.height=Math.min(ctitle.scrollHeight,160)+'px';});
 ctitle.addEventListener('keydown',e=>{
   if(e.key==='Escape'){e.preventDefault();closeComposer();}
-  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();document.getElementById('composer').requestSubmit();}});
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();commitText(ctitle.value);}});
 ctitle.addEventListener('paste',e=>{
   const text=(e.clipboardData||window.clipboardData).getData('text');
   if(text.includes('\n')||text.length>=100){
-    e.preventDefault();
-    const cut=text.indexOf('\n');
-    ctitle.value=cut>=0?text.slice(0,cut):text.slice(0,60);
-    const notes=document.getElementById('cnotes');
-    notes.value=cut>=0?text.slice(cut+1):text.slice(60);
-    notes.style.display=''; ctitle.style.height='auto';}});
+    e.preventDefault(); commitText(text);}});
+ftitle.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){e.preventDefault();collapseToSingle(fnotes.value||ftitle.value);}
+  if(e.key==='Enter'){
+    e.preventDefault(); titleEnters++;
+    if(titleEnters>=2){document.getElementById('composer').requestSubmit();}
+    else fnotes.focus();}});
+fnotes.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){e.preventDefault();collapseToSingle(fnotes.value||ftitle.value);}
+  if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();document.getElementById('composer').requestSubmit();}});
 const GLYPHS=['✎','▦','🚀','◎','📥','🐙'];
 let glyphIdx=0;
 document.getElementById('iconpick').addEventListener('click',()=>{
@@ -212,7 +291,19 @@ const panel=document.getElementById('configPanel');
 document.getElementById('gearbtn').addEventListener('click',()=>{
   panel.classList.toggle('open'); document.getElementById('gearbtn').classList.toggle('on',panel.classList.contains('open'));});
 document.getElementById('configclose').addEventListener('click',()=>{panel.classList.remove('open');document.getElementById('gearbtn').classList.remove('on');});
-if(new URLSearchParams(location.search).get('config')){panel.classList.add('open');document.getElementById('gearbtn').classList.add('on');}
+if(new URLSearchParams(location.search).get('config')){
+  panel.classList.add('open');document.getElementById('gearbtn').classList.add('on');
+  const u=new URL(location); u.searchParams.delete('config'); u.searchParams.delete('saved');
+  history.replaceState({},'',u.pathname+u.search);}
+// idle poll: refresh the board only when the human is not typing/composing
+setInterval(()=>{
+  const ae=document.activeElement;
+  const typing=ae&&['INPUT','TEXTAREA','SELECT'].includes(ae.tagName);
+  const comp=document.getElementById('composer')&&document.getElementById('composer').classList.contains('open');
+  const panelOpen=document.getElementById('configPanel')&&document.getElementById('configPanel').classList.contains('open');
+  if(typing||comp||panelOpen) return;
+  location.reload();
+},8000);
 // drag: cards between lanes, headers to rearrange, right-edge resize
 const colKeys=()=>[...document.querySelectorAll('.col,.shelf')].map(c=>c.dataset.state);
 function moveTicket(id,to){
@@ -248,11 +339,14 @@ document.querySelectorAll('.resize').forEach(r=>r.addEventListener('pointerdown'
 document.getElementById('addlist').addEventListener('click',()=>{
   const name=prompt('New list name'); if(!name) return;
   fetch('/lists',{method:'POST',body:new URLSearchParams({name:name})}).then(()=>location.reload());});
-// preview tabs
-document.querySelectorAll('#preview .tabs button').forEach(b=>b.addEventListener('click',()=>{
-  document.querySelectorAll('#preview .tabs button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
-  document.querySelectorAll('#preview .tabpane').forEach(x=>x.style.display='none');
-  document.getElementById('tab-'+b.dataset.tab).style.display='';}));
+// preview: notes Edit/View toggle + layout (beside/below)
+document.getElementById('noteseditbtn')?.addEventListener('click',()=>{
+  const v=document.getElementById('notesView'),e=document.getElementById('notesEdit');
+  const editing=e.style.display!=='none';
+  e.style.display=editing?'none':''; v.style.display=editing?'':'none';
+  document.getElementById('noteseditbtn').textContent=editing?'Edit':'View';});
+document.getElementById('pvlayout')?.addEventListener('click',()=>{
+  document.querySelector('main')?.classList.toggle('below');});
 """.strip()
 
 
@@ -610,9 +704,13 @@ class BoardServer:
                     "<input type='hidden' id='cicon' name='icon' value='✎'>",
                     "<span class='hidden-card' id='cwhere'>Queued</span><textarea id='ctitle' name='title' rows='1' placeholder='What needs doing? ⏎ short = title · long = description (name it after) · Queued · Esc closes'></textarea>",
                     "<input type='hidden' id='ctarget' name='target' value='queued'>",
-                    "<button class='btn-blue' type='submit'>Add</button>",
+                    "<input type='hidden' id='cnotesval' name='notes' value=''>",
+                    "<button class='btn-blue' type='submit' id='cadd'>Add</button>",
+                    "<button class='btn' type='button' id='cback' title='Back to the single line (keeps the description)' style='display:none'>‹</button>",
                     "<button class='btn' type='button' id='ccancel'>✕</button>",
-                    "<textarea id='cnotes' name='notes' rows='3' placeholder='Description…' style='display:none;flex-basis:100%'></textarea></form>",
+                    "<div id='cform2' style='display:none;flex-basis:100%;flex-direction:column;gap:.4rem'>"
+                    "<input id='ftitle' placeholder='Name this ticket…' style='width:100%;background:rgba(39,39,42,.6);border:1px solid rgba(144,170,228,.6);border-radius:6px;color:#f4f4f5;padding:.45rem .6rem;font-size:13px;font-weight:500;outline:none'>"
+                    "<textarea id='fnotes' rows='4' placeholder='Description…' style='width:100%'></textarea></div></form>",
                     "<form method='post' action='/plant/stop'><button class='btn btn-stop' type='submit' title='Stop the factory'>■ Stop</button></form>",
                     "<button class='btn' type='button' id='addlist' title='New list (joins the shelf, left of Triage)'>+ List</button>",
                     "<span style='margin-left:auto;display:flex;gap:.25rem;align-items:center'>" + logout + gear + search + "</span>",
@@ -622,8 +720,9 @@ class BoardServer:
 
             def _page(self, title: str, body: str, js: str = "") -> str:
                 collapsed = json.dumps(server.config.collapsed())
+                # No meta-refresh: it reloaded the page mid-typing and ate
+                # composer text. The script polls instead, and only when idle.
                 return ("<!doctype html><html><head><meta charset='utf-8'>"
-                        "<meta http-equiv='refresh' content='8'>"
                         "<title>%s</title><style>%s</style></head><body>%s"
                         "<script>const COLLAPSED=%s;</script>%s</body></html>"
                         % (_esc(title), _CSS, body, collapsed,
@@ -696,7 +795,7 @@ class BoardServer:
                 parts.append("</div>")
                 selected = (params.get("selected") or [None])[0]
                 if selected and selected in by_id:
-                    parts.append(self._preview(by_id[selected], by_id))
+                    parts.append(self._preview(by_id[selected], by_id, params))
                 parts.append("</main>")
                 parts.append(self._config_panel(params))
                 if params.get("saved"):
@@ -716,7 +815,8 @@ class BoardServer:
                 rcount = "<span class='rcount' title='%d trail entries'>%d</span>" % (len(trail), len(trail)) if trail else ""
                 bits = ["<div class='card' draggable='true' data-id='%s'><div class='topline'>"
                         "<span class='ttl'>%s<a href='/?selected=%s'>%s</a></span>%s%s</div>"
-                        % (_esc(ticket["id"]), glyph, tid, _esc(ticket.get("title", "")), prio, rcount)]
+                        % (_esc(ticket["id"]), glyph, tid,
+                           _esc(ticket.get("title", "")) or "<span style='font-style:italic;color:#71717a'>unnamed — name it in the preview</span>", prio, rcount)]
                 issue = ticket.get("issue") if isinstance(ticket.get("issue"), dict) else None
                 if issue:
                     bits.append("<div class='row2'>%s</div>" % self._issue_row(issue))
@@ -762,24 +862,144 @@ class BoardServer:
                     bits.append("<span class='dot' style='background:#%s'></span>" % _esc(color))
                 return "".join(bits)
 
-            def _preview(self, ticket: Dict[str, Any], by_id: Dict[str, Any]) -> str:
-                rows = "".join("<tr><th>%s</th><td>%s</td></tr>" % (_esc(k), _esc(v))
-                               for k, v in ticket.items() if k != "trail")
-                report = "".join("<li>%s</li>" % _esc(_trail_line(e)) for e in ticket.get("trail") or [])
-                trace = "".join("<li>%s</li>" % _esc(json.dumps(e, default=str)) for e in ticket.get("trail") or [])
-                moves = "".join(
-                    "<form method='post' action='/move' style='display:inline'><input type='hidden' name='id' value='%s'>"
-                    "<input type='hidden' name='to' value='%s'><button class='btn'>%s</button></form> "
-                    % (_esc(ticket["id"]), _esc(k), _esc(n))
-                    for k, n in (("queued", "Queued"), ("in-flight", "In Progress"), ("review", "Review"),
-                                 ("done", "Approved"), ("triage", "Triage")))
-                return ("<aside id='preview'><p><a href='/'>✕ close</a></p>"
-                        "<h1>%s — %s</h1><div class='tabs'><button class='on' data-tab='details'>Details</button>"
-                        "<button data-tab='report'>Report</button><button data-tab='trace'>Trace</button></div>"
-                        "<div class='tabpane' id='tab-details'><table>%s</table><p>%s</p></div>"
-                        "<div class='tabpane' id='tab-report' style='display:none'><ul>%s</ul></div>"
-                        "<div class='tabpane' id='tab-trace' style='display:none'><ul>%s</ul></div></aside>"
-                        % (_esc(ticket["id"]), _esc(ticket.get("title", "")), rows, moves, report, trace))
+            def _preview(self, ticket: Dict[str, Any], by_id: Dict[str, Any], params: Dict[str, List[str]]) -> str:
+                # A direct port of Circuitry's PreviewPanel: tab bar
+                # (Details/Report/Trace + factory log + layout + close),
+                # editable title/notes, priority + lane selects, dependency
+                # and spec boxes, report rows with a comment form.
+                tid = quote(str(ticket["id"]))
+                trail = [e for e in ticket.get("trail") or [] if isinstance(e, dict)]
+                station_rows = [e for e in trail if e.get("station") or e.get("kind") == "note" or e.get("event") == "note"]
+                wanted = (params.get("tab") or [None])[0]
+                tab = wanted if wanted in ("details", "report", "trace", "log") else (
+                    "report" if station_rows else "details")
+
+                def tablink(key: str, label: str, badge: str = "") -> str:
+                    cls = "pv-tab on" if tab == key else "pv-tab"
+                    return ("<a class='%s' href='/?selected=%s&tab=%s'>%s%s</a>"
+                            % (cls, tid, key, _esc(label), badge))
+
+                report_badge = ("<span class='pv-count'>%d</span>" % len(station_rows)) if station_rows else ""
+                trace_badge = ("<span class='pv-tcount'>%d</span>" % len(trail)) if trail else ""
+                head = ("<div class='pv-head'>" + tablink("details", "Details")
+                        + tablink("report", "Report", report_badge)
+                        + tablink("trace", "Trace", trace_badge)
+                        + "<span style='margin-left:auto;display:flex;gap:.25rem;align-items:center'>"
+                        + ("<a class='pv-icon%s' href='/?selected=%s&tab=log' title='Factory log'>≣</a>"
+                           % (" on" if tab == "log" else "", tid))
+                        + "<button type='button' class='pv-icon' id='pvlayout' title='Toggle preview layout'>▦</button>"
+                        + "<a class='pv-icon' href='/' title='Close'>✕</a></span></div>")
+
+                if tab == "log":
+                    rows = []
+                    for report in reversed(server.board.reports()):
+                        rows.append("<div class='pv-logrow'><b>%s</b> %s</div>"
+                                    % (_esc(report.get("pass_id") or report.get("label") or "pass"),
+                                       _esc(json.dumps(report.get("tickets") or {}, default=str))))
+                    for other in server.board.list():
+                        for entry in reversed(other.get("trail") or []):
+                            rows.append("<div class='pv-logrow'><span class='meta'>%s</span> %s</div>"
+                                        % (_esc(other["id"]), _esc(_trail_line(entry))))
+                    return "<aside id='preview'>%s<div class='pv-body'>%s</div></aside>" % (
+                        head, "".join(rows) or "<div class='pv-empty'>No factory activity yet.</div>")
+
+                if tab == "trace":
+                    rows = "".join(
+                        "<div class='pv-row'><div class='pv-rowhead'><span class='pv-badge' style='background:#3f3f46'>%s</span>"
+                        "%s<span class='pv-when'>%s</span></div><details><summary>snapshot</summary><pre>%s</pre></details></div>"
+                        % (_esc(e.get("station") or e.get("event") or "entry"),
+                           _esc(e.get("exit") or ""), _esc(_when(e)), _esc(json.dumps(e, indent=1, default=str)))
+                        for e in trail)
+                    return ("<aside id='preview'>%s<div class='pv-body'>%s</div></aside>"
+                            % (head, rows or "<div class='pv-empty'>No trace yet — this ticket hasn't been walked.</div>"))
+
+                if tab == "report":
+                    rows = []
+                    for entry in station_rows:
+                        text = str(entry.get("text") or entry.get("summary") or entry.get("findings")
+                                   or entry.get("reason") or "")
+                        full = "\n".join("%s: %s" % (k, entry[k]) for k in ("summary", "findings", "reason", "text") if entry.get(k))
+                        color = _STATION_COLORS.get(str(entry.get("station")), "#52525b")
+                        long_text = "\n\n" in text or len(text) > 200
+                        body = "<div class='pv-text'>%s</div>" % _esc(text.split("\n\n")[0])
+                        if long_text:
+                            body += "<details><summary class='pv-more'>show full report</summary><div class='pv-text'>%s</div></details>" % _esc(full)
+                        rows.append(
+                            "<div class='pv-row'><div class='pv-rowhead'><span class='pv-badge' style='background:%s'>%s</span>"
+                            "<span class='pv-when'>%s</span></div>%s</div>"
+                            % (color, _esc(entry.get("station") or "note"), _esc(_when(entry)), body))
+                    comment = ("<form method='post' action='/tickets/%s/comment' class='pv-comment'>"
+                               "<input name='text' placeholder='Add a note for the next pass…' autocomplete='off'>"
+                               "<button class='btn-blue' type='submit'>Post</button></form>" % tid)
+                    body = ("<div class='pv-body-col'>%s%s</div>"
+                            % ("".join(rows) or "<div class='pv-empty'>No reports yet — this ticket hasn't been walked.</div>", comment))
+                    return "<aside id='preview'>%s%s</aside>" % (head, body)
+
+                # Details -----------------------------------------------------
+                current_col = server._column_for(ticket, server.config.connected_lanes())
+                move_options = "".join(
+                    "<option value='%s'%s>%s</option>" % (_esc(c["key"]), " selected" if c["key"] == current_col else "", _esc(c["name"]))
+                    for c in server._columns() if c["key"] != "shipped")
+                priority_options = "".join(
+                    "<option value='%d'%s>%s</option>" % (n, " selected" if ticket.get("priority", 0) == n else "", label)
+                    for n, label in ((0, "no priority"), (1, "P1 — urgent"), (2, "P2 — high"), (3, "P3 — normal")))
+                notes_view = "".join(
+                    "<div class='pv-notesec'>%s%s</div>"
+                    % (("<div class='pv-notesec-label'>%s</div>" % _esc(label)) if label else "",
+                       "".join("<div class='pv-noteline'><span class='pv-bullet'>•</span><span>%s</span></div>" % _esc(line[2:])
+                               if line.lstrip().startswith("- ") else
+                               "<div class='pv-noteline'>%s</div>" % (_esc(line) or "&nbsp;")
+                               for line in lines))
+                    for label, lines in _parse_notes(str(ticket.get("notes") or "")))
+                deps = ticket.get("depends_on") or ticket.get("dependsOn") or []
+                dep_box = ""
+                if deps:
+                    dep_rows = []
+                    for dep_id in deps:
+                        dep = by_id.get(dep_id)
+                        satisfied = dep is not None and (dep.get("kind") == "spec" or dep.get("state") in ("done", "review"))
+                        dep_rows.append(
+                            "<div class='pv-deprow'><span style='color:%s'>%s</span><span class='pv-deptitle'>%s</span>"
+                            "<span style='margin-left:auto;font-size:10px;color:%s'>%s</span></div>"
+                            % ("#98BE84" if satisfied else "#71717a", "✓" if satisfied else "◷",
+                               _esc((dep or {}).get("title") or dep_id), "#98BE84" if satisfied else "#71717a",
+                               "done" if satisfied else "waiting"))
+                    dep_box = ("<div class='pv-box'><div class='pv-boxhead'>◷ Waiting on</div>%s</div>" % "".join(dep_rows))
+                spec_box = ""
+                if ticket.get("kind") == "spec":
+                    children = [t for t in by_id.values()
+                                if (t.get("parent_id") or t.get("parentId") or t.get("parent")) == ticket["id"]]
+                    child_rows = "".join(
+                        "<div class='pv-deprow'><span>%s</span><span class='pv-deptitle'>%s</span>%s</div>"
+                        % (_esc(t.get("icon") or "✎"), _esc(t.get("title") or "unnamed"),
+                           "" if t.get("state") == "done" else "<span class='meta'>· open</span>")
+                        for t in children)
+                    spec_box = ("<div class='pv-box'><div class='pv-boxhead' style='color:#AA7B54'>▦ Spec"
+                                "<span style='font-weight:400;color:#a1a1aa'> · %s</span></div>%s</div>"
+                                % (_esc("%d jobs filed" % len(children) if children else "draft — approval files the split into Queued"),
+                                   child_rows))
+                autofocus = "" if ticket.get("title") else " autofocus"
+                return "".join([
+                    "<aside id='preview'>", head, "<div class='pv-body'>",
+                    "<form method='post' action='/tickets/%s/update' class='pv-titlerow'>" % tid,
+                    "<span class='pv-glyph'>%s</span><input name='title' value='%s' placeholder='Name this ticket…'%s></form>"
+                    % (_esc(ticket.get("icon") or "✎"), _esc(ticket.get("title") or ""), autofocus),
+                    "<div class='pv-selectrow'>",
+                    "<form method='post' action='/tickets/%s/update'><select name='priority' onchange='this.form.submit()'>%s</select></form>"
+                    % (tid, priority_options),
+                    "<form method='post' action='/move'><input type='hidden' name='id' value='%s'>"
+                    "<select name='to' onchange='this.form.submit()'>%s</select></form>"
+                    % (_esc(ticket["id"]), move_options),
+                    "</div>",
+                    "<div class='pv-noteshead'><span>Notes</span><button type='button' id='noteseditbtn'>Edit</button></div>",
+                    "<div class='pv-notesview' id='notesView'>%s</div>" % (notes_view or "<span class='meta'>No notes yet.</span>"),
+                    "<form method='post' action='/tickets/%s/update' id='notesEdit' style='display:none'>"
+                    "<textarea name='notes' rows='6' placeholder='Notes, acceptance criteria, context…'>%s</textarea>"
+                    "<div style='margin-top:.4rem'><button class='btn-blue' type='submit'>Save notes</button></div></form>"
+                    % (tid, _esc(ticket.get("notes") or "")),
+                    dep_box, spec_box,
+                    "</div></aside>",
+                ])
 
             # -- config slide-out --------------------------------------------
 
@@ -1008,7 +1228,7 @@ class BoardServer:
                     if not notes and len(lines) > 1:
                         notes = "\n".join(lines[1:]).strip()
                     target = str(form.get("target") or "queued")
-                    if title:
+                    if title or notes:  # a long commit may land unnamed; the preview names it
                         ticket: Dict[str, Any] = {
                             "id": "T-%s" % uuid.uuid4().hex[:8], "title": title,
                             "kind": "spec" if target == "specs" else "ticket",
@@ -1031,6 +1251,31 @@ class BoardServer:
                             names.append(name)
                         server.config.save({"customLists": names})
                     self._redirect("/")
+                    return
+                if path.startswith("/tickets/") and (path.endswith("/update") or path.endswith("/comment")):
+                    ticket_id = unquote(path[len("/tickets/"):].rsplit("/", 1)[0])
+                    try:
+                        if path.endswith("/comment"):
+                            text = str(form.get("text") or "").strip()
+                            if text:
+                                server.board.update(ticket_id, trail={
+                                    "event": "note", "kind": "note", "text": text, "at": time.time()})
+                        else:
+                            fields: Dict[str, Any] = {}
+                            if "title" in form:
+                                fields["title"] = str(form.get("title") or "")
+                            if "notes" in form:
+                                fields["notes"] = str(form.get("notes") or "")
+                            if "priority" in form:
+                                try:
+                                    fields["priority"] = int(form.get("priority") or 0)
+                                except (TypeError, ValueError):
+                                    pass
+                            if fields:
+                                server.board.update(ticket_id, **fields)
+                    except KeyError:
+                        pass
+                    self._redirect("/?selected=%s" % quote(ticket_id))
                     return
                 if path == "/move":
                     try:
@@ -1111,6 +1356,34 @@ def _waiting_on(ticket: Dict[str, Any], by_id: Dict[str, Any]) -> str:
         if dep.get("kind") != "spec" and dep.get("state") not in ("done", "review"):
             return "waiting on: %s" % (dep.get("title") or dep_id)
     return ""
+
+
+_STATION_COLORS = {
+    "plan": "#90AAE4", "build": "#98BE84", "validate": "#E5A880", "review": "#c084fc",
+    "security": "#E36558", "visualqa": "#22c3e6", "integrate": "#FDE89A", "retro": "#a1a1aa",
+    "deploy": "#34d399", "release-pr": "#34d399",
+}
+
+
+def _when(entry: Dict[str, Any]) -> str:
+    at = entry.get("at")
+    if isinstance(at, (int, float)):
+        return time.strftime("%b %d %H:%M", time.localtime(at))
+    return ""
+
+
+def _parse_notes(notes: str) -> List[Tuple[str, List[str]]]:
+    """Circuitry's parsed-notes view: paragraphs, first-line labels, bullets."""
+    sections: List[Tuple[str, List[str]]] = []
+    for paragraph in notes.split("\n\n"):
+        lines = paragraph.splitlines()
+        if not lines:
+            continue
+        label = ""
+        if len(lines) > 1 and len(lines[0]) <= 40 and not lines[0].rstrip().endswith((".", ":", ",")):
+            label, lines = lines[0].strip(), lines[1:]
+        sections.append((label, lines))
+    return sections
 
 
 def _trail_line(entry: Any) -> str:

@@ -36,5 +36,5 @@
       "watchStatuses": []
     }
   },
-  "targetColumn": "custom:Backlog"
+  "targetColumn": "triage"
 }
