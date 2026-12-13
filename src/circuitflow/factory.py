@@ -430,7 +430,7 @@ class _ManagerSession:
         model = factory._effective("utilityModel", factory.utility_model)
         if model is None:
             model = factory._effective_model()
-        return model
+        return factory._resolved_model(model)
 
 
 # ---------------------------------------------------------------------------
@@ -539,6 +539,7 @@ class Factory:
         github: Optional[Dict[str, Any]] = None,
         jira: Optional[Dict[str, Any]] = None,
         splitter: Optional[Callable[[Dict[str, Any]], List[Dict[str, Any]]]] = None,
+        config: Optional[Dict[str, Any]] = None,
     ) -> None:
         # Every config-panel field has a code equivalent here (the declaration
         # defaults); board-edited config in the project overrides operational
@@ -575,6 +576,16 @@ class Factory:
         self.github = github
         self.jira = jira
         self.splitter = splitter
+        if config is None:  # the declaration file's CONFIG, when constructed there
+            try:
+                caller_globals = sys._getframe(1).f_globals
+            except (ValueError, AttributeError):
+                caller_globals = {}
+            config = caller_globals.get("CONFIG") if isinstance(caller_globals.get("CONFIG"), dict) else None
+        #: The declaration file's CONFIG (model bindings) — model names on
+        #: this plant (`model=`, `utility_model=`, `fallback_model=`, a
+        #: panel-edited name) resolve against it for every station.
+        self._config = config
         self._wt_counts: Dict[str, int] = {}
         # Connection-cycle knobs (Circuitry: 20s doubling to a 5-minute cap).
         self._sleep: Callable[[float], None] = time.sleep
@@ -713,6 +724,21 @@ class Factory:
     def _effective_model(self) -> Any:
         return self._effective("model", self.model)
 
+    def _resolved_model(self, value: Any) -> Any:
+        """A model name -> the object it binds to, via this plant's CONFIG.
+
+        Role-name stations have no user file of their own to resolve
+        against, so the plant resolves once, here: `model="claude-code"`
+        finds the declaration file's binding (Sonnet 5.5, high effort)
+        for every station alike. Without a captured CONFIG the name
+        travels as-is, exactly as before.
+        """
+        if not isinstance(value, str) or self._config is None:
+            return value
+        from .models.registry import resolve as _resolve_model
+
+        return _resolve_model(value, {"CONFIG": self._config}, "the factory model")
+
     def _effective_max_steps(self) -> int:
         value = self._effective("maxSteps", self.max_steps)
         # The factory default (conceptual §4): 60 steps — the harness's own
@@ -841,7 +867,8 @@ class Factory:
     def _call_station_once(self, item: Any, work: Dict[str, Any], project: Path,
                            model_override: Any = None) -> Dict[str, Any]:
         if isinstance(item, Station):
-            return item(work, project=project, model=model_override or self._effective_model(),
+            return item(work, project=project,
+                        model=self._resolved_model(model_override or self._effective_model()),
                         max_steps=self._effective_max_steps(), max_duration=self._effective_max_duration(),
                         extra_tools=self._board_tools())
         if isinstance(item, str):
@@ -849,7 +876,8 @@ class Factory:
             if station_obj is None:
                 station_obj = make_station(item)
                 self._role_stations[item] = station_obj
-            return station_obj(work, project=project, model=model_override or self._effective_model(),
+            return station_obj(work, project=project,
+                               model=self._resolved_model(model_override or self._effective_model()),
                                 max_steps=self._effective_max_steps(),
                                 max_duration=self._effective_max_duration(),
                                 extra_tools=self._board_tools())
@@ -1662,13 +1690,20 @@ def factory(
     github: Optional[Dict[str, Any]] = None,
     jira: Optional[Dict[str, Any]] = None,
     splitter: Optional[Callable[[Dict[str, Any]], List[Dict[str, Any]]]] = None,
+    config: Optional[Dict[str, Any]] = None,
 ) -> Any:
     """Declare a plant (shortform), or decorate a lane subflow (longform).
 
     Shortform: `release_factory = factory(board="local", pipeline=[...])`.
     Longform:  `@factory(board="local", gate="human")` over a function whose
     body is the per-ticket lane the manager's streams run.
-    """
+
+    Model names (`model=`, `utility_model=`, `fallback_model=`) resolve
+    against CONFIG — this file's CONFIG by default, or `config=` given."""
+    if config is None:
+        config = sys._getframe(1).f_globals.get("CONFIG")
+        if not isinstance(config, dict):
+            config = None
 
     def build(lane_fn: Optional[Callable[..., Any]] = None) -> Factory:
         return Factory(
@@ -1685,7 +1720,7 @@ def factory(
             environment=environment, worktree_scope=worktree_scope,
             max_worktrees=max_worktrees, max_threads=max_threads,
             station_trace=station_trace, lane_names=lane_names,
-            github=github, jira=jira, splitter=splitter,
+            github=github, jira=jira, splitter=splitter, config=config,
         )
 
     # Decorator use (`@factory(board=...)` over a lane body) has neither a

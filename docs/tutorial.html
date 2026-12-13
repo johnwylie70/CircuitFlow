@@ -98,13 +98,19 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a hr
 <span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div>
 <h2 id="pick-the-model-the-stations-will-use">2. Pick the model the
 stations will use</h2>
-<p>Ask each CLI what it accepts, then name a binding. (The probe section
-in <a href="models.html">Models</a> has the ten-line program;
-<code>claude-sonnet-5-5</code> is what it returns for a current Claude
-Code install.)</p>
+<p>Ask each CLI what it accepts, then bind it. (The probe section in <a
+href="models.html">Models</a> has the ten-line program;
+<code>claude-sonnet-5-5</code> at <code>high</code> effort is the
+configuration used here.)</p>
 <div class="sourceCode" id="cb2"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>CONFIG <span class="op">=</span> {<span class="st">&quot;models&quot;</span>: {<span class="st">&quot;claude-sonnet-5-5&quot;</span>: {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;cli&quot;</span>, <span class="st">&quot;cli&quot;</span>: <span class="st">&quot;claude-code&quot;</span>,</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>                                            <span class="st">&quot;model&quot;</span>: <span class="st">&quot;claude-sonnet-5-5&quot;</span>, <span class="st">&quot;effort&quot;</span>: <span class="st">&quot;high&quot;</span>}}}</span></code></pre></div>
+class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>CONFIG <span class="op">=</span> {</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;models&quot;</span>: {</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;claude-code&quot;</span>: {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;cli&quot;</span>, <span class="st">&quot;cli&quot;</span>: <span class="st">&quot;claude-code&quot;</span>,</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>                        <span class="st">&quot;model&quot;</span>: <span class="st">&quot;claude-sonnet-5-5&quot;</span>, <span class="st">&quot;effort&quot;</span>: <span class="st">&quot;high&quot;</span>},</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p>The factory then writes <code>model="claude-code"</code>: the CLI’s
+name, bound above to Sonnet 5.5 thinking at high effort.</p>
 <h2 id="tune-one-station-name-the-rest-by-role">3. Tune one station,
 name the rest by role</h2>
 <p>A role name in the pipeline uses that role’s default station. Write a
@@ -117,12 +123,15 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a hr
 <span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="at">@station</span>(role<span class="op">=</span><span class="st">&quot;review&quot;</span>)</span>
 <span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> review(work: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
 <span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    <span class="co">&#39;Use headless Playwright for testing.&#39;</span></span></code></pre></div>
+<p>A station can also carry its own model —
+<code>@station(role="review", model="opencode")</code> — and its model
+wins over the plant’s for that station.</p>
 <h2 id="declare-the-plant">4. Declare the plant</h2>
 <div class="sourceCode" id="cb4"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> factory</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>release_factory <span class="op">=</span> factory(</span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    board<span class="op">=</span>board, project<span class="op">=</span><span class="st">&quot;/path/to/your-project&quot;</span>, model<span class="op">=</span><span class="st">&quot;claude-sonnet-5-5&quot;</span>,</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    board<span class="op">=</span>board, project<span class="op">=</span><span class="st">&quot;/path/to/your-project&quot;</span>, model<span class="op">=</span><span class="st">&quot;claude-code&quot;</span>,</span>
 <span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    queue<span class="op">=</span>{<span class="st">&quot;status&quot;</span>: <span class="st">&quot;Ready for Factory&quot;</span>, <span class="st">&quot;label&quot;</span>: <span class="st">&quot;factory-ready&quot;</span>},</span>
 <span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    lanes<span class="op">=</span><span class="dv">2</span>, worktrees<span class="op">=</span><span class="va">True</span>,</span>
 <span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>    pipeline<span class="op">=</span>[<span class="st">&quot;plan&quot;</span>, <span class="st">&quot;build&quot;</span>, <span class="st">&quot;validate&quot;</span>, review],</span>

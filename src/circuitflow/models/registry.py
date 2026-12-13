@@ -193,10 +193,14 @@ def resolve(
     if not isinstance(config, dict):
         config = {}
     section = config.get("models") or {}
-    if name == "default" and not section:
-        raise ModelNotFound(
-            "%s has no model configured: add CONFIG = {'models': {'default': "
-            "{'provider': ..., 'model': ...}}} to the file, or name one in "
-            "model=..." % step_name
-        )
+    if not section:
+        # No file CONFIG: the process-configured bindings answer, else the
+        # name is read literally (a bare CLI name, a model id).
+        if name == "default" and "default" not in bindings():
+            raise ModelNotFound(
+                "%s has no model configured: add CONFIG = {'models': {'default': "
+                "{'provider': ..., 'model': ...}}} to the file, or name one in "
+                "model=..." % step_name
+            )
+        return make(name)
     return make(name, config)

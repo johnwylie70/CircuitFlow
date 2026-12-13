@@ -866,6 +866,47 @@ def test_served_board_ticket_drag_reorders_within_and_across_lanes(tmp_path):
         thread.join(timeout=10)
 
 
+def test_factory_model_name_resolves_through_the_declaration_config(tmp_path):
+    from circuitflow.models.cli import CliModel
+    plant = factory(board=MemoryBoard(), project=str(tmp_path), queue=QUEUE, lanes=1,
+                    pipeline=[fake("build", complete())], model="claude-code",
+                    config={"models": {"claude-code": {
+                        "provider": "cli", "cli": "claude-code",
+                        "model": "claude-sonnet-5-5", "effort": "max"}}})
+    resolved = plant._resolved_model(plant._effective_model())
+    assert isinstance(resolved, CliModel)
+    assert resolved.model_id == "claude-sonnet-5-5" and resolved.effort == "max"  # the binding, not the default
+    # no CONFIG captured: the name travels to the registry, whose bare
+    # claude-code defaults are Sonnet 5.5 at high effort
+    bare = factory(board=MemoryBoard(), project=str(tmp_path), queue=QUEUE, lanes=1,
+                   pipeline=[fake("build", complete())], model="claude-code")
+    from circuitflow.models import make
+    assert make(bare._effective_model()).effort == "high"
+
+
+def test_station_own_model_beats_the_plant_model(tmp_path):
+    plant_model = ScriptedModel(Reply(text="plant"))
+    station_model = ScriptedModel(Reply(text="station"))
+
+    @station(role="build", model=station_model)
+    def tuned_build(work):
+        return {"exit": "complete"}
+
+    # the station's declared model wins over the plant/override model
+    assert tuned_build._effective_model(override=plant_model) is station_model
+    # a station with no model of its own takes the plant's
+    assert make_station("build")._effective_model(override=plant_model) is plant_model
+    # and a tuned station can name its model through its file's CONFIG
+    @station(role="review", model="claude-code")
+    def tuned_review(work):
+        return {"exit": "complete"}
+
+    tuned_review._globals = {"CONFIG": {"models": {"claude-code": {
+        "provider": "cli", "cli": "claude-code", "model": "claude-sonnet-5-5", "effort": "max"}}}}
+    resolved = tuned_review._effective_model(override=plant_model)
+    assert resolved.model_id == "claude-sonnet-5-5" and resolved.effort == "max"
+
+
 def test_serve_can_start_paused(tmp_path):
     board = MemoryBoard([ticket("T1")])
     plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=1,

@@ -149,6 +149,14 @@ cannot remove those. The function name becomes the station's name; `name=`
 renames it on the board ("Deploy to staging"). A station with nothing extra
 needs no function at all — put the role name in the pipeline.
 
+A station can also be configured with its own model, whichever way it is
+declared — `@station(role="review", model="opencode")` on a tuned station,
+or `make_station("review", model="opencode")` in the pipeline. `model=`
+takes what the factory's `model=` takes: a CONFIG binding name, a bare
+CLI name (`"claude-code"` runs Claude Code configured as Sonnet 5.5 at
+high effort unless bound otherwise), or a model object. The station's
+own model wins over the plant's for that station.
+
 ### Naming and the service loop
 
 The plant is named for the plant, not its output: `release_factory`, not
@@ -282,7 +290,7 @@ from circuitflow import factory, manager
 # provider's own variable). Models and bindings can also live in CONFIG.
 
 release_factory = factory(
-    board="jira", board_project="OPS", project="/path/to/your-project", model="claude-sonnet-5-5",
+    board="jira", board_project="OPS", project="/path/to/your-project", model="claude-code",
     queue={"status": "Ready for Factory", "label": "factory-ready"},
     lanes=3, worktrees=True,
     pipeline=["plan", "build", "validate", "review"],

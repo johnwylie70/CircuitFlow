@@ -9,10 +9,8 @@ You can also visuallly design, debug and test workflows and factories in Circuit
 ```python
 from circuitflow import factory, station
 
-CONFIG = {"models": {"claude-sonnet-5-5": {"provider": "cli", "cli": "claude-code", "model": "claude-sonnet-5-5", "effort": "high"}}}
-
 release_factory = factory(
-    board="jira", board_project="OPS", project="/path/to/your-project", model="claude-sonnet-5-5",
+    board="jira", board_project="OPS", project="/path/to/your-project", model="claude-code",
     queue={"status": "Ready for Factory", "label": "factory-ready"},
     lanes=3, worktrees=True,
     pipeline=["plan", "build", "validate", "review"],

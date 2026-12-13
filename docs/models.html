@@ -177,6 +177,9 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a hr
 and puts that CLI’s own model id in <code>"model"</code>. The older
 <code>{"provider": "cli", "model": "claude-code"}</code> still works —
 there the <code>model</code> value names the CLI itself.</p>
+<p>Unbound, a bare CLI name runs that CLI configured:
+<code>model="claude-code"</code> is Claude Code on Sonnet 5.5 thinking
+at high effort. Bind the name in CONFIG, as above, to change either.</p>
 <p>Built-in commands: <code>claude</code> (<code>-p</code>),
 <code>opencode</code> (<code>run --format json</code>),
 <code>codex</code> (<code>exec</code>), <code>gemini</code>

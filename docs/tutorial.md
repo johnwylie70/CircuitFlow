@@ -27,14 +27,21 @@ board.add({
 
 ## 2. Pick the model the stations will use
 
-Ask each CLI what it accepts, then name a binding. (The probe section in
-[Models](models.md) has the ten-line program; `claude-sonnet-5-5` is what
-it returns for a current Claude Code install.)
+Ask each CLI what it accepts, then bind it. (The probe section in
+[Models](models.md) has the ten-line program; `claude-sonnet-5-5` at
+`high` effort is the configuration used here.)
 
 ```python
-CONFIG = {"models": {"claude-sonnet-5-5": {"provider": "cli", "cli": "claude-code",
-                                            "model": "claude-sonnet-5-5", "effort": "high"}}}
+CONFIG = {
+    "models": {
+        "claude-code": {"provider": "cli", "cli": "claude-code",
+                        "model": "claude-sonnet-5-5", "effort": "high"},
+    }
+}
 ```
+
+The factory then writes `model="claude-code"`: the CLI's name, bound
+above to Sonnet 5.5 thinking at high effort.
 
 ## 3. Tune one station, name the rest by role
 
@@ -51,13 +58,16 @@ def review(work: dict) -> dict:
     'Use headless Playwright for testing.'
 ```
 
+A station can also carry its own model — `@station(role="review", model="opencode")` —
+and its model wins over the plant's for that station.
+
 ## 4. Declare the plant
 
 ```python
 from circuitflow import factory
 
 release_factory = factory(
-    board=board, project="/path/to/your-project", model="claude-sonnet-5-5",
+    board=board, project="/path/to/your-project", model="claude-code",
     queue={"status": "Ready for Factory", "label": "factory-ready"},
     lanes=2, worktrees=True,
     pipeline=["plan", "build", "validate", review],

@@ -86,6 +86,10 @@ The preferred spelling names the CLI separately (`"cli":`) and puts that
 CLI's own model id in `"model"`. The older `{"provider": "cli", "model": "claude-code"}`
 still works — there the `model` value names the CLI itself.
 
+Unbound, a bare CLI name runs that CLI configured: `model="claude-code"`
+is Claude Code on Sonnet 5.5 thinking at high effort. Bind the name in
+CONFIG, as above, to change either.
+
 Built-in commands: `claude` (`-p`), `opencode` (`run --format json`), `codex`
 (`exec`), `gemini` (`-p`). The prompt goes on stdin unless the command contains
 `{prompt}`, so a long brief never hits the command-line limit.

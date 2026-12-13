@@ -225,6 +225,12 @@ class Station:
                 return _configured_model("default")
             except Exception:
                 return chosen
+        if isinstance(chosen, str) and isinstance(self._globals.get("CONFIG"), dict):
+            # This station's own file CONFIG binds the name (a tuned
+            # station's `model="claude-code"` included).
+            from .models.registry import resolve as _resolve_model
+
+            return _resolve_model(chosen, self._globals, self.name)
         return chosen
 
     def spec(self) -> Dict[str, Any]:
