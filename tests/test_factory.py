@@ -1042,6 +1042,39 @@ def test_spec_split_button_files_backlog_jobs_with_dependencies(tmp_path):
         thread.join(timeout=10)
 
 
+def test_spec_split_brief_file_overrides_the_builtin(tmp_path):
+    from circuitflow.models.base import Reply as _Reply
+
+    class CaptureModel:
+        name = "capture"
+        window = 128_000
+
+        def __init__(self):
+            self.messages = None
+
+        def complete(self, messages, tools=None, **kwargs):
+            self.messages = messages
+            return _Reply(text=json.dumps({"jobs": [
+                {"title": "Only job", "notes": "Objective\nx\nDone when\ny",
+                 "depends_on": []}]}))
+
+    (tmp_path / "briefs").mkdir()
+    (tmp_path / "briefs" / "spec-split.md").write_text("CUSTOM SPLIT BRIEF MARKER", encoding="utf-8")
+    capture = CaptureModel()
+    board = MemoryBoard([ticket("S1", title="Any spec", kind="spec", list="specs")])
+    plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=1,
+                    pipeline=[fake("build", complete())], gate="human", model=capture)
+    plant._start()
+    filed = plant.run_spec_split("S1")
+    assert filed == ["S1-1"]
+    system = capture.messages[0]["content"]
+    assert "CUSTOM SPLIT BRIEF MARKER" in system
+
+    # and the built-in brief (no file) carries the research-first clause
+    from circuitflow.factory import SPEC_SPLIT_BRIEF
+    assert "RESEARCH FIRST" in SPEC_SPLIT_BRIEF and "depends_on" in SPEC_SPLIT_BRIEF
+
+
 def test_spec_split_failure_records_trail_and_redirects_with_error(tmp_path):
     import urllib.parse
     import urllib.request

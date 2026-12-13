@@ -1,4 +1,6 @@
 __pycache__/
+.circuitflow/*.sqlite3-wal
+.circuitflow/*.sqlite3-shm
 *.pyc
 dist/
 build/

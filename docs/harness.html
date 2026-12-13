@@ -106,6 +106,10 @@ cacheable.</p>
 class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="at">@harness</span>(brief<span class="op">=</span><span class="st">&quot;...&quot;</span>, tools<span class="op">=</span>[<span class="st">&quot;files&quot;</span>, <span class="st">&quot;shell&quot;</span>, my_tool])</span></code></pre></div>
 <p>Grant groups:</p>
 <table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
 <thead>
 <tr>
 <th>Grant</th>
@@ -121,6 +125,13 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a hr
 <tr>
 <td><code>shell</code></td>
 <td><code>shell</code></td>
+</tr>
+<tr>
+<td><code>web</code></td>
+<td><code>web_search</code>, <code>web_read</code> (providers
+configurable — see <a href="models.html#web-search">Models</a>; for
+production agent fleets, configure a keyed provider rather than relying
+on the keyless default alone)</td>
 </tr>
 </tbody>
 </table>

@@ -50,6 +50,7 @@ Grant groups:
 |---|---|
 | `files` | `read`, `write`, `list`, `search` |
 | `shell` | `shell` |
+| `web` | `web_search`, `web_read` (providers configurable — see [Models](models.md#web-search); for production agent fleets, configure a keyed provider rather than relying on the keyless default alone) |
 
 Every path resolves inside `project` and nowhere else. Results are bounded, so
 one careless read of a large file cannot consume the session.

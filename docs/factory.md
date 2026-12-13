@@ -254,6 +254,14 @@ def schedule(work: dict) -> dict:
   worktree and never starts a session itself.
 - **The plan is data.** It is stored with the run, so "why was this deferred?"
   is answerable, and a test can replay it.
+- **The spec split has its own brief file.** "Create backlog tickets" runs
+  the plant's model over a spec with a planning brief, like a station's:
+  put your text in `<project>/briefs/spec-split.md`, or name a file with
+  `factory(spec_split_brief_file=...)`; with neither, the built-in brief
+  (research-first prerequisites, artefact deliverables, sizing by
+  capability) applies. The plan/build/validate/review/visualqa/security
+  station presets also carry the `web` tool grant (search providers are
+  configurable — see [Models](models.md#web-search)).
 - **The fields it reads.** `depends_on` (ticket ids that must be done first —
   the claim waits on them, and they fix the order), `parent_id` (the spec a
   ticket was split from — siblings are one feature, one worktree), and

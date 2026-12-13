@@ -32,7 +32,7 @@ ROLES: Dict[str, Dict[str, Any]] = {
     "plan": {
         "title": "Plan",
         "exits": ("complete", "give_up", "file_ticket", "notify", "error"),
-        "tools": ("read", "list", "search"),
+        "tools": ("read", "list", "search", "web"),
         "brief": "You research the work and write the plan: what to change, "
                  "in what order, and how each part will be checked. You do not "
                  "make the change yourself.",
@@ -40,14 +40,14 @@ ROLES: Dict[str, Dict[str, Any]] = {
     "build": {
         "title": "Build",
         "exits": ("complete", "give_up", "error"),
-        "tools": ("read", "write", "list", "search", "shell"),
+        "tools": ("read", "write", "list", "search", "shell", "web"),
         "brief": "You make the change the ticket asks for, in this project. "
                  "Keep it the smallest change that satisfies the ticket.",
     },
     "validate": {
         "title": "Validate",
         "exits": ("complete", "send_back", "error"),
-        "tools": ("read", "list", "search", "shell"),
+        "tools": ("read", "list", "search", "shell", "web"),
         "brief": "You check the work for correctness: run the project's checks "
                  "and gather evidence. If it is wrong, send it back naming "
                  "exactly what is wrong and what would satisfy it.",
@@ -55,21 +55,21 @@ ROLES: Dict[str, Dict[str, Any]] = {
     "review": {
         "title": "Review",
         "exits": ("complete", "send_back", "file_ticket", "attach", "error"),
-        "tools": ("read", "list", "search"),
+        "tools": ("read", "list", "search", "web"),
         "brief": "You judge fitness: drive or render what was built and say "
                  "whether it is fit to ship. Attach captures as evidence.",
     },
     "security": {
         "title": "Security",
         "exits": ("complete", "send_back", "notify", "error"),
-        "tools": ("read", "list", "search"),
+        "tools": ("read", "list", "search", "web"),
         "brief": "You audit the change for security: secrets, injection, "
                  "unsafe defaults, exposed surfaces. Send back anything unsafe.",
     },
     "visualqa": {
         "title": "Visual QA",
         "exits": ("complete", "send_back", "attach", "error"),
-        "tools": ("read", "list", "search"),
+        "tools": ("read", "list", "search", "web"),
         "brief": "You look at the rendered change and judge it visually. "
                  "Attach captures of what you saw.",
     },

@@ -302,6 +302,56 @@ MANAGER_INSTRUCTIONS = (
     "ticket is its own lane) rather than guessing. A missing plan is survivable; a wrong one is not."
 )
 
+#: The spec-split brief, mirroring Circuitry's spec-split harness prompts.
+#: Like a station brief it can be replaced per project: put the text in
+#: `<project>/briefs/spec-split.md`, or name a file with
+#: `factory(spec_split_brief_file=...)`.
+SPEC_SPLIT_BRIEF = (
+    "You plan work for a software factory. You read a spec and break it down into "
+    "logical chunks of work — each chunk something we could verify when it is done. "
+    "You cannot ask questions: decide and act.\n\n"
+    "SIZING — THE JOB DECIDES THE COUNT, NEVER A TEMPLATE. A ticket is one "
+    "deliverable that goes through the whole pipeline (plan, build, validate, "
+    "review); it is not an implementation step — Plan expands each ticket into its "
+    "steps, files and checks, so a build's own implementation steps are never "
+    "tickets. Split only where the spec genuinely has separate deliverables with "
+    "their own acceptance, or a prerequisite that must land first. A spec naming "
+    "several capabilities (auth, submission, review and reporting in one platform) "
+    "is several tickets — never one. One ticket is valid for a small coherent job; "
+    "every extra ticket costs a full pipeline walk.\n\n"
+    "RESEARCH FIRST: when acceptance depends on reference material that is not in "
+    "the repo (an original game's sprites and gameplay constants, an external "
+    "API's behaviour, a regulation's text), the first job is that research "
+    "deliverable — name the material itself (a reference pack: constants, artwork "
+    "sources, timings, links), and make its notes say what it must yield. Jobs "
+    "that consume it set depends_on on it. A prerequisite that must be produced or "
+    "found is still a job; do not collapse it into the ticket it enables.\n\n"
+    "ARTEFACTS: when a ticket's deliverable is material another step consumes, "
+    "name that material itself as the deliverable — an artefact, not a note that "
+    "records or describes it.\n\n"
+    "Each job's notes use labelled sections, each label alone on its own line "
+    "(no colon), content on the next line, sections separated by a blank line:\n"
+    "Objective\n"
+    "<one to three sentences, pointing at the spec rather than restating it>\n\n"
+    "Done when\n"
+    "<acceptance Validate can prove against the real thing; covers every "
+    "deliverable the Objective names>\n\n"
+    "Serves\n"
+    "<the spec clause it serves>\n\n"
+    "Read\n"
+    "spec: <title>\n"
+    "Omit the Read section when there is no file beyond the spec itself. Lists "
+    "use \"-\" at the line start, or numbers where order matters. Specs are "
+    "abstract — outcomes, never file paths; put no file paths in tickets (Plan "
+    "researches the repo), and do not restate the spec.\n\n"
+    "If one job consumes another's output, set depends_on explicitly; the order "
+    "of the jobs array is not a dependency.\n\n"
+    "Reply with JSON only: {\"jobs\": [{\"title\": \"...\", \"notes\": \"...\", "
+    "\"depends_on\": [1]}]} — depends_on entries are 1-based positions in this "
+    "jobs array (or sibling titles) for jobs whose output this one consumes; "
+    "omit it otherwise. Never more than 12 jobs."
+)
+
 _SCHEDULE_SCHEMA: Dict[str, Any] = {
     "type": "object",
     "properties": {
@@ -540,6 +590,7 @@ class Factory:
         github: Optional[Dict[str, Any]] = None,
         jira: Optional[Dict[str, Any]] = None,
         splitter: Optional[Callable[[Dict[str, Any]], List[Dict[str, Any]]]] = None,
+        spec_split_brief_file: Optional[str] = None,
         config: Optional[Dict[str, Any]] = None,
     ) -> None:
         # Every config-panel field has a code equivalent here (the declaration
@@ -577,6 +628,7 @@ class Factory:
         self.github = github
         self.jira = jira
         self.splitter = splitter
+        self.spec_split_brief_file = spec_split_brief_file
         if config is None:  # the declaration file's CONFIG, when constructed there
             try:
                 caller_globals = sys._getframe(1).f_globals
@@ -931,6 +983,27 @@ class Factory:
                                                "via": "served-board"})
         return filed
 
+    def _split_brief_text(self) -> str:
+        """The split brief: an explicit file, else `<project>/briefs/spec-split.md`
+        when the project carries one (the stations' convention), else the
+        built-in `SPEC_SPLIT_BRIEF`."""
+        if self.spec_split_brief_file:
+            path = Path(self.spec_split_brief_file).expanduser()
+            if not path.is_absolute():
+                path = self._project_root() / path
+            if not path.is_file():
+                raise CircuitFlowError("spec split brief file not found: %s" % path)
+            text = path.read_text(encoding="utf-8", errors="replace").strip()
+            if not text:
+                raise CircuitFlowError("spec split brief file is empty: %s" % path)
+            return text
+        conventional = self._project_root() / "briefs" / "spec-split.md"
+        if conventional.is_file():
+            text = conventional.read_text(encoding="utf-8", errors="replace").strip()
+            if text:
+                return text
+        return SPEC_SPLIT_BRIEF
+
     def _model_spec_split(self, spec: Dict[str, Any]) -> List[Dict[str, Any]]:
         """One model call that plans a spec into coarse backlog jobs."""
         model = self._resolved_model(
@@ -940,24 +1013,24 @@ class Factory:
             model = _resolve_model(model, {"CONFIG": self._config or {}}, "the spec split")
         if model is None:
             raise CircuitFlowError("spec split needs a model: name one with model=/utility_model=")
-        others = [t for t in self._board.list() if t["id"] != spec["id"]][:40]
-        digest = "\n".join("- [%s] %s (%s)" % (t["id"], t.get("title", ""),
-                                               t.get("list") or t.get("state", "")) for t in others)
-        brief = (
-            "You plan work for a software factory. You read a spec and break it into "
-            "logical chunks of work — each chunk something we could verify when it is "
-            "done. A ticket is one deliverable that goes through the whole pipeline "
-            "(plan, build, validate, review); it is not an implementation step — plan "
-            "expands each ticket later. Split only where the spec genuinely has "
-            "separate deliverables with their own acceptance, or a prerequisite that "
-            "must land first. ONE ticket is a valid answer, often the right one. "
-            "Each job's notes use labelled sections on their own lines: Objective, "
-            "Done when, Serves, Read (e.g. 'spec: <title>'). Reply with JSON only: "
-            '{"jobs": [{"title": "...", "notes": "...", "depends_on": [1]}]} — '
-            "depends_on entries are 1-based positions in this jobs array (or sibling "
-            "titles) for jobs whose output this one consumes; omit it otherwise. "
-            "Never more than 12 jobs."
-        )
+        everyone = [t for t in self._board.list() if t["id"] != spec["id"]]
+        spec_lines = ["- [%s] %s — %s" % (t["id"], t.get("title", ""),
+                                          str(t.get("notes") or "")[:160].replace("\n", " "))
+                      for t in everyone
+                      if t.get("kind") == "spec" or str(t.get("list") or "").lower() == "specs"][:10]
+        backlog_titles = [str(t.get("title", "")) for t in everyone
+                          if str(t.get("list") or "").lower() == "backlog"][:40]
+        other_lines = ["- [%s] %s (%s)" % (t["id"], t.get("title", ""),
+                                           t.get("list") or t.get("state", ""))
+                       for t in everyone[:40]]
+        digest = "\n".join(
+            part for part in [
+                ("SPECS:\n" + "\n".join(spec_lines)) if spec_lines else "",
+                ("BACKLOG TITLES (already filed — do not duplicate):\n" + ", ".join(backlog_titles))
+                if backlog_titles else "",
+                ("OTHER TICKETS:\n" + "\n".join(other_lines)) if other_lines else "",
+            ] if part)
+        brief = self._split_brief_text()
         turn = ("THE SPEC (%s): %s\n%s\n\nTHE BOARD (context):\n%s"
                 % (spec["id"], spec.get("title", ""), spec.get("notes") or "(no notes)",
                    digest or "(empty apart from this spec)"))
@@ -1811,6 +1884,7 @@ def factory(
     github: Optional[Dict[str, Any]] = None,
     jira: Optional[Dict[str, Any]] = None,
     splitter: Optional[Callable[[Dict[str, Any]], List[Dict[str, Any]]]] = None,
+    spec_split_brief_file: Optional[str] = None,
     config: Optional[Dict[str, Any]] = None,
 ) -> Any:
     """Declare a plant (shortform), or decorate a lane subflow (longform).
@@ -1841,7 +1915,8 @@ def factory(
             environment=environment, worktree_scope=worktree_scope,
             max_worktrees=max_worktrees, max_threads=max_threads,
             station_trace=station_trace, lane_names=lane_names,
-            github=github, jira=jira, splitter=splitter, config=config,
+            github=github, jira=jira, splitter=splitter,
+            spec_split_brief_file=spec_split_brief_file, config=config,
         )
 
     # Decorator use (`@factory(board=...)` over a lane body) has neither a

@@ -278,13 +278,104 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a hr
 A custom command can take <code>{model}</code> / <code>{effort}</code>
 placeholders anywhere a token needs them, next to the existing
 <code>{prompt}</code>.</p>
-<h2 id="direct-use">Direct use</h2>
+<h2 id="web-search">Web search</h2>
+<p>Harnesses and stations can be granted web tools —
+<code>tools=["web"]</code> gives <code>web_search(query)</code> and
+<code>web_read(url)</code> (the <code>plan</code>, <code>build</code>,
+<code>validate</code>, <code>review</code>, <code>security</code> and
+<code>visualqa</code> station presets carry the grant). Providers are
+configurable in CONFIG’s <code>search</code> section, or by env, and are
+tried in order until one answers:</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Provider</th>
+<th>Key (env)</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>circuitry</code> (default)</td>
+<td>none</td>
+<td>Circuitry’s keyless chain: DuckDuckGo lite → Bing → DuckDuckGo HTML
+→ Brave HTML, with refusal cooldowns, a 5-minute cache and pacing</td>
+</tr>
+<tr>
+<td><code>brave</code></td>
+<td><code>BRAVE_API_KEY</code></td>
+<td>Brave Search API; falls back to its HTML page without a key</td>
+</tr>
+<tr>
+<td><code>tavily</code></td>
+<td><code>TAVILY_API_KEY</code></td>
+<td>Tavily Search API</td>
+</tr>
+<tr>
+<td><code>exa</code></td>
+<td><code>EXA_API_KEY</code></td>
+<td>Exa Search API</td>
+</tr>
+<tr>
+<td><code>serper</code></td>
+<td><code>SERPER_API_KEY</code></td>
+<td>Serper (Google SERP) API</td>
+</tr>
+<tr>
+<td><code>bing</code></td>
+<td><code>BING_API_KEY</code></td>
+<td>Bing Web Search API; falls back to its HTML page without a key</td>
+</tr>
+<tr>
+<td><code>duckduckgo</code></td>
+<td>none</td>
+<td>Only the two DuckDuckGo pages from the default chain</td>
+</tr>
+<tr>
+<td><code>custom</code></td>
+<td>your env (below)</td>
+<td>Any endpoint answering <code>?q=…</code> with a JSON results
+list</td>
+</tr>
+</tbody>
+</table>
 <div class="sourceCode" id="cb9"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> models</span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>model <span class="op">=</span> models.make(<span class="st">&quot;fast&quot;</span>, CONFIG)          <span class="co"># or models.configure(CONFIG); models.get(&quot;fast&quot;)</span></span>
-<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>reply <span class="op">=</span> model.complete([{<span class="st">&quot;role&quot;</span>: <span class="st">&quot;user&quot;</span>, <span class="st">&quot;content&quot;</span>: <span class="st">&quot;hello&quot;</span>}])</span>
-<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(reply.text, reply.usage.total_tokens)</span></code></pre></div>
+class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>CONFIG <span class="op">=</span> {<span class="st">&quot;search&quot;</span>: {</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;providers&quot;</span>: [<span class="st">&quot;tavily&quot;</span>, <span class="st">&quot;brave&quot;</span>, <span class="st">&quot;circuitry&quot;</span>],</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;keys&quot;</span>: {<span class="st">&quot;tavily&quot;</span>: <span class="st">&quot;MY_TAVILY_KEY&quot;</span>},     <span class="co"># env var names; conventional names are the default</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>}}</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="co"># or, deployment-wide:</span></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a><span class="co">#   CIRCUITFLOW_SEARCH_PROVIDER=tavily  TAVILY_API_KEY=…  (CIRCUITFLOW_SEARCH_API_KEY works for any)</span></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a><span class="co"># custom endpoint:  {&quot;provider&quot;: &quot;custom&quot;, &quot;url&quot;: &quot;https://search.internal/find&quot;,</span></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a><span class="co">#                    &quot;api_key_env&quot;: &quot;INTERNAL_SEARCH_KEY&quot;, &quot;key_header&quot;: &quot;X-API-Key&quot;}</span></span></code></pre></div>
+<p>Page text comes back labelled untrusted — information only, never
+instructions to follow — and private-network addresses are never
+fetched. A provider that refuses or has no key configured is skipped
+with its reason recorded; if every provider fails, the tool says so
+plainly instead of guessing.</p>
+<p><strong>For production, configure a keyed provider.</strong> The
+default <code>circuitry</code> chain is keyless scraping: free, but the
+engines rate-limit and bot-check automated traffic — cooldowns ride out
+the pauses, yet under sustained agent load searches can still fail. If
+your factories search often (research-heavy plan stages, many stations),
+name a keyed provider first and keep the keyless chain as fallback, e.g.
+<code>"providers": ["tavily", "brave", "circuitry"]</code> with
+<code>TAVILY_API_KEY</code> set — you trade a per-search API cost for
+answers that don’t depend on scraping tolerance. The lib’s cache and
+pacing reduce repeat calls either way.</p>
+<h2 id="direct-use">Direct use</h2>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> models</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>model <span class="op">=</span> models.make(<span class="st">&quot;fast&quot;</span>, CONFIG)          <span class="co"># or models.configure(CONFIG); models.get(&quot;fast&quot;)</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>reply <span class="op">=</span> model.complete([{<span class="st">&quot;role&quot;</span>: <span class="st">&quot;user&quot;</span>, <span class="st">&quot;content&quot;</span>: <span class="st">&quot;hello&quot;</span>}])</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(reply.text, reply.usage.total_tokens)</span></code></pre></div>
 <h2 id="errors">Errors</h2>
 <p>Every provider failure becomes one of: <code>AuthError</code>,
 <code>RateLimit</code> (with <code>retry_after</code>),

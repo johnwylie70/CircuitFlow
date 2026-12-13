@@ -112,7 +112,7 @@ def harness(
                 provider,
                 prompt,
                 context=context,
-                tools=build_tools(workspace, granted),
+                tools=build_tools(workspace, granted, config=config),
                 extra_tools=extra,
                 knowledge=attachments,
                 workspace=workspace,

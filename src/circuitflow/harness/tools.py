@@ -20,6 +20,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional
 
+from ..websearch import web_read as _web_read
+from ..websearch import web_search as _web_search
 from .tokens import MAX_RESULT_CHARS
 
 #: Directories never walked: they are not the user's work and they are huge.
@@ -184,7 +186,8 @@ def run_shell(workspace: Workspace, command: str, timeout: float = 120.0) -> Dic
 
 
 #: The tool set a harness can be granted, by name.
-def build_tools(workspace: Workspace, granted: Iterable[str]) -> Dict[str, Callable[..., Any]]:
+def build_tools(workspace: Workspace, granted: Iterable[str],
+                config: Optional[Dict[str, Any]] = None) -> Dict[str, Callable[..., Any]]:
     """Named grants (group or tool) -> callables bound to this project.
 
     The tool's NAME and DOCSTRING are what the model sees, so each one is a
@@ -234,11 +237,29 @@ def build_tools(workspace: Workspace, granted: Iterable[str]) -> Dict[str, Calla
         """
         return run_shell(workspace, command, timeout)
 
+    def tool_web_search(query: str, limit: int = 6) -> Dict[str, Any]:
+        """Search the web for pages.
+
+        query: what to look up
+        limit: how many results (1-10)
+        """
+        return _web_search(query, limit, config=config)
+
+    def tool_web_read(url: str, max_chars: int = 12000) -> Dict[str, Any]:
+        """Read one web page as text.
+
+        url: the http(s) page to read
+        max_chars: how much text to return
+        """
+        return _web_read(url, max_chars, config=config)
+
     tool_read.__name__ = "read"
     tool_write.__name__ = "write"
     tool_list.__name__ = "list"
     tool_search.__name__ = "search"
     tool_shell.__name__ = "shell"
+    tool_web_search.__name__ = "web_search"
+    tool_web_read.__name__ = "web_read"
 
     available: Dict[str, Callable[..., Any]] = {
         "read": tool_read,
@@ -246,6 +267,8 @@ def build_tools(workspace: Workspace, granted: Iterable[str]) -> Dict[str, Calla
         "list": tool_list,
         "search": tool_search,
         "shell": tool_shell,
+        "web_search": tool_web_search,
+        "web_read": tool_web_read,
     }
     granted = expand_grants(granted)
     unknown = [name for name in granted if name not in available]
@@ -256,10 +279,11 @@ def build_tools(workspace: Workspace, granted: Iterable[str]) -> Dict[str, Calla
     return {name: available[name] for name in granted}
 
 
-#: `files` and `shell` are the two group grants a brief can name.
+#: `files`, `shell` and `web` are the group grants a brief can name.
 GROUPS = {
     "files": ("read", "write", "list", "search"),
     "shell": ("shell",),
+    "web": ("web_search", "web_read"),
 }
 
 

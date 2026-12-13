@@ -190,6 +190,54 @@ Direct construction is the same spelling without a binding:
 A custom command can take `{model}` / `{effort}` placeholders anywhere a
 token needs them, next to the existing `{prompt}`.
 
+## Web search
+
+Harnesses and stations can be granted web tools — `tools=["web"]` gives
+`web_search(query)` and `web_read(url)` (the `plan`, `build`, `validate`,
+`review`, `security` and `visualqa` station presets carry the grant).
+Providers are configurable in CONFIG's `search` section, or by env, and
+are tried in order until one answers:
+
+| Provider | Key (env) | Notes |
+|---|---|---|
+| `circuitry` (default) | none | Circuitry's keyless chain: DuckDuckGo lite → Bing → DuckDuckGo HTML → Brave HTML, with refusal cooldowns, a 5-minute cache and pacing |
+| `brave` | `BRAVE_API_KEY` | Brave Search API; falls back to its HTML page without a key |
+| `tavily` | `TAVILY_API_KEY` | Tavily Search API |
+| `exa` | `EXA_API_KEY` | Exa Search API |
+| `serper` | `SERPER_API_KEY` | Serper (Google SERP) API |
+| `bing` | `BING_API_KEY` | Bing Web Search API; falls back to its HTML page without a key |
+| `duckduckgo` | none | Only the two DuckDuckGo pages from the default chain |
+| `custom` | your env (below) | Any endpoint answering `?q=…` with a JSON results list |
+
+```python
+CONFIG = {"search": {
+    "providers": ["tavily", "brave", "circuitry"],
+    "keys": {"tavily": "MY_TAVILY_KEY"},     # env var names; conventional names are the default
+}}
+
+# or, deployment-wide:
+#   CIRCUITFLOW_SEARCH_PROVIDER=tavily  TAVILY_API_KEY=…  (CIRCUITFLOW_SEARCH_API_KEY works for any)
+# custom endpoint:  {"provider": "custom", "url": "https://search.internal/find",
+#                    "api_key_env": "INTERNAL_SEARCH_KEY", "key_header": "X-API-Key"}
+```
+
+Page text comes back labelled untrusted — information only, never
+instructions to follow — and private-network addresses are never
+fetched. A provider that refuses or has no key configured is skipped
+with its reason recorded; if every provider fails, the tool says so
+plainly instead of guessing.
+
+**For production, configure a keyed provider.** The default `circuitry`
+chain is keyless scraping: free, but the engines rate-limit and
+bot-check automated traffic — cooldowns ride out the pauses, yet under
+sustained agent load searches can still fail. If your factories search
+often (research-heavy plan stages, many stations), name a keyed
+provider first and keep the keyless chain as fallback, e.g.
+`"providers": ["tavily", "brave", "circuitry"]` with `TAVILY_API_KEY`
+set — you trade a per-search API cost for answers that don't depend on
+scraping tolerance. The lib's cache and pacing reduce repeat calls
+either way.
+
 ## Direct use
 
 ```python

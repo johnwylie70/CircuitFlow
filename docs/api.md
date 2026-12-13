@@ -31,6 +31,7 @@ covers the top block; the rest live under their modules.
 | `CliModel` | A CLI coding agent as a model (`model_id=`, `effort=`) |
 | `OpenAICompatModel` / `OllamaModel` | Hosted/LAN and native-Ollama wires |
 | `find_executable` / `user_bin_dirs` / `clear_cache` | Where CLIs live, per platform |
+| `web_search` / `web_read` | Web lookup tools (harness `web` grant); providers via CONFIG `search` / env, Circuitry's keyless chain by default |
 | `Reply`, `ToolCall`, `Usage` | The reply shape every provider returns |
 | `CircuitFlowError` + `AuthError`, `RateLimit`, `ModelNotFound`, `ProviderDown`, `UnsupportedProvider`, `ModelReplyError`, `ContextOverflow` | Typed failures the loop acts on |
 
