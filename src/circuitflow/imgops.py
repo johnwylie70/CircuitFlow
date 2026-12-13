@@ -4,7 +4,10 @@
 Backend choice follows the design's backend table (§17): Pillow for
 resize/crop/rotate/flip/convert/layers/watermark/strip-metadata and the
 icon sets; OpenCV for canny/threshold/contours/shapes, which Pillow
-cannot do. Every function accepts a path, encoded bytes, or a PIL Image,
+cannot do. (scikit-image was evaluated as the detect backend and
+rejected on evidence: skimage+scipy installs larger than
+opencv-python-headless, which the [vision] extra's RapidOCR already
+depends on.) Every function accepts a path, encoded bytes, or a PIL Image,
 and single-image ops return the canvas shape
 ``{"type": "image", "imageData": <bytes>, "outputExt": ..., "outputMimeType": ...}``
 — which `save.files` writes directly. Detect ops return

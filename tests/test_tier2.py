@@ -78,21 +78,73 @@ def test_notify_missing_credentials_name_the_env(monkeypatch):
 
 # ── vision ──────────────────────────────────────────────────────────────────
 
-def test_ocr_delegates_to_pytesseract(monkeypatch):
+def test_ocr_delegates_to_rapidocr(monkeypatch):
+    class FakeEngine:
+        def __call__(self, image):
+            return types.SimpleNamespace(
+                txts=("Invoice 42", "Total paid"),
+                scores=(0.99, 0.5),
+                boxes=[[[0, 0], [9, 0], [9, 4], [0, 4]],
+                       [[0, 9], [9, 9], [9, 13], [0, 13]]])
+    fake = types.SimpleNamespace(RapidOCR=lambda *a, **k: FakeEngine())
+    monkeypatch.setitem(sys.modules, "rapidocr", fake)
+    monkeypatch.setattr(vision, "_engine", None)
+    from PIL import Image
+    out = vision.ocr(Image.new("RGB", (8, 8)))
+    assert out["text"] == "Invoice 42\nTotal paid"
+    assert out["lines"][0] == {"text": "Invoice 42", "score": 0.99,
+                                "box": [[0.0, 0.0], [9.0, 0.0], [9.0, 4.0], [0.0, 4.0]]}
+
+
+def test_ocr_falls_back_to_pytesseract(monkeypatch):
+    monkeypatch.setitem(sys.modules, "rapidocr", None)  # ImportError on use
+    monkeypatch.setattr(vision, "_engine", None)
     fake = types.SimpleNamespace(
         image_to_string=lambda im, lang="eng": "read text")
     monkeypatch.setitem(sys.modules, "pytesseract", fake)
     from PIL import Image
-    assert vision.ocr(Image.new("RGB", (8, 8))) == {"text": "read text", "value": "read text"}
+    out = vision.ocr(Image.new("RGB", (8, 8)))
+    assert out["text"] == "read text" and out["value"] == "read text"
+
+
+def test_ocr_real_rapidocr():
+    pytest.importorskip("rapidocr")
+    pytest.importorskip("onnxruntime")
+    from PIL import Image, ImageDraw, ImageFont
+    img = Image.new("RGB", (520, 140), "white")
+    draw = ImageDraw.Draw(img)
+    try:
+        font = ImageFont.load_default(size=48)
+    except TypeError:
+        pytest.skip("Pillow without sized default font")
+    draw.text((20, 40), "Invoice 42", fill="black", font=font)
+    out = vision.ocr(img)
+    assert "invoice" in out["text"].lower()
+
+
+def test_remove_background_real_snipbg():
+    pytest.importorskip("snipbg")
+    pytest.importorskip("onnxruntime")
+    from PIL import Image, ImageDraw
+    img = Image.new("RGB", (200, 200), "white")
+    ImageDraw.Draw(img).ellipse([50, 50, 150, 150], fill=(200, 40, 40))
+    out = vision.remove_background(img)
+    cut = Image.open(__import__("io").BytesIO(out["imageData"])).convert("RGBA")
+    assert cut.getpixel((2, 2))[3] == 0      # corner: background removed
+    assert cut.getpixel((100, 100))[3] == 255  # centre: subject kept
 
 
 def test_vision_missing_backend_names_extra(monkeypatch):
-    if importlib.util.find_spec("rembg") is not None:
-        pytest.skip("rembg installed; named-error path not applicable")
+    monkeypatch.setitem(sys.modules, "snipbg", None)
     monkeypatch.setitem(sys.modules, "rembg", None)
     from PIL import Image
     with pytest.raises(CircuitFlowError, match=r"circuitflow\[vision\]"):
         vision.remove_background(Image.new("RGB", (8, 8)))
+    monkeypatch.setitem(sys.modules, "rapidocr", None)
+    monkeypatch.setitem(sys.modules, "pytesseract", None)
+    monkeypatch.setattr(vision, "_engine", None)
+    with pytest.raises(CircuitFlowError, match=r"circuitflow\[vision\]"):
+        vision.ocr(Image.new("RGB", (8, 8)))
 
 
 # ── pdf ─────────────────────────────────────────────────────────────────────

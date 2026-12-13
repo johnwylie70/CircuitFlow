@@ -33,7 +33,7 @@ beeai = ["beeai-framework"]
 images = ["Pillow>=10", "opencv-python-headless"]
 db = ["sqlalchemy>=2"]
 docs = ["weasyprint"]
-vision = ["pytesseract", "rembg"]
+vision = ["rapidocr", "onnxruntime", "snipbg"]
 tovec = ["vtracer"]
 
 [tool.setuptools.packages.find]
