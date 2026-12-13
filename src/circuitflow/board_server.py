@@ -1259,7 +1259,10 @@ class BoardServer:
                         token = secrets.token_hex(16)
                         with server._lock:
                             server._sessions.add(token)
-                        self._redirect("/", {"Set-Cookie": "board_session=%s; HttpOnly; Path=/; SameSite=Lax; Max-Age=2592000" % token})
+                        cookie = "board_session=%s; HttpOnly; Path=/; SameSite=Lax" % token
+                        if submitted.get("remember") == "1":
+                            cookie += "; Max-Age=2592000"  # 30 days; unchecked = session-only cookie
+                        self._redirect("/", {"Set-Cookie": cookie})
                     else:
                         self._login_page("Wrong password.")
                     return
@@ -1419,6 +1422,8 @@ class BoardServer:
                         "<input type='text' name='username' id='board-username' autocomplete='username' required value='%s' style='width:100%%;background:#27272a;border:1px solid #3f3f46;border-radius:6px;color:#f4f4f5;padding:.45rem .6rem'></div>"
                         "<div class='field'><label>Password</label>"
                         "<input type='password' name='password' id='board-password' autocomplete='current-password' required autofocus style='width:100%%;background:#27272a;border:1px solid #3f3f46;border-radius:6px;color:#f4f4f5;padding:.45rem .6rem'></div>"
+                        "<label style='display:flex;gap:.45rem;align-items:center;color:#a1a1aa;font-size:.82rem;margin-top:.55rem'>"
+                        "<input type='checkbox' name='remember' value='1' checked> Remember me on this browser</label>"
                         "<button class='btn-blue' type='submit' style='margin-top:.6rem'>Log in</button></form></div>"
                         % ("<p>%s</p>" % _esc(error) if error else "", _esc(server.expected_username())))
                 self._send(401 if error else 200, self._page("Log in", body))

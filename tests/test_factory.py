@@ -435,7 +435,7 @@ def test_served_board_login_password_set_in_code(tmp_path):
         assert caught.value.code == 401
         right = urllib.request.Request(
             plant.board_url + "/login",
-            data=urllib.parse.urlencode({"password": "sprocket-pw"}).encode(), method="POST")
+            data=urllib.parse.urlencode({"password": "sprocket-pw", "remember": "1"}).encode(), method="POST")
         with opener.open(right, timeout=5) as response:
             assert response.status == 200
         session_cookies = [c for c in jar if c.name == "board_session"]
