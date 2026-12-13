@@ -1,5 +1,13 @@
 # Factory
 
+> [Docs](README.md) · [Tutorial](tutorial.md) · [API](api.md) · [Models](models.md) · [Agents](agents.md) · [Harness](harness.md) · [Knowledge](knowledge.md) · [Procedures](procedures.md) · [Flows](flows.md) · [Factory](factory.md)
+
+On this page: [The shape](#the-shape) · [The manager](#the-manager) ·
+[A worked example](#a-worked-example-jira--release-target-output) ·
+[What the runtime does](#what-the-runtime-does-with-it) · [The board](#the-board) ·
+[What it compiles to](#what-it-compiles-to) · [Status](#status-and-remaining-slices)
+
+
 A factory is a flow with a contract: tickets in from a board, stations that do
 the work, a human gate, and an integrate step that lands what passed. It is a
 library construct so a factory drawn on a canvas produces a factory that runs

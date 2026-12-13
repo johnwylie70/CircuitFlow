@@ -1,5 +1,8 @@
 # API at a glance
 
+> [Docs](README.md) · [Tutorial](tutorial.md) · [API](api.md) · [Models](models.md) · [Agents](agents.md) · [Harness](harness.md) · [Knowledge](knowledge.md) · [Procedures](procedures.md) · [Flows](flows.md) · [Factory](factory.md)
+
+
 Every public name in `circuitflow`, one line each. The linked page for
 each group has the long form with examples. `from circuitflow import ...`
 covers the top block; the rest live under their modules.

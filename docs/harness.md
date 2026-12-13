@@ -1,5 +1,8 @@
 # Harness
 
+> [Docs](README.md) · [Tutorial](tutorial.md) · [API](api.md) · [Models](models.md) · [Agents](agents.md) · [Harness](harness.md) · [Knowledge](knowledge.md) · [Procedures](procedures.md) · [Flows](flows.md) · [Factory](factory.md)
+
+
 A harness is a step that does work: a standing brief, a project folder, a
 curated tool set and named ways to finish. It is headless — it returns a
 result and a trace, and whatever called it decides how to show them.

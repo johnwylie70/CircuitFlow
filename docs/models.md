@@ -1,5 +1,12 @@
 # Models
 
+> [Docs](README.md) · [Tutorial](tutorial.md) · [API](api.md) · [Models](models.md) · [Agents](agents.md) · [Harness](harness.md) · [Knowledge](knowledge.md) · [Procedures](procedures.md) · [Flows](flows.md) · [Factory](factory.md)
+
+On this page: [Bindings](#a-binding-in-the-file) · [Credentials](#credentials) ·
+[Local/LAN](#local-and-lan-servers) · [CLI agents](#cli-agents) ·
+[Direct use](#direct-use) · [Errors](#errors) · [Windows](#windows)
+
+
 A model is a caller: messages and tool schemas in, a reply out. It holds no
 conversation — the agent or harness owns the transcript. Three wires cover the
 field: OpenAI-compatible HTTP, native Ollama, and CLI coding agents.
