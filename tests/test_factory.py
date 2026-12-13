@@ -469,6 +469,11 @@ def test_served_board_config_panel_saves_renames_and_connects_provider_lanes(tmp
         assert "Human review" in page
         assert "GitHub Issues" in page and "Jira" in page
         assert "draggable" in page  # cards drag between lanes
+        assert "class='lane-add'" in page  # bottom-of-lane add buttons
+        # Adding through a provider lane lands a mirror entry there.
+        _post(plant.board_url + "/tickets",
+              data=urllib.parse.urlencode({"title": "New jira thing", "target": "jira"}).encode())
+        assert any(t["title"] == "New jira thing" and t["list"] == "jira" for t in board.list())
     finally:
         stop.set()
         thread.join(timeout=10)
@@ -566,7 +571,8 @@ def test_served_board_columns_collapse_reorder_composer_and_gear(tmp_path):
                       "custom:Backlog", "specs", "shipped"]})
         with _get(plant.board_url) as response:
             page = response.read().decode()
-        assert page.index("data-state='done'") < page.index("data-state='specs'")
+        body = page[page.index("<body>"):]
+        assert body.index("data-state='done'") < body.index("data-state='specs'")
         # Composer creates a ticket in the targeted lane.
         import urllib.parse
         _post(plant.board_url + "/tickets",
@@ -604,6 +610,10 @@ def test_served_board_empty_states_match_circuitry(tmp_path):
             page = response.read().decode()
         assert "Nothing here yet" in page    # system lanes (Specs, Triage, ...)
         assert "Drop tickets here" in page   # custom lists (Backlog)
+        # Empty lanes hug their content instead of stretching full height;
+        # Specs' + is permanent, others reveal on hover.
+        assert "#board{display:flex;overflow-x:auto;flex:1;min-width:0;padding:.5rem;align-items:flex-start}" in page
+        assert ".col[data-state='specs'] .lane-add{opacity:1}" in page
         # Collapse chevron sits FIRST in the lane header, before the name.
         body = page[page.index("<body>"):]
         assert body.index("collapse-btn") < body.index("lane-name")

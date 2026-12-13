@@ -72,8 +72,13 @@ main{display:flex;height:calc(100vh - 45px);min-height:0}
 .brand img{border-radius:4px}
 .wordmark{font-weight:700;font-size:18px;line-height:28px;white-space:nowrap;
 background:linear-gradient(90deg,#06b6d4,#c084fc);-webkit-background-clip:text;background-clip:text;color:transparent}
-#board{display:flex;overflow-x:auto;flex:1;min-width:0;padding:.5rem;align-items:stretch}
-.col{position:relative;width:224px;flex:0 0 224px;display:flex;flex-direction:column;background:rgba(24,24,27,.4);border:1px solid rgba(63,63,70,.6);border-radius:8px;overflow:hidden}
+#board{display:flex;overflow-x:auto;flex:1;min-width:0;padding:.5rem;align-items:flex-start}
+.col{position:relative;width:224px;flex:0 0 224px;display:flex;flex-direction:column;background:rgba(24,24,27,.4);border:1px solid rgba(63,63,70,.6);border-radius:8px;overflow:hidden;max-height:100%}
+.lane-addwrap{padding:.25rem .5rem .5rem;flex:none}
+.lane-add{width:100%;background:none;border:1px dashed rgba(82,82,91,.7);border-radius:6px;color:#71717a;font-size:14px;line-height:1.4;cursor:pointer;opacity:0;transition:opacity .15s}
+.col:hover .lane-add{opacity:1}
+.col[data-state='specs'] .lane-add{opacity:1}
+.lane-add:hover{color:#e4e4e7;border-color:#71717a}
 .col.owner-factory{border-color:rgba(144,170,228,.3)} .col.owner-human{border-color:rgba(229,168,128,.3)}
 .col.drop{border-color:#90AAE4;background:rgba(144,170,228,.08)}
 .col>h2{font-size:12px;margin:0;padding:.5rem .75rem;border-bottom:1px solid rgba(63,63,70,.6);font-weight:600;display:flex;gap:.35rem;align-items:center;cursor:grab;color:#d4d4d8;flex:none}
@@ -276,6 +281,13 @@ document.querySelectorAll('.col').forEach(col=>col.addEventListener('click',e=>{
   if(e.target.closest('.card')||e.target.closest('.collapse-btn')||e.target.closest('.resize')) return;
   setTargetColumn(col);}));
 const initialTarget=document.querySelector('.col.target'); if(initialTarget) applyTarget(initialTarget);
+// Bottom-of-lane + : aim the composer at that lane and open it there.
+document.querySelectorAll('.lane-add').forEach(b=>b.addEventListener('click',e=>{
+  e.stopPropagation();
+  const col=b.closest('.col'); if(col) applyTarget(col);
+  document.getElementById('ctarget').value=targetCol;
+  composer.classList.add('open'); document.getElementById('newticket').style.display='none';
+  document.getElementById('ctitle').focus();}));
 // search
 const searchbar=document.getElementById('searchbar');
 document.getElementById('searchbtn').addEventListener('click',()=>{
@@ -797,7 +809,11 @@ class BoardServer:
                     if not col["items"] and not col.get("releases") and not col.get("provider"):
                         empty_text = "Nothing here yet" if col.get("system", True) else "Drop tickets here"
                         parts.append("<div class='empty'>%s</div>" % empty_text)
-                    parts.append("</div><div class='resize' title='Drag to resize'></div></section>")
+                    parts.append("</div>")
+                    if key == "specs" or key.startswith("custom:") or col.get("provider"):
+                        parts.append("<div class='lane-addwrap'><button type='button' class='lane-add' title='Add a ticket to %s'>+</button></div>"
+                                     % _esc(col["name"]))
+                    parts.append("<div class='resize' title='Drag to resize'></div></section>")
                 parts.append("</div>")
                 selected = (params.get("selected") or [None])[0]
                 if selected and selected in by_id:
@@ -1253,6 +1269,10 @@ class BoardServer:
                         }
                         if notes:
                             ticket["notes"] = notes
+                        if target in ("github", "jira"):
+                            # Mirror entry in the provider lane; the real
+                            # create lands with the mirroring adapter slice.
+                            ticket["issue"] = {"provider": target, "number": "new", "title": title}
                         server.board.add(ticket)
                     self._redirect("/")
                     return
