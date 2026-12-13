@@ -87,7 +87,11 @@ the same plant either way.
   board's config surface, which writes the same values into the project —
   house rules, test strategy, and the station briefs all live as files in
   the project folder. The plant reads only the project folder and the code;
-  it never looks a value up in a host at run time.
+  it never looks a value up in a host at run time. Precedence: the code
+  declaration is the default; board-edited values override it at run time
+  for operational settings (board name, lane names/order, loop-back bound,
+  house rules/test strategy — re-read per claim, no restart). Structural
+  declaration (pipeline, queue, gate, board, lanes) is code-only.
 
 ### The stations
 

@@ -194,7 +194,7 @@ def test_loopback_reruns_the_target_with_the_findings():
     assert board.get("T1")["state"] == "done"
 
 
-def test_loopback_exhaustion_sends_the_ticket_to_triage():
+def test_loopback_exhaustion_sends_the_ticket_to_triage(tmp_path):
     board = MemoryBoard([ticket()])
     calls = {"build": 0}
 
@@ -205,7 +205,7 @@ def test_loopback_exhaustion_sends_the_ticket_to_triage():
     def validate(work):
         return {"exit": "send_back", "findings": "still wrong"}
 
-    plant = factory(board=board, project=".", queue=QUEUE, lanes=1,
+    plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=1,
                     pipeline=[fake("build", build), fake("validate", validate)],
                     loopbacks={"validate": "build"}, loopback_retries=2,
                     gate="human", gate_handler=approve)
@@ -508,9 +508,9 @@ def test_loopback_bound_can_come_from_the_board_config(tmp_path):
 
     plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=1,
                     pipeline=[fake("build", build), fake("validate", validate)],
-                    loopbacks={"validate": "build"})
+                    loopbacks={"validate": "build"}, loopback_retries=9)
     plant.once()
-    assert calls["build"] == 2  # initial + the one configured loop-back
+    assert calls["build"] == 2  # initial + the one configured loop-back (panel overrides code)
     assert board.get("T1")["state"] == "triage"
 
 

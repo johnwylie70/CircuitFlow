@@ -1,3 +1,40 @@
 {
-  "collapsedColumns": []
+  "collapsedColumns": [],
+  "boardName": null,
+  "model": null,
+  "utilityModel": null,
+  "fallbackModel": null,
+  "maxSteps": null,
+  "maxDuration": null,
+  "loopbackRetries": null,
+  "maximizeThroughput": true,
+  "houseRules": "",
+  "localTestStrategy": "",
+  "cloudTestStrategy": "",
+  "environment": "local",
+  "worktreeScope": "ticket",
+  "maxWorktrees": null,
+  "maxThreads": 10,
+  "stationTrace": true,
+  "laneNames": {},
+  "integrations": {
+    "github": {
+      "enabled": false,
+      "repo": "",
+      "extraRepos": [],
+      "pollSeconds": null
+    },
+    "jira": {
+      "enabled": false,
+      "site": "",
+      "project": "",
+      "type": "",
+      "statusMap": {
+        "claimed": "",
+        "inProgress": ""
+      },
+      "watchStatuses": []
+    }
+  },
+  "targetColumn": "custom:Backlog"
 }

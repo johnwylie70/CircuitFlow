@@ -357,13 +357,20 @@ class Factory:
         return BoardConfig(self._config_path()).all() if self._root is not None else {}
 
     def _refresh_loopbacks(self) -> None:
-        """Re-derive the loopback bound: code pins it, else board config, else 3."""
+        """Re-derive the loopback bound: board config overrides, else code, else 3.
+
+        The declaration in code is the default; the config panel is the live
+        override (the same precedence as board_name).
+        """
         if self._loopbacks_raw is None:
             return
-        bound = self._loopback_retries_explicit
-        if bound is None:
-            configured = self._load_config().get("loopbackRetries")
-            bound = int(configured) if isinstance(configured, int) and configured >= 1 else 3
+        configured = self._load_config().get("loopbackRetries")
+        if isinstance(configured, int) and configured >= 1:
+            bound = configured
+        elif self._loopback_retries_explicit is not None:
+            bound = self._loopback_retries_explicit
+        else:
+            bound = 3
         self.loopback_retries = bound
         keys = [key for key, _ in self._pipeline]
         self.loopbacks = _normalise_loopbacks(self._loopbacks_raw, keys, bound)
