@@ -43,8 +43,8 @@ TEMPLATE = """<!doctype html>
 <link rel="icon" href="assets/logo-white.png">
 <style>
 *{box-sizing:border-box} html,body{height:100%}
-body{margin:0;font-family:system-ui,sans-serif;background:#0c0c0e;color:#d4d4d8;display:flex}
-aside{width:264px;flex:0 0 264px;border-right:1px solid #27272a;background:#101012;height:100vh;position:sticky;top:0;overflow-y:auto;padding:1rem .75rem}
+body{margin:0;font-family:system-ui,sans-serif;background:#0c0c0e;color:#d4d4d8}
+aside{width:264px;border-right:1px solid #27272a;background:#101012;position:fixed;left:0;top:0;bottom:0;overflow-y:auto;padding:1rem .75rem;z-index:10}
 .brand{display:flex;align-items:center;gap:6px;margin:.25rem .5rem 1rem;text-decoration:none}
 .brand img{border-radius:4px}
 .wordmark{font-weight:700;font-size:18px;line-height:28px;background:linear-gradient(90deg,#06b6d4,#c084fc);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -52,7 +52,7 @@ nav h3{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#71717
 nav a{display:block;padding:.35rem .5rem;border-radius:6px;color:#a1a1aa;text-decoration:none;font-size:13px}
 nav a:hover{background:#27272a;color:#e4e4e7}
 nav a.on{background:rgba(144,170,228,.15);color:#90AAE4;font-weight:500}
-main{flex:1;min-width:0;padding:2rem 2.5rem;max-width:900px}
+main{margin-left:264px;padding:2rem 2.5rem;max-width:1164px}
 main h1{font-size:1.7rem;color:#f4f4f5} main h2{color:#f4f4f5;border-bottom:1px solid #27272a;padding-bottom:.35rem;margin-top:2.2rem}
 main h3{color:#e4e4e7} main a{color:#90AAE4} main p,main li{line-height:1.65;color:#c8c8cc}
 main code{background:#27272a;border-radius:4px;padding:.1rem .35rem;font-size:.86em;color:#e4e4e7}
@@ -72,7 +72,7 @@ main th,main td{border:1px solid #27272a;padding:.45rem .7rem;text-align:left;fo
 main th{background:#18181b;color:#f4f4f5}
 main img{max-width:100%;border-radius:8px;border:1px solid #27272a}
 main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;color:#a1a1aa}
-@media (max-width:760px){aside{display:none} main{padding:1.25rem}}
+@media (max-width:760px){aside{display:none} main{margin-left:0;padding:1.25rem}}
 </style>
 </head>
 <body>
