@@ -244,6 +244,65 @@ def test_error_exit_files_to_triage_with_the_message_verbatim(tmp_path):
     assert plant._effective_max_duration() == 60.0
 
 
+def test_provider_outage_rides_the_connection_cycle_not_triage(tmp_path):
+    from circuitflow.models.base import ProviderDown
+
+    board = MemoryBoard([ticket("T1")])
+    calls = {"n": 0}
+    seen_issue = []
+
+    def build(work):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise ProviderDown("connection refused (provider down)")
+        seen_issue.append((board.get("T1") or {}).get("connection_issue"))
+        return {"exit": "complete", "summary": "recovered"}
+
+    plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=1,
+                    pipeline=[fake("build", build)], fallback_model="fallback-binding")
+    plant._sleep = lambda _s: None
+    plant._conn_backoff_start = 0.01
+    plant.once()
+    assert calls["n"] == 2
+    assert seen_issue and seen_issue[0] is not None  # marked while riding the cycle
+    assert board.get("T1")["state"] == "done"
+    assert board.get("T1").get("connection_issue") is None  # cleared on recovery
+
+
+def test_model_quirk_retries_once_then_triages(tmp_path):
+    from circuitflow.models.base import ModelReplyError
+
+    board = MemoryBoard([ticket("T1")])
+    calls = {"n": 0}
+
+    def build(work):
+        calls["n"] += 1
+        raise ModelReplyError("no exit op in reply")
+
+    plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=1,
+                    pipeline=[fake("build", build)], fallback_model="fallback-binding")
+    plant._sleep = lambda _s: None
+    plant.once()
+    assert calls["n"] == 2  # one retry, then terminal
+    assert board.get("T1")["state"] == "triage"
+
+
+def test_worktree_opens_only_at_build_not_for_research(tmp_path):
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "config", "user.email", "t@t.t"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "config", "user.name", "t"], cwd=tmp_path, check=True)
+    (tmp_path / "a.txt").write_text("a")
+    subprocess.run(["git", "add", "."], cwd=tmp_path, check=True)
+    subprocess.run(["git", "commit", "-qm", "init"], cwd=tmp_path, check=True)
+
+    board = MemoryBoard([ticket("T1")])
+    plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=1, worktrees=True,
+                    pipeline=[fake("plan", complete("researched"))])
+    plant.once()
+    assert board.get("T1")["state"] == "done"
+    assert not board.get("T1").get("worktree")  # research needed no tree
+
+
 def test_manager_plan_is_validated_before_anything_runs():
     board = MemoryBoard([ticket()])
 
@@ -910,9 +969,10 @@ def test_default_manager_groups_features_one_per_lane():
         ticket("A", parent_id="SPEC-1"), ticket("B", parent_id="SPEC-1"),
         ticket("C"),
     ]
-    plan = DefaultManager().plan(ready, 2)
+    plan = DefaultManager(worktree_scope="spec", worktrees=True).plan(ready, 2)
     assert [a["ticket_id"] for a in plan] == ["A", "C"]  # one feature per lane this claim
     assert plan[0]["feature"] == {"id": "SPEC-1", "members": ["A", "B"], "order": 0, "reason": "spec parent"}
+    assert plan[0]["worktree"] == {"key": "SPEC-1", "scope": "spec"}  # the feature shares one tree
     assert plan[1]["lane"] == 1
     # A dependency chain is one feature too, served in order: with X done
     # (no longer in the ready list), Y is the chain's next link.
@@ -1014,6 +1074,30 @@ def test_station_board_tools_search_the_board(tmp_path):
     assert board.get("T1")["state"] == "done"
     tool_messages = [str(m) for call in model.calls for m in call["messages"] if m.get("role") == "tool"]
     assert any("T1" in m for m in tool_messages)
+
+
+def test_manager_session_overlay_groups_and_comments(tmp_path):
+    scripted = ScriptedModel(
+        Reply(text="", tool_calls=[ToolCall(id="s1", name="schedule", arguments={
+            "features": [{"name": "sprocket-fix", "members": ["A", "B"], "reason": "same sprocket area"}],
+            "comments": [{"itemId": "A", "text": "chained by manager"}],
+        })]),
+        Reply(text="", tool_calls=[ToolCall(id="s2", name="complete", arguments={"summary": "planned"})]),
+    )
+    board = MemoryBoard([
+        ticket("A", title="Sprocket whines"), ticket("B", title="Sprocket gear teeth worn"),
+        ticket("C", title="Unrelated docs typo"),
+    ])
+    plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=2,
+                    pipeline=[fake("build", complete())], utility_model=scripted)
+    plant.once()
+    a = board.get("A")
+    assert a["state"] == "done"
+    assert a["thread_group"]["id"] == "feat-sprocket-fix"
+    assert a["worktree_decision"] is False  # worktrees off in this plant: manager decided none
+    assert any(e.get("station") == "manager" and "chained by manager" in str(e.get("text")) for e in a["trail"])
+    # B was grouped behind A on the same feature: not claimed in this batch.
+    assert board.get("B")["state"] == "queued"
 
 
 def test_served_board_refuses_a_non_loopback_bind_without_a_password(tmp_path):

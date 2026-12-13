@@ -50,7 +50,23 @@ from typing import Any, Callable, Dict, Iterable, List, Optional
 
 from .board import MemoryBoard, SqliteBoard, check_board
 from .board_server import BoardConfig, BoardServer
-from .models.base import CircuitFlowError
+from .harness.api import harness as _harness
+from .models.base import AuthError, CircuitFlowError, ModelReplyError, ProviderDown, RateLimit
+from .tools import define_tool
+
+
+class _PlantStopped(Exception):
+    """The plant was stopped mid-retry: the ticket stays in its lane, unfiled."""
+
+
+def _is_infra_failure(exc: Exception) -> bool:
+    """Connection/provider failures ride the cycle; model quirks don't.
+
+    Mirrors Circuitry's infraFailure mark: network down, provider down, no
+    credits/subscription — the run could not REACH a model. Versus a model
+    quirk (no-exit, empty reply, step limit), which is terminal after one retry.
+    """
+    return isinstance(exc, (ProviderDown, RateLimit, AuthError, ConnectionError, TimeoutError))
 from .stations import ROLES, Station, make_station, resolve_station, station_key
 
 
@@ -79,7 +95,30 @@ class DefaultManager:
     fill feature by feature, and a chain advances one link per claim —
     a single-lane plant degenerates to a total order. The grouping is
     stamped on each ticket as `thread_group` for the board to show.
+
+    The manager also DECIDES THE TREES (conceptual §1: "the manager
+    decides the trees, the stations build in them"): each assignment
+    carries a `worktree` decision — a shared key per feature under spec
+    scope, per ticket under ticket scope, the batch under release scope,
+    or False when worktrees are off. The factory honours the decision,
+    opening the tree only when Build first needs it.
     """
+
+    def __init__(self, worktree_scope: str = "ticket", worktrees: bool = False) -> None:
+        self.worktree_scope = worktree_scope
+        self.worktrees = worktrees
+
+    def _worktree_decision(self, ticket: Dict[str, Any], feature_id: str, members: int = 1) -> Any:
+        if not self.worktrees:
+            return False
+        if self.worktree_scope == "release":
+            return {"scope": "release"}
+        # Shared per feature: a feature's tickets build in ONE tree (they
+        # build on each other's edits), whether grouped by spec parent or
+        # by dependency chain. Standalone tickets get their own.
+        if self.worktree_scope == "spec" or members > 1 or _parent_of(ticket):
+            return {"key": feature_id, "scope": "spec"}
+        return {"key": ticket["id"], "scope": "ticket"}
 
     def plan(self, ready: List[Dict[str, Any]], free_lanes: int,
              done_ids: frozenset = frozenset()) -> List[Dict[str, Any]]:
@@ -123,10 +162,12 @@ class DefaultManager:
                 break
             group = groups[fid]
             first_id = group["members"][0]
+            first_ticket = next(t for t in eligible if t["id"] == first_id)
             assignments.append({
                 "ticket_id": first_id, "lane": lane,
                 "feature": {"id": fid, "members": list(group["members"]),
                             "order": lane, "reason": group["reason"]},
+                "worktree": self._worktree_decision(first_ticket, fid, len(group["members"])),
             })
             lane += 1
         return assignments
@@ -220,6 +261,176 @@ def _resolve_manager(spec: Any) -> Any:
     if callable(spec):
         return Manager(spec)
     raise TypeError("manager must be a callable, a @manager, or None (the default) — got %r" % (spec,))
+
+
+# ---------------------------------------------------------------------------
+# The manager session: the utility-model overlay (advisory over the floor).
+# Ported from Circuitry's manager-plan.ts: a harness session with read-only
+# repo/board tools and ONE write verb, `schedule`. It decides features,
+# order, lanes and the worktrees (its feature names become branches);
+# the executor stamps and runs them. Any failure leaves the deterministic
+# floor standing — the manager never blocks the claim.
+# ---------------------------------------------------------------------------
+
+MANAGER_BRIEF = (
+    "You are the factory's WORK MANAGER — the stations' boss. You sequence the plant: which tickets form one feature, "
+    "what must be done in order, what runs in parallel, and which worktree each feature works in. You do not build anything."
+    "\n\nTHE STRUCTURE IS LAW: a ticket's depends_on rows are USER DATA — read them, never re-derive or second-guess them. "
+    "THE SPEC IS THE FEATURE: tickets split from the same spec belong together (each references the spec it came from). "
+    "Everything else you judge yourself."
+    "\n\nUNLINKED TICKETS ARE YOUR JOB: when a ticket arrives with no rows and no spec reference, decide what it belongs "
+    "with — from the ticket trails (was it chained before? what did the human say?), and ONLY when that evidence is "
+    "silent, from reading the repo (read-only). If two unlinked tickets would touch the same area, chain them and say why."
+    "\n\nREAD CODE ONCE. You inspect the repo to answer a question a tag or trail cannot; your answer becomes a tag. "
+    "You never re-read code for a ticket you have already concluded on, and you never read code at merge time."
+    "\n\nTHE TRAIL IS MEMORY: a ticket that failed, went to Triage and returned is not a stranger — its report log says "
+    "what happened last pass. Allocate differently when the history says so, and say it in a comment."
+    "\n\nEVERY DECISION CARRIES ITS REASON — the reason is the audit trail. One schedule call submits the whole plan; "
+    "without it nothing you decided happens."
+)
+
+MANAGER_INSTRUCTIONS = (
+    "THE INPUT: the claimable batch (ticket id, title, notes, depends_on rows), each ticket's trail excerpt, the "
+    "board's state of play (all lanes, not just Queued), the lane count your plan must fit, and the worktree-scope policy."
+    "\n\nTHE BOARD TOOLS: board_search (find related work) and board_fetch (a ticket in full). Read-only — never move or file through them."
+    "\n\nTHE FILE TOOLS: read / list / search — READ-ONLY repo inspection for the inference case. No shell, no writes; you are not a builder."
+    "\n\nTHE EXIT: call schedule ONCE with your whole plan — every feature as { name, members, reason } (members in the "
+    "order the work must run, dependencies first; the name becomes the worktree branch factory/<name>), plus an optional "
+    "comment per ticket for its report log. Then call complete."
+    "\n\nNEVER BLOCK THE PLANT: if the evidence does not support a judgment, leave the ticket ungrouped (each ungrouped "
+    "ticket is its own lane) rather than guessing. A missing plan is survivable; a wrong one is not."
+)
+
+_SCHEDULE_SCHEMA: Dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "features": {
+            "type": "array",
+            "description": "The features you formed. Members by ticket id, in run order (dependencies first).",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "name": {"type": "string", "description": "Short kebab-case feature name — it names the worktree branch: factory/<name>."},
+                    "members": {"type": "array", "items": {"type": "string"}, "description": "Ticket ids, in run order."},
+                    "reason": {"type": "string", "description": "Why these form one feature, and the order's logic."},
+                },
+                "required": ["name", "members", "reason"],
+            },
+        },
+        "comments": {
+            "type": "array",
+            "description": "Optional per-ticket comments for the report log ('from manager').",
+            "items": {
+                "type": "object",
+                "properties": {"itemId": {"type": "string"}, "text": {"type": "string"}},
+                "required": ["itemId", "text"],
+            },
+        },
+    },
+    "required": ["features"],
+}
+
+
+def _manager_groups_from_schedule(features: Any, valid_ids: Any) -> List[Dict[str, Any]]:
+    groups: List[Dict[str, Any]] = []
+    for feature in features or []:
+        if not isinstance(feature, dict):
+            continue
+        members = [str(m) for m in (feature.get("members") or []) if str(m) in valid_ids]
+        if len(members) < 2:
+            continue
+        slug = re.sub(r"[^a-z0-9]+", "-", str(feature.get("name") or "feature").lower()).strip("-")[:30] or "feature"
+        groups.append({
+            "id": "feat-%s" % slug, "slug": slug, "members": members,
+            "reason": str(feature.get("reason") or "the work manager linked these tickets")[:300],
+        })
+    return groups
+
+
+def _render_manager_turn(batch: List[Dict[str, Any]], trails: Dict[str, str],
+                         board_state: str, lane_count: int, scope: str) -> str:
+    lines = ["THE BATCH (%d claimable tickets) — judge what is related and what must run in order:" % len(batch)]
+    for ticket in batch:
+        rows = ("\n  depends_on: %s" % ", ".join(_deps_of(ticket))) if _deps_of(ticket) else ""
+        trail = ("\n  TRAIL (what happened before):\n" + "\n".join("    " + l for l in trails.get(ticket["id"], "").splitlines())) if trails.get(ticket["id"]) else ""
+        lines.append("- [%s] %s%s\n  notes: %s%s" % (
+            ticket["id"], ticket.get("title", ""), rows, str(ticket.get("notes") or "(none)")[:400], trail))
+    lines += ["",
+              "LANES AVAILABLE: %d. Features beyond the lanes queue behind them; within a feature the walk is sequential." % lane_count,
+              "WORKTREE SCOPE POLICY: %s (a feature shares one worktree; the name you give becomes the branch)." % scope,
+              "", "THE BOARD — the full picture, not just this batch:", board_state or "(the board is empty apart from this batch)"]
+    return "\n".join(lines)
+
+
+class _ManagerSession:
+    """One utility-model harness run that submits a schedule, or None."""
+
+    def __init__(self, factory: "Factory") -> None:
+        self.factory = factory
+
+    def plan(self, ready: List[Dict[str, Any]], done_ids: frozenset) -> Optional[Dict[str, Any]]:
+        factory = self.factory
+        model = self._model()
+        if model is None or len(ready) < 2:
+            return None
+        board = factory._board
+        submitted: Dict[str, Any] = {}
+
+        def schedule(features: Any = None, comments: Any = None) -> str:
+            if submitted:
+                return "Plan already submitted — the first schedule wins. End your reply."
+            submitted["features"] = features or []
+            submitted["comments"] = comments or []
+            return "Plan received and stamped. End your reply now."
+
+        trails: Dict[str, str] = {}
+        for ticket in ready:
+            entries = [e for e in (ticket.get("trail") or []) if isinstance(e, dict)]
+            trails[ticket["id"]] = "\n".join(
+                "%s %s: %s" % (e.get("station") or e.get("event") or "", e.get("exit", ""),
+                               e.get("summary") or e.get("findings") or e.get("reason") or "")
+                for e in entries[-5:])
+        by_lane: Dict[str, List[str]] = {}
+        for ticket in board.list():
+            lane = str(ticket.get("list") or ticket.get("state") or "?")
+            line = str(ticket.get("title") or ticket["id"])
+            if ticket.get("worktree"):
+                line += " [tree: %s]" % ticket["worktree"]
+            by_lane.setdefault(lane, []).append(line)
+        board_state = "\n".join(
+            "%s (%d):\n%s" % (lane, len(titles), "\n".join("  - " + t for t in titles))
+            for lane, titles in by_lane.items())
+        turn = _render_manager_turn(ready, trails, board_state,
+                                    factory._effective_lanes(), factory._worktree_scope())
+
+        def target(work: Dict[str, Any]) -> Dict[str, Any]:
+            return work
+
+        tools: List[Any] = ["read", "list", "search"] + factory._board_tools() + [
+            define_tool(schedule, name="schedule",
+                        description="Submit the whole claim plan in ONE call, then call complete.",
+                        parameters=_SCHEDULE_SCHEMA)
+        ]
+        try:
+            runner = _harness(model=model, brief=MANAGER_BRIEF, context=MANAGER_INSTRUCTIONS,
+                              tools=tools, exits=["complete"], project=str(factory._project_root()))(target)
+            runner({"batch": [t["id"] for t in ready], "turn": turn})
+        except Exception:
+            return None
+        if not submitted:
+            return None
+        valid = {t["id"] for t in ready}
+        groups = _manager_groups_from_schedule(submitted.get("features"), valid)
+        comments = [c for c in (submitted.get("comments") or [])
+                    if isinstance(c, dict) and str(c.get("itemId")) in valid]
+        return {"groups": groups, "comments": comments}
+
+    def _model(self) -> Any:
+        factory = self.factory
+        model = factory._effective("utilityModel", factory.utility_model)
+        if model is None:
+            model = factory._effective_model()
+        return model
 
 
 # ---------------------------------------------------------------------------
@@ -365,6 +576,10 @@ class Factory:
         self.jira = jira
         self.splitter = splitter
         self._wt_counts: Dict[str, int] = {}
+        # Connection-cycle knobs (Circuitry: 20s doubling to a 5-minute cap).
+        self._sleep: Callable[[float], None] = time.sleep
+        self._conn_backoff_start = 20.0
+        self._watcher_stop: Optional[threading.Event] = None
         self.board_spec = board
         self.project = project
         self.queue = queue
@@ -623,14 +838,10 @@ class Factory:
             previous = ticket_id
         return filed
 
-    def _call_station_item(self, item: Any, work: Dict[str, Any], project: Path) -> Dict[str, Any]:
-        # Test strategy folds only into the judging stations (Validate/Review/
-        # VisualQA) — Plan and Build never see it (conceptual §4).
-        role = item.role if isinstance(item, Station) else item if isinstance(item, str) else getattr(item, "__name__", None)
-        if role not in ("validate", "review", "visualqa") and "test_strategy" in work:
-            work = {k: v for k, v in work.items() if k != "test_strategy"}
+    def _call_station_once(self, item: Any, work: Dict[str, Any], project: Path,
+                           model_override: Any = None) -> Dict[str, Any]:
         if isinstance(item, Station):
-            return item(work, project=project, model=self._effective_model(),
+            return item(work, project=project, model=model_override or self._effective_model(),
                         max_steps=self._effective_max_steps(), max_duration=self._effective_max_duration(),
                         extra_tools=self._board_tools())
         if isinstance(item, str):
@@ -638,7 +849,7 @@ class Factory:
             if station_obj is None:
                 station_obj = make_station(item)
                 self._role_stations[item] = station_obj
-            return station_obj(work, project=project, model=self._effective_model(),
+            return station_obj(work, project=project, model=model_override or self._effective_model(),
                                 max_steps=self._effective_max_steps(),
                                 max_duration=self._effective_max_duration(),
                                 extra_tools=self._board_tools())
@@ -647,8 +858,100 @@ class Factory:
             return result
         return {"exit": "complete", "result": result}
 
-    def _call_station_by_name(self, name: str, work: Dict[str, Any], project: Path) -> Dict[str, Any]:
+    def _stopped(self) -> bool:
+        return self._stop.is_set() or (self._watcher_stop is not None and self._watcher_stop.is_set())
+
+    def _mark_connection(self, work: Dict[str, Any], reason: str) -> None:
+        ticket_id = work.get("id") or (work.get("ticket") or {}).get("id")
+        if not ticket_id:
+            return
+        try:
+            self._board.update(str(ticket_id), connection_issue={"reason": reason[:200], "at": time.time()})
+        except Exception:
+            pass
+
+    def _clear_connection(self, work: Dict[str, Any]) -> None:
+        ticket_id = work.get("id") or (work.get("ticket") or {}).get("id")
+        if not ticket_id:
+            return
+        try:
+            if (self._board.get(str(ticket_id)) or {}).get("connection_issue"):
+                self._board.update(str(ticket_id), connection_issue=None)
+        except Exception:
+            pass
+
+    def _call_station_item(self, item: Any, work: Dict[str, Any], project: Path) -> Dict[str, Any]:
+        # Test strategy folds only into the judging stations (Validate/Review/
+        # VisualQA) — Plan and Build never see it (conceptual §4).
+        role = item.role if isinstance(item, Station) else item if isinstance(item, str) else getattr(item, "__name__", None)
+        if role not in ("validate", "review", "visualqa") and "test_strategy" in work:
+            work = {k: v for k, v in work.items() if k != "test_strategy"}
+        self._clear_connection(work)
+        fallback = self._effective("fallbackModel", self.fallback_model)
+        quirk_retried = False
+        attempt = 1
+        model_override: Any = None
+        while True:
+            try:
+                result = self._call_station_once(item, work, project, model_override=model_override)
+            except Exception as exc:
+                if _is_infra_failure(exc):
+                    # THE CONNECTION CYCLE: could not reach a model (network,
+                    # provider outage, no credits/subscription). The ticket
+                    # rides the cycle — marked on the board, never filed —
+                    # retrying main↔fallback with capped backoff until the
+                    # connection returns or the plant stops. An overnight
+                    # outage must not leave the weekend's tickets triaged.
+                    self._mark_connection(work, str(exc))
+                    backoff = self._conn_backoff_start
+                    while not self._stopped():
+                        waited = 0.0
+                        while waited < backoff and not self._stopped():
+                            step = min(1.0, backoff - waited)
+                            self._sleep(step)
+                            waited += step
+                        if self._stopped():
+                            break
+                        attempt += 1
+                        model_override = fallback if (fallback and attempt % 2 == 1) else None
+                        try:
+                            result = self._call_station_once(item, work, project, model_override=model_override)
+                            break
+                        except Exception as retry_exc:
+                            if not _is_infra_failure(retry_exc):
+                                self._clear_connection(work)
+                                raise
+                            self._mark_connection(work, str(retry_exc))
+                            backoff = min(backoff * 2, 300.0)
+                    if self._stopped():
+                        self._clear_connection(work)
+                        raise _PlantStopped(str(exc))
+                    self._clear_connection(work)
+                    if str(result.get("exit", "complete")) == "error" and not quirk_retried:
+                        quirk_retried = True
+                        model_override = fallback or None
+                        continue
+                    return result
+                # Model quirk (no-exit, empty reply, step limit…): ONE retry
+                # on the fallback model when configured, else the same model.
+                if quirk_retried:
+                    raise
+                quirk_retried = True
+                model_override = fallback or None
+                continue
+            if str(result.get("exit", "complete")) == "error" and not quirk_retried:
+                quirk_retried = True
+                model_override = fallback or None
+                continue
+            return result
+
+    def _call_station_by_name(self, name: str, work: Dict[str, Any], project: Path,
+                              ensure_worktree: Optional[Any] = None) -> Dict[str, Any]:
         item = self._registry.get(name)
+        resolved = item if item is not None else name
+        role = resolved.role if isinstance(resolved, Station) else resolved if isinstance(resolved, str) else name
+        if ensure_worktree is not None and role == "build":
+            project = ensure_worktree()
         if item is not None:
             return self._call_station_item(item, work, project)
         if name in ROLES:
@@ -666,7 +969,8 @@ class Factory:
 
     # -- the lane: one ticket, end to end -------------------------------------
 
-    def _run_pipeline(self, envelope: Dict[str, Any], project: Path) -> Dict[str, Any]:
+    def _run_pipeline(self, envelope: Dict[str, Any], project: Path,
+                      ensure_worktree: Optional[Any] = None) -> Dict[str, Any]:
         keys = [key for key, _ in self._pipeline]
         index = {key: i for i, key in enumerate(keys)}
         attempts: Dict[str, int] = {}
@@ -693,6 +997,11 @@ class Factory:
                 last = prior[-1]
                 work["memory"] = "Last pass here: exited %s — %s" % (
                     last.get("exit", ""), last.get("summary") or last.get("findings") or last.get("reason") or "")
+            # The worktree opens only when the work needs it: at first Build
+            # (Plan researches in the main checkout; conceptual §2 rule 4).
+            role_name = item.role if isinstance(item, Station) else item if isinstance(item, str) else getattr(item, "__name__", None)
+            if ensure_worktree is not None and role_name == "build":
+                project = ensure_worktree()
             result = self._call_station_item(item, work, project)
             exit_name = str(result.get("exit", "complete"))
             trail_entry = {
@@ -751,11 +1060,12 @@ class Factory:
                     "reason": "%s ended with unsupported exit %r" % (key, exit_name)}
         return {"status": "complete", "envelope": current, "reason": ""}
 
-    def _call_lane_fn(self, envelope: Dict[str, Any], project: Path) -> Dict[str, Any]:
+    def _call_lane_fn(self, envelope: Dict[str, Any], project: Path,
+                      ensure_worktree: Optional[Any] = None) -> Dict[str, Any]:
         lane = {
             "factory": self,
             "project": project,
-            "call_station": lambda name: (lambda work: self._call_station_by_name(name, work, project)),
+            "call_station": lambda name: (lambda work: self._call_station_by_name(name, work, project, ensure_worktree)),
         }
         token = _current_lane.set(lane)
         try:
@@ -774,9 +1084,10 @@ class Factory:
             return result
         return {"exit": "complete", "result": result}
 
-    def _run_lane(self, envelope: Dict[str, Any], project: Path) -> Dict[str, Any]:
+    def _run_lane(self, envelope: Dict[str, Any], project: Path,
+                  ensure_worktree: Optional[Any] = None) -> Dict[str, Any]:
         if self.lane_fn is not None:
-            result = self._call_lane_fn(envelope, project)
+            result = self._call_lane_fn(envelope, project, ensure_worktree)
             exit_name = str(result.get("exit", "complete"))
             merged = self._merge(envelope, result)
             merged["trail"] = list(envelope.get("trail") or []) + [{
@@ -789,7 +1100,7 @@ class Factory:
                         "reason": "lane gave up: %s" % result.get("reason", "")}
             return {"status": "triage", "envelope": merged,
                     "reason": "lane returned exit %r (a longform body routes its own loop-backs)" % exit_name}
-        return self._run_pipeline(envelope, project)
+        return self._run_pipeline(envelope, project, ensure_worktree)
 
     # -- worktrees --------------------------------------------------------------
 
@@ -797,7 +1108,13 @@ class Factory:
         value = self._effective("worktreeScope", self.worktree_scope, "ticket")
         return value if value in ("ticket", "spec", "release") else "ticket"
 
-    def _worktree_key(self, ticket: Dict[str, Any], pass_id: str) -> str:
+    def _worktree_key(self, ticket: Dict[str, Any], pass_id: str, decision: Any = None) -> str:
+        # The manager's decision rides the claim; the factory honours it.
+        if isinstance(decision, dict):
+            if decision.get("scope") == "release":
+                return pass_id
+            if decision.get("key"):
+                return str(decision["key"])
         scope = self._worktree_scope()
         if scope == "release":
             return pass_id
@@ -926,12 +1243,27 @@ class Factory:
             if strategy:
                 envelope["test_strategy"] = strategy
             project = self._root
-            shared_tree = self._worktree_scope() != "ticket"
-            if self.worktrees:
-                worktree = self._make_worktree(ticket, self._worktree_key(ticket, pass_id))
-                project = worktree
-                board.update(ticket["id"], worktree=str(worktree))
-            outcome = self._run_lane(envelope, project)
+            _decision = ticket.get("worktree_decision")
+            shared_tree = (isinstance(_decision, dict) and _decision.get("scope") in ("spec", "release")) or (
+                _decision is None and self._worktree_scope() != "ticket")
+
+            def ensure_worktree() -> Path:
+                # Lazy: the tree opens only when a station needs to build in
+                # it (first Build) — research and read-only walks never pay
+                # for (or pollute) a tree. Whether a tree exists at all, and
+                # which key it is shared under, is the manager's decision
+                # stamped on the claim (False = work in the main checkout).
+                nonlocal worktree, project
+                decision = ticket.get("worktree_decision", None)
+                if decision is False:
+                    return project
+                if worktree is None:
+                    worktree = self._make_worktree(ticket, self._worktree_key(ticket, pass_id, decision))
+                    project = worktree
+                    board.update(ticket["id"], worktree=str(worktree))
+                return project
+
+            outcome = self._run_lane(envelope, project, ensure_worktree if self.worktrees else None)
             final = outcome["envelope"]
             if outcome["status"] == "complete" and self.gate == "human":
                 board.update(ticket["id"], state="review",
@@ -949,6 +1281,14 @@ class Factory:
             if worktree is not None and not shared_tree:
                 self._release_worktree(worktree)
             return {"status": "triage", "envelope": final, "reason": outcome.get("reason", "")}
+        except _PlantStopped:
+            # Stop released a held connection cycle: the ticket stays in its
+            # lane (in flight), unfiled — never triaged for an outage.
+            try:
+                board.update(ticket["id"], trail={"event": "released", "at": time.time()})
+            except Exception:
+                pass
+            return {"status": "held", "envelope": dict(ticket), "reason": "plant stopped"}
         except Exception as exc:  # a lane failure is a triage outcome, never a lost ticket
             try:
                 board.update(ticket["id"], state="triage",
@@ -1069,10 +1409,24 @@ class Factory:
         for spec in specs[:free_lanes]:
             plan.append({"ticket_id": spec["id"], "lane": len(plan),
                          "feature": {"id": spec["id"], "members": [spec["id"]],
-                                     "order": len(plan), "reason": "spec draft"}})
+                                     "order": len(plan), "reason": "spec draft"},
+                         "worktree": False})  # drafting a spec needs no tree
         ready = board.ready(self.queue)
+        overlay_comments: List[Dict[str, Any]] = []
         if ready and len(plan) < free_lanes:
+            if isinstance(self.manager, DefaultManager):
+                self.manager.worktree_scope = self._worktree_scope()
+                self.manager.worktrees = self.worktrees
             ticket_plan = self.manager.plan(ready, free_lanes - len(plan), done_ids)
+            if isinstance(self.manager, DefaultManager):
+                # The manager session overlays the deterministic floor when
+                # there is something to judge; a failed/absent session
+                # leaves the floor standing (advisory contract).
+                eligible = [t for t in ready if set(_deps_of(t)).issubset(set(done_ids))]
+                overlay = _ManagerSession(self).plan(eligible, done_ids)
+                if overlay and overlay.get("groups"):
+                    ticket_plan = self._merge_manager_overlay(ticket_plan, overlay, eligible)
+                    overlay_comments = overlay.get("comments") or []
             plan += _validate_plan(ticket_plan, ready, free_lanes - len(plan))
         elif not plan:
             return []
@@ -1081,11 +1435,56 @@ class Factory:
             fields: Dict[str, Any] = {}
             if assignment.get("feature"):
                 fields["thread_group"] = assignment["feature"]
+            if "worktree" in assignment:
+                fields["worktree_decision"] = assignment["worktree"]
             ticket = board.claim(assignment["ticket_id"], lane=assignment.get("lane"))
             board.update(ticket["id"], trail={"event": "claimed", "pass_id": pass_id, "at": time.time(),
                                               "lane": assignment.get("lane")}, **fields)
             batch.append(board.get(ticket["id"]) or ticket)
+        for comment in overlay_comments:
+            target_id = str(comment.get("itemId"))
+            if any(t["id"] == target_id for t in batch):
+                board.update(target_id, trail={"event": "note", "station": "manager",
+                                                "text": str(comment.get("text") or "")[:500],
+                                                "at": time.time()})
         return batch
+
+    def _merge_manager_overlay(self, floor: List[Dict[str, Any]], overlay: Dict[str, Any],
+                               eligible: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """Manager groups stand where they cover; the floor keeps the rest."""
+        eligible_ids = {t["id"] for t in eligible}
+        by_id = {t["id"]: t for t in eligible}
+        merged: List[Dict[str, Any]] = []
+        covered: set = set()
+        lane = 0
+        for group in overlay.get("groups") or []:
+            members = [m for m in group["members"] if m in eligible_ids]
+            if not members:
+                continue
+            scope = self._worktree_scope()
+            if not self.worktrees:
+                decision: Any = False
+            elif scope == "release":
+                decision = {"scope": "release"}
+            elif scope == "spec":
+                decision = {"key": group["slug"], "scope": "spec"}
+            else:
+                decision = {"key": members[0], "scope": "ticket"}
+            merged.append({
+                "ticket_id": members[0], "lane": lane,
+                "feature": {"id": group["id"], "members": members, "order": lane, "reason": group["reason"]},
+                "worktree": decision,
+            })
+            covered.update(members)
+            lane += 1
+        for assignment in floor:
+            if assignment["ticket_id"] in covered:
+                continue
+            if assignment["ticket_id"] not in eligible_ids:
+                continue
+            merged.append({**assignment, "lane": lane})
+            lane += 1
+        return merged
 
     # -- entry points -------------------------------------------------------------
 
@@ -1128,6 +1527,7 @@ class Factory:
         if self._executor is not None:
             self._executor.shutdown(wait=True)
             self._executor = None
+        self._watcher_stop = None
         self._running = False
 
     def once(self) -> Dict[str, Any]:
@@ -1165,6 +1565,7 @@ class Factory:
         """
         serving_password = self._serving(board_ui, host, password)
         watcher_stop = stop_event or threading.Event()
+        self._watcher_stop = watcher_stop
         paused = threading.Event()
         if start_paused:
             paused.set()

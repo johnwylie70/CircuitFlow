@@ -925,6 +925,10 @@ class BoardServer:
                 waiting = _waiting_on(ticket, by_id)
                 if waiting:
                     marks.append("<span class='wait' title='The claim gate holds this ticket until the row is done'>%s</span>" % _esc(waiting))
+                conn = ticket.get("connection_issue") if isinstance(ticket.get("connection_issue"), dict) else None
+                if conn:
+                    marks.append("<span class='wait' title='Connection broken — %s. The factory is holding this ticket and retrying; it is NOT lost.'>🔌 connection</span>"
+                                 % _esc(conn.get("reason", "")))
                 if ticket.get("lane") is not None:
                     marks.append("<span>lane %s</span>" % _esc(ticket["lane"]))
                 labels = ticket.get("labels") or []
