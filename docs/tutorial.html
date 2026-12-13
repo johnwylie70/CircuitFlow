@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tutorial: your first factory — CircuitFlow docs</title>
+<link rel="icon" href="assets/logo-white.png">
+<style>
+*{box-sizing:border-box} html,body{height:100%}
+body{margin:0;font-family:system-ui,sans-serif;background:#0c0c0e;color:#d4d4d8;display:flex}
+aside{width:264px;flex:0 0 264px;border-right:1px solid #27272a;background:#101012;height:100vh;position:sticky;top:0;overflow-y:auto;padding:1rem .75rem}
+.brand{display:flex;align-items:center;gap:6px;margin:.25rem .5rem 1rem;text-decoration:none}
+.brand img{border-radius:4px}
+.wordmark{font-weight:700;font-size:18px;line-height:28px;background:linear-gradient(90deg,#06b6d4,#c084fc);-webkit-background-clip:text;background-clip:text;color:transparent}
+nav h3{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#71717a;margin:1rem .5rem .35rem}
+nav a{display:block;padding:.35rem .5rem;border-radius:6px;color:#a1a1aa;text-decoration:none;font-size:13px}
+nav a:hover{background:#27272a;color:#e4e4e7}
+nav a.on{background:rgba(144,170,228,.15);color:#90AAE4;font-weight:500}
+main{flex:1;min-width:0;padding:2rem 2.5rem;max-width:900px}
+main h1{font-size:1.7rem;color:#f4f4f5} main h2{color:#f4f4f5;border-bottom:1px solid #27272a;padding-bottom:.35rem;margin-top:2.2rem}
+main h3{color:#e4e4e7} main a{color:#90AAE4} main p,main li{line-height:1.65;color:#c8c8cc}
+main code{background:#27272a;border-radius:4px;padding:.1rem .35rem;font-size:.86em;color:#e4e4e7}
+main pre{background:#141416;border:1px solid #27272a;border-radius:8px;padding:1rem;overflow-x:auto}
+main pre code{background:none;padding:0}
+main table{border-collapse:collapse;width:100%;margin:1rem 0}
+main th,main td{border:1px solid #27272a;padding:.45rem .7rem;text-align:left;font-size:.92em}
+main th{background:#18181b;color:#f4f4f5}
+main img{max-width:100%;border-radius:8px;border:1px solid #27272a}
+main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;color:#a1a1aa}
+@media (max-width:760px){aside{display:none} main{padding:1.25rem}}
+</style>
+</head>
+<body>
+<aside>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<nav>
+<a href="index.html">Docs home</a>
+<h3>Getting started</h3>
+<a href="tutorial.html" class="on" aria-current="page">Tutorial: your first factory</a>
+<h3>Steps</h3>
+<a href="agents.html">Agents</a>
+<a href="harness.html">Harness</a>
+<a href="flows.html">Flows</a>
+<a href="procedures.html">Procedures</a>
+<h3>Models and knowledge</h3>
+<a href="models.html">Models</a>
+<a href="knowledge.html">Knowledge</a>
+<h3>Factories</h3>
+<a href="factory.html">Factory</a>
+<h3>Reference</h3>
+<a href="api.html">API at a glance</a>
+</nav>
+</aside>
+<main>
+<h1 id="tutorial-your-first-factory">Tutorial: your first factory</h1>
+<blockquote>
+<p><a href="index.html">Docs</a> · <a href="tutorial.html">Tutorial</a> ·
+<a href="api.html">API</a> · <a href="models.html">Models</a> · <a
+href="agents.html">Agents</a> · <a href="harness.html">Harness</a> · <a
+href="knowledge.html">Knowledge</a> · <a
+href="procedures.html">Procedures</a> · <a href="flows.html">Flows</a> · <a
+href="factory.html">Factory</a></p>
+</blockquote>
+<p>This builds one small factory end to end: a board with a spec on it,
+a pipeline that plans, builds, validates and reviews, a human gate, and
+the board the plant serves in your browser while it runs. No prior
+reading needed; each step adds a few lines to one file,
+<code>my_factory.py</code>.</p>
+<figure>
+<img src="assets/release-factory.png"
+alt="The release factory drawn on a canvas — stations wired in a loop between intake and a human gate" />
+<figcaption aria-hidden="true">The release factory drawn on a canvas —
+stations wired in a loop between intake and a human gate</figcaption>
+</figure>
+<h2 id="put-work-on-the-board">1. Put work on the board</h2>
+<p>A factory reads tickets from a board. The local board is a sqlite
+file in your project folder — no server to run, nothing to sign up
+for.</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.board <span class="im">import</span> SqliteBoard</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>board <span class="op">=</span> SqliteBoard(<span class="st">&quot;.circuitflow/board.sqlite3&quot;</span>)</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>board.add({</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;id&quot;</span>: <span class="st">&quot;WEB-1&quot;</span>, <span class="st">&quot;title&quot;</span>: <span class="st">&quot;Export CSV includes hidden columns&quot;</span>,</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;status&quot;</span>: <span class="st">&quot;Ready for Factory&quot;</span>, <span class="st">&quot;labels&quot;</span>: [<span class="st">&quot;factory-ready&quot;</span>],</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div>
+<h2 id="pick-the-model-the-stations-will-use">2. Pick the model the
+stations will use</h2>
+<p>Ask each CLI what it accepts, then name a binding. (The probe section
+in <a href="models.html">Models</a> has the ten-line program;
+<code>claude-sonnet-5-5</code> is what it returns for a current Claude
+Code install.)</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>CONFIG <span class="op">=</span> {<span class="st">&quot;models&quot;</span>: {<span class="st">&quot;claude-sonnet-5-5&quot;</span>: {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;cli&quot;</span>, <span class="st">&quot;cli&quot;</span>: <span class="st">&quot;claude-code&quot;</span>,</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>                                            <span class="st">&quot;model&quot;</span>: <span class="st">&quot;claude-sonnet-5-5&quot;</span>, <span class="st">&quot;effort&quot;</span>: <span class="st">&quot;high&quot;</span>}}}</span></code></pre></div>
+<h2 id="tune-one-station-name-the-rest-by-role">3. Tune one station,
+name the rest by role</h2>
+<p>A role name in the pipeline uses that role’s default station. Write a
+<code>@station</code> only where this project does something its own way
+— here, review always renders in a headless browser:</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> station</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Extra instructions to the review station</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="at">@station</span>(role<span class="op">=</span><span class="st">&quot;review&quot;</span>)</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> review(work: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    <span class="co">&#39;Use headless Playwright for testing.&#39;</span></span></code></pre></div>
+<h2 id="declare-the-plant">4. Declare the plant</h2>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> factory</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>release_factory <span class="op">=</span> factory(</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    board<span class="op">=</span>board, project<span class="op">=</span><span class="st">&quot;.&quot;</span>, model<span class="op">=</span><span class="st">&quot;claude-sonnet-5-5&quot;</span>,</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    queue<span class="op">=</span>{<span class="st">&quot;status&quot;</span>: <span class="st">&quot;Ready for Factory&quot;</span>, <span class="st">&quot;label&quot;</span>: <span class="st">&quot;factory-ready&quot;</span>},</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    lanes<span class="op">=</span><span class="dv">2</span>, worktrees<span class="op">=</span><span class="va">True</span>,</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>    pipeline<span class="op">=</span>[<span class="st">&quot;plan&quot;</span>, <span class="st">&quot;build&quot;</span>, <span class="st">&quot;validate&quot;</span>, review],</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>    loopbacks<span class="op">=</span>{<span class="st">&quot;validate&quot;</span>: <span class="st">&quot;build&quot;</span>, <span class="st">&quot;review&quot;</span>: <span class="st">&quot;build&quot;</span>},</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>    gate<span class="op">=</span><span class="st">&quot;human&quot;</span>,</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>    then<span class="op">=</span>[<span class="st">&quot;integrate&quot;</span>, <span class="st">&quot;deploy&quot;</span>, <span class="st">&quot;release-pr&quot;</span>],</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<p>Finished tickets park at the human gate. Failed validation loops back
+to Build with the findings (twice by default, then Triage). A batch
+parked at the gate never stops the plant claiming new work.</p>
+<h2 id="run-it-watch-it-approve-it">5. Run it, watch it, approve it</h2>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="va">__name__</span> <span class="op">==</span> <span class="st">&quot;__main__&quot;</span>:</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    release_factory.serve()</span></code></pre></div>
+<p><code>serve()</code> prints nothing and runs until stopped. Open the
+board URL it serves (loopback port 8000 by default) — this is the same
+board as in Circuitry, served by the Python process:</p>
+<figure>
+<img src="assets/served-board.png"
+alt="The served ticket board: Specs, Backlog, Triage, Queued, In Progress, Review, Approved and Shipped lanes" />
+<figcaption aria-hidden="true">The served ticket board: Specs, Backlog,
+Triage, Queued, In Progress, Review, Approved and Shipped
+lanes</figcaption>
+</figure>
+<ul>
+<li><strong>Pause</strong> (header) stops claiming;
+<strong>Play</strong> resumes. The board stays up either way.</li>
+<li>Approve work in <strong>Review</strong> (button or drag to
+Approved); the held pass then runs its <code>then</code> steps.</li>
+<li>The <strong>gear</strong> opens the config panel. Values saved there
+(<code>.circuitflow/config.json</code>) override the code defaults at
+runtime — loop-back bound, board name, lane names, house rules and test
+strategies.</li>
+</ul>
+<p>For CI, <code>once()</code> runs one batch and returns its report
+instead of serving forever.</p>
+<h2 id="where-to-go-next">Where to go next</h2>
+<ul>
+<li><a href="factory.html">Factory</a> — the longform, the manager, hooks,
+and the whole configuration in code.</li>
+<li><a href="models.html">Models</a> — bindings, probing CLIs, effort
+levels.</li>
+<li><a href="harness.html">Harness</a> — what a station session actually
+is.</li>
+<li><a href="api.html">API</a> — every public name, one line each.</li>
+</ul>
+
+</main>
+</body>
+</html>

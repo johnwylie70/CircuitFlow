@@ -5,7 +5,10 @@ user help carries the same pages at
 <https://www.circuitry.dev/docs/circuitflow> — these files are the source,
 so the two never describe different software. The docstrings in
 `src/circuitflow/` are the API source of truth; these pages explain the
-same thing at the level of a task, with working examples.
+same thing at the level of a task, with working examples. The HTML pages
+beside them (`index.html`, `factory.html`, …) are generated from these
+markdown files by `scripts/build_docs.py` — edit the `.md`, re-run the
+script, commit both.
 
 ## Getting started
 

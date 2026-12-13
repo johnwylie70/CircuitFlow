@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Factory — CircuitFlow docs</title>
+<link rel="icon" href="assets/logo-white.png">
+<style>
+*{box-sizing:border-box} html,body{height:100%}
+body{margin:0;font-family:system-ui,sans-serif;background:#0c0c0e;color:#d4d4d8;display:flex}
+aside{width:264px;flex:0 0 264px;border-right:1px solid #27272a;background:#101012;height:100vh;position:sticky;top:0;overflow-y:auto;padding:1rem .75rem}
+.brand{display:flex;align-items:center;gap:6px;margin:.25rem .5rem 1rem;text-decoration:none}
+.brand img{border-radius:4px}
+.wordmark{font-weight:700;font-size:18px;line-height:28px;background:linear-gradient(90deg,#06b6d4,#c084fc);-webkit-background-clip:text;background-clip:text;color:transparent}
+nav h3{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#71717a;margin:1rem .5rem .35rem}
+nav a{display:block;padding:.35rem .5rem;border-radius:6px;color:#a1a1aa;text-decoration:none;font-size:13px}
+nav a:hover{background:#27272a;color:#e4e4e7}
+nav a.on{background:rgba(144,170,228,.15);color:#90AAE4;font-weight:500}
+main{flex:1;min-width:0;padding:2rem 2.5rem;max-width:900px}
+main h1{font-size:1.7rem;color:#f4f4f5} main h2{color:#f4f4f5;border-bottom:1px solid #27272a;padding-bottom:.35rem;margin-top:2.2rem}
+main h3{color:#e4e4e7} main a{color:#90AAE4} main p,main li{line-height:1.65;color:#c8c8cc}
+main code{background:#27272a;border-radius:4px;padding:.1rem .35rem;font-size:.86em;color:#e4e4e7}
+main pre{background:#141416;border:1px solid #27272a;border-radius:8px;padding:1rem;overflow-x:auto}
+main pre code{background:none;padding:0}
+main table{border-collapse:collapse;width:100%;margin:1rem 0}
+main th,main td{border:1px solid #27272a;padding:.45rem .7rem;text-align:left;font-size:.92em}
+main th{background:#18181b;color:#f4f4f5}
+main img{max-width:100%;border-radius:8px;border:1px solid #27272a}
+main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;color:#a1a1aa}
+@media (max-width:760px){aside{display:none} main{padding:1.25rem}}
+</style>
+</head>
+<body>
+<aside>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<nav>
+<a href="index.html">Docs home</a>
+<h3>Getting started</h3>
+<a href="tutorial.html">Tutorial: your first factory</a>
+<h3>Steps</h3>
+<a href="agents.html">Agents</a>
+<a href="harness.html">Harness</a>
+<a href="flows.html">Flows</a>
+<a href="procedures.html">Procedures</a>
+<h3>Models and knowledge</h3>
+<a href="models.html">Models</a>
+<a href="knowledge.html">Knowledge</a>
+<h3>Factories</h3>
+<a href="factory.html" class="on" aria-current="page">Factory</a>
+<h3>Reference</h3>
+<a href="api.html">API at a glance</a>
+</nav>
+</aside>
+<main>
+<h1 id="factory">Factory</h1>
+<blockquote>
+<p><a href="index.html">Docs</a> · <a href="tutorial.html">Tutorial</a> ·
+<a href="api.html">API</a> · <a href="models.html">Models</a> · <a
+href="agents.html">Agents</a> · <a href="harness.html">Harness</a> · <a
+href="knowledge.html">Knowledge</a> · <a
+href="procedures.html">Procedures</a> · <a href="flows.html">Flows</a> · <a
+href="factory.html">Factory</a></p>
+</blockquote>
+<p>On this page: <a href="#the-shape">The shape</a> · <a
+href="#the-manager">The manager</a> · <a
+href="#a-worked-example-jira--release-target-output">A worked
+example</a> · <a href="#what-the-runtime-does-with-it">What the runtime
+does</a> · <a href="#the-board">The board</a> · <a
+href="#what-it-compiles-to">What it compiles to</a> · <a
+href="#status-and-remaining-slices">Status</a></p>
+<p>A factory is a flow with a contract: tickets in from a board,
+stations that do the work, a human gate, and an integrate step that
+lands what passed. It is a library construct so a factory drawn on a
+canvas produces a factory that runs the same as Python.</p>
+<figure>
+<img src="assets/release-factory.png"
+alt="The release factory designed in Circuitry Studio" />
+<figcaption aria-hidden="true">The release factory designed in Circuitry
+Studio</figcaption>
+</figure>
+<p>Status: the runner core is implemented — the shortform declaration
+and the longform lane body, board claim/allocate/walk, loop-backs with
+bounds, the per-pass gate hold, <code>then</code> steps, worktree lanes,
+<code>once()</code> and <code>serve()</code>, over the local (sqlite),
+memory, or a custom board. Standalone, <code>serve()</code> also serves
+the board itself in the browser as a direct port of Circuitry’s board:
+the same columns in the same order (Specs, Issues, Jira, custom lists
+incl. Backlog, Triage, Queued, In Progress, Review, Approved, Shipped),
+the same dark styling and tints, the New-ticket composer, a gear icon
+sliding the factory config panel in from the right (models, limits,
+loop-back bound, house rules and test strategies, worktree policy,
+connection settings — persisted to the project’s
+<code>.circuitflow/config.json</code> and read by the plant), cards you
+drag between lanes, lanes you collapse to shelf strips, drag to
+rearrange, resize, and double-click to rename, and a preview pane with
+details/report/ trace — behind a login when
+<code>serve(password=…)</code> is set. GitHub/Jira lanes appear when
+those integrations are connected in config. Not yet: the station monitor
+and run-log parity slices, the Jira/GitHub mirroring adapters behind
+those lanes, and the AI-backed manager session (a custom manager
+callable works today; <code>@manager</code> declares its model/brief for
+that path). Nothing here needs a real task to use its mechanics —
+stations are harness sessions, testable with a scripted model.</p>
+<h2 id="the-shape">The shape</h2>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>release_factory <span class="op">=</span> factory(</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    board<span class="op">=</span><span class="st">&quot;jira&quot;</span>, queue<span class="op">=</span>{<span class="st">&quot;status&quot;</span>: <span class="st">&quot;Ready for Factory&quot;</span>, <span class="st">&quot;label&quot;</span>: <span class="st">&quot;factory-ready&quot;</span>},</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    lanes<span class="op">=</span><span class="dv">3</span>, worktrees<span class="op">=</span><span class="va">True</span>,</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    pipeline<span class="op">=</span>[<span class="st">&quot;plan&quot;</span>, <span class="st">&quot;build&quot;</span>, <span class="st">&quot;validate&quot;</span>, <span class="st">&quot;review&quot;</span>],</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    loopbacks<span class="op">=</span>{<span class="st">&quot;validate&quot;</span>: <span class="st">&quot;build&quot;</span>, <span class="st">&quot;review&quot;</span>: <span class="st">&quot;build&quot;</span>},</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    gate<span class="op">=</span><span class="st">&quot;human&quot;</span>, then<span class="op">=</span>[<span class="st">&quot;integrate&quot;</span>, <span class="st">&quot;deploy&quot;</span>, <span class="st">&quot;release-pr&quot;</span>],</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>release_factory.serve()</span></code></pre></div>
+<p>Model this in Circuitry Studio and it writes the Python for you; the
+file is the same plant either way. This declaration is the
+<strong>shortform</strong> (fixed pipeline); the
+<strong>longform</strong> is the <code>@factory</code> decorator with a
+custom lane body, below under “Naming and the service loop”.</p>
+<ul>
+<li><strong>Intake</strong> — <code>queue</code> names what “ready”
+means on the board. <code>serve()</code> is the plant’s loop: it watches
+the queue, claims while lanes are free, and keeps claiming while a batch
+waits at the gate. <code>once()</code> takes one batch (CI). The entry
+is <code>serve()</code>, not <code>run()</code>, because a plant never
+runs to completion — it serves, indefinitely, until stopped. And when
+the factory runs on its own, outside Circuitry — which it must —
+<code>serve()</code> serves the board itself in the browser: a direct
+port of the Circuitry factory board, with the same features — board
+lanes and ticket/spec cards, the gate queue with its dispositions,
+report trails in the preview pane, and the full config panel (models,
+retry bound, worktree policy, house rules, test strategies,
+integrations) writing the project’s config files — served by the Python
+process (stdlib HTTP, localhost by default) over the same board data.
+When the board already has a UI — inside Circuitry, or a Jira/GitHub
+feed — the plant serves none and simply feeds from it. The served board
+can sit behind a login set in code —
+<code>release_factory.serve(password="…")</code> (or the
+<code>CIRCUITFLOW_BOARD_PASSWORD</code> environment variable); with no
+password it serves openly on loopback only, and refuses a non-loopback
+bind.</li>
+<li><strong>Pipeline</strong> — the station roles in order. Each role
+has a default title, a default brief at
+<code>briefs/&lt;role&gt;.md</code> (editable), default exit operations
+and a default tool surface. Naming the role is enough.</li>
+<li><strong>Loop-backs</strong> — the drawn ↻ edges.
+<code>loopbacks={validate: build}</code> says a <code>send_back</code>
+from Validate re-runs Build with the findings; the attempts counter
+lives on the envelope and is bounded; over the bound the ticket goes to
+triage.</li>
+<li><strong>Manager</strong> — allocates the ready tickets to lanes; the
+library validates the plan and creates the worktrees.</li>
+<li><strong>Gate</strong> — a blocking wait <em>per pass</em>: a walk
+parks its tickets (persisted, so the factory survives a restart) and
+that pass does not proceed to <code>then</code> until a person drains
+it. The plant is not braked — the watcher keeps claiming and walking new
+tickets to the gate while one pass waits there, so even with nothing
+running, new arrivals are processed as they land.</li>
+<li><strong>Then</strong> — the batch steps after the gate, in
+order.</li>
+<li><strong>Report out</strong> — the factory reports the run to the
+board itself.</li>
+<li><strong>Configuration</strong> — a factory works on a project folder
+(the same binding a harness has). Config is supplied two ways into that
+one home: in the program (the declaration above, the module
+<code>CONFIG</code>), or edited on the board’s config surface, which
+writes the same values into the project — house rules, test strategy,
+and the station briefs all live as files in the project folder. Every
+panel field has a code equivalent on the <code>factory(...)</code> call
+— <code>project</code> (the folder), <code>model</code>,
+<code>utility_model</code>, <code>fallback_model</code>,
+<code>max_steps</code>, <code>max_duration</code>,
+<code>loopback_retries</code>, <code>maximize_throughput</code>,
+<code>house_rules</code>, <code>local_test_strategy</code>,
+<code>cloud_test_strategy</code>, <code>environment</code>,
+<code>worktree_scope</code>, <code>max_worktrees</code>,
+<code>max_threads</code>, <code>station_trace</code>,
+<code>lane_names</code>, <code>board_name</code>, and
+<code>board_project</code> (the external board’s project key,
+e.g. Jira’s <code>OPS</code> — distinct from <code>project</code>, the
+folder) — so the declaration in code is the whole default configuration.
+The plant reads only the project folder and the code; it never looks a
+value up in a host at run time. Precedence: the code declaration is the
+default; board-edited values override it at run time for operational
+settings (board name, lane names/order, loop-back bound, house
+rules/test strategy — re-read per claim, no restart). Structural
+declaration (pipeline, queue, gate, board, lanes) is code-only.</li>
+</ul>
+<h3 id="the-stations">The stations</h3>
+<p>The roles match Circuitry’s station palette. Each has a default
+title, a default brief at <code>briefs/&lt;role&gt;.md</code> (edit it
+without touching the code), default exit operations and the right
+tools.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Role</th>
+<th>What it is for</th>
+<th>Notable powers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>plan</code></td>
+<td>research, write the plan and the “for check”</td>
+<td>reads the project’s guide files</td>
+</tr>
+<tr>
+<td><code>build</code></td>
+<td>make the change</td>
+<td>guides; owns the lane’s worktree branch</td>
+</tr>
+<tr>
+<td><code>validate</code></td>
+<td>correctness: conformance and evidence</td>
+<td><code>send_back</code> to the station that can fix it</td>
+</tr>
+<tr>
+<td><code>review</code></td>
+<td>fitness: render or drive the surface</td>
+<td>browser tools; <code>attach</code> puts captures on the card</td>
+</tr>
+<tr>
+<td><code>security</code></td>
+<td>compliance audit of what the change touches</td>
+<td><code>send_back</code>; only where a ticket needs it</td>
+</tr>
+<tr>
+<td><code>visualqa</code></td>
+<td>look at the rendered change</td>
+<td>browser; screenshots</td>
+</tr>
+<tr>
+<td><code>integrate</code></td>
+<td>merge the approved lanes’ worktrees</td>
+<td>batch; <code>send_back</code> for conflicts it cannot resolve</td>
+</tr>
+<tr>
+<td><code>retro</code></td>
+<td>summarise the batch</td>
+<td><code>file_ticket</code>, <code>notify</code></td>
+</tr>
+<tr>
+<td><code>deploy</code></td>
+<td>deploy the batch</td>
+<td>git; no loop-back</td>
+</tr>
+<tr>
+<td><code>release-pr</code></td>
+<td>open the release PR</td>
+<td>git; no loop-back</td>
+</tr>
+</tbody>
+</table>
+<h3 id="overriding-a-station">Overriding a station</h3>
+<p>Writing a <code>@station</code> is only needed when the role’s
+defaults are not enough:</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Extra instructions to the review station.</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="at">@station</span>(role<span class="op">=</span><span class="st">&quot;review&quot;</span>)</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> review(work: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    <span class="co">&#39;Use headless Playwright for testing.&#39;</span></span></code></pre></div>
+<p>The <strong>docstring is the station’s extra instructions</strong> —
+the per-node context, the same way an <code>@agent</code> docstring is
+its prompt. The role still supplies the exit operations, the tools and
+the injected orientation; a brief or docstring cannot remove those. The
+function name becomes the station’s name; <code>name=</code> renames it
+on the board (“Deploy to staging”). A station with nothing extra needs
+no function at all — put the role name in the pipeline.</p>
+<h3 id="naming-and-the-service-loop">Naming and the service loop</h3>
+<p>The plant is named for the plant, not its output:
+<code>release_factory</code>, not <code>release</code>. You start it
+(<code>serve()</code>), you do not call it — the loop, the claim, the
+lane allocation and the gate are the plant’s, and it runs until stopped.
+<code>serve()</code> stops on Ctrl-C or a stop event; it returns a
+summary with the pass reports and the served board’s URL. Its serving
+options are <code>host</code>/<code>port</code> (loopback, 8000 by
+default), <code>password</code> (board login, or
+<code>CIRCUITFLOW_BOARD_PASSWORD</code>), <code>board_ui</code> (force
+the served board on/off — by default it follows board ownership),
+<code>poll_interval</code>, and <code>start_paused=True</code> to come
+up paused. The board header’s Pause button pauses claiming only —
+running walks finish to the gate — and Play resumes; the board itself
+stays up either way.</p>
+<p><code>@factory</code> remains for the other case: a factory whose
+per-ticket path is custom code.</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="at">@factory</span>(board<span class="op">=</span><span class="st">&quot;local&quot;</span>, queue<span class="op">=</span>{...}, gate<span class="op">=</span><span class="st">&quot;human&quot;</span>)</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> release(ticket: <span class="bu">dict</span>, stations) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    plan <span class="op">=</span> stations.plan(ticket)</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    built <span class="op">=</span> stations.build(plan)</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    verdict <span class="op">=</span> stations.validate(built)</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="kw">not</span> verdict[<span class="st">&quot;passed&quot;</span>]:        <span class="co"># your own loop-back logic</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>        built <span class="op">=</span> stations.build(verdict)</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    stations.review(built)</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> built</span></code></pre></div>
+<p>The <code>stations</code> parameter is the lane’s station proxy (a
+one-argument body may instead import it:
+<code>from circuitflow import stations</code>).</p>
+<p>The declaration form is for the template (the pipeline is fixed); the
+decorator form is for a path that needs its own logic. In the decorator
+form the body is the <em>lane subflow</em> — the station loop the
+manager’s streams run, one invocation per ticket — customised however
+the path needs. The runtime still owns intake, the manager, the lanes,
+the worktrees, the gate and the report around it; only the lane interior
+is yours.</p>
+<h3 id="hooks-optional">Hooks (optional)</h3>
+<p>A station can wrap its session with deterministic code on either
+side. It is not part of the simple demo; it is here for when a station
+genuinely needs code.</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="at">@station</span>(</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    role<span class="op">=</span><span class="st">&quot;review&quot;</span>,</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    before<span class="op">=</span>attach_renders,     <span class="co"># (envelope) -&gt; envelope, before the session</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    after<span class="op">=</span>verify_captures,     <span class="co"># (result) -&gt; result, after it</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> review(work: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>    <span class="co">&#39;Use headless Playwright for testing.&#39;</span></span></code></pre></div>
+<ul>
+<li><strong><code>before(envelope)</code></strong> — prepare or check
+the input, attach artifacts, fail fast. Raising stops the station before
+the model is called.</li>
+<li><strong><code>after(result)</code></strong> — check or shape the
+result before the envelope moves on. Raising is a station error, routed
+like any other.</li>
+<li>Both are plain functions: testable without a model, and visible to
+the writer and reader by name.</li>
+<li>The body is the docstring (the station’s extra instructions). Hooks
+are the code path around the session; nothing hides in an empty
+function.</li>
+</ul>
+<h2 id="the-manager">The manager</h2>
+<p>A factory’s scheduler is its own role: what work is ready, how many
+lanes, what goes on each, what waits, and where a worktree is
+created.</p>
+<p><strong>It is an AI role by default</strong>, because a board is not
+guaranteed to be clean. Well-formed tickets — parent, acceptance,
+dependencies, type — can be scheduled deterministically. Real boards
+have orphans, vague titles, duplicates and missing links, and those need
+judgement. A default manager runs when a factory declares none; declare
+one when the policy needs to say something specific.</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="at">@manager</span>(model<span class="op">=</span><span class="st">&quot;fast&quot;</span>, brief_file<span class="op">=</span><span class="st">&quot;manager/policy.md&quot;</span>)</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> schedule(work: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    ...</span></code></pre></div>
+<ul>
+<li><strong>The manager decides, the library executes.</strong> The
+manager reads the board and the spec tree and returns a plan: lanes,
+assignments, deferrals (with reasons), release order. The library
+validates that plan — every ticket exists, no lane is doubled, caps
+respected — then creates the worktrees and starts the sessions. A
+malformed plan is rejected by name, not half-run.</li>
+<li><strong>Read-only tools.</strong> The manager gets board and spec
+reads. It never creates a worktree and never starts a session
+itself.</li>
+<li><strong>The plan is data.</strong> It is stored with the run, so
+“why was this deferred?” is answerable, and a test can replay it.</li>
+<li><strong>The policy lives in a file</strong> — priorities, release
+rules, lane limits, house constraints — so the factory file stays
+short.</li>
+</ul>
+<h3 id="deterministic-scheduling">Deterministic scheduling</h3>
+<p>For a clean board, or CI where judgement is unwanted, a deterministic
+manager schedules by explicit rule:</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="at">@manager</span>(deterministic<span class="op">=</span><span class="st">&quot;fifo&quot;</span>)      <span class="co"># or &quot;spec-parenting&quot;</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> schedule(work: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>: ...</span></code></pre></div>
+<p>It is chosen explicitly, never silently used as a fallback — a
+factory that needs judgement should not get FIFO without saying so.</p>
+<p>On the canvas the manager’s settings live on Intake (threads,
+worktrees, policy file, model). The writer emits <code>@manager</code>
+above the factory; the reader maps it back onto Intake. No new node to
+learn.</p>
+<h2 id="a-worked-example-jira-release-target-output">A worked example:
+Jira → release (target output)</h2>
+<p>The shape the writer should emit for the release factory template,
+configured to claim Jira issues by status and label. The constructs
+exist; this example is <strong>not runnable until the Jira board adapter
+ships</strong> (use <code>board="local"</code> or a custom board
+today).</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co">&quot;&quot;&quot;Release factory: Jira → plan/build/validate/review → human gate → release.&quot;&quot;&quot;</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> factory, manager</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Credentials come from the environment (JIRA_EMAIL / JIRA_TOKEN, the model</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="co"># provider&#39;s own variable). Models and bindings can also live in CONFIG.</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>release_factory <span class="op">=</span> factory(</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>    board<span class="op">=</span><span class="st">&quot;jira&quot;</span>, board_project<span class="op">=</span><span class="st">&quot;OPS&quot;</span>, project<span class="op">=</span><span class="st">&quot;.&quot;</span>, model<span class="op">=</span><span class="st">&quot;claude-sonnet-5-5&quot;</span>,</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>    queue<span class="op">=</span>{<span class="st">&quot;status&quot;</span>: <span class="st">&quot;Ready for Factory&quot;</span>, <span class="st">&quot;label&quot;</span>: <span class="st">&quot;factory-ready&quot;</span>},</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>    lanes<span class="op">=</span><span class="dv">3</span>, worktrees<span class="op">=</span><span class="va">True</span>,</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>    pipeline<span class="op">=</span>[<span class="st">&quot;plan&quot;</span>, <span class="st">&quot;build&quot;</span>, <span class="st">&quot;validate&quot;</span>, <span class="st">&quot;review&quot;</span>],</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>    loopbacks<span class="op">=</span>{<span class="st">&quot;validate&quot;</span>: <span class="st">&quot;build&quot;</span>, <span class="st">&quot;review&quot;</span>: <span class="st">&quot;build&quot;</span>},</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>    gate<span class="op">=</span><span class="st">&quot;human&quot;</span>, then<span class="op">=</span>[<span class="st">&quot;integrate&quot;</span>, <span class="st">&quot;deploy&quot;</span>, <span class="st">&quot;release-pr&quot;</span>],</span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="va">__name__</span> <span class="op">==</span> <span class="st">&quot;__main__&quot;</span>:</span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a>    release_factory.serve()</span></code></pre></div>
+<h2 id="what-the-runtime-does-with-it">What the runtime does with
+it</h2>
+<p>The declaration says what the plant does; the runtime supplies the
+rest:</p>
+<ul>
+<li><strong>claims</strong> up to <code>lanes</code> issues from the
+queue (status + label) and keeps claiming into free lanes while a batch
+waits at the gate;</li>
+<li>hands them to the <strong>manager</strong>, which returns the lane
+plan; the library validates the plan and creates a worktree per
+lane;</li>
+<li>runs each lane through the <strong>pipeline</strong>;</li>
+<li>when a station exits <code>send_back</code>, re-runs the station
+named by the <strong><code>loopbacks</code></strong> entry with the
+findings carried forward, up to the bound — the drawn ↻ edge;</li>
+<li><strong>holds</strong> the batch at <code>gate="human"</code> until
+a person approves or declines;</li>
+<li>runs <code>then=[...]</code> on the approved batch — the canvas’s
+Then rejoin — and reports the outcome to the board.</li>
+</ul>
+<p>Every one of those is a declaration in one place, which is why the
+file stays a page.</p>
+<p>The canvas maps onto it node for node: Intake →
+<code>board.claim</code>, the Loop → lanes, Plan/Build/Validate/Review →
+the station calls, Then → <code>then=</code>, Human review → the gate,
+Integrate → the <code>then</code> station, Report out →
+<code>board.report</code>.</p>
+<h2 id="the-board">The board</h2>
+<p>The board is a role with a small protocol — <code>claim</code>,
+<code>list</code>, <code>update</code>, <code>report</code>,
+<code>comment</code>. The default is sqlite on the local machine; GitHub
+Issues and Jira are adapters; the editor’s board is one more client of
+the same protocol, never a dependency of the library.</p>
+<p>A factory works with no board at all: the ticket rides the envelope,
+which is what CI and tests want.</p>
+<h2 id="what-it-compiles-to">What it compiles to</h2>
+<p>Two dialects, both idiomatic — the same canvas, expanded:</p>
+<ul>
+<li><strong>CircuitFlow</strong> — the declaration above:
+<code>pipeline</code> roles, <code>loopbacks</code> on the
+<code>retry()</code> contract (bounded, findings ride forward), the gate
+as a persisted park on the board, <code>serve()</code> as the plant
+loop.</li>
+<li><strong>LangGraph</strong> — <code>interrupt()</code> for the gate
+(with a checkpointer), conditional edges and a counter for the
+loop-back, <code>Send</code> for the lanes. The converged primitives, so
+a generated file reads like something a LangGraph engineer wrote. The
+board/intake/manager/worktree machinery has no LangGraph equivalent — it
+is host code around the graph in every dialect; here
+<code>serve()</code> is that host loop, packaged.</li>
+</ul>
+<h2 id="status-and-remaining-slices">Status and remaining slices</h2>
+<p>Implemented: the runner core (shortform + longform, manager
+validation, loop-backs, gate hold, <code>then</code>, worktrees,
+reports), the board protocol with local/sqlite and custom boards, the
+served browser board, and the full code↔︎panel configuration. Next
+slices, in order: the Jira/GitHub board adapters, the AI-backed manager
+session, git tools beyond worktrees, browser captures for review
+stations (see the plan’s §31), and the writer/reader factory family in
+Circuitry.</p>
+
+</main>
+</body>
+</html>
