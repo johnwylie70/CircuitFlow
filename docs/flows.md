@@ -61,7 +61,8 @@ For an agent to call a flow, mark it with `@proc` instead (see
 
 In Circuitry Studio, a workflow's generated Python has a dialect picker
 (the same picker the factory code view carries): CircuitFlow, LangGraph,
-Google ADK, or Microsoft Agent Framework. Every dialect is two-way —
+Google ADK, Microsoft Agent Framework, or OpenAI Agents SDK. Every
+dialect is two-way —
 clicking a canvas node highlights its step in the code, placing the
 cursor in a step selects its canvas node, and editing a step (or the
 wiring) and applying updates the matching canvas node: code bodies,
@@ -75,6 +76,9 @@ recover from the code.
 - Microsoft Agent Framework: one `Executor` per step transforming a
   typed message, a `WorkflowBuilder` with switch-case routing
   (`pip install circuitflow[maf]`).
+- OpenAI Agents SDK: one agent per step whose tool runs the step,
+  sequenced in code by `run()` — no handoffs
+  (`pip install circuitflow[openai]`, plus a model for the agents).
 
 Loops run their body once in the graph dialects (the generated form
 claims no iteration construct); agent steps pass input through until

@@ -127,12 +127,12 @@ tool.</p>
 editor</h2>
 <p>In Circuitry Studio, a workflow’s generated Python has a dialect
 picker (the same picker the factory code view carries): CircuitFlow,
-LangGraph, Google ADK, or Microsoft Agent Framework. Every dialect is
-two-way — clicking a canvas node highlights its step in the code,
-placing the cursor in a step selects its canvas node, and editing a step
-(or the wiring) and applying updates the matching canvas node: code
-bodies, condition expressions, switch cases, agent prompts and edges all
-recover from the code.</p>
+LangGraph, Google ADK, Microsoft Agent Framework, or OpenAI Agents SDK.
+Every dialect is two-way — clicking a canvas node highlights its step in
+the code, placing the cursor in a step selects its canvas node, and
+editing a step (or the wiring) and applying updates the matching canvas
+node: code bodies, condition expressions, switch cases, agent prompts
+and edges all recover from the code.</p>
 <ul>
 <li>LangGraph: a <code>StateGraph</code> with node functions and
 conditional edges.</li>
@@ -143,6 +143,10 @@ generated file standalone beyond the editor).</li>
 <li>Microsoft Agent Framework: one <code>Executor</code> per step
 transforming a typed message, a <code>WorkflowBuilder</code> with
 switch-case routing (<code>pip install circuitflow[maf]</code>).</li>
+<li>OpenAI Agents SDK: one agent per step whose tool runs the step,
+sequenced in code by <code>run()</code> — no handoffs
+(<code>pip install circuitflow[openai]</code>, plus a model for the
+agents).</li>
 </ul>
 <p>Loops run their body once in the graph dialects (the generated form
 claims no iteration construct); agent steps pass input through until you
