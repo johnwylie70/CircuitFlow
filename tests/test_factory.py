@@ -624,14 +624,15 @@ def test_served_board_identity_logo_and_board_name(tmp_path):
     server = BoardServer(board, board_name="Release Factory")
     url = server.start("127.0.0.1", 0)
     try:
-        with _get(url + "/logo.svg") as response:
-            assert response.headers.get_content_type() == "image/svg+xml"
-            assert "<text" in response.read().decode()
+        with _get(url + "/logo.png") as response:
+            assert response.headers.get_content_type() == "image/png"
+            # Circuitry's actual logo-white.png, byte for byte.
+            assert response.read().startswith(b"\x89PNG")
         with _get(url) as response:
             page = response.read().decode()
         assert "<title>Release Factory</title>" in page  # browser-tab identity
         assert "class='wordmark'>Release Factory</span>" in page
-        assert "src='/logo.svg'" in page
+        assert "src='/logo.png'" in page
     finally:
         server.stop()
     # The factory declaration carries it too.

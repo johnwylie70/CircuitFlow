@@ -29,7 +29,7 @@ test = ["pytest>=7"]
 where = ["src"]
 
 [tool.setuptools.package-data]
-circuitflow = ["py.typed"]
+circuitflow = ["py.typed", "assets/logo-white.png"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

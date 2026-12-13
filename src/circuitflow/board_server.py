@@ -260,15 +260,24 @@ def _esc(value: Any) -> str:
     return html.escape(str(value), quote=True)
 
 
-# The mark the plant serves at /logo.svg: a rounded tile with the gradient C,
-# twin to Circuitry's header logo (22px in the header bar).
+# The mark the plant serves at /logo.png: Circuitry's actual header logo
+# (logo-white.png, copied into assets/) served byte-for-byte by Python.
+# The SVG below is only a fallback if the asset is ever missing.
+_LOGO_PNG: Optional[bytes] = None
+try:
+    _LOGO_PNG = (Path(__file__).parent / "assets" / "logo-white.png").read_bytes()
+except OSError:
+    _LOGO_PNG = None
 _LOGO_SVG = (
     "<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'>"
     "<defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'>"
-    "<stop offset='0' stop-color='#06b6d4'/><stop offset='1' stop-color='#c084fc'/>"
-    "</linearGradient></defs><rect width='64' height='64' rx='14' fill='#18181b'/>"
-    "<text x='32' y='45' font-family='system-ui,sans-serif' font-size='38' font-weight='700' "
-    "text-anchor='middle' fill='url(#g)'>C</text></svg>"
+    "<stop offset='0' stop-color='#22c3e6'/><stop offset='1' stop-color='#9b5cf5'/>"
+    "</linearGradient></defs>"
+    "<path d='M 49.2 19.9 A 21 21 0 1 0 49.2 44.1' fill='none' stroke='url(#g)' "
+    "stroke-width='11' stroke-linecap='round'/>"
+    "<circle cx='35.6' cy='11.3' r='8' fill='#22b8e6'/><circle cx='35.6' cy='11.3' r='3.4' fill='#111113'/>"
+    "<circle cx='35.6' cy='52.7' r='8' fill='#a15ff5'/><circle cx='35.6' cy='52.7' r='3.4' fill='#111113'/>"
+    "</svg>"
 )
 
 
@@ -593,7 +602,7 @@ class BoardServer:
                           '<button class="btn" type="submit">Log out</button></form>') if server.password else ""
                 return "".join([
                     "<header>",
-                    "<a class='brand' href='/' title='%s board'><img src='/logo.svg' width='22' height='22' alt='CircuitFlow logo'>"
+                    "<a class='brand' href='/' title='%s board'><img src='/logo.png' width='22' height='22' alt='CircuitFlow logo'>"
                     "<span class='wordmark'>%s</span></a>" % (_esc(server.display_name()), _esc(server.display_name())),
                     "<button type='button' id='newticket' class='btn-blue'>+ New ticket</button>",
                     "<form id='composer' method='post' action='/tickets'>",
@@ -897,7 +906,13 @@ class BoardServer:
             def do_GET(self) -> None:  # noqa: N802
                 parsed = urlparse(self.path)
                 path, params = parsed.path, parse_qs(parsed.query)
-                if path == "/logo.svg":  # the plant's own mark, served by Python
+                if path == "/logo.png":  # Circuitry's actual mark, served by Python
+                    if _LOGO_PNG is not None:
+                        self._send(200, _LOGO_PNG, "image/png")
+                    else:
+                        self._send(200, _LOGO_SVG, "image/svg+xml")
+                    return
+                if path == "/logo.svg":
                     self._send(200, _LOGO_SVG, "image/svg+xml")
                     return
                 if path == "/login":
