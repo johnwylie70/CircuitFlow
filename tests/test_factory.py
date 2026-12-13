@@ -768,6 +768,29 @@ def test_session_wall_clock_cap():
         session.run({"id": 1})
 
 
+def test_serve_without_a_board_driven_by_the_board_object(tmp_path):
+    # Headless mode: no board UI emitted; the plant feeds purely from the
+    # board object it was handed (an adapter stands in for Jira/GitHub here).
+    board = MemoryBoard([ticket("T1")])
+    plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=1,
+                    pipeline=[fake("build", complete())])
+    stop = threading.Event()
+    result = {}
+
+    def run():
+        result.update(plant.serve(poll_interval=0.02, stop_event=stop, board_ui=False))
+
+    thread = threading.Thread(target=run, daemon=True)
+    thread.start()
+    try:
+        assert wait_for(lambda: board.get("T1")["state"] == "done")
+        assert plant.board_url is None
+    finally:
+        stop.set()
+        thread.join(timeout=10)
+    assert result.get("board_url") is None
+
+
 def test_served_board_refuses_a_non_loopback_bind_without_a_password(tmp_path):
     plant = factory(board=MemoryBoard([ticket()]), project=str(tmp_path), queue=QUEUE,
                     lanes=1, pipeline=[fake("build", complete())])

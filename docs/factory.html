@@ -296,6 +296,12 @@ the served board on/off — by default it follows board ownership),
 up paused. The board header’s Pause button pauses claiming only —
 running walks finish to the gate — and Play resumes; the board itself
 stays up either way.</p>
+<p>No board is required: <code>serve(board_ui=False)</code> (and
+<code>once()</code>) runs the plant headless, feeding purely from the
+board object it was handed — a Jira/GitHub adapter or any custom board.
+Nothing is served, no port is opened; configuration still comes from
+code and the project config file, and gate dispositions arrive through
+the board or a <code>gate_handler</code>.</p>
 <p><code>@factory</code> remains for the other case: a factory whose
 per-ticket path is custom code.</p>
 <div class="sourceCode" id="cb3"><pre

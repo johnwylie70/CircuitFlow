@@ -163,6 +163,12 @@ by default it follows board ownership), `poll_interval`, and
 pauses claiming only — running walks finish to the gate — and Play resumes;
 the board itself stays up either way.
 
+No board is required: `serve(board_ui=False)` (and `once()`) runs the
+plant headless, feeding purely from the board object it was handed — a
+Jira/GitHub adapter or any custom board. Nothing is served, no port is
+opened; configuration still comes from code and the project config file,
+and gate dispositions arrive through the board or a `gate_handler`.
+
 `@factory` remains for the other case: a factory whose per-ticket path is
 custom code.
 
