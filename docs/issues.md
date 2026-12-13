@@ -31,7 +31,7 @@ the panel edits (panel values win per key):
 
 ```python
 factory(
-    board="jira", board_project="ORB", project=".",   # your own board object when running headless
+    board="jira", board_project="ORB", project="/path/to/your-project",   # your own board object when running headless
     github={"enabled": True, "repo": "orbitly/platform", "pollSeconds": 60},
     jira={"enabled": True, "site": "orbitly.atlassian.net", "project": "ORB",
           "type": "Story", "statusMap": {"claimed": "In Progress"},

@@ -104,6 +104,7 @@ background:linear-gradient(90deg,#06b6d4,#c084fc);-webkit-background-clip:text;b
 .card{background:rgba(39,39,42,.6);border:1px solid rgba(63,63,70,.7);border-radius:6px;padding:.5rem;cursor:grab;font-size:12px;color:#e4e4e7}
 .card:active{cursor:grabbing} .card:hover{border-color:#52525b}
 .card.selected{border-color:rgba(144,170,228,.7);background:rgba(144,170,228,.1)}
+.insert-line{height:2px;border-radius:999px;background:#90AAE4;box-shadow:0 0 6px rgba(144,170,228,.8);flex:none}
 .card .topline{display:flex;align-items:flex-start;justify-content:space-between;gap:.25rem}
 .card .ttl{color:#e4e4e7;line-height:1.35;display:flex;gap:.35rem;align-items:flex-start}
 .card .prio{font-size:10px;flex:none} .card .rcount{font-size:10px;color:#71717a;flex:none}
@@ -372,29 +373,52 @@ setInterval(()=>{
 },8000);
 // drag: cards between lanes, headers to rearrange, right-edge resize
 const colKeys=()=>[...document.querySelectorAll('.col,.shelf')].map(c=>c.dataset.state);
-function moveTicket(id,to){
+function moveTicket(id,to,before){
   const body=new URLSearchParams({id:id,to:to});
+  if(before) body.set('before',before);
   fetch('/move',{method:'POST',body:body}).then(()=>location.reload());}
+// the insertion line (Circuitry parity): while a ticket drag hovers a lane,
+// the line shows exactly where the drop lands — before the card under the
+// pointer's midpoint, or at the end.
+let dragTicketId=null;
+function clearInsertLine(col){const l=col.querySelector('.insert-line');if(l)l.remove();}
+function insertionBefore(col,clientY){
+  const cards=[...col.querySelectorAll('.card[data-id]')].filter(c=>c.dataset.id!==dragTicketId);
+  for(const c of cards){const r=c.getBoundingClientRect();if(clientY<r.top+r.height/2)return c.dataset.id;}
+  return null;}
+function showInsertLine(col,beforeId){
+  clearInsertLine(col);
+  const wrap=col.querySelector('.cards');if(!wrap)return;
+  const line=document.createElement('div');line.className='insert-line';line.setAttribute('aria-hidden','true');
+  const target=beforeId?[...wrap.querySelectorAll('.card[data-id]')].find(c=>c.dataset.id===beforeId):null;
+  if(target)wrap.insertBefore(line,target);
+  else{const tail=wrap.querySelector('.empty')||[...wrap.children].find(el=>el.classList.contains('card')&&!el.dataset.id);wrap.insertBefore(line,tail||null);}}
+document.addEventListener('dragend',()=>{dragTicketId=null;document.querySelectorAll('.insert-line').forEach(l=>l.remove());});
 function reorder(dragKey,beforeKey){
   const keys=colKeys().filter(k=>k&&k!==dragKey);
   const at=beforeKey?keys.indexOf(beforeKey):keys.length;
   keys.splice(at<0?keys.length:at,0,dragKey); prefs({order:keys});}
 document.querySelectorAll('.card[draggable="true"]').forEach(c=>{
-  c.addEventListener('dragstart',e=>{e.dataTransfer.setData('application/x-ticket',c.dataset.id);
+  c.addEventListener('dragstart',e=>{dragTicketId=c.dataset.id;
+    e.dataTransfer.setData('application/x-ticket',c.dataset.id);
     e.dataTransfer.setData('text/plain',c.dataset.id);e.dataTransfer.effectAllowed='move';e.stopPropagation();});});
 document.querySelectorAll('.col>h2').forEach(h=>{
   h.setAttribute('draggable','true');
   h.addEventListener('dragstart',e=>{e.dataTransfer.setData('application/x-column',h.closest('.col').dataset.state);
     e.dataTransfer.effectAllowed='move';e.stopPropagation();});});
 document.querySelectorAll('.col,.shelf').forEach(col=>{
-  col.addEventListener('dragover',e=>{e.preventDefault();col.classList.add('drop');});
-  col.addEventListener('dragleave',()=>col.classList.remove('drop'));
+  col.addEventListener('dragover',e=>{e.preventDefault();col.classList.add('drop');
+    if(e.dataTransfer.types.includes('application/x-ticket')&&col.dataset.state!=='shipped'){
+      col._insertBefore=insertionBefore(col,e.clientY);
+      showInsertLine(col,col._insertBefore);}});
+  col.addEventListener('dragleave',()=>{col.classList.remove('drop');clearInsertLine(col);col._insertBefore=undefined;});
   col.addEventListener('drop',e=>{
-    e.preventDefault();col.classList.remove('drop');
+    e.preventDefault();col.classList.remove('drop');clearInsertLine(col);
+    const before=col._insertBefore||null;col._insertBefore=undefined;
     const colKey=e.dataTransfer.getData('application/x-column');
     if(colKey){reorder(colKey,col.dataset.state);return;}
     const id=e.dataTransfer.getData('application/x-ticket')||e.dataTransfer.getData('text/plain');
-    if(id) moveTicket(id,col.dataset.state);});});
+    if(id) moveTicket(id,col.dataset.state,before);});});
 document.querySelectorAll('.resize').forEach(r=>r.addEventListener('pointerdown',e=>{
   e.preventDefault();e.stopPropagation();
   const col=r.closest('.col');const x0=e.clientX;const w0=col.getBoundingClientRect().width;
@@ -622,6 +646,9 @@ class BoardServer:
             col = next((c for c in columns if c["key"] == self._column_for(ticket, connected)), None)
             if col is not None:
                 col["items"].append(ticket)
+        for col in columns:  # the lane's dragged order (stable for unstamped tickets)
+            col["items"].sort(key=lambda t: t["order"] if isinstance(t.get("order"), (int, float))
+                              and not isinstance(t.get("order"), bool) else float("inf"))
         order = self.config.column_order()
         if order:
             rank = {key: i for i, key in enumerate(order)}
@@ -726,6 +753,42 @@ class BoardServer:
                                      trail={"event": "manual-move", "to": "backlog", "via": "served-board"})
         raise ValueError("cannot drop a ticket onto lane %r" % column)
 
+    def reorder(self, ticket_id: str, column: str, before_id: Optional[str] = None) -> Dict[str, Any]:
+        """Drop a ticket into `column` before `before_id` (None = the end).
+
+        Circuitry parity (InboxEditor's insertion line): intra-lane drags
+        re-sequence only; cross-lane drags move (promoting a mirror issue)
+        and then take their place. The lane's sequence is stamped as
+        `order` on every ticket in it, so the rendered order, a restart,
+        and the claim order all agree. Shipped takes no position — a drop
+        there is a release, as before.
+        """
+        if column == "shipped":
+            return self.move_to_column(ticket_id, column)
+        ticket = self.board.get(ticket_id)
+        if ticket is None:
+            raise KeyError("no such ticket: %r" % ticket_id)
+        current = next((c["key"] for c in self._columns()
+                        if any(t["id"] == ticket_id for t in c["items"])), None)
+        effective_id = ticket_id
+        if current != column:
+            moved = self.move_to_column(ticket_id, column)
+            if isinstance(moved, dict) and moved.get("id"):
+                effective_id = str(moved["id"])  # a promoted mirror's new ticket
+        col = next((c for c in self._columns() if c["key"] == column), None)
+        if col is None:
+            raise ValueError("no such lane: %r" % column)
+        ids = [t["id"] for t in col["items"] if t["id"] != effective_id]
+        if before_id and before_id in ids:
+            ids.insert(ids.index(before_id), effective_id)
+        else:
+            ids.append(effective_id)
+        for index, tid in enumerate(ids):
+            current_ticket = self.board.get(tid)
+            if current_ticket is not None and current_ticket.get("order") != index:
+                self.board.update(tid, order=index)
+        return self.board.get(effective_id) or ticket
+
     def start(self, host: str, port: int) -> str:
         server = self
 
@@ -805,9 +868,9 @@ class BoardServer:
                     "<div id='cform2' style='display:none;flex-basis:100%;flex-direction:column;gap:.4rem'>"
                     "<input id='ftitle' placeholder='Name this ticket…' style='width:100%;background:rgba(39,39,42,.6);border:1px solid rgba(144,170,228,.6);border-radius:6px;color:#f4f4f5;padding:.45rem .6rem;font-size:13px;font-weight:500;outline:none'>"
                     "<textarea id='fnotes' rows='4' placeholder='Description…' style='width:100%'></textarea></div></form>",
-                    (("<form method='post' action='/plant/play'><button class='btn btn-run' type='submit' title='Resume the factory'>▶ Play</button></form>")
+                    (("<form method='post' action='/plant/play'><button class='btn btn-run' type='submit' title='Run factory — the executor walks the plant; claims a spec, then jobs from Queued'>▶ Run</button></form>")
                      if (server.is_paused and server.is_paused()) else
-                     ("<form method='post' action='/plant/pause'><button class='btn btn-stop' type='submit' title='Pause the factory — the board stays up'>❚❚ Pause</button></form>")),
+                     ("<form method='post' action='/plant/pause'><button class='btn btn-stop' type='submit' title='Stop the factory — the board stays up'>■ Stop</button></form>")),
                     "<button class='btn' type='button' id='addlist' title='New list (joins the shelf, left of Triage)'>+ List</button>",
                     "<span style='margin-left:auto;display:flex;gap:.25rem;align-items:center'>" + logout + gear + search + "</span>",
                     "</header>",
@@ -1332,7 +1395,7 @@ class BoardServer:
                     return
                 if path in ("/plant/pause", "/plant/stop"):
                     # Pause, don't kill: the board stays served; the watcher
-                    # simply stops claiming until Play.
+                    # simply stops claiming until Run.
                     if server.on_pause is not None:
                         server.on_pause()
                     self._redirect("/")
@@ -1407,7 +1470,8 @@ class BoardServer:
                     return
                 if path == "/move":
                     try:
-                        server.move_to_column(str(form.get("id", "")), str(form.get("to", "")))
+                        server.reorder(str(form.get("id", "")), str(form.get("to", "")),
+                                       str(form.get("before") or "") or None)
                     except (KeyError, ValueError):
                         pass
                     self._redirect("/")

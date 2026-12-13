@@ -1553,8 +1553,8 @@ class Factory:
         Keeps claiming while passes wait at the gate. Stops on Ctrl-C or
         when `stop_event` is set; a stop releases held passes without a
         drain (parked tickets stay parked, restartable from the board).
-        The served board's Pause button pauses claiming only (running
-        walks finish to the gate) and Play resumes — the board stays up.
+        The served board's Stop button stops claiming only (running
+        walks finish to the gate) and Run resumes — the board stays up.
         `start_paused=True` comes up paused the same way.
 
         With a lib-owned board this also serves the board in the browser

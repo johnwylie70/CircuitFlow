@@ -57,7 +57,7 @@ def review(work: dict) -> dict:
 from circuitflow import factory
 
 release_factory = factory(
-    board=board, project=".", model="claude-sonnet-5-5",
+    board=board, project="/path/to/your-project", model="claude-sonnet-5-5",
     queue={"status": "Ready for Factory", "label": "factory-ready"},
     lanes=2, worktrees=True,
     pipeline=["plan", "build", "validate", review],
@@ -87,7 +87,7 @@ same board as in Circuitry, served by the Python process:
 
 ![The served ticket board: Specs, Backlog, Triage, Queued, In Progress, Review, Approved and Shipped lanes](assets/served-board.png)
 
-- **Pause** (header) stops claiming; **Play** resumes. The board stays up either way.
+- **Stop** (header) stops claiming; **Run** resumes. The board stays up either way.
 - Approve work in **Review** (button or drag to Approved); the held pass then runs its `then` steps.
 - The **gear** opens the config panel. Values saved there (`.circuitflow/config.json`) override the code defaults at runtime — loop-back bound, board name, lane names, house rules and test strategies.
 

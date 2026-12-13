@@ -11,8 +11,10 @@ parked pass survives a restart). Any object with this surface is a board — a
 Jira/GitHub/custom adapter implements the same methods and the plant feeds
 from it without knowing the difference. Tickets are plain dicts throughout:
 ``id``, ``title``, ``kind`` ("ticket"/"spec"), ``status``, ``labels``,
-``depends_on``, ``state``, ``lane``, ``worktree``, ``trail``, plus whatever
-the source system carries.
+``depends_on``, ``state``, ``lane``, ``worktree``, ``trail``, ``order``
+(the ticket's position within its lane — the served board stamps it on a
+drag; unstamped tickets keep insertion order), plus whatever the source
+system carries.
 """
 
 from __future__ import annotations
@@ -47,6 +49,14 @@ def _matches(ticket: Dict[str, Any], queue: Optional[Dict[str, Any]]) -> bool:
     if label is not None and label not in (ticket.get("labels") or []):
         return False
     return True
+
+
+def _order_rank(ticket: Dict[str, Any]) -> float:
+    """A ticket's lane position: its `order` stamp, else last (stable)."""
+    order = ticket.get("order")
+    if isinstance(order, bool) or not isinstance(order, (int, float)):
+        return float("inf")
+    return float(order)
 
 
 def _normalise(ticket: Dict[str, Any]) -> Dict[str, Any]:
@@ -114,7 +124,9 @@ class MemoryBoard:
 
     def ready(self, queue: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
         with self._lock:
-            return [dict(t) for t in self._tickets.values() if _is_ready(t, queue)]
+            ready = [dict(t) for t in self._tickets.values() if _is_ready(t, queue)]
+            ready.sort(key=_order_rank)  # the lane's dragged order is the claim order
+            return ready
 
     def claim(self, ticket_id: str, lane: Any = None) -> Dict[str, Any]:
         return self.update(ticket_id, state="in-flight", lane=lane)
@@ -139,8 +151,10 @@ class MemoryBoard:
 
     def list(self, state: Optional[str] = None) -> List[Dict[str, Any]]:
         with self._lock:
-            return [dict(t) for t in self._tickets.values()
-                    if state is None or t["state"] == state]
+            tickets = [dict(t) for t in self._tickets.values()
+                       if state is None or t["state"] == state]
+            tickets.sort(key=_order_rank)  # stable: unstamped keep insertion order
+            return tickets
 
     def report(self, record: Dict[str, Any]) -> Dict[str, Any]:
         with self._lock:
@@ -213,7 +227,9 @@ class SqliteBoard:
         with self._lock:
             rows = self._conn.execute("SELECT data FROM tickets ORDER BY rowid").fetchall()
         tickets = [json.loads(row[0]) for row in rows]
-        return [t for t in tickets if state is None or t.get("state") == state]
+        tickets = [t for t in tickets if state is None or t.get("state") == state]
+        tickets.sort(key=_order_rank)  # stable over rowid: unstamped keep insertion order
+        return tickets
 
     def report(self, record: Dict[str, Any]) -> Dict[str, Any]:
         with self._lock:

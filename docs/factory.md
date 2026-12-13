@@ -159,8 +159,8 @@ pass reports and the served board's URL. Its serving options are
 `host`/`port` (loopback, 8000 by default), `password` (board login, or
 `CIRCUITFLOW_BOARD_PASSWORD`), `board_ui` (force the served board on/off —
 by default it follows board ownership), `poll_interval`, and
-`start_paused=True` to come up paused. The board header's Pause button
-pauses claiming only — running walks finish to the gate — and Play resumes;
+`start_paused=True` to come up paused. The board header's Stop button
+stops claiming only — running walks finish to the gate — and Run resumes;
 the board itself stays up either way.
 
 No board is required: `serve(board_ui=False)` (and `once()`) runs the
@@ -282,7 +282,7 @@ from circuitflow import factory, manager
 # provider's own variable). Models and bindings can also live in CONFIG.
 
 release_factory = factory(
-    board="jira", board_project="OPS", project=".", model="claude-sonnet-5-5",
+    board="jira", board_project="OPS", project="/path/to/your-project", model="claude-sonnet-5-5",
     queue={"status": "Ready for Factory", "label": "factory-ready"},
     lanes=3, worktrees=True,
     pipeline=["plan", "build", "validate", "review"],

@@ -813,16 +813,54 @@ def test_served_board_pause_stops_claiming_but_board_stays_up(tmp_path):
     try:
         assert wait_for(lambda: board.get("T1")["state"] == "review")
         with _get(plant.board_url) as response:
-            assert "Pause" in response.read().decode()
+            assert "■ Stop</button>" in response.read().decode()  # Circuitry's Run/Stop wording
         _post(plant.board_url + "/plant/pause")
-        with _get(plant.board_url) as response:  # board still served, now offering Play
+        with _get(plant.board_url) as response:  # board still served, now offering Run
             page = response.read().decode()
-        assert "Play" in page and "btn-run" in page
+        assert "▶ Run</button>" in page and "btn-run" in page
         board.add(ticket("T2"))
         time.sleep(0.4)
         assert board.get("T2")["state"] == "queued"  # paused: nothing claimed
         _post(plant.board_url + "/plant/play")
         assert wait_for(lambda: board.get("T2")["state"] == "review")
+    finally:
+        stop.set()
+        thread.join(timeout=10)
+
+
+def test_served_board_ticket_drag_reorders_within_and_across_lanes(tmp_path):
+    import urllib.parse
+    board = MemoryBoard([ticket("A"), ticket("B"), ticket("C")])
+    plant, stop, thread = _start_served_plant(board, tmp_path, board_ui=True, start_paused=True)
+    try:
+        def card_order(page):
+            return [page.index("data-id='%s'" % tid) for tid in "ABC"]
+
+        def move(tid, to, before=None):
+            form = {"id": tid, "to": to}
+            if before is not None:
+                form["before"] = before
+            _post(plant.board_url + "/move", data=urllib.parse.urlencode(form).encode())
+
+        with _get(plant.board_url) as response:
+            initial = card_order(response.read().decode())
+        assert initial == sorted(initial)  # insertion order before any drag
+        move("C", "queued", "A")  # drag C to the top of its own lane
+        with _get(plant.board_url) as response:
+            page = response.read().decode()
+        positions = card_order(page)
+        assert positions[2] < positions[0] < positions[1]  # C, A, B
+        assert board.get("C")["order"] == 0 and board.get("A")["order"] == 1 and board.get("B")["order"] == 2
+        assert [t["id"] for t in board.ready(QUEUE)] == ["C", "A", "B"]  # drag order is claim order
+        move("C", "queued")  # no before = the end of the lane
+        assert [t["id"] for t in board.ready(QUEUE)] == ["A", "B", "C"]
+        move("B", "triage")  # cross-lane, at the end
+        move("C", "triage", "B")  # cross-lane, before B
+        with _get(plant.board_url) as response:
+            page = response.read().decode()
+        triage_at = page.index("data-state='triage'")
+        assert page.index("data-id='C'", triage_at) < page.index("data-id='B'", triage_at)
+        assert board.get("B")["state"] == "triage" and board.get("C")["state"] == "triage"
     finally:
         stop.set()
         thread.join(timeout=10)
@@ -834,11 +872,16 @@ def test_serve_can_start_paused(tmp_path):
                     pipeline=[fake("build", complete())])
     stop = threading.Event()
     thread = threading.Thread(
-        target=lambda: plant.serve(poll_interval=0.02, stop_event=stop, start_paused=True), daemon=True)
+        target=lambda: plant.serve(poll_interval=0.02, stop_event=stop, start_paused=True, board_ui=True), daemon=True)
     thread.start()
     try:
         time.sleep(0.4)
         assert board.get("T1")["state"] == "queued"  # paused from the start: nothing claimed
+        import urllib.request
+        assert wait_for(lambda: plant.board_url is not None)
+        with urllib.request.urlopen(plant.board_url, timeout=5) as response:
+            html = response.read().decode()
+        assert "▶ Run</button>" in html and "▶ Play</button>" not in html  # Circuitry's Run/Stop wording
     finally:
         stop.set()
         thread.join(timeout=10)
