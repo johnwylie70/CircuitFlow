@@ -276,7 +276,7 @@ defaults are not enough:</p>
 class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Extra instructions to the review station.</span></span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="at">@station</span>(role<span class="op">=</span><span class="st">&quot;review&quot;</span>)</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> review(work: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    <span class="co">&#39;Use headless Playwright for testing.&#39;</span></span></code></pre></div>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    <span class="co">&#39;Use headless Playwright for visual review.&#39;</span></span></code></pre></div>
 <p>The <strong>docstring is the station’s extra instructions</strong> —
 the per-node context, the same way an <code>@agent</code> docstring is
 its prompt. The role still supplies the exit operations, the tools and
@@ -347,7 +347,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a hr
 <span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    after<span class="op">=</span>verify_captures,     <span class="co"># (result) -&gt; result, after it</span></span>
 <span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> review(work: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
-<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>    <span class="co">&#39;Use headless Playwright for testing.&#39;</span></span></code></pre></div>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>    <span class="co">&#39;Use headless Playwright for visual review.&#39;</span></span></code></pre></div>
 <ul>
 <li><strong><code>before(envelope)</code></strong> — prepare or check
 the input, attach artifacts, fail fast. Raising stops the station before

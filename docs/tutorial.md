@@ -55,7 +55,7 @@ from circuitflow import station
 # Extra instructions to the review station
 @station(role="review")
 def review(work: dict) -> dict:
-    'Use headless Playwright for testing.'
+    'Use headless Playwright for visual review.'
 ```
 
 A station can also carry its own model — `@station(role="review", model="opencode")` —

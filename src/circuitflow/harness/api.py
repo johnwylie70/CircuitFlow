@@ -4,7 +4,7 @@ A harness is a step with a standing brief, a project folder, a curated tool
 set and named ways to finish. Unlike `@agent`, it does not answer a question:
 it does work, and it ends by calling one of its exit operations.
 
-    @harness(brief_file="briefs/build.md", tools=["files", "shell"], project=".")
+    @harness(brief_file="briefs/build.md", tools=["files", "shell"], project="/path/to/your-project")
     def build(ticket: dict) -> dict: ...
 
 The decorator resolves the brief (file first), binds the tools to the project

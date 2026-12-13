@@ -8,7 +8,7 @@ or docstring can add instructions; it can never remove the role's powers.
     # Extra instructions to the review station
     @station(role="review")
     def review(work: dict) -> dict:
-        'Use headless Playwright for testing.'
+        'Use headless Playwright for visual review.'
 
 is a review station tuned with one extra instruction. A station with nothing
 extra needs no function at all — name the role in the pipeline and its

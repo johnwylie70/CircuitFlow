@@ -10,7 +10,7 @@ result and a trace, and whatever called it decides how to show them.
 ```python
 from circuitflow import harness
 
-@harness(brief_file="briefs/build.md", tools=["files", "shell"], project=".")
+@harness(brief_file="briefs/build.md", tools=["files", "shell"], project="/path/to/your-project")
 def build(ticket: dict) -> dict:
     pass
 
