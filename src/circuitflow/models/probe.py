@@ -70,7 +70,7 @@ def model_ids_from_bytes(data: bytes) -> List[str]:
     """Exact numbered model ids embedded in a CLI binary, newest first per family.
 
     Claude Code's `--help` only advertises aliases ('sonnet'); the installed
-    binary itself names the exact ids it accepts (claude-sonnet-5-5 and kin).
+    binary itself names the exact ids it accepts (claude-opus-5-5 and kin).
     """
     found = set()
     for raw in re.findall(rb"claude-(?:sonnet|opus|haiku|fable)-\d+(?:-\d+)*", data):

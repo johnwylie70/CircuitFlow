@@ -100,19 +100,19 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a hr
 stations will use</h2>
 <p>Ask each CLI what it accepts, then bind it. (The probe section in <a
 href="models.html">Models</a> has the ten-line program;
-<code>claude-sonnet-5-5</code> at <code>high</code> effort is the
+<code>claude-opus-5-5</code> at <code>high</code> effort is the
 configuration used here.)</p>
 <div class="sourceCode" id="cb2"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>CONFIG <span class="op">=</span> {</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;models&quot;</span>: {</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;claude-code&quot;</span>: {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;cli&quot;</span>, <span class="st">&quot;cli&quot;</span>: <span class="st">&quot;claude-code&quot;</span>,</span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>                        <span class="st">&quot;model&quot;</span>: <span class="st">&quot;claude-sonnet-5-5&quot;</span>, <span class="st">&quot;effort&quot;</span>: <span class="st">&quot;high&quot;</span>},</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>                        <span class="st">&quot;model&quot;</span>: <span class="st">&quot;claude-opus-5-5&quot;</span>, <span class="st">&quot;effort&quot;</span>: <span class="st">&quot;high&quot;</span>},</span>
 <span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;opencode&quot;</span>: {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;cli&quot;</span>, <span class="st">&quot;cli&quot;</span>: <span class="st">&quot;opencode&quot;</span>,</span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>                     <span class="st">&quot;model&quot;</span>: <span class="st">&quot;opencode/deepseek-v4.1-flash-free&quot;</span>},</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>                     <span class="st">&quot;model&quot;</span>: <span class="st">&quot;opencode-go/deepseek-v4-pro&quot;</span>},</span>
 <span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    }</span>
 <span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
 <p>The factory then writes <code>model="claude-code"</code>: the CLI’s
-name, bound above to Sonnet 5.5 thinking at high effort.
+name, bound above to Opus 5.5 thinking at high effort.
 <code>fallback_model="opencode"</code> names the second binding —
 OpenCode running its DeepSeek model — for the connection cycle and the
 one quirk retry.</p>

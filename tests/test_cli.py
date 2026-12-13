@@ -181,10 +181,10 @@ def test_bare_cli_name_resolves_as_a_cli_model():
 
     model = make("claude-code")
     assert isinstance(model, CliModel) and model.name == "claude-code"
-    # bare "claude-code" is configured: Sonnet 5.5, high thinking effort
-    assert model.model_id == "claude-sonnet-5-5" and model.effort == "high"
+    # bare "claude-code" is configured: Opus 5.5, high thinking effort
+    assert model.model_id == "claude-opus-5-5" and model.effort == "high"
     argv, _ = model._argv("p")
-    assert argv[-4:] == ["--model", "claude-sonnet-5-5", "--effort", "high"]
+    assert argv[-4:] == ["--model", "claude-opus-5-5", "--effort", "high"]
     bound = make("builder", {"models": {"builder": {
         "provider": "cli", "cli": "claude-code", "model": "sonnet", "effort": "high"}}})
     assert bound.model_id == "sonnet" and bound.effort == "high"

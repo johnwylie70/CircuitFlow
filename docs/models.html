@@ -88,7 +88,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a hr
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;models&quot;</span>: {</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;default&quot;</span>: {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;openai&quot;</span>, <span class="st">&quot;model&quot;</span>: <span class="st">&quot;gpt-4o-mini&quot;</span>},</span>
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;fast&quot;</span>:    {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;openai&quot;</span>, <span class="st">&quot;model&quot;</span>: <span class="st">&quot;gpt-4o-mini&quot;</span>},</span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;builder&quot;</span>: {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;cli&quot;</span>, <span class="st">&quot;cli&quot;</span>: <span class="st">&quot;claude-code&quot;</span>, <span class="st">&quot;model&quot;</span>: <span class="st">&quot;claude-sonnet-5-5&quot;</span>, <span class="st">&quot;effort&quot;</span>: <span class="st">&quot;high&quot;</span>},</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;builder&quot;</span>: {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;cli&quot;</span>, <span class="st">&quot;cli&quot;</span>: <span class="st">&quot;claude-code&quot;</span>, <span class="st">&quot;model&quot;</span>: <span class="st">&quot;claude-opus-5-5&quot;</span>, <span class="st">&quot;effort&quot;</span>: <span class="st">&quot;high&quot;</span>},</span>
 <span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;qwen&quot;</span>:    {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;ollama&quot;</span>, <span class="st">&quot;base_url&quot;</span>: <span class="st">&quot;192.168.1.20:11434&quot;</span>, <span class="st">&quot;model&quot;</span>: <span class="st">&quot;qwen4&quot;</span>},</span>
 <span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    },</span>
 <span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>}</span>
@@ -169,7 +169,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a hr
 they tried, so a wrong address never looks like a model problem.</p>
 <h2 id="cli-agents">CLI agents</h2>
 <div class="sourceCode" id="cb4"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co">&quot;claude-code&quot;</span>: {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;cli&quot;</span>, <span class="st">&quot;cli&quot;</span>: <span class="st">&quot;claude-code&quot;</span>, <span class="st">&quot;model&quot;</span>: <span class="st">&quot;claude-sonnet-5-5&quot;</span>, <span class="st">&quot;effort&quot;</span>: <span class="st">&quot;high&quot;</span>}</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co">&quot;claude-code&quot;</span>: {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;cli&quot;</span>, <span class="st">&quot;cli&quot;</span>: <span class="st">&quot;claude-code&quot;</span>, <span class="st">&quot;model&quot;</span>: <span class="st">&quot;claude-opus-5-5&quot;</span>, <span class="st">&quot;effort&quot;</span>: <span class="st">&quot;high&quot;</span>}</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="co">&quot;opencode&quot;</span>:    {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;cli&quot;</span>, <span class="st">&quot;cli&quot;</span>: <span class="st">&quot;opencode&quot;</span>, <span class="st">&quot;model&quot;</span>: <span class="st">&quot;openai/gpt-5-codex&quot;</span>, <span class="st">&quot;effort&quot;</span>: <span class="st">&quot;deep&quot;</span>}</span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="co">&quot;gemini&quot;</span>:      {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;cli&quot;</span>, <span class="st">&quot;cli&quot;</span>: <span class="st">&quot;gemini&quot;</span>, <span class="st">&quot;model&quot;</span>: <span class="st">&quot;gemini-2.5-pro&quot;</span>}</span>
 <span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="co">&quot;custom&quot;</span>:      {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;cli&quot;</span>, <span class="st">&quot;command&quot;</span>: [<span class="st">&quot;my-agent&quot;</span>, <span class="st">&quot;--stdin&quot;</span>]}</span></code></pre></div>
@@ -178,8 +178,8 @@ and puts that CLI’s own model id in <code>"model"</code>. The older
 <code>{"provider": "cli", "model": "claude-code"}</code> still works —
 there the <code>model</code> value names the CLI itself.</p>
 <p>Unbound, a bare CLI name runs that CLI configured:
-<code>model="claude-code"</code> is Claude Code on Sonnet 5.5 thinking
-at high effort. Bind the name in CONFIG, as above, to change either.</p>
+<code>model="claude-code"</code> is Claude Code on Opus 5.5 thinking at
+high effort. Bind the name in CONFIG, as above, to change either.</p>
 <p>Built-in commands: <code>claude</code> (<code>-p</code>),
 <code>opencode</code> (<code>run --format json</code>),
 <code>codex</code> (<code>exec</code>), <code>gemini</code>
@@ -207,7 +207,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a hr
 <p>Then name them in the binding — each CLI’s flag spelled its own
 way:</p>
 <div class="sourceCode" id="cb6"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co">&quot;builder&quot;</span>: {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;cli&quot;</span>, <span class="st">&quot;cli&quot;</span>: <span class="st">&quot;claude-code&quot;</span>, <span class="st">&quot;model&quot;</span>: <span class="st">&quot;claude-sonnet-5-5&quot;</span>, <span class="st">&quot;effort&quot;</span>: <span class="st">&quot;high&quot;</span>}</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co">&quot;builder&quot;</span>: {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;cli&quot;</span>, <span class="st">&quot;cli&quot;</span>: <span class="st">&quot;claude-code&quot;</span>, <span class="st">&quot;model&quot;</span>: <span class="st">&quot;claude-opus-5-5&quot;</span>, <span class="st">&quot;effort&quot;</span>: <span class="st">&quot;high&quot;</span>}</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="co">&quot;builder&quot;</span>: {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;cli&quot;</span>, <span class="st">&quot;cli&quot;</span>: <span class="st">&quot;opencode&quot;</span>, <span class="st">&quot;model&quot;</span>: <span class="st">&quot;openai/gpt-5-codex&quot;</span>, <span class="st">&quot;effort&quot;</span>: <span class="st">&quot;deep&quot;</span>}</span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="co">&quot;builder&quot;</span>: {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;cli&quot;</span>, <span class="st">&quot;cli&quot;</span>: <span class="st">&quot;codex&quot;</span>, <span class="st">&quot;model&quot;</span>: <span class="st">&quot;gpt-5.4-codex&quot;</span>, <span class="st">&quot;effort&quot;</span>: <span class="st">&quot;xhigh&quot;</span>}</span></code></pre></div>
 <p>An effort name the CLI doesn’t have fails at construction, naming the
@@ -224,7 +224,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a hr
 <span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="st">&quot;  &quot;</span>, model[<span class="st">&quot;id&quot;</span>], model[<span class="st">&quot;efforts&quot;</span>])</span>
 <span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">&quot;   efforts:&quot;</span>, info[<span class="st">&quot;efforts&quot;</span>], <span class="st">&quot;-&quot;</span>, info[<span class="st">&quot;notes&quot;</span>])</span></code></pre></div>
 <p>Direct construction is the same spelling without a binding:
-<code>CliModel("claude-code", model_id="claude-sonnet-5-5", effort="high")</code>.
+<code>CliModel("claude-code", model_id="claude-opus-5-5", effort="high")</code>.
 A custom command can take <code>{model}</code> / <code>{effort}</code>
 placeholders anywhere a token needs them, next to the existing
 <code>{prompt}</code>.</p>

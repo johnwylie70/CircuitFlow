@@ -153,7 +153,7 @@ A station can also be configured with its own model, whichever way it is
 declared — `@station(role="review", model="opencode")` on a tuned station,
 or `make_station("review", model="opencode")` in the pipeline. `model=`
 takes what the factory's `model=` takes: a CONFIG binding name, a bare
-CLI name (`"claude-code"` runs Claude Code configured as Sonnet 5.5 at
+CLI name (`"claude-code"` runs Claude Code configured as Opus 5.5 at
 high effort unless bound otherwise), or a model object. The station's
 own model wins over the plant's for that station.
 
@@ -292,9 +292,9 @@ from circuitflow import factory, manager
 CONFIG = {
     "models": {
         "claude-code": {"provider": "cli", "cli": "claude-code",
-                        "model": "claude-sonnet-5-5", "effort": "high"},
+                        "model": "claude-opus-5-5", "effort": "high"},
         "opencode": {"provider": "cli", "cli": "opencode",
-                     "model": "opencode/deepseek-v4.1-flash-free"},
+                     "model": "opencode-go/deepseek-v4-pro"},
     }
 }
 

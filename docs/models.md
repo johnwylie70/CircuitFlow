@@ -18,7 +18,7 @@ CONFIG = {
     "models": {
         "default": {"provider": "openai", "model": "gpt-4o-mini"},
         "fast":    {"provider": "openai", "model": "gpt-4o-mini"},
-        "builder": {"provider": "cli", "cli": "claude-code", "model": "claude-sonnet-5-5", "effort": "high"},
+        "builder": {"provider": "cli", "cli": "claude-code", "model": "claude-opus-5-5", "effort": "high"},
         "qwen":    {"provider": "ollama", "base_url": "192.168.1.20:11434", "model": "qwen4"},
     },
 }
@@ -76,7 +76,7 @@ tried, so a wrong address never looks like a model problem.
 ## CLI agents
 
 ```python
-"claude-code": {"provider": "cli", "cli": "claude-code", "model": "claude-sonnet-5-5", "effort": "high"}
+"claude-code": {"provider": "cli", "cli": "claude-code", "model": "claude-opus-5-5", "effort": "high"}
 "opencode":    {"provider": "cli", "cli": "opencode", "model": "openai/gpt-5-codex", "effort": "deep"}
 "gemini":      {"provider": "cli", "cli": "gemini", "model": "gemini-2.5-pro"}
 "custom":      {"provider": "cli", "command": ["my-agent", "--stdin"]}
@@ -87,7 +87,7 @@ CLI's own model id in `"model"`. The older `{"provider": "cli", "model": "claude
 still works — there the `model` value names the CLI itself.
 
 Unbound, a bare CLI name runs that CLI configured: `model="claude-code"`
-is Claude Code on Sonnet 5.5 thinking at high effort. Bind the name in
+is Claude Code on Opus 5.5 thinking at high effort. Bind the name in
 CONFIG, as above, to change either.
 
 Built-in commands: `claude` (`-p`), `opencode` (`run --format json`), `codex`
@@ -117,7 +117,7 @@ probe("gemini")        # -m only; no effort knob
 Then name them in the binding — each CLI's flag spelled its own way:
 
 ```python
-"builder": {"provider": "cli", "cli": "claude-code", "model": "claude-sonnet-5-5", "effort": "high"}
+"builder": {"provider": "cli", "cli": "claude-code", "model": "claude-opus-5-5", "effort": "high"}
 "builder": {"provider": "cli", "cli": "opencode", "model": "openai/gpt-5-codex", "effort": "deep"}
 "builder": {"provider": "cli", "cli": "codex", "model": "gpt-5.4-codex", "effort": "xhigh"}
 ```
@@ -140,7 +140,7 @@ for cli in ("claude-code", "opencode", "codex", "gemini"):
 ```
 
 Direct construction is the same spelling without a binding:
-`CliModel("claude-code", model_id="claude-sonnet-5-5", effort="high")`.
+`CliModel("claude-code", model_id="claude-opus-5-5", effort="high")`.
 A custom command can take `{model}` / `{effort}` placeholders anywhere a
 token needs them, next to the existing `{prompt}`.
 

@@ -60,9 +60,9 @@ def review(work: dict) -> dict:
 CONFIG = {
     "models": {
         "claude-code": {"provider": "cli", "cli": "claude-code",
-                        "model": "claude-sonnet-5-5", "effort": "high"},
+                        "model": "claude-opus-5-5", "effort": "high"},
         "opencode": {"provider": "cli", "cli": "opencode",
-                     "model": "opencode/deepseek-v4.1-flash-free"},
+                     "model": "opencode-go/deepseek-v4-pro"},
     }
 }
 

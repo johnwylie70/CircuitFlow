@@ -729,7 +729,7 @@ class Factory:
 
         Role-name stations have no user file of their own to resolve
         against, so the plant resolves once, here: `model="claude-code"`
-        finds the declaration file's binding (Sonnet 5.5, high effort)
+        finds the declaration file's binding (Opus 5.5, high effort)
         for every station alike. Without a captured CONFIG the name
         travels as-is, exactly as before.
         """

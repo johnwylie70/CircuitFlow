@@ -142,10 +142,10 @@ class CliModel:
         self.effort = effort
         if model in ("claude-code", "claude"):
             # The house Claude Code configuration: writing `model="claude-code"`
-            # means Sonnet 5.5 thinking at high effort, unless a binding says
+            # means Opus 5.5 thinking at high effort, unless a binding says
             # otherwise (`models.probe("claude-code")` lists the exact names).
             if self.model_id is None:
-                self.model_id = "claude-sonnet-5-5"
+                self.model_id = "claude-opus-5-5"
             if self.effort is None:
                 self.effort = "high"
         if effort:

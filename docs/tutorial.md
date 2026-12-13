@@ -28,22 +28,22 @@ board.add({
 ## 2. Pick the model the stations will use
 
 Ask each CLI what it accepts, then bind it. (The probe section in
-[Models](models.md) has the ten-line program; `claude-sonnet-5-5` at
+[Models](models.md) has the ten-line program; `claude-opus-5-5` at
 `high` effort is the configuration used here.)
 
 ```python
 CONFIG = {
     "models": {
         "claude-code": {"provider": "cli", "cli": "claude-code",
-                        "model": "claude-sonnet-5-5", "effort": "high"},
+                        "model": "claude-opus-5-5", "effort": "high"},
         "opencode": {"provider": "cli", "cli": "opencode",
-                     "model": "opencode/deepseek-v4.1-flash-free"},
+                     "model": "opencode-go/deepseek-v4-pro"},
     }
 }
 ```
 
 The factory then writes `model="claude-code"`: the CLI's name, bound
-above to Sonnet 5.5 thinking at high effort. `fallback_model="opencode"`
+above to Opus 5.5 thinking at high effort. `fallback_model="opencode"`
 names the second binding — OpenCode running its DeepSeek model — for
 the connection cycle and the one quirk retry.
 

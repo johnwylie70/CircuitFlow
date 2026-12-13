@@ -872,12 +872,12 @@ def test_factory_model_name_resolves_through_the_declaration_config(tmp_path):
                     pipeline=[fake("build", complete())], model="claude-code",
                     config={"models": {"claude-code": {
                         "provider": "cli", "cli": "claude-code",
-                        "model": "claude-sonnet-5-5", "effort": "max"}}})
+                        "model": "claude-opus-5-5", "effort": "max"}}})
     resolved = plant._resolved_model(plant._effective_model())
     assert isinstance(resolved, CliModel)
-    assert resolved.model_id == "claude-sonnet-5-5" and resolved.effort == "max"  # the binding, not the default
+    assert resolved.model_id == "claude-opus-5-5" and resolved.effort == "max"  # the binding, not the default
     # no CONFIG captured: the name travels to the registry, whose bare
-    # claude-code defaults are Sonnet 5.5 at high effort
+    # claude-code defaults are Opus 5.5 at high effort
     bare = factory(board=MemoryBoard(), project=str(tmp_path), queue=QUEUE, lanes=1,
                    pipeline=[fake("build", complete())], model="claude-code")
     from circuitflow.models import make
@@ -902,9 +902,9 @@ def test_station_own_model_beats_the_plant_model(tmp_path):
         return {"exit": "complete"}
 
     tuned_review._globals = {"CONFIG": {"models": {"claude-code": {
-        "provider": "cli", "cli": "claude-code", "model": "claude-sonnet-5-5", "effort": "max"}}}}
+        "provider": "cli", "cli": "claude-code", "model": "claude-opus-5-5", "effort": "max"}}}}
     resolved = tuned_review._effective_model(override=plant_model)
-    assert resolved.model_id == "claude-sonnet-5-5" and resolved.effort == "max"
+    assert resolved.model_id == "claude-opus-5-5" and resolved.effort == "max"
 
 
 def test_serve_can_start_paused(tmp_path):
