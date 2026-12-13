@@ -28,8 +28,13 @@ The longform is the same plant with a custom lane subflow:
             built = stations.build(built)
         return built
 
-The runtime owns intake, manager, lanes, worktrees, gate and report around
-the lane interior; only the interior is yours.
+The decorator rebinds `release` to the plant itself (`release.serve()`),
+not to the function: `serve()` is the plant loop — watcher claims ready
+tickets from the queue (intake), the manager allocates them to lanes and
+worktrees, each lane thread runs this body once per ticket, finished
+passes park at the gate, then-steps run, and the watcher keeps claiming
+while a pass waits. The runtime owns intake, manager, lanes, worktrees,
+gate and report around the lane interior; only the interior is yours.
 """
 
 from __future__ import annotations
