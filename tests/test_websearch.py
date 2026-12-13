@@ -148,6 +148,18 @@ def test_keyed_providers_parse_and_send_keys(monkeypatch):
     assert out["results"][0]["title"] == "C" and out["results"][0]["url"] == "https://c.example"
 
 
+def test_failures_are_recorded_for_the_board_banner(monkeypatch):
+    def refused(url, headers=None, method="GET", data=None, timeout=30.0):
+        return 403, "blocked", url
+
+    monkeypatch.setattr(websearch, "_fetch", refused)
+    out = websearch.web_search("anything")
+    assert out["ok"] is False
+    failures = websearch.recent_failures()
+    assert failures and failures[-1]["provider"] == "circuitry"
+    assert "refused" in failures[-1]["error"]
+
+
 def test_missing_key_falls_through_and_names_the_env(monkeypatch):
     for var in ("BRAVE_API_KEY", "TAVILY_API_KEY", "EXA_API_KEY", "SERPER_API_KEY",
                 "BING_API_KEY", "CIRCUITFLOW_SEARCH_API_KEY"):

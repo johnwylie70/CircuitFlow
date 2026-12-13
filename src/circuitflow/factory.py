@@ -56,6 +56,11 @@ from .models.base import AuthError, CircuitFlowError, ModelReplyError, ProviderD
 from .tools import define_tool
 
 
+from .debuglog import get_logger
+
+_log = get_logger("factory")
+
+
 class _PlantStopped(Exception):
     """The plant was stopped mid-retry: the ticket stays in its lane, unfiled."""
 
@@ -466,7 +471,8 @@ class _ManagerSession:
             runner = _harness(model=model, brief=MANAGER_BRIEF, context=MANAGER_INSTRUCTIONS,
                               tools=tools, exits=["complete"], project=str(factory._project_root()))(target)
             runner({"batch": [t["id"] for t in ready], "turn": turn})
-        except Exception:
+        except Exception as exc:
+            _log.debug("manager session failed; deterministic floor stands: %s", str(exc)[:300])
             return None
         if not submitted:
             return None
@@ -979,6 +985,7 @@ class Factory:
             drafts = self._model_spec_split(spec)
         filed = self._file_split_drafts(spec, drafts)
         if filed:
+            _log.info("spec split %s filed %d backlog jobs", spec_id, len(filed))
             self._board.update(spec_id, trail={"event": "spec-split", "filed": list(filed),
                                                "via": "served-board"})
         return filed
@@ -1079,6 +1086,7 @@ class Factory:
         ticket_id = work.get("id") or (work.get("ticket") or {}).get("id")
         if not ticket_id:
             return
+        _log.warning("connection issue on %s: %s", ticket_id, reason[:300])
         try:
             self._board.update(str(ticket_id), connection_issue={"reason": reason[:200], "at": time.time()})
         except Exception:
@@ -1527,13 +1535,18 @@ class Factory:
 
     def _run_pass(self, batch: List[Dict[str, Any]], pass_id: str) -> Dict[str, Any]:
         board = self._board
+        _log.debug("pass %s claimed %s", pass_id, [t["id"] for t in batch])
         outcomes: Dict[str, Dict[str, Any]] = {}
         futures = {self._executor.submit(self._run_ticket, ticket, pass_id): ticket for ticket in batch}
         for future, ticket in futures.items():
             outcomes[ticket["id"]] = future.result()
+        _log.info("pass %s outcomes: %s", pass_id,
+                  {tid: o.get("status") for tid, o in outcomes.items()})
 
         parked = [tid for tid, o in outcomes.items() if o["status"] == "gate"]
         held = False
+        if parked:
+            _log.debug("pass %s parked at gate: %s", pass_id, parked)
         if parked and self.gate == "human":
             if self.gate_handler is not None:
                 dispositions = self.gate_handler([board.get(tid) for tid in parked]) or {}
@@ -1815,6 +1828,7 @@ class Factory:
                     ) from exc
                 self._board_server = server
                 self.board_url = served_url
+                _log.info("factory %s serving board at %s paused=%s", self.name, served_url, paused.is_set())
             while not watcher_stop.is_set():
                 if paused.is_set():
                     watcher_stop.wait(poll_interval)

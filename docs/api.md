@@ -80,3 +80,38 @@ The login form's username defaults to `operator`; set it once with
 `factory(board_username=…)` (or in the board's config panel). Options
 beyond serving — pipeline, lanes, gate, models, worktree scope — are
 declaration arguments on `factory(...)` itself; see [Factory](factory.md).
+
+## Logging & debugging (opt-in)
+
+The library logs through stdlib `logging` under the `circuitflow`
+namespace and is **silent by default** (a NullHandler; nothing prints or
+writes). Turn it on in code:
+
+```python
+from circuitflow import configure_logging
+
+configure_logging("DEBUG")                          # stderr
+configure_logging("DEBUG", filename="factory.log")  # a file
+```
+
+…or purely from the environment, picked up at import:
+
+```bash
+CIRCUITFLOW_LOG=DEBUG CIRCUITFLOW_LOG_FILE=factory.log python my_factory.py
+```
+
+What it covers: plant lifecycle (claims, pass outcomes, gate holds),
+connection-cycle backoff, spec splits (filed counts and failures), board
+actions, CLI model launch failures, and web-search provider refusals —
+ticket ids, counts, provider names and truncated error text. Prompts,
+ticket notes and credentials are never logged. Re-calling
+`configure_logging` replaces the previous handler.
+
+This is the lib's run log, mirroring Circuitry's Run Log entries in log
+form: every harness session logs its finish (exit, steps, tokens), every
+station logs start/finish (name, role, ticket, exit), retry edges log
+each attempt's verdict and exhaustion, and factories log claims, pass
+outcomes, gate parks and splits as they happen — tail the file (or
+stderr) to follow a run live. See
+[When things fail](board.md#when-things-fail-what-you-see-where) for what
+the board itself shows you without any logging at all.

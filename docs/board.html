@@ -144,6 +144,53 @@ insertion line it lands as a block, in the selection’s order, in another
 lane or at a new position in its own. The block’s tickets take
 consecutive <code>order</code> stamps at the drop point, so claims
 follow the dragged order.</p>
+<h2 id="when-things-fail-what-you-see-where">When things fail (what you
+see where)</h2>
+<p>Failures are never silent on the board:</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Failure</th>
+<th>Where you see it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Spec split model error / no jobs</td>
+<td>Red banner under the header naming the cause + a
+<code>spec-split-error</code> entry on the spec’s trail</td>
+</tr>
+<tr>
+<td>Web search provider refused / rate-limited / unreachable</td>
+<td>Amber banner under the header (latest provider + reason +
+recent-failure count, last 10 minutes); the tool result to the model
+carries the same error</td>
+</tr>
+<tr>
+<td>Connection/provider outage during a walk</td>
+<td>🔌 badge on the card while the connection cycle backs off (20s →
+5min, main↔︎fallback alternating); the ticket is held, never filed</td>
+</tr>
+<tr>
+<td>Station failure / loop-back exhaustion</td>
+<td>Ticket files to <strong>Triage</strong> with the model’s own reason;
+full story in the preview’s Trace/Log tabs</td>
+</tr>
+<tr>
+<td>Model quirk (empty/no-exit reply)</td>
+<td>One retry on the fallback model, recorded on the trail; a second
+failure files to Triage</td>
+</tr>
+</tbody>
+</table>
+<p>For the timestamped, whole-process story, opt into the debug log —
+<code>configure_logging("DEBUG", filename="…")</code> in code or
+<code>CIRCUITFLOW_LOG=DEBUG</code> in the environment (see <a
+href="api.html#logging--debugging-opt-in">API at a glance</a>).</p>
 <h2 id="the-board-api-crud-and-move">The board API: CRUD and move</h2>
 <p>The same operations the served board’s UI performs are plain
 functions over any board object (<code>circuitflow.board</code>,

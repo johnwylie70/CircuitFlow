@@ -30,6 +30,11 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import parse_qs, quote, unquote, urlparse
 
+from .debuglog import get_logger
+from .websearch import recent_failures
+
+_log = get_logger("board")
+
 
 # Derived lanes mirror Circuitry's LANES: In Progress / Review / Approved
 # (state "done"), renamable via config laneNames.
@@ -115,6 +120,7 @@ background:linear-gradient(90deg,#06b6d4,#c084fc);-webkit-background-clip:text;b
 .ai-badge{margin-left:auto;font-size:9px;font-weight:600;line-height:1;padding:2px 4px;border-radius:3px;color:#98BE84;background:rgba(152,190,132,.2)}
 .card.splitting{opacity:.55;cursor:wait}
 .split-error{background:rgba(220,38,38,.15);color:#FCA5A5;border-bottom:1px solid rgba(220,38,38,.4);padding:.5rem .75rem;font-size:12px}
+.search-error{background:rgba(245,158,11,.12);color:#FCD34D;border-bottom:1px solid rgba(245,158,11,.35);padding:.5rem .75rem;font-size:12px}
 .card .topline{display:flex;align-items:flex-start;justify-content:space-between;gap:.25rem}
 .card .ttl{color:#e4e4e7;line-height:1.35;display:flex;gap:.35rem;align-items:flex-start}
 .card .prio{font-size:10px;flex:none} .card .rcount{font-size:10px;color:#71717a;flex:none}
@@ -1105,7 +1111,16 @@ class BoardServer:
                 by_id = {t["id"]: t for t in tickets}
                 collapsed = set(server.config.collapsed())
                 widths = server.config.lane_widths()
-                parts = [self._header(params), "<main><div id='board'>"]
+                failures = recent_failures()
+                banner = ""
+                if failures:
+                    latest = failures[-1]
+                    banner = ("<div class='search-error' role='alert'>Web search is having trouble: %s — %s "
+                              "(%d recent failure%s). For production reliability configure a keyed "
+                              "search provider — see the Web search section of the Models docs.</div>"
+                              % (_esc(latest["provider"]), _esc(latest["error"][:160]),
+                                 len(failures), "s" if len(failures) != 1 else ""))
+                parts = [self._header(params), banner, "<main><div id='board'>"]
                 for col in server._columns():
                     key = col["key"]
                     if key in collapsed:
@@ -1693,6 +1708,7 @@ class BoardServer:
                     try:
                         server.spec_split(ticket_id)
                     except Exception as exc:
+                        _log.warning("spec split failed for %s: %s", ticket_id, str(exc)[:300])
                         # Never silent: the reason lands on the spec's trail
                         # and the redirect carries it to an error banner.
                         try:

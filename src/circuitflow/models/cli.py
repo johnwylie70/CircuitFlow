@@ -23,8 +23,11 @@ import subprocess
 import tempfile
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
+from ..debuglog import get_logger
 from .base import ModelReplyError, ProviderDown, Reply, Usage
 from .discovery import find_executable
+
+_log = get_logger("cli")
 
 #: How each built-in command is invoked. `{prompt}` means the prompt is an
 #: argument; without it the prompt goes on stdin (no argv length limit).
@@ -273,10 +276,12 @@ class CliModel:
                 env=environment,
             )
         except subprocess.TimeoutExpired:
+            _log.warning("CLI model %s timed out after %ss", self.name, self.timeout)
             raise ProviderDown(
                 "CLI model %r did not finish within %ss" % (self.name, self.timeout)
             ) from None
         except OSError as exc:
+            _log.warning("CLI model %s could not start: %s", self.name, str(exc)[:300])
             raise ProviderDown("CLI model %r could not start: %s" % (self.name, exc)) from None
         finally:
             if overlay_path:

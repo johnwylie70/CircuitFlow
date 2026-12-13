@@ -25,12 +25,13 @@ from .stations import station
 from .tools import Tool, define_tool, tool
 from .board import (create_ticket, delete_ticket, get_ticket, list_tickets,
                     move_ticket, update_ticket)
+from .debuglog import configure_logging
 from . import board, knowledge, models
 
 __all__ = [
     "flow", "agent", "harness", "factory", "station", "manager", "stations",
     "retry", "RetryExhausted", "tool", "proc",
     "create_ticket", "get_ticket", "list_tickets", "update_ticket",
-    "delete_ticket", "move_ticket",
+    "delete_ticket", "move_ticket", "configure_logging",
     "board", "knowledge", "models", "__version__",
 ]

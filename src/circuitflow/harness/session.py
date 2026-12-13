@@ -40,8 +40,11 @@ from .compaction import (
     validate_summary,
     NUDGE,
 )
+from ..debuglog import get_logger
 from ..tools import Tool
 from .exit import Exit, ExitDefinition, contract, schemas as exit_schemas, validate as validate_exit
+
+_log = get_logger("session")
 from .tokens import estimate_text
 from .tools import Workspace
 from .trim import trim_results
@@ -179,6 +182,7 @@ class Session:
         started = self._clock()
         for step in range(1, self.max_steps + 1):
             if self.duration is not None and self._clock() - started > self.duration:
+                _log.warning("session timed out at step %d (cap %ss)", step, self.duration)
                 raise SessionTimeout(
                     "session exceeded its %ss wall-clock cap at step %d" % (self.duration, step)
                 )
@@ -194,6 +198,8 @@ class Session:
                 nudges += 1
                 self.trace.append({"type": "prose", "step": step, "chars": len(text)})
                 if nudges > self.max_nudges:
+                    _log.warning("session answered in prose %d times instead of calling an exit (step %d)",
+                                 nudges, step)
                     raise MissingExit(
                         "the session answered in prose %d times instead of calling one of: %s"
                         % (nudges, ", ".join(definition.name for definition in self.exits))
@@ -211,6 +217,8 @@ class Session:
             ended = self._run_calls(reply, step)
             if ended is not None:
                 return self._finish(ended.name, ended.payload, step)
+        _log.warning("session hit step limit (%d) brief=%r", self.max_steps,
+                     self.brief.splitlines()[0][:60] if self.brief else "")
         raise StepLimit("%s did not finish within %d steps" % (self.brief.splitlines()[0][:60], self.max_steps))
 
     # ── the pieces ──────────────────────────────────────────────────────────
@@ -311,6 +319,8 @@ class Session:
         return schemas or None
 
     def _finish(self, name: str, payload: Dict[str, Any], step: int) -> SessionResult:
+        _log.info("session finished exit=%s steps=%d tokens=%d brief=%r",
+                  name, step, self.usage.total_tokens, self.brief.splitlines()[0][:60] if self.brief else "")
         self.trace.append({"type": "finished", "name": name, "step": step})
         return SessionResult(
             exit=Exit(name=name, payload=payload),

@@ -1102,6 +1102,28 @@ def test_spec_split_failure_records_trail_and_redirects_with_error(tmp_path):
         thread.join(timeout=10)
 
 
+def test_board_surfaces_recent_search_failures(tmp_path, monkeypatch):
+    from circuitflow import websearch
+
+    websearch._reset_state()
+    monkeypatch.setattr(websearch, "_fetch", lambda *a, **k: (403, "blocked", ""))
+    monkeypatch.setattr(websearch, "_GAP_SECONDS", 0.0)
+    try:
+        assert websearch.web_search("anything")["ok"] is False
+        plant, stop, thread = _start_served_plant(MemoryBoard([ticket("A")]), tmp_path,
+                                                  board_ui=True, start_paused=True)
+        try:
+            with _get(plant.board_url) as response:
+                page = response.read().decode()
+            assert "Web search is having trouble" in page
+            assert "circuitry" in page
+        finally:
+            stop.set()
+            thread.join(timeout=10)
+    finally:
+        websearch._reset_state()
+
+
 def test_serve_can_start_paused(tmp_path):
     board = MemoryBoard([ticket("T1")])
     plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=1,

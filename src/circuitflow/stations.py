@@ -22,8 +22,11 @@ import inspect
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional
 
+from .debuglog import get_logger
 from .harness.api import harness as _harness
 from .harness.exit import resolve_definitions
+
+_log = get_logger("station")
 
 
 #: The role palette and what each role brings. Exits are the powers a brief
@@ -195,6 +198,7 @@ class Station:
         # borrow this module's globals with a placeholder-shaped callable.
         target = self.fn or _default_target(self.role)
         minutes = max_duration if max_duration is not None else self.max_duration
+        _log.info("station %s (%s) start ticket=%s", self.name, self.role, current.get("id"))
         runner = _harness(
             model=self._effective_model(model),
             brief=brief,
@@ -211,6 +215,10 @@ class Station:
             checked = self.after(result)
             if checked is not None:
                 result = checked
+        _log.info("station %s (%s) exit=%s ticket=%s", self.name, self.role,
+                  result.get("exit") if isinstance(result, dict) else "?", current.get("id"))
+        _log.debug("station %s summary: %s", self.name,
+                   str(result.get("summary") or "")[:160] if isinstance(result, dict) else "")
         return result  # type: ignore[return-value]
 
     def _effective_model(self, override: Any = None) -> Any:

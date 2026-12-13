@@ -11,6 +11,10 @@ from __future__ import annotations
 
 from typing import Any, Callable, Optional, TypeVar
 
+from .debuglog import get_logger
+
+_log = get_logger("flow")
+
 F = TypeVar("F", bound=Callable[..., Any])
 
 
@@ -58,8 +62,13 @@ def retry(step: Any, judge: Any, work: Any, *, max_attempts: int = 3,
         else:
             passed, findings = bool(verdict), ""
         if passed:
+            _log.debug("retry attempt %d/%d passed", attempt, max_attempts)
             return result
+        _log.debug("retry attempt %d/%d rejected%s", attempt, max_attempts,
+                   (": " + findings[:200]) if findings else "")
         if attempt == max_attempts:
+            _log.warning("retry exhausted after %d attempts%s", attempt,
+                         (": " + findings[:200]) if findings else "")
             raise RetryExhausted(result, attempt, findings)
         if isinstance(current, dict):
             current = {**current, feedback_key: findings,

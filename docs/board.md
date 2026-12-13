@@ -69,6 +69,23 @@ lands as a block, in the selection's order, in another lane or at a new
 position in its own. The block's tickets take consecutive `order` stamps
 at the drop point, so claims follow the dragged order.
 
+## When things fail (what you see where)
+
+Failures are never silent on the board:
+
+| Failure | Where you see it |
+|---|---|
+| Spec split model error / no jobs | Red banner under the header naming the cause + a `spec-split-error` entry on the spec's trail |
+| Web search provider refused / rate-limited / unreachable | Amber banner under the header (latest provider + reason + recent-failure count, last 10 minutes); the tool result to the model carries the same error |
+| Connection/provider outage during a walk | 🔌 badge on the card while the connection cycle backs off (20s → 5min, main↔fallback alternating); the ticket is held, never filed |
+| Station failure / loop-back exhaustion | Ticket files to **Triage** with the model's own reason; full story in the preview's Trace/Log tabs |
+| Model quirk (empty/no-exit reply) | One retry on the fallback model, recorded on the trail; a second failure files to Triage |
+
+For the timestamped, whole-process story, opt into the debug log —
+`configure_logging("DEBUG", filename="…")` in code or
+`CIRCUITFLOW_LOG=DEBUG` in the environment (see
+[API at a glance](api.md#logging--debugging-opt-in)).
+
 ## The board API: CRUD and move
 
 The same operations the served board's UI performs are plain functions
