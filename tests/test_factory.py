@@ -468,6 +468,8 @@ def test_served_board_config_panel_saves_renames_and_connects_provider_lanes(tmp
             page = response.read().decode()
         assert "Human review" in page
         assert "GitHub Issues" in page and "Jira" in page
+        assert "mirroring adapter is a pending slice" not in page  # no helper text in provider lanes
+        assert "src='/jira.png'" in page  # the real Jira mark, not a glyph
         assert "draggable" in page  # cards drag between lanes
         assert "class='lane-add'" in page  # bottom-of-lane add buttons
         # Adding through a provider lane lands a mirror entry there.
