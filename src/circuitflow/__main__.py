@@ -1,0 +1,156 @@
+"""`circuitflow run|graph FILE` — the standalone CLI (§20 outside modes).
+
+    circuitflow run triage.py [--input JSON]     run the @flow, NDJSON events
+    circuitflow graph triage.py                   inventory of marked callables
+
+`run` executes the file's REAL code under the trace runner and prints
+one NDJSON event per node boundary to stdout, ending with a flow_done
+or flow_error line; the exit code is 0/1 accordingly. `graph` reports
+structure without executing flow bodies: the @flow/@agent/@station/
+@tool/@proc-marked functions the module defines (reading a canvas
+picture out of arbitrary code is the editor's parser, not the lib's).
+
+Load errors, a missing @flow, and flow exceptions are reported as one
+JSON line on stderr-shaped stdout ending `flow_error`, exit 1 — a
+script can consume the stream without a traceback page.
+"""
+
+from __future__ import annotations
+
+import argparse
+import importlib.util
+import json
+import sys
+from typing import Any, List, Optional
+
+from .core.runner import FlowCancelled, run as traced_run
+
+
+def _load(path: str):
+    name = "circuitflow_cli_target"
+    spec = importlib.util.spec_from_file_location(name, path)
+    if spec is None or spec.loader is None:
+        raise ImportError("cannot load %s" % path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def _flow_entry(module: Any) -> Optional[str]:
+    """The @flow-marked function (first defined), else `main`.
+
+    Definition order is module __dict__ insertion order — dir() is
+    alphabetical and would pick e.g. `failing` over `triage`.
+    """
+    for name, fn in vars(module).items():
+        if name.startswith("_"):
+            continue
+        if callable(fn) and getattr(fn, "__circuitflow_flow__", None):
+            return name
+    return "main" if callable(getattr(module, "main", None)) else None
+
+
+def _inventory(module: Any) -> dict:
+    kinds = (
+        ("__circuitflow_flow__", "flow"),
+        ("__circuitflow_agent__", "agent"),
+        ("__circuitflow_station__", "station"),
+        ("__circuitflow_tool__", "tool"),
+        ("__circuitflow_manager__", "manager"),
+        ("__circuitflow_proc__", "proc"),
+        ("__circuitflow_schedule__", "schedule"),
+        ("__circuitflow_store__", "store"),
+    )
+    from .factory import Factory
+
+    nodes: List[dict] = []
+    factories = []
+    for name in dir(module):
+        if name.startswith("_"):
+            continue
+        fn = getattr(module, name)
+        if isinstance(fn, Factory):
+            nodes.append({"name": name, "kind": "factory"})
+            factories.append(name)
+            continue
+        for attr, kind in kinds:
+            if hasattr(fn, attr):
+                nodes.append({"name": name, "kind": kind})
+                break
+    nodes.sort(key=lambda n: (n["kind"], n["name"]))
+    return {"flow": _flow_entry(module), "nodes": nodes, "factories": factories}
+
+
+def _cmd_run(args) -> int:
+    try:
+        module = _load(args.file)
+    except Exception as exc:
+        print(json.dumps({"status": "flow_error",
+                          "error": "load: %s: %s" % (type(exc).__name__, exc)}))
+        return 1
+    entry = args.entry or _flow_entry(module)
+    if entry is None or not callable(getattr(module, entry, None)):
+        print(json.dumps({"status": "flow_error",
+                          "error": "no @flow function (or main) in %s" % args.file}))
+        return 1
+    flow_input = json.loads(args.input) if args.input else {}
+    if args.input_file:
+        with open(args.input_file, encoding="utf-8") as fh:
+            flow_input = json.load(fh)
+
+    def on_event(event: dict) -> None:
+        print(json.dumps(event, default=str), flush=True)
+
+    try:
+        result = traced_run(module, entry, (flow_input,), on_event=on_event)
+    except FlowCancelled:
+        print(json.dumps({"status": "flow_error", "error": "cancelled"}))
+        return 1
+    except Exception as exc:
+        print(json.dumps({"status": "flow_error",
+                          "error": "%s: %s" % (type(exc).__name__, exc)}))
+        return 1
+    short = repr(result)
+    if len(short) > 300:
+        short = short[:300] + "…"
+    print(json.dumps({"status": "flow_done", "result": short}))
+    return 0
+
+
+def _cmd_graph(args) -> int:
+    try:
+        module = _load(args.file)
+    except Exception as exc:
+        print(json.dumps({"error": "load: %s: %s" % (type(exc).__name__, exc)}))
+        return 1
+    print(json.dumps(_inventory(module), indent=2))
+    return 0
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="circuitflow",
+        description="Run or inspect a circuitflow Python file standalone.")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    run_parser = sub.add_parser("run", help="run the file's @flow function")
+    run_parser.add_argument("file")
+    run_parser.add_argument("--input", default=None,
+                            help="JSON input passed to the flow (default {})")
+    run_parser.add_argument("--input-file", default=None,
+                            help="path to a JSON file with the flow input")
+    run_parser.add_argument("--entry", default=None,
+                            help="entry function name (default: the @flow, else main)")
+
+    graph_parser = sub.add_parser("graph", help="inventory marked callables as JSON")
+    graph_parser.add_argument("file")
+
+    args = parser.parse_args(argv)
+    if args.command == "run":
+        return _cmd_run(args)
+    return _cmd_graph(args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

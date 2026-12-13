@@ -22,6 +22,9 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Visualization",
 ]
 
+[project.scripts]
+circuitflow = "circuitflow.__main__:main"
+
 [project.optional-dependencies]
 test = ["pytest>=7"]
 postgres = ["psycopg[binary]>=3.1"]
@@ -31,6 +34,7 @@ maf = ["agent-framework"]
 openai = ["openai-agents"]
 beeai = ["beeai-framework"]
 crewai = ["crewai"]
+llama = ["llama-index-workflows"]
 images = ["Pillow>=10", "opencv-python-headless"]
 db = ["sqlalchemy>=2"]
 docs = ["weasyprint"]
