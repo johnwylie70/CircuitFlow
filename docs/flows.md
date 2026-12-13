@@ -57,6 +57,29 @@ def nightly() -> None:
 For an agent to call a flow, mark it with `@proc` instead (see
 [Procedures](procedures.md)) — that is what makes it a tool.
 
+## Workflow dialects in the editor
+
+In Circuitry Studio, a workflow's generated Python has a dialect picker
+(the same picker the factory code view carries): CircuitFlow, LangGraph,
+Google ADK, or Microsoft Agent Framework. Every dialect is two-way —
+clicking a canvas node highlights its step in the code, placing the
+cursor in a step selects its canvas node, and editing a step (or the
+wiring) and applying updates the matching canvas node: code bodies,
+condition expressions, switch cases, agent prompts and edges all
+recover from the code.
+
+- LangGraph: a `StateGraph` with node functions and conditional edges.
+- Google ADK: one `@node` function per step over `ctx.state`, a
+  `Workflow` with explicit `Edge`s (`pip install circuitflow[adk]` to
+  run the generated file standalone beyond the editor).
+- Microsoft Agent Framework: one `Executor` per step transforming a
+  typed message, a `WorkflowBuilder` with switch-case routing
+  (`pip install circuitflow[maf]`).
+
+Loops run their body once in the graph dialects (the generated form
+claims no iteration construct); agent steps pass input through until
+you wire a model call inside the step.
+
 ## What is not built yet
 
 - `circuitflow run` (tracing, breakpoints, the event stream) — the file runs as

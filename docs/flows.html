@@ -123,6 +123,30 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a hr
 <p>For an agent to call a flow, mark it with <code>@proc</code> instead
 (see <a href="procedures.html">Procedures</a>) — that is what makes it a
 tool.</p>
+<h2 id="workflow-dialects-in-the-editor">Workflow dialects in the
+editor</h2>
+<p>In Circuitry Studio, a workflow’s generated Python has a dialect
+picker (the same picker the factory code view carries): CircuitFlow,
+LangGraph, Google ADK, or Microsoft Agent Framework. Every dialect is
+two-way — clicking a canvas node highlights its step in the code,
+placing the cursor in a step selects its canvas node, and editing a step
+(or the wiring) and applying updates the matching canvas node: code
+bodies, condition expressions, switch cases, agent prompts and edges all
+recover from the code.</p>
+<ul>
+<li>LangGraph: a <code>StateGraph</code> with node functions and
+conditional edges.</li>
+<li>Google ADK: one <code>@node</code> function per step over
+<code>ctx.state</code>, a <code>Workflow</code> with explicit
+<code>Edge</code>s (<code>pip install circuitflow[adk]</code> to run the
+generated file standalone beyond the editor).</li>
+<li>Microsoft Agent Framework: one <code>Executor</code> per step
+transforming a typed message, a <code>WorkflowBuilder</code> with
+switch-case routing (<code>pip install circuitflow[maf]</code>).</li>
+</ul>
+<p>Loops run their body once in the graph dialects (the generated form
+claims no iteration construct); agent steps pass input through until you
+wire a model call inside the step.</p>
 <h2 id="what-is-not-built-yet">What is not built yet</h2>
 <ul>
 <li><code>circuitflow run</code> (tracing, breakpoints, the event
