@@ -376,6 +376,7 @@ setInterval(()=>{
   const comp=document.getElementById('composer')&&document.getElementById('composer').classList.contains('open');
   const panelOpen=document.getElementById('configPanel')&&document.getElementById('configPanel').classList.contains('open');
   if(typing||comp||panelOpen) return;
+  if(typeof selection!=='undefined'&&selection.size>1) return; // a live multi-selection is work in progress
   location.reload();
 },8000);
 // drag: cards between lanes, headers to rearrange, right-edge resize
@@ -414,6 +415,10 @@ document.querySelectorAll('.card[data-id]').forEach(c=>{
       anchorId=id;paintSelection();return;
     }
     selection.clear();selection.add(id);anchorId=id;paintSelection();
+    // Persist the anchor in the URL (no reload): the idle poller reloads
+    // the page every few seconds, and a JS-only anchor would be lost
+    // before the Shift-click that ranges from it.
+    history.replaceState({},'',(location.pathname+'?selected='+encodeURIComponent(id)));
   });});
 function clearInsertLine(col){const l=col.querySelector('.insert-line');if(l)l.remove();}
 function insertionBefore(col,clientY){
