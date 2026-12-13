@@ -20,6 +20,7 @@ system carries.
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 import threading
 from pathlib import Path
@@ -199,6 +200,7 @@ class SqliteBoard:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.Lock()
         self._conn = sqlite3.connect(str(self.path), check_same_thread=False)
+        self._conn.execute("PRAGMA journal_mode=WAL")  # readers don't block the single writer
         self._conn.execute("CREATE TABLE IF NOT EXISTS tickets (id TEXT PRIMARY KEY, data TEXT NOT NULL)")
         self._conn.execute("CREATE TABLE IF NOT EXISTS reports (id INTEGER PRIMARY KEY AUTOINCREMENT, data TEXT NOT NULL)")
         self._conn.commit()
@@ -277,6 +279,151 @@ class SqliteBoard:
         with self._lock:
             rows = self._conn.execute("SELECT data FROM reports ORDER BY id").fetchall()
         return [json.loads(row[0]) for row in rows]
+
+    def close(self) -> None:
+        with self._lock:
+            self._conn.close()
+
+
+class PostgresBoard:
+    """The shared board: tickets and reports in a Postgres database.
+
+    For deployments where SQLite is the wrong shape — several plants or
+    replicas reading the same queues, a VM group, a factory that must
+    survive any one box. One implementation covers the whole Postgres
+    family (RDS, Cloud SQL, Azure Database for PostgreSQL, Neon,
+    Supabase's pooled/direct connection strings): it is all the same
+    wire. The driver is the `postgres` extra (`pip install
+    circuitflow[postgres]`, psycopg); the core library stays stdlib-only
+    and imports it lazily. The connection string comes from `url=`, else
+    `CIRCUITFLOW_BOARD_DATABASE_URL`, else the conventional
+    `DATABASE_URL` — credentials live in the environment, never the file.
+
+    Storage mirrors SqliteBoard (ticket JSON in one row per ticket, a
+    `seq` for insertion order), with one upgrade: `claim` is a single
+    conditional UPDATE, so two plants racing for the same ticket cannot
+    both win it.
+    """
+
+    def __init__(self, url: Optional[str] = None, *,
+                 tickets: Iterable[Dict[str, Any]] = ()) -> None:
+        url = url or os.environ.get("CIRCUITFLOW_BOARD_DATABASE_URL") \
+            or os.environ.get("DATABASE_URL")
+        if not url:
+            raise ValueError(
+                "PostgresBoard needs a connection string: pass url= or set "
+                "CIRCUITFLOW_BOARD_DATABASE_URL / DATABASE_URL in the environment")
+        try:
+            import psycopg
+        except ImportError as exc:
+            raise RuntimeError(
+                "PostgresBoard needs the postgres extra: pip install circuitflow[postgres]"
+            ) from exc
+        self.url = url
+        self._lock = threading.Lock()
+        self._conn = psycopg.connect(url, autocommit=True)
+        with self._lock, self._conn.cursor() as cur:
+            cur.execute(
+                "CREATE TABLE IF NOT EXISTS circuitflow_tickets "
+                "(id TEXT PRIMARY KEY, data TEXT NOT NULL, seq BIGSERIAL UNIQUE)")
+            cur.execute(
+                "CREATE TABLE IF NOT EXISTS circuitflow_reports "
+                "(id BIGSERIAL PRIMARY KEY, data TEXT NOT NULL)")
+        for ticket in tickets:
+            self.add(ticket)
+
+    def _load(self, ticket_id: str) -> Optional[Dict[str, Any]]:
+        with self._conn.cursor() as cur:
+            cur.execute("SELECT data FROM circuitflow_tickets WHERE id = %s", (str(ticket_id),))
+            row = cur.fetchone()
+        return json.loads(row[0]) if row else None
+
+    def _save(self, ticket: Dict[str, Any]) -> Dict[str, Any]:
+        # Caller holds the lock (add/update do), like SqliteBoard._save.
+        with self._conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO circuitflow_tickets (id, data) VALUES (%s, %s) "
+                "ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data",
+                (ticket["id"], json.dumps(ticket)))
+        return dict(ticket)
+
+    def add(self, ticket: Dict[str, Any]) -> Dict[str, Any]:
+        normalised = _normalise(ticket)
+        with self._lock:
+            return self._save(normalised)
+
+    def ready(self, queue: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
+        return [t for t in self.list() if _is_ready(t, queue)]
+
+    def claim(self, ticket_id: str, lane: Any = None) -> Dict[str, Any]:
+        # Atomic: one UPDATE guarded on the ticket still being queued, so
+        # two plants cannot both claim it. A ticket already past queued
+        # falls back to the plain update (the historical claim surface).
+        claimed: Optional[Dict[str, Any]] = None
+        with self._lock, self._conn.cursor() as cur:
+            cur.execute(
+                "UPDATE circuitflow_tickets "
+                "SET data = jsonb_set(jsonb_set(data::jsonb, '{state}', '\"in-flight\"'), "
+                "'{lane}', %s::jsonb) "
+                "WHERE id = %s AND data::jsonb->>'state' = 'queued' RETURNING data",
+                (json.dumps(lane), str(ticket_id)))
+            row = cur.fetchone()
+            if row:
+                claimed = json.loads(row[0])
+        if claimed is not None:
+            return claimed
+        if self.get(ticket_id) is None:
+            raise KeyError("no such ticket on the board: %r" % (ticket_id,))
+        return self.update(ticket_id, state="in-flight", lane=lane)
+
+    def update(self, ticket_id: str, *, state: Optional[str] = None,
+               trail: Optional[Dict[str, Any]] = None, **fields: Any) -> Dict[str, Any]:
+        with self._lock:
+            ticket = self._load(str(ticket_id))
+            if ticket is None:
+                raise KeyError("no such ticket on the board: %r" % (ticket_id,))
+            ticket.update(fields)
+            if state is not None:
+                ticket["state"] = state
+            if trail is not None:
+                ticket.setdefault("trail", []).append(dict(trail))
+            return self._save(ticket)
+
+    def get(self, ticket_id: str) -> Optional[Dict[str, Any]]:
+        with self._lock:
+            return self._load(str(ticket_id))
+
+    def delete(self, ticket_id: str) -> None:
+        with self._lock, self._conn.cursor() as cur:
+            cur.execute("DELETE FROM circuitflow_tickets WHERE id = %s", (str(ticket_id),))
+
+    def move(self, ticket_id: str, *, state: Optional[str] = None,
+             to_list: Optional[str] = None, order: Optional[float] = None) -> Dict[str, Any]:
+        fields: Dict[str, Any] = {}
+        if to_list is not None:
+            fields["list"] = to_list
+        if order is not None:
+            fields["order"] = order
+        return self.update(ticket_id, state=state,
+                           trail={"event": "move", "to_state": state, "to_list": to_list}, **fields)
+
+    def list(self, state: Optional[str] = None) -> List[Dict[str, Any]]:
+        with self._lock, self._conn.cursor() as cur:
+            cur.execute("SELECT data FROM circuitflow_tickets ORDER BY seq")
+            tickets = [json.loads(row[0]) for row in cur.fetchall()]
+        tickets = [t for t in tickets if state is None or t.get("state") == state]
+        tickets.sort(key=_order_rank)  # stable over seq: unstamped keep insertion order
+        return tickets
+
+    def report(self, record: Dict[str, Any]) -> Dict[str, Any]:
+        with self._lock, self._conn.cursor() as cur:
+            cur.execute("INSERT INTO circuitflow_reports (data) VALUES (%s)", (json.dumps(record),))
+        return dict(record)
+
+    def reports(self) -> List[Dict[str, Any]]:
+        with self._lock, self._conn.cursor() as cur:
+            cur.execute("SELECT data FROM circuitflow_reports ORDER BY id")
+            return [json.loads(row[0]) for row in cur.fetchall()]
 
     def close(self) -> None:
         with self._lock:

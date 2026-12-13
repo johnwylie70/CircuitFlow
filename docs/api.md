@@ -52,7 +52,8 @@ See [Knowledge](knowledge.md).
 |---|---|
 | `Board` | The protocol: `add/ready/claim/update/get/delete/move/list/report/reports` |
 | `MemoryBoard` | Ephemeral board (tests, embedding) |
-| `SqliteBoard` | The local board: tickets + reports in the project's sqlite file |
+| `SqliteBoard` | The local board: tickets + reports in the project's sqlite file (WAL) |
+| `PostgresBoard` | The shared board: Postgres via the `postgres` extra, URL from `DATABASE_URL`; `factory(board="postgres")` shorthand |
 | `create_ticket` / `get_ticket` / `list_tickets` / `update_ticket` / `delete_ticket` / `move_ticket` | CRUD + lane moves over any board (`move_ticket(..., before_id=…)` stamps the lane order the factory claims from) |
 
 A custom board (Jira/GitHub adapter, your own system) implements the

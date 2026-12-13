@@ -209,6 +209,26 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a hr
 and <code>move</code> complete the parity (the helpers above delegate to
 them when present, and <code>move_ticket</code> falls back to
 <code>update</code> when a board has no <code>move</code>).</p>
+<h3 id="postgres-board-shared-deployments">Postgres board (shared
+deployments)</h3>
+<p><code>SqliteBoard</code> is the right board for one plant on one
+machine. When several plants or replicas must read the same queues — a
+VM group, a rolling deploy, any topology where a local file would
+diverge — use <code>PostgresBoard</code>: one implementation for the
+whole Postgres family (RDS, Cloud SQL, Azure Database for PostgreSQL,
+Neon, Supabase’s connection strings), installed as an extra so the core
+stays stdlib-only:</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow<span class="pp">[</span><span class="ss">postgres</span><span class="pp">]</span></span></code></pre></div>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.board <span class="im">import</span> PostgresBoard</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>board <span class="op">=</span> PostgresBoard()              <span class="co"># CIRCUITFLOW_BOARD_DATABASE_URL or DATABASE_URL</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>plant <span class="op">=</span> factory(board<span class="op">=</span>board, ...)    <span class="co"># or factory(board=&quot;postgres&quot;, ...) — URL from the env</span></span></code></pre></div>
+<p><code>claim</code> is a single conditional UPDATE there, so two
+plants racing for one ticket cannot both win it. SQLite boards run in
+WAL mode for the same single-machine reason (readers don’t block the
+writer).</p>
 <h2 id="one-ticket-end-to-end">One ticket end to end</h2>
 <ol type="1">
 <li><strong>Queue.</strong> You drag a Backlog (or Triage, or mirror)

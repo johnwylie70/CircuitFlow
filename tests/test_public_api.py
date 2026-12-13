@@ -43,20 +43,30 @@ def test_tool_marks_the_function():
 
 
 def test_core_imports_only_the_standard_library():
+    # What executes at import time must be stdlib-only. Function-local
+    # imports are the optional-extras pattern (e.g. psycopg inside
+    # PostgresBoard.__init__, behind the `postgres` extra): importing
+    # circuitflow never reaches them, so they are not core imports.
     allowed = set(getattr(sys, "stdlib_module_names", set())) | {"circuitflow"}
     offenders = []
-    for path in SOURCE.rglob("*.py"):
-        tree = ast.parse(path.read_text(encoding="utf-8"))
-        for node in ast.walk(tree):
-            if isinstance(node, ast.Import):
-                names = [alias.name.split(".")[0] for alias in node.names]
-            elif isinstance(node, ast.ImportFrom) and (node.level or 0) == 0 and node.module:
-                names = [node.module.split(".")[0]]
+
+    def visit(node):
+        for child in ast.iter_child_nodes(node):
+            if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue  # lazy: runs only when called, i.e. an extra
+            if isinstance(child, ast.Import):
+                names = [alias.name.split(".")[0] for alias in child.names]
+            elif isinstance(child, ast.ImportFrom) and (child.level or 0) == 0 and child.module:
+                names = [child.module.split(".")[0]]
             else:
-                continue
+                names = []
             for name in names:
                 if name not in allowed and name != "__future__":
                     offenders.append("%s: %s" % (path.name, name))
+            visit(child)
+
+    for path in SOURCE.rglob("*.py"):
+        visit(ast.parse(path.read_text(encoding="utf-8")))
     assert offenders == [], "third-party imports in the lib: %s" % offenders
 
 

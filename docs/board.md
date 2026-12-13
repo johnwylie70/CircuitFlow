@@ -106,6 +106,30 @@ requires; `delete` and `move` complete the parity (the helpers above
 delegate to them when present, and `move_ticket` falls back to `update`
 when a board has no `move`).
 
+### Postgres board (shared deployments)
+
+`SqliteBoard` is the right board for one plant on one machine. When
+several plants or replicas must read the same queues — a VM group, a
+rolling deploy, any topology where a local file would diverge — use
+`PostgresBoard`: one implementation for the whole Postgres family (RDS,
+Cloud SQL, Azure Database for PostgreSQL, Neon, Supabase's connection
+strings), installed as an extra so the core stays stdlib-only:
+
+```bash
+pip install circuitflow[postgres]
+```
+
+```python
+from circuitflow.board import PostgresBoard
+
+board = PostgresBoard()              # CIRCUITFLOW_BOARD_DATABASE_URL or DATABASE_URL
+plant = factory(board=board, ...)    # or factory(board="postgres", ...) — URL from the env
+```
+
+`claim` is a single conditional UPDATE there, so two plants racing for
+one ticket cannot both win it. SQLite boards run in WAL mode for the
+same single-machine reason (readers don't block the writer).
+
 ## One ticket end to end
 
 1. **Queue.** You drag a Backlog (or Triage, or mirror) card to Queued.

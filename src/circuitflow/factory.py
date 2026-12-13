@@ -49,7 +49,7 @@ from contextvars import ContextVar
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional
 
-from .board import MemoryBoard, SqliteBoard, check_board
+from .board import MemoryBoard, PostgresBoard, SqliteBoard, check_board
 from .board_server import BoardConfig, BoardServer
 from .harness.api import harness as _harness
 from .models.base import AuthError, CircuitFlowError, ModelReplyError, ProviderDown, RateLimit
@@ -678,13 +678,17 @@ class Factory:
         elif isinstance(board, str):
             if board == "local":
                 board = SqliteBoard(root / ".circuitflow" / "board.sqlite3")
+            elif board == "postgres":
+                # Shared board for multi-plant deployments: the URL comes
+                # from CIRCUITFLOW_BOARD_DATABASE_URL / DATABASE_URL.
+                board = PostgresBoard()
             elif board in ("jira", "github"):
                 raise CircuitFlowError(
                     "the %s board adapter is not shipped yet — use board='local' "
                     "or pass a custom board object with the board surface" % board
                 )
             else:
-                raise ValueError("unknown board %r (expected 'local', 'jira', 'github', None, or a board object)" % board)
+                raise ValueError("unknown board %r (expected 'local', 'postgres', 'jira', 'github', None, or a board object)" % board)
         self._board = check_board(board)
         if self.worktrees:
             self._require_git()

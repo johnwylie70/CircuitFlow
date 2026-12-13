@@ -255,7 +255,14 @@ href="tutorial.html">Tutorial</a></td>
 </tr>
 <tr>
 <td><code>SqliteBoard</code></td>
-<td>The local board: tickets + reports in the project’s sqlite file</td>
+<td>The local board: tickets + reports in the project’s sqlite file
+(WAL)</td>
+</tr>
+<tr>
+<td><code>PostgresBoard</code></td>
+<td>The shared board: Postgres via the <code>postgres</code> extra, URL
+from <code>DATABASE_URL</code>; <code>factory(board="postgres")</code>
+shorthand</td>
 </tr>
 <tr>
 <td><code>create_ticket</code> / <code>get_ticket</code> /
