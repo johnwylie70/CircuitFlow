@@ -21,15 +21,19 @@ external tool) or by a `gate_handler` callable in tests and embedding.
 
 The longform is the same plant with a custom lane subflow:
 
-    @factory(board="local", queue={...}, gate="human", lanes=3)
-    def release(ticket, stations):
+    @factory(board="local", queue={...}, gate="human", lanes=3, name="release")
+    def release_lane(ticket, stations):
         built = stations.build(ticket)
         if not stations.validate(built)["passed"]:
             built = stations.build(built)
         return built
 
-The decorator rebinds `release` to the plant itself (`release.serve()`),
-not to the function: `serve()` is the plant loop — watcher claims ready
+    release = release_lane  # the plant (the decorator rebound the name)
+
+The decorator rebinds the function name to the plant itself
+(`release.serve()`), not to the function — hence the alias: the lane
+function keeps its own name, the plant carries the plant name.
+`serve()` is the plant loop — watcher claims ready
 tickets from the queue (intake), the manager allocates them to lanes and
 worktrees, each lane thread runs this body once per ticket, finished
 passes park at the gate, then-steps run, and the watcher keeps claiming

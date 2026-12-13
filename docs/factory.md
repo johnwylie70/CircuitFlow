@@ -187,8 +187,8 @@ and gate dispositions arrive through the board or a `gate_handler`.
 custom code.
 
 ```python
-@factory(board="local", queue={...}, gate="human")
-def release(ticket: dict, stations) -> dict:
+@factory(board="local", queue={...}, gate="human", name="release")
+def release_lane(ticket: dict, stations) -> dict:
     plan = stations.plan(ticket)
     built = stations.build(plan)
     verdict = stations.validate(built)
@@ -196,7 +196,15 @@ def release(ticket: dict, stations) -> dict:
         built = stations.build(verdict)
     stations.review(built)
     return built
+
+release = release_lane  # the plant (the decorator rebound the name); release.serve()
 ```
+
+The plant-level settings stay declarative in both forms — including
+`then=[...]`, because then-steps are *batch* steps after the gate, and a
+per-ticket lane body cannot express them; custom then-logic lives in
+tuned `@station` functions named in the list. What the longform
+customises is only the lane interior, as a function.
 
 The `stations` parameter is the lane's station proxy (a one-argument body
 may instead import it: `from circuitflow import stations`).
