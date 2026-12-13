@@ -62,7 +62,7 @@ For an agent to call a flow, mark it with `@proc` instead (see
 In Circuitry Studio, a workflow's generated Python has a dialect picker
 (the same picker the factory code view carries): CircuitFlow, LangGraph,
 Google ADK, Microsoft Agent Framework, OpenAI Agents SDK, or IBM
-BeeAI, or CrewAI. Every
+BeeAI, CrewAI, or LlamaIndex. Every
 dialect is two-way —
 clicking a canvas node highlights its step in the code, placing the
 cursor in a step selects its canvas node, and editing a step (or the
@@ -86,11 +86,15 @@ recover from the code.
 - CrewAI: one router method per step on a `Flow[State]` subclass,
   routing by the returned label (`to_end` finishes)
   (`pip install circuitflow[crewai]`; Python >=3.10,<3.14).
+- LlamaIndex: one `@step` method per step, routing by the returned
+  event type (`StopEvent` finishes); the state rides on the events
+  (`pip install circuitflow[llama]`).
 
 Loops iterate for real in every graph dialect, each in its runtime's
 own mechanism (ADK's dynamic driver, MAF's advance cycle, the Agents
 SDK's for-block in `run()`, BeeAI's driver step calling the body
-steps, CrewAI's driver method calling the body methods); agent steps are real `@agent` functions wired to CONFIG
+steps, CrewAI's driver method calling the body methods, LlamaIndex's
+driver step with the body tail returning a back-event); agent steps are real `@agent` functions wired to CONFIG
 stores.
 
 ## What is not built yet

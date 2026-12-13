@@ -774,6 +774,41 @@ form is what lets a plain station stop the walk).
 the method body stays a station call plus one line. Inside a lane the
 method adapters call through the plant’s station proxy, exactly as in
 the other dialects.</p>
+<h2 id="the-llamaindex-dialect">The LlamaIndex dialect</h2>
+<p>The factory writer’s dialect choice also writes the lane as a
+LlamaIndex Workflow (<code>pip install circuitflow[llama]</code>). Short
+form: the bridge builds the workflow for you —
+<code>build_lane_workflow([...], loopbacks={...})</code> and
+<code>run_lane_workflow(workflow, ticket)</code> in the lane. Long form:
+the workflow written out LlamaIndex-style, one editable
+<code>@step</code> method per station, one event class per station
+(routing is by event type):</p>
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> workflows <span class="im">import</span> Workflow, step</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> workflows.events <span class="im">import</span> StartEvent, StopEvent</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> factory, stations</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.llama <span class="im">import</span> apply_station_result, lane_event_cls, run_lane_workflow</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>BuildEvent <span class="op">=</span> lane_event_cls(<span class="st">&quot;build&quot;</span>)</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>ValidateEvent <span class="op">=</span> lane_event_cls(<span class="st">&quot;validate&quot;</span>)</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>EVENTS <span class="op">=</span> {<span class="st">&quot;build&quot;</span>: BuildEvent, <span class="st">&quot;validate&quot;</span>: ValidateEvent}</span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ReleaseWorkflow(Workflow):</span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">@step</span></span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">async</span> <span class="kw">def</span> step_validate(<span class="va">self</span>, ev: ValidateEvent) <span class="op">-&gt;</span> BuildEvent <span class="op">|</span> StopEvent:</span>
+<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a>        result <span class="op">=</span> stations.validate(ev.work)</span>
+<span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> apply_station_result(ev, result, <span class="st">&quot;validate&quot;</span>, events<span class="op">=</span>EVENTS,</span>
+<span id="cb13-17"><a href="#cb13-17" aria-hidden="true" tabindex="-1"></a>                                    loopback<span class="op">=</span>(<span class="st">&quot;build&quot;</span>, <span class="dv">3</span>))</span></code></pre></div>
+<p><code>apply_station_result</code> performs the merge/attempts/routing
+(the loop-back target’s event within its bound, <code>StopEvent</code>
+carrying the final state on give_up/error/exhaustion) so the step body
+stays a station call plus one line. The lane state rides on the events
+themselves
+(<code>work</code>/<code>exit</code>/<code>findings</code>/<code>attempts</code>).
+Inside a lane the step adapters call through the plant’s station proxy,
+exactly as in the other dialects.</p>
 <h2 id="status-and-remaining-slices">Status and remaining slices</h2>
 <p>Implemented: the runner core (shortform + longform, manager
 validation, loop-backs, gate hold, <code>then</code>, worktrees,

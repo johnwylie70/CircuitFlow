@@ -648,6 +648,44 @@ method body stays a station call plus one line. Inside a lane the
 method adapters call through the plant's station proxy, exactly as in
 the other dialects.
 
+## The LlamaIndex dialect
+
+The factory writer's dialect choice also writes the lane as a
+LlamaIndex Workflow (`pip install circuitflow[llama]`). Short form:
+the bridge builds the workflow for you —
+`build_lane_workflow([...], loopbacks={...})` and
+`run_lane_workflow(workflow, ticket)` in the lane. Long form: the
+workflow written out LlamaIndex-style, one editable `@step` method per
+station, one event class per station (routing is by event type):
+
+```python
+from workflows import Workflow, step
+from workflows.events import StartEvent, StopEvent
+
+from circuitflow import factory, stations
+from circuitflow.llama import apply_station_result, lane_event_cls, run_lane_workflow
+
+BuildEvent = lane_event_cls("build")
+ValidateEvent = lane_event_cls("validate")
+EVENTS = {"build": BuildEvent, "validate": ValidateEvent}
+
+
+class ReleaseWorkflow(Workflow):
+    @step
+    async def step_validate(self, ev: ValidateEvent) -> BuildEvent | StopEvent:
+        result = stations.validate(ev.work)
+        return apply_station_result(ev, result, "validate", events=EVENTS,
+                                    loopback=("build", 3))
+```
+
+`apply_station_result` performs the merge/attempts/routing (the
+loop-back target's event within its bound, `StopEvent` carrying the
+final state on give_up/error/exhaustion) so the step body stays a
+station call plus one line. The lane state rides on the events
+themselves (`work`/`exit`/`findings`/`attempts`). Inside a lane the
+step adapters call through the plant's station proxy, exactly as in
+the other dialects.
+
 ## Status and remaining slices
 
 Implemented: the runner core (shortform + longform, manager validation,

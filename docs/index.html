@@ -128,10 +128,11 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="
 <span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;circuitflow[openai]&quot;</span>      <span class="co"># OpenAI Agents SDK</span></span>
 <span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;circuitflow[beeai]&quot;</span>       <span class="co"># IBM BeeAI (Python &gt;=3.11,&lt;3.14)</span></span>
 <span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;circuitflow[crewai]&quot;</span>      <span class="co"># CrewAI (Python &gt;=3.10,&lt;3.14)</span></span>
-<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;circuitflow[postgres]&quot;</span>    <span class="co"># Postgres-backed boards</span></span></code></pre></div>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;circuitflow[llama]&quot;</span>       <span class="co"># LlamaIndex Workflows</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;circuitflow[postgres]&quot;</span>    <span class="co"># Postgres-backed boards</span></span></code></pre></div>
 <p>From source instead: clone this repository and run
 <code>pip install -e .</code> (add the extras the same way, e.g.
-<code>pip install -e ".[langgraph,adk,maf,openai,beeai,crewai,postgres]"</code>).</p>
+<code>pip install -e ".[langgraph,adk,maf,openai,beeai,crewai,llama,postgres]"</code>).</p>
 <h2 id="getting-started">Getting started</h2>
 <ul>
 <li><a href="tutorial.html">Tutorial</a> — your first factory, step by
