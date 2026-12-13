@@ -497,30 +497,51 @@ the same protocol, never a dependency of the library.</p>
 <p>A factory works with no board at all: the ticket rides the envelope,
 which is what CI and tests want.</p>
 <h2 id="what-it-compiles-to">What it compiles to</h2>
-<p>Two dialects, both idiomatic — the same canvas, expanded:</p>
+<p>Three code styles, all idiomatic — the same canvas, expanded. The
+factory’s Python button (and its config <code>codeStyle</code>, compact
+by default) picks one:</p>
 <ul>
-<li><strong>CircuitFlow</strong> — the declaration above:
+<li><strong>Compact</strong> — the declaration above:
 <code>pipeline</code> roles, <code>loopbacks</code> on the
 <code>retry()</code> contract (bounded, findings ride forward), the gate
 as a persisted park on the board, <code>serve()</code> as the plant
 loop.</li>
-<li><strong>LangGraph</strong> — <code>interrupt()</code> for the gate
-(with a checkpointer), conditional edges and a counter for the
-loop-back, <code>Send</code> for the lanes. The converged primitives, so
-a generated file reads like something a LangGraph engineer wrote. The
+<li><strong>Longform</strong> — the <code>@factory</code> decorator over
+a lane body written out: <code>stations.build(...)</code>,
+<code>stations.validate(...)</code>, and each drawn loop-back as a
+bounded <code>while</code> the reader can follow step by step.</li>
+<li><strong>LangGraph</strong> — the lane interior as a
+<code>StateGraph</code>: one node per station, conditional edges and an
+attempts counter for the loop-backs (LangGraph’s own way), compiled once
+and invoked per ticket inside the longform body. The
 board/intake/manager/worktree machinery has no LangGraph equivalent — it
 is host code around the graph in every dialect; here
 <code>serve()</code> is that host loop, packaged.</li>
 </ul>
+<p>The lib runs all three because they are one plant at three levels of
+expansion: compact is a declaration the longform runtime expands, and
+the other two styles <em>are</em> longform bodies. They also
+interoperate by hand: <code>circuitflow.langgraph</code> adapts any
+station — a role preset, a tuned <code>@station</code>, an
+<code>@agent</code>/<code>@harness</code> callable, or your own function
+— into a LangGraph node (<code>station_node</code>,
+<code>route_loopback</code>), builds a lane graph from steps
+(<code>build_lane_graph</code>), and runs one inside a lane
+(<code>run_lane_graph</code>). A CLI coding harness (Claude Code,
+OpenCode, Codex…) behind a station is therefore a LangGraph node like
+any other: LangGraph supplies the graph runtime, CircuitFlow supplies
+what the node does. (<code>pip install circuitflow[langgraph]</code>;
+the bridge imports lazily.)</p>
 <h2 id="status-and-remaining-slices">Status and remaining slices</h2>
 <p>Implemented: the runner core (shortform + longform, manager
 validation, loop-backs, gate hold, <code>then</code>, worktrees,
 reports), the board protocol with local/sqlite and custom boards, the
-served browser board, and the full code↔︎panel configuration. Next
-slices, in order: the Jira/GitHub board adapters, the AI-backed manager
-session, git tools beyond worktrees, browser captures for review
-stations (see the plan’s §31), and the writer/reader factory family in
-Circuitry.</p>
+served browser board, the full code↔︎panel configuration, and the factory
+writer in Circuitry — the factory editor’s Python button generating all
+three code styles above. Next slices, in order: the Jira/GitHub board
+adapters, the AI-backed manager session, git tools beyond worktrees,
+browser captures for review stations (see the plan’s §31), and the
+factory code reader in Circuitry (code → canvas).</p>
 
 </main>
 </body>

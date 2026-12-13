@@ -18,6 +18,7 @@ def test_the_public_names_exist():
         "retry", "RetryExhausted", "tool", "proc",
         "create_ticket", "get_ticket", "list_tickets", "update_ticket",
         "delete_ticket", "move_ticket", "configure_logging",
+        "LaneState", "build_lane_graph", "route_loopback", "run_lane_graph", "station_node",
         "board", "knowledge", "models", "__version__",
     ]
     for name in circuitflow.__all__:

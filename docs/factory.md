@@ -366,24 +366,42 @@ what CI and tests want.
 
 ## What it compiles to
 
-Two dialects, both idiomatic — the same canvas, expanded:
+Three code styles, all idiomatic — the same canvas, expanded. The factory's
+Python button (and its config `codeStyle`, compact by default) picks one:
 
-- **CircuitFlow** — the declaration above: `pipeline` roles, `loopbacks`
+- **Compact** — the declaration above: `pipeline` roles, `loopbacks`
   on the `retry()` contract (bounded, findings ride forward), the gate as
   a persisted park on the board, `serve()` as the plant loop.
-- **LangGraph** — `interrupt()` for the gate (with a checkpointer),
-  conditional edges and a counter for the loop-back, `Send` for the
-  lanes. The converged primitives, so a generated file reads like
-  something a LangGraph engineer wrote. The board/intake/manager/worktree
-  machinery has no LangGraph equivalent — it is host code around the
-  graph in every dialect; here `serve()` is that host loop, packaged.
+- **Longform** — the `@factory` decorator over a lane body written out:
+  `stations.build(...)`, `stations.validate(...)`, and each drawn
+  loop-back as a bounded `while` the reader can follow step by step.
+- **LangGraph** — the lane interior as a `StateGraph`: one node per
+  station, conditional edges and an attempts counter for the loop-backs
+  (LangGraph's own way), compiled once and invoked per ticket inside the
+  longform body. The board/intake/manager/worktree machinery has no
+  LangGraph equivalent — it is host code around the graph in every
+  dialect; here `serve()` is that host loop, packaged.
+
+The lib runs all three because they are one plant at three levels of
+expansion: compact is a declaration the longform runtime expands, and
+the other two styles *are* longform bodies. They also interoperate by
+hand: `circuitflow.langgraph` adapts any station — a role preset, a tuned
+`@station`, an `@agent`/`@harness` callable, or your own function — into
+a LangGraph node (`station_node`, `route_loopback`), builds a lane graph
+from steps (`build_lane_graph`), and runs one inside a lane
+(`run_lane_graph`). A CLI coding harness (Claude Code, OpenCode, Codex…)
+behind a station is therefore a LangGraph node like any other: LangGraph
+supplies the graph runtime, CircuitFlow supplies what the node does.
+(`pip install circuitflow[langgraph]`; the bridge imports lazily.)
 
 ## Status and remaining slices
 
 Implemented: the runner core (shortform + longform, manager validation,
 loop-backs, gate hold, `then`, worktrees, reports), the board protocol
-with local/sqlite and custom boards, the served browser board, and the
-full code↔panel configuration. Next slices, in order: the Jira/GitHub
+with local/sqlite and custom boards, the served browser board, the
+full code↔panel configuration, and the factory writer in Circuitry —
+the factory editor's Python button generating all three code styles
+above. Next slices, in order: the Jira/GitHub
 board adapters, the AI-backed manager session, git tools beyond
 worktrees, browser captures for review stations (see the plan's §31),
-and the writer/reader factory family in Circuitry.
+and the factory code reader in Circuitry (code → canvas).

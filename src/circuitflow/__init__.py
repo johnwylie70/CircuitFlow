@@ -26,6 +26,7 @@ from .tools import Tool, define_tool, tool
 from .board import (create_ticket, delete_ticket, get_ticket, list_tickets,
                     move_ticket, update_ticket)
 from .debuglog import configure_logging
+from .langgraph import LaneState, build_lane_graph, route_loopback, run_lane_graph, station_node
 from . import board, knowledge, models
 
 __all__ = [
@@ -33,5 +34,6 @@ __all__ = [
     "retry", "RetryExhausted", "tool", "proc",
     "create_ticket", "get_ticket", "list_tickets", "update_ticket",
     "delete_ticket", "move_ticket", "configure_logging",
+    "LaneState", "build_lane_graph", "route_loopback", "run_lane_graph", "station_node",
     "board", "knowledge", "models", "__version__",
 ]
