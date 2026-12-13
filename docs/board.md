@@ -123,6 +123,14 @@ requires; `delete` and `move` complete the parity (the helpers above
 delegate to them when present, and `move_ticket` falls back to `update`
 when a board has no `move`).
 
+Sessions that reason over the board — the manager, every station, and
+the spec splitter — investigate through one shared read-only tool set
+(Circuitry's `factory.board` parity): `board_overview` (every lane with
+counts and card summaries), `board_search` (by text or lane word), and
+`board_fetch` (one ticket in full). None of them can move or file
+through these tools; writing stays with the plant, the board actions,
+and the split tool.
+
 ### Postgres board (shared deployments)
 
 `SqliteBoard` is the right board for one plant on one machine. When

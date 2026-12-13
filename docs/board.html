@@ -257,6 +257,14 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a hr
 and <code>move</code> complete the parity (the helpers above delegate to
 them when present, and <code>move_ticket</code> falls back to
 <code>update</code> when a board has no <code>move</code>).</p>
+<p>Sessions that reason over the board — the manager, every station, and
+the spec splitter — investigate through one shared read-only tool set
+(Circuitry’s <code>factory.board</code> parity):
+<code>board_overview</code> (every lane with counts and card summaries),
+<code>board_search</code> (by text or lane word), and
+<code>board_fetch</code> (one ticket in full). None of them can move or
+file through these tools; writing stays with the plant, the board
+actions, and the split tool.</p>
 <h3 id="postgres-board-shared-deployments">Postgres board (shared
 deployments)</h3>
 <p><code>SqliteBoard</code> is the right board for one plant on one

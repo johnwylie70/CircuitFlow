@@ -298,7 +298,7 @@ MANAGER_BRIEF = (
 MANAGER_INSTRUCTIONS = (
     "THE INPUT: the claimable batch (ticket id, title, notes, depends_on rows), each ticket's trail excerpt, the "
     "board's state of play (all lanes, not just Queued), the lane count your plan must fit, and the worktree-scope policy."
-    "\n\nTHE BOARD TOOLS: board_search (find related work) and board_fetch (a ticket in full). Read-only — never move or file through them."
+    "\n\nTHE BOARD TOOLS: board_overview (the whole board's state of play), board_search (find related work) and board_fetch (a ticket in full). Read-only — never move or file through them."
     "\n\nTHE FILE TOOLS: read / list / search — READ-ONLY repo inspection for the inference case. No shell, no writes; you are not a builder."
     "\n\nTHE EXIT: call schedule ONCE with your whole plan — every feature as { name, members, reason } (members in the "
     "order the work must run, dependencies first; the name becomes the worktree branch factory/<name>), plus an optional "
@@ -362,8 +362,8 @@ SPEC_SPLIT_BRIEF = (
 #: limitation Circuitry's CLI split route answers with its MCP server).
 SPEC_SPLIT_INSTRUCTIONS = (
     "Your tools (the only board writes this run has):\n"
-    "- board_search / board_fetch — read the board (specs, backlog titles, "
-    "related work) before you plan.\n"
+    "- board_overview / board_search / board_fetch — read the board "
+    "(specs, backlog titles, related work) before you plan.\n"
     "- split(jobs) — THE planning verb: file the whole split in ONE call. "
     "Each job files to Backlog as a child of this spec; explicit depends_on "
     "entries (1-based positions, sibling titles or ids) win, otherwise the "
@@ -879,24 +879,49 @@ class Factory:
     # -- station calling -----------------------------------------------------
 
     def _board_tools(self) -> List[Any]:
-        """Read-only board tools for station sessions (search/fetch by query/id)."""
+        """Read-only board investigation tools for sessions that work the board.
+
+        One surface for every board-reading role — the manager session,
+        stations, and the spec splitter all get these (Circuitry's
+        factory.board/search/fetch parity):
+        """
         board = self._board
 
         def board_search(query: str) -> List[Dict[str, Any]]:
-            """Search the factory board by text in id, title or notes. Returns ticket summaries."""
+            """Search the factory board by text (id/title/notes) or lane
+            word (a state, list or kind such as 'triage' or 'spec').
+            Returns ticket summaries."""
             needle = query.lower()
             return [{"id": t["id"], "title": t.get("title", ""), "state": t.get("state"),
                      "list": t.get("list", "")}
                     for t in board.list()
                     if needle in t["id"].lower() or needle in str(t.get("title", "")).lower()
-                    or needle in str(t.get("notes", "")).lower()]
+                    or needle in str(t.get("notes", "")).lower()
+                    or needle == str(t.get("state") or "").lower()
+                    or needle == str(t.get("list") or "").lower()
+                    or needle == str(t.get("kind") or "").lower()]
 
         def board_fetch(ticket_id: str) -> Dict[str, Any]:
             """Fetch one board ticket in full, trail included."""
             found = board.get(ticket_id)
             return found if found is not None else {"error": "no such ticket: %s" % ticket_id}
 
-        return [board_search, board_fetch]
+        def board_overview() -> Dict[str, Any]:
+            """The board's state of play: every lane with its count and
+            card summaries (id, title, state, parent, depends_on, order)."""
+            lanes: Dict[str, List[Dict[str, Any]]] = {}
+            for t in board.list():
+                if t.get("declined"):
+                    continue
+                key = str(t.get("list") or t.get("state") or "queued")
+                lanes.setdefault(key, []).append({
+                    "id": t["id"], "title": t.get("title", ""), "state": t.get("state"),
+                    "parent_id": t.get("parent_id"), "depends_on": t.get("depends_on") or [],
+                    "order": t.get("order")})
+            return {"lanes": {k: {"count": len(v), "tickets": v[:50]} for k, v in lanes.items()},
+                    "total": sum(len(v) for v in lanes.values())}
+
+        return [board_search, board_fetch, board_overview]
 
     def _triage_dependents(self, dead_id: str) -> None:
         """The dead lane's aftermath: transitive dependents triage with the blocker named."""

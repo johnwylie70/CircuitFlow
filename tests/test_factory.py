@@ -1133,6 +1133,27 @@ def test_board_surfaces_recent_search_failures(tmp_path, monkeypatch):
         websearch._reset_state()
 
 
+def test_board_tools_overview_search_and_fetch_parity(tmp_path):
+    board = MemoryBoard([
+        ticket("A"), ticket("T", state="triage", list="triage"),
+        ticket("S", kind="spec", list="specs", title="Roadmap spec"),
+    ])
+    plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=1,
+                    pipeline=[fake("build", complete())])
+    plant._start()
+    tools = {fn.__name__: fn for fn in plant._board_tools()}
+    # one investigation surface for manager, stations and the splitter
+    assert {"board_search", "board_fetch", "board_overview"} <= set(tools)
+    overview = tools["board_overview"]()
+    assert overview["total"] == 3
+    assert overview["lanes"]["triage"]["count"] == 1
+    assert overview["lanes"]["specs"]["tickets"][0]["id"] == "S"
+    assert [t["id"] for t in tools["board_search"]("triage")] == ["T"]  # lane word matches state
+    assert [t["id"] for t in tools["board_search"]("roadmap")] == ["S"]
+    assert tools["board_fetch"]("A")["id"] == "A"
+    assert tools["board_fetch"]("ZZ")["error"]
+
+
 def test_serve_can_start_paused(tmp_path):
     board = MemoryBoard([ticket("T1")])
     plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=1,
