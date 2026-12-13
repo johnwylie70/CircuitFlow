@@ -612,7 +612,8 @@ def test_served_board_empty_states_match_circuitry(tmp_path):
         assert "Drop tickets here" in page   # custom lists (Backlog)
         # Empty lanes hug their content instead of stretching full height;
         # Specs' + is permanent, others reveal on hover.
-        assert "#board{display:flex;overflow-x:auto;flex:1;min-width:0;padding:.5rem;align-items:flex-start}" in page
+        assert "#board{display:flex;overflow-x:auto;flex:1;min-width:0;padding:.5rem .5rem 3rem;align-items:flex-start}" in page
+        assert ".lane-addwrap{position:absolute;left:0;right:0;top:calc(100% + 4px)" in page  # + floats UNDER the lane
         assert ".col[data-state='specs'] .lane-add{opacity:1}" in page
         # Collapse chevron sits FIRST in the lane header, before the name.
         body = page[page.index("<body>"):]
