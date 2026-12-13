@@ -734,6 +734,45 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb11-1"><a h
 <code>Workflow.END</code> for give_up/error/exhaustion) so the step body
 stays a station call plus one line. Inside a lane the step adapters call
 through the plant’s station proxy, exactly as in the other dialects.</p>
+<h2 id="the-crewai-dialect">The CrewAI dialect</h2>
+<p>The factory writer’s dialect choice also writes the lane as a CrewAI
+Flow (<code>pip install circuitflow[crewai]</code>; crewai requires
+Python &gt;=3.10,&lt;3.14). Short form: the bridge builds the flow for
+you — <code>build_lane_workflow([...], loopbacks={...})</code> and
+<code>run_lane_workflow(flow, ticket)</code> in the lane. Long form: a
+<code>Flow[LaneState]</code> subclass written CrewAI-style, one editable
+router method per station:</p>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> crewai.flow.flow <span class="im">import</span> Flow, router, start</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> factory, stations</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.crewai <span class="im">import</span> LaneState, apply_station_result, run_lane_workflow</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ReleaseFlow(Flow[LaneState]):</span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">@start</span>()</span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">@router</span>(<span class="st">&quot;to_build&quot;</span>)</span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> build(<span class="va">self</span>):</span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>        result <span class="op">=</span> stations.build(<span class="va">self</span>.state.work)</span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> apply_station_result(<span class="va">self</span>.state, result, <span class="st">&quot;build&quot;</span>,</span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a>                                    next_name<span class="op">=</span><span class="st">&quot;validate&quot;</span>)</span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">@router</span>(<span class="st">&quot;to_validate&quot;</span>)</span>
+<span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> validate(<span class="va">self</span>):</span>
+<span id="cb12-17"><a href="#cb12-17" aria-hidden="true" tabindex="-1"></a>        result <span class="op">=</span> stations.validate(<span class="va">self</span>.state.work)</span>
+<span id="cb12-18"><a href="#cb12-18" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> apply_station_result(<span class="va">self</span>.state, result, <span class="st">&quot;validate&quot;</span>,</span>
+<span id="cb12-19"><a href="#cb12-19" aria-hidden="true" tabindex="-1"></a>                                    loopback<span class="op">=</span>(<span class="st">&quot;build&quot;</span>, <span class="dv">3</span>))</span>
+<span id="cb12-20"><a href="#cb12-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-21"><a href="#cb12-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-22"><a href="#cb12-22" aria-hidden="true" tabindex="-1"></a>lane_flow <span class="op">=</span> ReleaseFlow()</span></code></pre></div>
+<p>Every station is a router returning a label
+(<code>to_&lt;next&gt;</code>, the loop-back target within its bound, or
+<code>to_end</code> for give_up/error/exhaustion — the uniform router
+form is what lets a plain station stop the walk).
+<code>apply_station_result</code> performs the merge/attempts/routing so
+the method body stays a station call plus one line. Inside a lane the
+method adapters call through the plant’s station proxy, exactly as in
+the other dialects.</p>
 <h2 id="status-and-remaining-slices">Status and remaining slices</h2>
 <p>Implemented: the runner core (shortform + longform, manager
 validation, loop-backs, gate hold, <code>then</code>, worktrees,

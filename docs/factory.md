@@ -605,6 +605,49 @@ for give_up/error/exhaustion) so the step body stays a station call
 plus one line. Inside a lane the step adapters call through the plant's
 station proxy, exactly as in the other dialects.
 
+## The CrewAI dialect
+
+The factory writer's dialect choice also writes the lane as a CrewAI
+Flow (`pip install circuitflow[crewai]`; crewai requires Python
+>=3.10,<3.14). Short form: the bridge builds the flow for you —
+`build_lane_workflow([...], loopbacks={...})` and
+`run_lane_workflow(flow, ticket)` in the lane. Long form: a
+`Flow[LaneState]` subclass written CrewAI-style, one editable router
+method per station:
+
+```python
+from crewai.flow.flow import Flow, router, start
+
+from circuitflow import factory, stations
+from circuitflow.crewai import LaneState, apply_station_result, run_lane_workflow
+
+
+class ReleaseFlow(Flow[LaneState]):
+    @start()
+    @router("to_build")
+    def build(self):
+        result = stations.build(self.state.work)
+        return apply_station_result(self.state, result, "build",
+                                    next_name="validate")
+
+    @router("to_validate")
+    def validate(self):
+        result = stations.validate(self.state.work)
+        return apply_station_result(self.state, result, "validate",
+                                    loopback=("build", 3))
+
+
+lane_flow = ReleaseFlow()
+```
+
+Every station is a router returning a label (`to_<next>`, the loop-back
+target within its bound, or `to_end` for give_up/error/exhaustion —
+the uniform router form is what lets a plain station stop the walk).
+`apply_station_result` performs the merge/attempts/routing so the
+method body stays a station call plus one line. Inside a lane the
+method adapters call through the plant's station proxy, exactly as in
+the other dialects.
+
 ## Status and remaining slices
 
 Implemented: the runner core (shortform + longform, manager validation,
