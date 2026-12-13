@@ -1,14 +1,32 @@
-# circuitflow docs
+# CircuitFlow docs
 
-The library's documentation lives here, in the library's repo. Circuitry's
-user help carries the same pages at
-<https://www.circuitry.dev/docs/circuitflow> — these files are the source,
-so the two never describe different software. The docstrings in
-`src/circuitflow/` are the API source of truth; these pages explain the
-same thing at the level of a task, with working examples. The HTML pages
-beside them (`index.html`, `factory.html`, …) are generated from these
-markdown files by `scripts/build_docs.py` — edit the `.md`, re-run the
-script, commit both.
+**CircuitFlow** is an agentic orchestration library for Python for building AI harnesses for coding pipelines or business process automation. Design Factories with a ticket mamagement system or integrate with Jira or Github to automate fixes or implement features and have a pipeline that check the work and ensures security and compliance is done on all work before a human review stage pending release.
+
+You can also visuallly design, debug and test workflows and factories in Circuitry Studio if you prefer and it generates the code too.
+
+![The release factory designed in Circuitry Studio](assets/release-factory.png)
+
+```python
+from circuitflow import factory, station
+
+CONFIG = {"models": {"claude-sonnet-5-5": {"provider": "cli", "cli": "claude-code", "model": "claude-sonnet-5-5", "effort": "high"}}}
+
+release_factory = factory(
+    board="jira", board_project="OPS", project=".", model="claude-sonnet-5-5",
+    queue={"status": "Ready for Factory", "label": "factory-ready"},
+    lanes=3, worktrees=True,
+    pipeline=["plan", "build", "validate", "review"],
+    loopbacks={"validate": "build", "review": "build"},
+    gate="human",
+    then=["integrate", "deploy", "release-pr"],
+)
+
+release_factory.serve()
+```
+
+Standalone, `serve()` serves the ticket board itself in the browser — the same board as Circuitry's, served by the Python process to manage the project:
+
+![The factory board served by serve() in the browser](assets/served-board.png)
 
 ## Getting started
 
@@ -36,3 +54,13 @@ script, commit both.
 ## Reference
 
 - [API](api.md) — every public name, one line each
+
+---
+
+These pages are the source of the library's documentation, and Circuitry's
+user help carries the same pages at
+<https://www.circuitry.dev/docs/circuitflow>. The docstrings in
+`src/circuitflow/` are the API source of truth; these pages explain the
+same thing at the level of a task, with working examples. The HTML pages
+beside them are generated from these markdown files by
+`scripts/build_docs.py` — edit the `.md`, re-run the script, commit both.
