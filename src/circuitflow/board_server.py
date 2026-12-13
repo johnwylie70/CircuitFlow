@@ -1404,7 +1404,7 @@ class BoardServer:
                 body = ("<div class='panel' style='max-width:360px;margin:4rem auto;background:#18181b;border:1px solid #3f3f46;border-radius:10px;padding:1.2rem'>"
                         "<h1 style='font-size:1rem'>Factory board</h1>%s"
                         "<form method='post' action='/login' autocomplete='on'>"
-                        "<input type='text' name='username' autocomplete='username' style='display:none' aria-hidden='true' tabindex='-1'>"
+                        "<input type='text' name='username' autocomplete='username' style='position:absolute;width:1px;height:1px;opacity:0;overflow:hidden' aria-hidden='true' tabindex='-1'>"
                         "<div class='field'><label>Password</label>"
                         "<input type='password' name='password' id='board-password' autocomplete='current-password' required autofocus style='width:100%%;background:#27272a;border:1px solid #3f3f46;border-radius:6px;color:#f4f4f5;padding:.45rem .6rem'></div>"
                         "<button class='btn-blue' type='submit' style='margin-top:.6rem'>Log in</button></form></div>"
