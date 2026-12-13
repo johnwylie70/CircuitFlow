@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import sys
 
 import pytest
 
@@ -92,6 +93,42 @@ def test_bytes_input(tmp_path):
     _image().save(path)
     out = imgops.resize(path.read_bytes(), height=20)
     assert _reopen(out).size == (30, 20)
+
+
+def test_detect_ops_fallback_without_cv2(monkeypatch):
+    # The iOS bundled runtime: numpy + Pillow present, cv2 absent.
+    monkeypatch.setitem(sys.modules, "cv2", None)
+    im = _image((120, 90), (255, 255, 255))
+    draw = ImageDraw.Draw(im)
+    draw.rectangle([15, 15, 75, 55], fill=(0, 0, 0))
+
+    binary = imgops.threshold(im)
+    reopened = _reopen(binary)
+    pixels = (reopened.get_flattened_data() if hasattr(reopened, "get_flattened_data")
+              else reopened.getdata())
+    assert set(pixels) <= {0, 255}
+
+    edges = imgops.canny(im)
+    edge_img = _reopen(edges)
+    assert edge_img.mode == "L"
+    edge_pixels = (edge_img.get_flattened_data()
+                   if hasattr(edge_img, "get_flattened_data") else edge_img.getdata())
+    assert sum(1 for p in edge_pixels if p) > 50
+
+    contours = imgops.find_contours(im)
+    assert any(c["bbox"] == [15, 15, 61, 41] for c in contours["value"]), contours
+    assert any(len(c["points"]) == 4 for c in contours["value"]), contours
+
+    shapes = imgops.detect_shapes(im)
+    assert any(s["shape"] in ("rectangle", "square") for s in shapes["value"]), shapes
+
+
+def test_detect_fallback_circle(monkeypatch):
+    monkeypatch.setitem(sys.modules, "cv2", None)
+    im = _image((120, 120), (255, 255, 255))
+    ImageDraw.Draw(im).ellipse([20, 20, 100, 100], fill=(0, 0, 0))
+    shapes = imgops.detect_shapes(im)
+    assert any(s["shape"] == "circle" for s in shapes["value"]), shapes
 
 
 def test_missing_backend_names_the_extra(monkeypatch):
