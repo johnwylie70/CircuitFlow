@@ -53,6 +53,7 @@ standard-library-only.
 | Report | `report` | — (core) | `report(data, model=..., template="executive-summary")` — one model call; returns the document plus `outputExt`/mime hints so `save.files` names it |
 | Vector stores (real backend) | `stores` | `[stores]` | Chroma behind the knowledge `search()` protocol: `chroma_store(name, documents, path)` in code, or `register_engines()` + `CONFIG["stores"]` with `engine="chroma"` |
 | Chat | `chat` | — (core) | `chat(msg, history=[...], model=..., system=...)` — the canvas output modes (`response` / `fullHistory`); `ChatSession` holds the conversation for you |
+| Plugin | `plugin` | — (stdlib) | `load_plugin(manifest, base_url=..., token_env="...")` — OpenAPI operations as callables (`plugin.get_issue(...)`) and agent Tools (`plugin.tools`); manifest as dict, JSON string, path or URL |
 
 Display-only canvas nodes (chart, web widgets, 3D, notes) have no
 Python execution meaning and deliberately have no function here.
