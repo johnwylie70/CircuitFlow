@@ -20,20 +20,26 @@ Optional shared-token verification: `token=` (or the
 CIRCUITFLOW_WEBHOOK_TOKEN environment variable) requires the
 ``X-CircuitFlow-Token`` header; mismatch is a 401 before the flow runs.
 
-Three dialects share the contract (§22.11 decided set — FastAPI first,
-then Flask, then Lambda; the deploy *bundles* stay deferred P3 per
-§22.11b, these wrappers are cloud-neutral source):
+Every dialect shares one contract — POST JSON in, flow result out,
+response-node shape honoured, optional shared-token gate (§22.11's
+decided set, FastAPI first; the deploy *bundles* stay deferred P3 per
+§22.11b — these are cloud-neutral source, not bundles):
 
-- FastAPI: `build_app` / `webhook_app` / `serve` (uvicorn).
-- Flask: `flask_app` — a WSGI app object; run it with gunicorn
-  (`gunicorn 'module:flask_app(routes)'`) or `serve_flask` for local dev.
+- FastAPI: `build_app` / `webhook_app` / `serve` (uvicorn) — `[serve]`
+- Flask: `flask_app` — a WSGI app object for gunicorn, or `serve_flask`
+  for local dev — `[flask]`
+- Django: `django_view(fn)` + `django_urls(routes)` — views and a
+  urlconf for the user's own project (their settings, their urls.py
+  includes these) — `[django]`
+- Starlette: `starlette_app(routes)` — the lightweight ASGI app
+  FastAPI itself is built on, without the validation layer — `[starlette]`
 - Lambda: `lambda_handler(routes)` — an API Gateway proxy-format
-  handler ready for `aws-lambda-py`; routes by the event path.
+  handler ready for `aws-lambda-py`; routes by the event path — no extra
+- stdlib: `serve_stdlib(routes, ...)` — a zero-dependency
+  `http.server` for local testing — no extra
 
-FastAPI/uvicorn (`circuitflow[serve]`) and Flask (`circuitflow[flask]`)
-are lazy extras; importing this module pulls nothing, building
-without them fails naming the extra, and the Lambda dialect needs
-nothing extra at all.
+Extras are lazy; importing this module pulls nothing, and building a
+dialect without its extra fails naming the exact `pip install`.
 """
 
 from __future__ import annotations
@@ -264,4 +270,198 @@ def lambda_handler(routes: Routes, *, path: str = "/webhook",
     return handler
 
 
-__all__ = ["build_app", "webhook_app", "serve", "flask_app", "serve_flask", "lambda_handler"]
+def _django():
+    try:
+        import django
+        from django.http import JsonResponse
+        from django.urls import path as django_path
+        from django.views.decorators.csrf import csrf_exempt
+    except ImportError:
+        raise CircuitFlowError(
+            "the Django serve dialect needs Django — pip install circuitflow[django]")
+    return django, JsonResponse, django_path, csrf_exempt
+
+
+def django_view(flow_fn: Callable[..., Any], *, token: Optional[str] = None) -> Any:
+    """One flow function as a Django view (POST JSON in, JSON out).
+
+    Wire it into the project's urlconf directly or via `django_urls`;
+    the view is csrf-exempt (webhooks carry no session cookie) and
+    answers the shared contract: token header gate, response-node
+    shape honoured, flow exceptions as 500 ``{"error": ...}``.
+    """
+    django, JsonResponse, _path, csrf_exempt = _django()
+    expected_token = _expected_token(token)
+
+    @csrf_exempt
+    def view(request: Any) -> Any:
+        if request.method != "POST":
+            return JsonResponse({"error": "method not allowed"}, status=405)
+        if expected_token and request.headers.get("X-CircuitFlow-Token") != expected_token:
+            return JsonResponse({"error": "unauthorized"}, status=401)
+        try:
+            import json as _json
+            payload = _json.loads(request.body.decode("utf-8")) if request.body else {}
+        except Exception:
+            payload = {}
+        if not isinstance(payload, dict):
+            payload = {"value": payload}
+        try:
+            result = flow_fn(payload)
+        except Exception as exc:
+            _log.warning("django webhook flow raised: %s", exc)
+            return JsonResponse(
+                {"error": "%s: %s" % (type(exc).__name__, exc)}, status=500)
+        status, body = _normalise_result(result)
+        return JsonResponse(body, status=status, safe=isinstance(body, dict))
+
+    return view
+
+
+def django_urls(routes: Routes, *, path: str = "/webhook",
+                token: Optional[str] = None) -> list:
+    """URLconf entries for the routes — include in the project urls.py.
+
+        # urls.py
+        from circuitflow.serve import django_urls
+        urlpatterns = [path("api/", include(django_urls({"/triage": triage})))]
+
+    Path converters are not interpreted: route keys are literal paths
+    (leading slash optional), matching the other dialects.
+    """
+    _django_module, _JsonResponse, django_path, _csrf = _django()
+    return [
+        django_path(route_path.lstrip("/"), django_view(fn, token=token),
+                    name="circuitflow_" + route_path.strip("/").replace("/", "_"))
+        for route_path, fn in _endpoints(routes, path).items()
+    ]
+
+
+def _starlette():
+    try:
+        from starlette.applications import Starlette
+        from starlette.responses import JSONResponse as StarletteJSONResponse
+        from starlette.routing import Route
+    except ImportError:
+        raise CircuitFlowError(
+            "the Starlette serve dialect needs Starlette — "
+            "pip install circuitflow[starlette]")
+    return Starlette, StarletteJSONResponse, Route
+
+
+def starlette_app(routes: Routes, *, path: str = "/webhook",
+                  token: Optional[str] = None) -> Any:
+    """A Starlette (ASGI) app — FastAPI's engine without its layer.
+
+    Same contract as `build_app`; run under uvicorn/gunicorn ASGI
+    workers like any Starlette application.
+    """
+    Starlette, JSONResponse, Route = _starlette()
+    expected_token = _expected_token(token)
+
+    async def health(request: Any) -> Any:
+        return JSONResponse({"ok": True})
+
+    route_defs = [Route("/health", health, methods=["GET"])]
+    for route_path, fn in _endpoints(routes, path).items():
+        def make_handler(flow_fn: Callable[..., Any]) -> Callable[..., Any]:
+            async def handler(request: Any) -> Any:
+                if expected_token and request.headers.get("x-circuitflow-token") != expected_token:
+                    return JSONResponse({"error": "unauthorized"}, status_code=401)
+                try:
+                    payload = await request.json()
+                except Exception:
+                    payload = {}
+                if not isinstance(payload, dict):
+                    payload = {"value": payload}
+                try:
+                    result = flow_fn(payload)
+                except Exception as exc:
+                    _log.warning("starlette webhook %s flow raised: %s", route_path, exc)
+                    return JSONResponse(
+                        {"error": "%s: %s" % (type(exc).__name__, exc)}, status_code=500)
+                status, body = _normalise_result(result)
+                return JSONResponse(body, status_code=status)
+            return handler
+
+        route_defs.append(Route(route_path, make_handler(fn), methods=["POST"]))
+    return Starlette(routes=route_defs)
+
+
+def stdlib_handler(routes: Routes, *, path: str = "/webhook",
+                   token: Optional[str] = None) -> Any:
+    """A zero-dependency `http.server` handler class for the routes.
+
+    For local testing and tiny hosts — no extra installed. Pair with
+    `serve_stdlib`, or mount the class in your own HTTPServer.
+    """
+    import json as _json
+    from http.server import BaseHTTPRequestHandler
+
+    expected_token = _expected_token(token)
+    endpoints = _endpoints(routes, path)
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *args: Any) -> None:
+            _log.debug("stdlib http: %s", args[0] % args[1:] if args else "")
+
+        def _reply(self, status: int, body: Any) -> None:
+            raw = _json.dumps(body).encode("utf-8")
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+
+        def do_GET(self) -> None:  # noqa: N802 (http.server's API)
+            if self.path.split("?")[0] == "/health":
+                self._reply(200, {"ok": True})
+            else:
+                self._reply(404, {"error": "no route for %s" % self.path})
+
+        def do_POST(self) -> None:  # noqa: N802 (http.server's API)
+            if expected_token and self.headers.get("X-CircuitFlow-Token") != expected_token:
+                self._reply(401, {"error": "unauthorized"})
+                return
+            route_path = self.path.split("?")[0]
+            fn = endpoints.get(route_path)
+            if fn is None:
+                self._reply(404, {"error": "no route for %s" % route_path})
+                return
+            length = int(self.headers.get("Content-Length") or 0)
+            raw = self.rfile.read(length) if length else b""
+            try:
+                payload = _json.loads(raw.decode("utf-8")) if raw else {}
+            except Exception:
+                payload = {}
+            if not isinstance(payload, dict):
+                payload = {"value": payload}
+            try:
+                result = fn(payload)
+            except Exception as exc:
+                _log.warning("stdlib webhook %s flow raised: %s", route_path, exc)
+                self._reply(500, {"error": "%s: %s" % (type(exc).__name__, exc)})
+                return
+            status, body = _normalise_result(result)
+            self._reply(status, body)
+
+    return Handler
+
+
+def serve_stdlib(routes: Routes, *, path: str = "/webhook", host: str = "127.0.0.1",
+                 port: int = 8000, token: Optional[str] = None) -> None:
+    """Serve the routes on stdlib http.server, blocking. Local testing."""
+    from http.server import ThreadingHTTPServer
+
+    server = ThreadingHTTPServer((host, int(port)),
+                                 stdlib_handler(routes, path=path, token=token))
+    _log.info("circuitflow stdlib server on http://%s:%d", host, port)
+    try:
+        server.serve_forever()
+    finally:
+        server.server_close()
+
+
+__all__ = ["build_app", "webhook_app", "serve", "flask_app", "serve_flask",
+           "lambda_handler", "django_view", "django_urls", "starlette_app",
+           "stdlib_handler", "serve_stdlib"]

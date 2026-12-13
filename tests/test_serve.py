@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sys
+import threading
 
 import pytest
 
@@ -146,6 +147,111 @@ def test_missing_flask_names_the_extra(monkeypatch):
     monkeypatch.setitem(sys.modules, "flask", None)
     with pytest.raises(CircuitFlowError, match=r"circuitflow\[flask\]"):
         serve.flask_app({"/x": lambda p: p})
+
+
+def test_starlette_dialect():
+    pytest.importorskip("starlette")
+    from starlette.testclient import TestClient as StarletteClient
+
+    app = serve.starlette_app({
+        "/triage": lambda p: {"echo": p},
+        "/made": lambda p: {"statusCode": 201, "body": {"id": p["id"]}},
+    })
+    client = StarletteClient(app, raise_server_exceptions=False)
+    resp = client.post("/triage", json={"ticket": 7})
+    assert resp.status_code == 200 and resp.json() == {"echo": {"ticket": 7}}
+    resp = client.post("/made", json={"id": 3})
+    assert resp.status_code == 201 and resp.json() == {"id": 3}
+    assert client.get("/health").json() == {"ok": True}
+
+
+def test_django_dialect(monkeypatch):
+    pytest.importorskip("django")
+    import types as _types
+
+    import django
+    from django.conf import settings
+    if not settings.configured:
+        from django.urls import path as django_path
+
+        def bad(payload):
+            raise ValueError("kaput")
+
+        urlconf = _types.ModuleType("cf_test_urls")
+        urlconf.urlpatterns = serve.django_urls({
+            "/triage": lambda p: {"echo": p},
+            "/made": lambda p: {"statusCode": 201, "body": {"id": p["id"]}},
+        }) + [
+            django_path("guarded", serve.django_view(bad, token="s3cret")),
+        ]
+        sys.modules["cf_test_urls"] = urlconf
+        settings.configure(DEBUG=False, SECRET_KEY="test",
+                           ROOT_URLCONF="cf_test_urls", ALLOWED_HOSTS=["*"])
+        django.setup()
+    monkeypatch.delenv("CIRCUITFLOW_WEBHOOK_TOKEN", raising=False)
+    from django.test import Client
+
+    client = Client()
+    resp = client.post("/triage", data='{"ticket": 7}',
+                       content_type="application/json")
+    assert resp.status_code == 200
+    assert resp.json() == {"echo": {"ticket": 7}}
+    resp = client.post("/made", data='{"id": 3}', content_type="application/json")
+    assert resp.status_code == 201 and resp.json() == {"id": 3}
+    assert client.get("/triage").status_code == 405
+    assert client.post("/guarded", data="{}", content_type="application/json").status_code == 401
+    resp = client.post("/guarded", data="{}", content_type="application/json",
+                       HTTP_X_CIRCUITFLOW_TOKEN="s3cret")
+    assert resp.status_code == 500
+    assert resp.json() == {"error": "ValueError: kaput"}
+
+
+def test_stdlib_dialect(monkeypatch):
+    import json as _json
+    import urllib.error
+    import urllib.request
+    from http.server import ThreadingHTTPServer
+
+    monkeypatch.delenv("CIRCUITFLOW_WEBHOOK_TOKEN", raising=False)
+    handler = serve.stdlib_handler(
+        {"/triage": lambda p: {"echo": p}}, token="s3cret")
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    base = "http://127.0.0.1:%d" % httpd.server_address[1]
+    try:
+        # token gate first
+        req = urllib.request.Request(base + "/triage", method="POST",
+                                       data=b'{"ticket": 7}',
+                                       headers={"Content-Type": "application/json"})
+        with pytest.raises(urllib.error.HTTPError) as exc:
+            urllib.request.urlopen(req, timeout=10)
+        assert exc.value.code == 401
+
+        req = urllib.request.Request(
+            base + "/triage", method="POST", data=b'{"ticket": 7}',
+            headers={"Content-Type": "application/json",
+                     "X-CircuitFlow-Token": "s3cret"})
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            assert resp.status == 200
+            assert _json.loads(resp.read()) == {"echo": {"ticket": 7}}
+
+        with urllib.request.urlopen(base + "/health", timeout=10) as resp:
+            assert _json.loads(resp.read()) == {"ok": True}
+    finally:
+        httpd.shutdown()
+
+
+def test_missing_django_and_starlette_name_extras(monkeypatch):
+    monkeypatch.setitem(sys.modules, "django", None)
+    with pytest.raises(CircuitFlowError, match=r"circuitflow\[django\]"):
+        serve.django_view(lambda p: p)
+    monkeypatch.setitem(sys.modules, "django", None)
+    with pytest.raises(CircuitFlowError, match=r"circuitflow\[django\]"):
+        serve.django_urls({"/x": lambda p: p})
+    monkeypatch.setitem(sys.modules, "starlette", None)
+    monkeypatch.setitem(sys.modules, "starlette.applications", None)
+    with pytest.raises(CircuitFlowError, match=r"circuitflow\[starlette\]"):
+        serve.starlette_app({"/x": lambda p: p})
 
 
 def test_missing_fastapi_names_the_extra(monkeypatch):

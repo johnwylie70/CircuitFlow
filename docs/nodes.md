@@ -49,7 +49,7 @@ standard-library-only.
 | Vision (OCR, remove-background) | `vision` | `[vision]` | RapidOCR + snipbg (onnxruntime, pip-only); pytesseract/rembg fall back when present |
 | To Vector | `tovec` | `[tovec]` | raster → SVG via vtracer |
 | PDF | `pdf` | `[docs]` | `pdf.render(html)` → PDF bytes via weasyprint |
-| Webhook serve | `serve` | `[serve]` FastAPI, `[flask]` Flask (Lambda: none) | Three dialects, one contract: FastAPI `build_app(...)`, Flask `flask_app(...)`, Lambda `lambda_handler(routes)` — POST JSON in, flow result out |
+| Webhook serve | `serve` | `[serve]` FastAPI, `[flask]`, `[django]`, `[starlette]` (Lambda/stdlib: none) | Every dialect, one contract — POST JSON in, flow result out: FastAPI `build_app(...)`, Flask `flask_app(...)`, Django `django_view(...)` + `django_urls(...)` for your project's urlconf, Starlette `starlette_app(...)`, Lambda `lambda_handler(routes)`, zero-dep `serve_stdlib(...)` |
 | Report | `report` | — (core) | `report(data, model=..., template="executive-summary")` — one model call; returns the document plus `outputExt`/mime hints so `save.files` names it |
 | Vector stores (real backend) | `stores` | `[stores]` | Chroma behind the knowledge `search()` protocol: `chroma_store(name, documents, path)` in code, or `register_engines()` + `CONFIG["stores"]` with `engine="chroma"` |
 | Chat | `chat` | — (core) | `chat(msg, history=[...], model=..., system=...)` — the canvas output modes (`response` / `fullHistory`); `ChatSession` holds the conversation for you |

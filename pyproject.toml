@@ -42,6 +42,8 @@ vision = ["rapidocr", "onnxruntime", "snipbg"]
 tovec = ["vtracer"]
 serve = ["fastapi", "uvicorn"]
 flask = ["flask"]
+django = ["django"]
+starlette = ["starlette"]
 stores = ["chromadb"]
 
 [tool.setuptools.packages.find]
