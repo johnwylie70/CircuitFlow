@@ -34,6 +34,7 @@ PAGES = [
     ("board", "board.md", "The board", "Factories"),
     ("issues", "issues.md", "Jira and GitHub issues", "Factories"),
     ("api", "api.md", "API at a glance", "Reference"),
+    ("debugging", "debugging.md", "Debugging", "Reference"),
 ]
 
 TEMPLATE = """<!doctype html>

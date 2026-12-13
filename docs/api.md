@@ -123,4 +123,4 @@ Studio IDE breakpoint-debugs Python (pause, step, inspect variables)
 while the workflow runs. Standalone, the lib's part of that story is
 this logging plus the board's trails and banners; a `circuitflow run`
 tracing/breakpoint runner for plain-terminal use is still pending (see
-[Flows](flows.md)).
+[Flows](flows.md) and [Debugging](debugging.md)).

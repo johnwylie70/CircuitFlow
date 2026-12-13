@@ -66,6 +66,8 @@ Standalone, `serve()` serves the ticket board itself in the browser — the same
 ## Reference
 
 - [API](api.md) — every public name, one line each
+- [Debugging](debugging.md) — Studio breakpoint debugging, the run log,
+  and the opt-in lib logging
 
 ---
 
