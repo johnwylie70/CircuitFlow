@@ -176,6 +176,16 @@ def test_probe_parsers_read_the_clis_own_words():
     assert info["efforts"] == ["deep"]
 
 
+def test_bare_cli_name_resolves_as_a_cli_model():
+    from circuitflow.models import make
+
+    model = make("claude-code")
+    assert isinstance(model, CliModel) and model.name == "claude-code"
+    bound = make("builder", {"models": {"builder": {
+        "provider": "cli", "cli": "claude-code", "model": "sonnet", "effort": "high"}}})
+    assert bound.model_id == "sonnet" and bound.effort == "high"
+
+
 def test_probe_reports_a_missing_cli_honestly():
     info = probe("ghost-cli-xyz-probe")
     assert info["executable"] is None

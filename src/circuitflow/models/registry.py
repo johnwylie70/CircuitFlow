@@ -114,6 +114,8 @@ def make(
 
     provider = str(entry.get("provider") or "openai").lower()
     model_id = str(entry.get("model") or entry.get("name") or name)
+    if not entry.get("provider") and model_id in DEFAULT_COMMANDS:
+        provider = "cli"  # model="claude-code" / "opencode" / "codex" / "gemini" names the CLI itself
     base_url = str(entry.get("base_url") or "")
     timeout = float(entry.get("timeout") or (900.0 if provider == "cli" else 120.0))
 
