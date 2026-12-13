@@ -79,9 +79,9 @@ curation surface and the trail of what happened.</p>
 <h2 id="the-lanes">The lanes</h2>
 <ul>
 <li><strong>Specs</strong> — abstract briefs (goal, acceptance, no file
-paths). In Circuitry, “Create backlog tickets” splits a spec into jobs
-filed to Backlog. In the Python library, specs are the shelf the split
-will read from (the split itself is a pending slice).</li>
+paths). Right-click a spec card → <strong>Create backlog
+tickets</strong> runs the plant’s model over it and files the split into
+Backlog as ordered jobs (see the card menu below).</li>
 <li><strong>Issues / Jira</strong> — mirrors of your trackers when
 connected; drag an issue onto a lane to take it on (see <a
 href="issues.html">Issues</a>).</li>
@@ -97,6 +97,44 @@ where cards actually are in their walk (working / parked at the human
 gate / approved), whatever lane they were dragged from.</li>
 <li><strong>Shipped</strong> — one card per push: what landed, as one
 record per batch.</li>
+</ul>
+<h2 id="the-fields-that-order-the-work">The fields that order the
+work</h2>
+<p>Three ticket fields carry the relationships; the manager reads them
+deterministically first, and judges with AI where they’re missing:</p>
+<ul>
+<li><strong><code>depends_on</code></strong> — ticket ids that must be
+<strong>done before this one is claimed</strong>. The manager holds the
+ticket until its prerequisites land; the chain also fixes their run
+order inside a feature.</li>
+<li><strong><code>parent_id</code></strong> — the spec this ticket was
+split from. Siblings form one feature: one lane at a time, in dependency
+order, sharing one worktree.</li>
+<li><strong><code>order</code></strong> — the ticket’s position in its
+lane, stamped <code>0, 1, 2…</code> by dragging on the board and stored
+on the ticket. Queued claims follow it, so dragging to the top of Queued
+is “do this next”. Unstamped tickets keep insertion order.</li>
+</ul>
+<p>Missing links are the AI manager’s job: a ticket with no parent and
+no <code>depends_on</code> rows gets judged from its trail and the board
+(reading code once for an unlinked question), and the conclusion is
+stamped back as grouping + reason — advisory over the deterministic
+floor, never instead of the user’s own rows. See <a
+href="factory.html#the-manager">Factory</a>.</p>
+<h2 id="the-card-menu">The card menu</h2>
+<p>Right-click a card (same menu as Circuitry’s board):</p>
+<ul>
+<li><strong>Send to station</strong> (Queued tickets) — the walk starts
+at that station; everything upstream is skipped.</li>
+<li><strong>✦ Create backlog tickets</strong> (specs, marked AI) — the
+plant’s model reads the spec and files coarse jobs into Backlog, each a
+child of the spec (<code>parent_id</code>) with explicit
+<code>depends_on</code> chains and <code>order</code> stamps. Repeating
+a split skips titles already filed from that spec.</li>
+<li><strong>Duplicate</strong> — a copy in the same lane.</li>
+<li><strong>Decline</strong> — off the board and never claimed; the
+ticket stays in the store with its reason.</li>
+<li><strong>Delete</strong> — removed from the store.</li>
 </ul>
 <h2 id="one-ticket-end-to-end">One ticket end to end</h2>
 <ol type="1">

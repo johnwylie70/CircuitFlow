@@ -96,6 +96,13 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a hr
 <span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;id&quot;</span>: <span class="st">&quot;WEB-1&quot;</span>, <span class="st">&quot;title&quot;</span>: <span class="st">&quot;Export CSV includes hidden columns&quot;</span>,</span>
 <span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;status&quot;</span>: <span class="st">&quot;Ready for Factory&quot;</span>, <span class="st">&quot;labels&quot;</span>: [<span class="st">&quot;factory-ready&quot;</span>],</span>
 <span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div>
+<p>Three fields do the ordering work from here on:
+<code>depends_on</code> lists ticket ids that must be done before this
+one is claimed, <code>parent_id</code> links a ticket to the spec it was
+split from, and <code>order</code> is its position in its lane (dragging
+on the board stamps it; Queued claims follow it). The manager reads all
+three deterministically — and where they’re missing, it judges with AI
+instead (see <a href="factory.html#the-manager">Factory</a>).</p>
 <h2 id="pick-the-model-the-stations-will-use">2. Pick the model the
 stations will use</h2>
 <p>Ask each CLI what it accepts, then bind it. (The probe section in <a
@@ -158,6 +165,13 @@ board URL it serves (loopback; port 8000 is the default when you pass no
 <code>port=</code>; <code>host=</code> binds other interfaces, and a
 non-loopback bind requires <code>password=</code>). This is the same
 board as in Circuitry, served by the Python process:</p>
+<p>Put a login on the board with <code>serve(password="…")</code> — or
+set <code>CIRCUITFLOW_BOARD_PASSWORD</code> in the environment instead
+of writing it in code. The login form asks for a username as well as the
+password: it defaults to <code>operator</code>, or whatever you name
+with <code>factory(board_username=…)</code>. Every <code>serve()</code>
+option is tabled in <a href="api.html#serving-the-plant">API at a
+glance</a>.</p>
 <figure>
 <img src="assets/served-board.png"
 alt="The served ticket board: Specs, Backlog, Triage, Queued, In Progress, Review, Approved and Shipped lanes" />

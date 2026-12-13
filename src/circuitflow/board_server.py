@@ -105,6 +105,13 @@ background:linear-gradient(90deg,#06b6d4,#c084fc);-webkit-background-clip:text;b
 .card:active{cursor:grabbing} .card:hover{border-color:#52525b}
 .card.selected{border-color:rgba(144,170,228,.7);background:rgba(144,170,228,.1)}
 .insert-line{height:2px;border-radius:999px;background:#90AAE4;box-shadow:0 0 6px rgba(144,170,228,.8);flex:none}
+.ctxmenu{position:fixed;z-index:9999;min-width:176px;padding:4px 0;border-radius:6px;border:1px solid #3f3f46;background:#18181b;box-shadow:0 8px 24px rgba(0,0,0,.5);font-size:12px}
+.ctx-item{display:flex;align-items:center;gap:.4rem;width:100%;text-align:left;background:none;border:0;color:#d4d4d8;padding:4px 12px;cursor:pointer;font-size:12px}
+.ctx-item:hover{background:#27272a}
+.ctx-head{padding:6px 12px 2px;font-size:10px;color:#71717a}
+.ctx-sep{border-top:1px solid #3f3f46;margin:4px 0}
+.ai-badge{margin-left:auto;font-size:9px;font-weight:600;line-height:1;padding:2px 4px;border-radius:3px;color:#98BE84;background:rgba(152,190,132,.2)}
+.card.splitting{opacity:.55;cursor:wait}
 .card .topline{display:flex;align-items:flex-start;justify-content:space-between;gap:.25rem}
 .card .ttl{color:#e4e4e7;line-height:1.35;display:flex;gap:.35rem;align-items:flex-start}
 .card .prio{font-size:10px;flex:none} .card .rcount{font-size:10px;color:#71717a;flex:none}
@@ -426,6 +433,43 @@ document.querySelectorAll('.resize').forEach(r=>r.addEventListener('pointerdown'
   const up=ev=>{document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);
     prefs({widths:{[col.dataset.state]:Math.max(160,Math.round(w0+ev.clientX-x0))}});};
   document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);}));
+// card context menu (Circuitry parity): right-click a card — Send to
+// station (queued tickets), Create backlog tickets (specs, the AI split),
+// Duplicate, Decline, Delete. The menu is raised on the card, so its
+// actions act on that ticket.
+let ctxMenu=null;
+function closeCtx(){if(ctxMenu){ctxMenu.remove();ctxMenu=null;}}
+document.addEventListener('click',e=>{if(ctxMenu&&!ctxMenu.contains(e.target))closeCtx();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeCtx();});
+function ctxPost(path,fields){return fetch(path,{method:'POST',body:new URLSearchParams(fields)}).then(()=>location.reload());}
+function ctxItem(label,fn,color,title,badge){
+  const b=document.createElement('button');b.type='button';b.className='ctx-item';b.textContent=label;
+  if(color)b.style.color=color;if(title)b.title=title;
+  b.addEventListener('click',()=>{closeCtx();fn();});
+  if(badge){const s=document.createElement('span');s.className='ai-badge';s.textContent=badge;b.appendChild(s);}
+  return b;}
+document.querySelectorAll('.card[data-id]').forEach(c=>{
+  c.addEventListener('contextmenu',e=>{
+    e.preventDefault();closeCtx();
+    const id=c.dataset.id, col=c.closest('.col'), colState=col?col.dataset.state:'';
+    const menu=document.createElement('div');menu.className='ctxmenu';menu.setAttribute('role','menu');
+    const sep=()=>{const d=document.createElement('div');d.className='ctx-sep';menu.appendChild(d);};
+    if(colState==='queued'&&c.dataset.kind==='ticket'&&STATIONS.length){
+      const h=document.createElement('div');h.className='ctx-head';h.textContent='Send to station';menu.appendChild(h);
+      STATIONS.forEach(st=>menu.appendChild(ctxItem(st,()=>ctxPost('/dispatch',{id:id,station:st}),null,'Run the walk from '+st+' — the stations before it are skipped')));
+      sep();
+    }
+    if(c.dataset.kind==='spec'||colState==='specs'){
+      menu.appendChild(ctxItem('✦ Create backlog tickets',()=>{c.classList.add('splitting');ctxPost('/spec-split',{id:id});},'#90AAE4',"Run a harness on this spec (the board's model): it reads the board and files the spec's jobs into Backlog",'AI'));
+      sep();
+    }
+    menu.appendChild(ctxItem('Duplicate',()=>ctxPost('/duplicate',{id:id})));
+    menu.appendChild(ctxItem('Decline',()=>ctxPost('/decline',{id:id}),'#FDE89A'));
+    menu.appendChild(ctxItem('Delete',()=>ctxPost('/delete',{id:id}),'#E36558'));
+    document.body.appendChild(menu);ctxMenu=menu;
+    menu.style.left=Math.max(4,Math.min(e.clientX,innerWidth-menu.offsetWidth-8))+'px';
+    menu.style.top=Math.max(4,Math.min(e.clientY,innerHeight-menu.offsetHeight-8))+'px';
+  });});
 document.getElementById('addlist').addEventListener('click',()=>{
   const name=prompt('New list name'); if(!name) return;
   fetch('/lists',{method:'POST',body:new URLSearchParams({name:name})}).then(()=>location.reload());});
@@ -572,7 +616,9 @@ class BoardServer:
                  queue: Optional[Dict[str, Any]] = None,
                  on_pause: Optional[Any] = None, on_resume: Optional[Any] = None,
                  is_paused: Optional[Any] = None, board_name: Optional[str] = None,
-                 username: Optional[str] = None) -> None:
+                 username: Optional[str] = None,
+                 station_names: Optional[List[str]] = None,
+                 on_spec_split: Optional[Any] = None) -> None:
         self.board = board
         self.password = password
         self.config = config or BoardConfig()
@@ -583,6 +629,11 @@ class BoardServer:
         self.is_paused = is_paused
         self.board_name = board_name
         self.username = username
+        #: Pipeline station names for the card menu's "Send to station".
+        self.station_names = list(station_names or [])
+        #: The plant's spec-split run (the Specs menu's "Create backlog
+        #: tickets"); None when this server has no plant behind it.
+        self.on_spec_split = on_spec_split
         self._sessions = set()
         self._lock = threading.Lock()
         self._httpd: Optional[ThreadingHTTPServer] = None
@@ -643,6 +694,8 @@ class BoardServer:
                         "owner": None, "items": [], "glyph": "🚀", "system": True,
                         "releases": self._releases()})
         for ticket in tickets:
+            if ticket.get("declined"):
+                continue  # declined from the card menu: off the board, kept in the store
             col = next((c for c in columns if c["key"] == self._column_for(ticket, connected)), None)
             if col is not None:
                 col["items"].append(ticket)
@@ -789,6 +842,62 @@ class BoardServer:
                 self.board.update(tid, order=index)
         return self.board.get(effective_id) or ticket
 
+    # -- card context-menu actions (Circuitry parity) -------------------------
+
+    def duplicate_ticket(self, ticket_id: str) -> Dict[str, Any]:
+        ticket = self.board.get(ticket_id)
+        if ticket is None:
+            raise KeyError("no such ticket: %r" % ticket_id)
+        copy = dict(ticket)
+        copy.pop("id", None)
+        copy.pop("declined", None)
+        new_id = "%s-copy" % ticket_id
+        if self.board.get(new_id) is not None:
+            new_id = "%s-copy-%s" % (ticket_id, uuid.uuid4().hex[:4])
+        copy["id"] = new_id
+        copy["trail"] = [{"event": "duplicated", "from": ticket_id, "via": "served-board"}]
+        return self.board.add(copy)
+
+    def decline_ticket(self, ticket_id: str) -> Dict[str, Any]:
+        if self.board.get(ticket_id) is None:
+            raise KeyError("no such ticket: %r" % ticket_id)
+        return self.board.update(
+            ticket_id, declined={"reason": "declined from card menu", "at": time.time()},
+            trail={"event": "declined", "reason": "declined from card menu", "via": "served-board"})
+
+    def delete_ticket(self, ticket_id: str) -> None:
+        if self.board.get(ticket_id) is None:
+            raise KeyError("no such ticket: %r" % ticket_id)
+        delete = getattr(self.board, "delete", None)
+        if not callable(delete):
+            raise ValueError("this board does not support delete: %r" % type(self.board).__name__)
+        delete(ticket_id)
+
+    def dispatch_ticket(self, ticket_id: str, station: str) -> Dict[str, Any]:
+        """Send a queued ticket into the walk at `station` (upstream skipped)."""
+        if station not in self.station_names:
+            raise ValueError("no such station: %r" % station)
+        ticket = self.board.get(ticket_id)
+        if ticket is None:
+            raise KeyError("no such ticket: %r" % ticket_id)
+        if ticket.get("state") != "queued" or ticket.get("kind") == "spec":
+            raise ValueError("only queued tickets can be sent to a station")
+        self.move_to_column(ticket_id, "queued")
+        return self.board.update(
+            ticket_id, dispatch={"station": station, "at": time.time()},
+            trail={"event": "dispatch", "station": station, "via": "served-board"})
+
+    def spec_split(self, ticket_id: str) -> List[str]:
+        """Run the plant's spec-split harness; returns the filed ticket ids."""
+        if self.on_spec_split is None:
+            raise ValueError("spec split needs a plant model — this board was served without one")
+        ticket = self.board.get(ticket_id)
+        if ticket is None:
+            raise KeyError("no such ticket: %r" % ticket_id)
+        if ticket.get("kind") != "spec" and str(ticket.get("list") or "").lower() != "specs":
+            raise ValueError("only a spec can be split: %r" % ticket_id)
+        return list(self.on_spec_split(ticket_id) or [])
+
     def start(self, host: str, port: int) -> str:
         server = self
 
@@ -883,8 +992,8 @@ class BoardServer:
                 # composer text. The script polls instead, and only when idle.
                 return ("<!doctype html><html><head><meta charset='utf-8'>"
                         "<title>%s</title><style>%s</style></head><body>%s"
-                        "<script>const COLLAPSED=%s;</script>%s</body></html>"
-                        % (_esc(title), _CSS, body, collapsed,
+                        "<script>const COLLAPSED=%s;const STATIONS=%s;</script>%s</body></html>"
+                        % (_esc(title), _CSS, body, collapsed, json.dumps(server.station_names),
                            ("<script>%s</script>" % js) if js else ""))
 
             # -- board ---------------------------------------------------------
@@ -974,10 +1083,10 @@ class BoardServer:
                     prio = "<span class='prio' style='color:%s'>P%d</span>" % (color, ticket["priority"])
                 trail = ticket.get("trail") or []
                 rcount = "<span class='rcount' title='%d trail entries'>%d</span>" % (len(trail), len(trail)) if trail else ""
-                bits = ["<div class='card' draggable='true' data-id='%s'><div class='topline'>"
-                        "<span class='ttl'>%s<a href='/?selected=%s'>%s</a></span>%s%s</div>"
-                        % (_esc(ticket["id"]), glyph, tid,
-                           _esc(ticket.get("title", "")) or "<span style='font-style:italic;color:#71717a'>unnamed — name it in the preview</span>", prio, rcount)]
+                bits = [("<div class='card' draggable='true' data-id='%s' data-state='%s' data-kind='%s'><div class='topline'>"
+                         "<span class='ttl'>%s<a href='/?selected=%s'>%s</a></span>%s%s</div>"
+                         % (_esc(ticket["id"]), _esc(state), _esc(ticket.get("kind") or "ticket"), glyph, tid,
+                            _esc(ticket.get("title", "")) or "<span style='font-style:italic;color:#71717a'>unnamed — name it in the preview</span>", prio, rcount))]
                 issue = ticket.get("issue") if isinstance(ticket.get("issue"), dict) else None
                 if issue:
                     bits.append("<div class='row2'>%s</div>" % self._issue_row(issue))
@@ -1474,6 +1583,23 @@ class BoardServer:
                                        str(form.get("before") or "") or None)
                     except (KeyError, ValueError):
                         pass
+                    self._redirect("/")
+                    return
+                if path in ("/duplicate", "/decline", "/delete", "/dispatch", "/spec-split"):
+                    try:
+                        ticket_id = str(form.get("id", ""))
+                        if path == "/duplicate":
+                            server.duplicate_ticket(ticket_id)
+                        elif path == "/decline":
+                            server.decline_ticket(ticket_id)
+                        elif path == "/delete":
+                            server.delete_ticket(ticket_id)
+                        elif path == "/dispatch":
+                            server.dispatch_ticket(ticket_id, str(form.get("station", "")))
+                        else:
+                            server.spec_split(ticket_id)
+                    except Exception:
+                        pass  # a refused gesture changes nothing (the board reloads as-is)
                     self._redirect("/")
                     return
                 if path == "/release":

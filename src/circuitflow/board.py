@@ -31,6 +31,8 @@ STATES = ("queued", "in-flight", "review", "done", "triage")
 
 def _is_ready(ticket: Dict[str, Any], queue: Optional[Dict[str, Any]]) -> bool:
     """Claimable: queued for the factory — not shelf stock (Specs/Backlog)."""
+    if ticket.get("declined"):
+        return False  # declined from the board menu: filed away, never claimed
     if ticket.get("state") != "queued" or ticket.get("kind") == "spec":
         return False
     if str(ticket.get("list") or "").lower() in ("backlog", "specs"):
@@ -86,6 +88,8 @@ class Board(Protocol):
                trail: Optional[Dict[str, Any]] = None, **fields: Any) -> Dict[str, Any]: ...
 
     def get(self, ticket_id: str) -> Optional[Dict[str, Any]]: ...
+
+    def delete(self, ticket_id: str) -> None: ...
 
     def list(self, state: Optional[str] = None) -> List[Dict[str, Any]]: ...
 
@@ -148,6 +152,10 @@ class MemoryBoard:
         with self._lock:
             ticket = self._tickets.get(str(ticket_id))
             return dict(ticket) if ticket else None
+
+    def delete(self, ticket_id: str) -> None:
+        with self._lock:
+            self._tickets.pop(str(ticket_id), None)
 
     def list(self, state: Optional[str] = None) -> List[Dict[str, Any]]:
         with self._lock:
@@ -222,6 +230,11 @@ class SqliteBoard:
     def get(self, ticket_id: str) -> Optional[Dict[str, Any]]:
         with self._lock:
             return self._load(ticket_id)
+
+    def delete(self, ticket_id: str) -> None:
+        with self._lock:
+            self._conn.execute("DELETE FROM tickets WHERE id = ?", (str(ticket_id),))
+            self._conn.commit()
 
     def list(self, state: Optional[str] = None) -> List[Dict[str, Any]]:
         with self._lock:

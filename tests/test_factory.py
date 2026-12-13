@@ -907,6 +907,90 @@ def test_station_own_model_beats_the_plant_model(tmp_path):
     assert resolved.model_id == "claude-opus-5-5" and resolved.effort == "max"
 
 
+def _serve_started(plant, **kwargs):
+    stop = threading.Event()
+    options = {"poll_interval": 0.02, "stop_event": stop, "port": 0, "board_ui": True,
+               "start_paused": True}
+    options.update(kwargs)
+    thread = threading.Thread(target=lambda: plant.serve(**options), daemon=True)
+    thread.start()
+    assert wait_for(lambda: plant.board_url is not None)
+    return stop, thread
+
+
+def test_served_board_card_menu_duplicate_decline_delete_dispatch(tmp_path):
+    import urllib.parse
+    calls = []
+
+    def rec(name):
+        def fn(work):
+            calls.append(name)
+            return {"exit": "complete", "summary": name}
+        fn.__name__ = name
+        return fn
+
+    board = MemoryBoard([ticket("A")])
+    plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=1,
+                    pipeline=[rec("plan"), rec("build"), rec("validate")], gate="human")
+    stop, thread = _serve_started(plant)
+    try:
+        def post(path, **fields):
+            return _post(plant.board_url + path,
+                         data=urllib.parse.urlencode(fields).encode())
+
+        post("/duplicate", id="A")
+        assert board.get("A-copy") is not None and board.get("A-copy")["state"] == "queued"
+        post("/decline", id="A-copy")
+        assert board.get("A-copy").get("declined")
+        assert "A-copy" not in [t["id"] for t in board.ready(QUEUE)]  # declined is never claimed
+        with _get(plant.board_url) as response:
+            assert "data-id='A-copy'" not in response.read().decode()  # off the board
+        post("/delete", id="A-copy")
+        assert board.get("A-copy") is None
+        post("/dispatch", id="A", station="validate")
+        assert board.get("A")["dispatch"]["station"] == "validate"
+        post("/plant/play")
+        assert wait_for(lambda: board.get("A")["state"] == "review")
+        assert calls == ["validate"]  # upstream stations skipped
+    finally:
+        stop.set()
+        thread.join(timeout=10)
+
+
+def test_spec_split_button_files_backlog_jobs_with_dependencies(tmp_path):
+    import urllib.parse
+    jobs = {"jobs": [
+        {"title": "First job", "notes": "Objective\nthe first deliverable\nDone when\nit exists",
+         "depends_on": []},
+        {"title": "Second job", "notes": "Objective\nthe second deliverable\nDone when\nit exists",
+         "depends_on": [1]},
+    ]}
+    scripted = ScriptedModel(Reply(text=json.dumps(jobs)), Reply(text=json.dumps(jobs)))
+    board = MemoryBoard([ticket("S1", title="Big spec", kind="spec", list="specs",
+                                notes="Build the whole thing")])
+    plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=1,
+                    pipeline=[fake("build", complete())], gate="human", model=scripted)
+    stop, thread = _serve_started(plant)
+    try:
+        def split():
+            return _post(plant.board_url + "/spec-split",
+                         data=urllib.parse.urlencode({"id": "S1"}).encode())
+
+        split()
+        backlog = [t for t in board.list() if t.get("list") == "Backlog"]
+        assert [t["title"] for t in backlog] == ["First job", "Second job"]
+        assert backlog[0]["parent_id"] == "S1" and backlog[1]["parent_id"] == "S1"
+        assert backlog[1]["depends_on"] == [backlog[0]["id"]]
+        assert backlog[0]["order"] < backlog[1]["order"]
+        assert board.get("S1")["state"] == "queued"  # the spec itself stays put
+        assert any(e.get("event") == "spec-split" for e in board.get("S1")["trail"])
+        split()  # repeating a split files nothing twice
+        assert len([t for t in board.list() if t.get("list") == "Backlog"]) == 2
+    finally:
+        stop.set()
+        thread.join(timeout=10)
+
+
 def test_serve_can_start_paused(tmp_path):
     board = MemoryBoard([ticket("T1")])
     plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=1,

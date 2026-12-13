@@ -25,6 +25,13 @@ board.add({
 })
 ```
 
+Three fields do the ordering work from here on: `depends_on` lists ticket
+ids that must be done before this one is claimed, `parent_id` links a
+ticket to the spec it was split from, and `order` is its position in its
+lane (dragging on the board stamps it; Queued claims follow it). The
+manager reads all three deterministically — and where they're missing,
+it judges with AI instead (see [Factory](factory.md#the-manager)).
+
 ## 2. Pick the model the stations will use
 
 Ask each CLI what it accepts, then bind it. (The probe section in
@@ -96,9 +103,16 @@ if __name__ == "__main__":
 `serve()` prints nothing and runs until stopped. Open
 **http://127.0.0.1:8765** in your browser — that is the board URL it
 serves (loopback; port 8000 is the default when you pass no `port=`;
-`host=` binds other
-interfaces, and a non-loopback bind requires `password=`). This is the
-same board as in Circuitry, served by the Python process:
+`host=` binds other interfaces, and a non-loopback bind requires
+`password=`). This is the same board as in Circuitry, served by the
+Python process:
+
+Put a login on the board with `serve(password="…")` — or set
+`CIRCUITFLOW_BOARD_PASSWORD` in the environment instead of writing it in
+code. The login form asks for a username as well as the password: it
+defaults to `operator`, or whatever you name with
+`factory(board_username=…)`. Every `serve()` option is tabled in
+[API at a glance](api.md#serving-the-plant).
 
 ![The served ticket board: Specs, Backlog, Triage, Queued, In Progress, Review, Approved and Shipped lanes](assets/served-board.png)
 

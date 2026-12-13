@@ -35,6 +35,7 @@ the lane interior; only the interior is yours.
 from __future__ import annotations
 
 import inspect
+import json
 import os
 import re
 import shutil
@@ -845,24 +846,132 @@ class Factory:
             drafts = self.splitter(dict(spec)) or []
         else:
             drafts = [{"title": spec.get("title", ""), "notes": spec.get("notes", "")}]
+        return self._file_split_drafts(spec, drafts)
+
+    def _file_split_drafts(self, spec: Dict[str, Any], drafts: List[Dict[str, Any]]) -> List[str]:
+        """File split drafts to Backlog as children of the spec, in order.
+
+        A draft's explicit `depends_on` wins — entries name a sibling by
+        draft id, title, or 1-based position; a draft with no `depends_on`
+        key chains onto the job before it. Titles already filed from this
+        spec are skipped (repeating a split is safe), and filed jobs take
+        the next `order` stamps at the foot of Backlog.
+        """
+        existing = [t for t in self._board.list()
+                    if str(t.get("parent_id") or "") == str(spec["id"])]
+        by_title = {t.get("title"): t["id"] for t in existing}
+        backlog_orders = [t["order"] for t in self._board.list()
+                          if str(t.get("list") or "").lower() == "backlog"
+                          and isinstance(t.get("order"), (int, float))
+                          and not isinstance(t.get("order"), bool)]
+        base_order = (max(backlog_orders) + 1) if backlog_orders else 0
         filed: List[str] = []
+        by_ref: Dict[str, str] = {}
         previous: Optional[str] = None
         for i, draft in enumerate(drafts):
+            title = draft.get("title") or spec.get("title", "")
             ticket_id = str(draft.get("id") or "%s-%d" % (spec["id"], i + 1))
+            if title in by_title:
+                existing_id = by_title[title]
+                by_ref[title] = existing_id
+                by_ref[str(i + 1)] = existing_id
+                by_ref[ticket_id] = existing_id
+                previous = existing_id
+                continue
             if self._board.get(ticket_id) is not None:
                 ticket_id = "%s-%s" % (ticket_id, uuid.uuid4().hex[:4])
+            raw_deps = draft.get("depends_on", None)
+            if raw_deps is None:
+                raw_deps = [previous] if previous else []
+            deps: List[str] = []
+            for ref in raw_deps or []:
+                resolved = by_ref.get(str(ref))
+                if resolved is None and isinstance(ref, int) and 1 <= ref <= len(filed):
+                    resolved = filed[ref - 1]
+                if resolved and resolved not in deps:
+                    deps.append(resolved)
             self._board.add({
                 "id": ticket_id,
-                "title": draft.get("title") or spec.get("title", ""),
+                "title": title,
                 "kind": "ticket", "list": "Backlog", "state": "queued",
                 "status": spec.get("status"), "labels": list(spec.get("labels") or []),
                 "priority": spec.get("priority"), "parent_id": spec["id"],
-                "depends_on": [previous] if previous else [],
+                "depends_on": deps, "order": base_order + len(filed),
                 "notes": draft.get("notes", ""),
             })
+            by_ref[title] = ticket_id
+            by_ref[str(i + 1)] = ticket_id
+            by_ref[ticket_id] = ticket_id
             filed.append(ticket_id)
             previous = ticket_id
         return filed
+
+    def run_spec_split(self, spec_id: str) -> List[str]:
+        """The board's "Create backlog tickets" run, on demand.
+
+        A custom `splitter=` supplies the drafts; otherwise the plant's
+        model plans the split (one model call, JSON jobs out). Jobs file
+        to Backlog as children of the spec — the gate path's filing, at
+        human request, with nothing scheduled.
+        """
+        spec = self._board.get(spec_id) if self._board else None
+        if spec is None:
+            raise KeyError("no such ticket: %r" % spec_id)
+        if self.splitter is not None:
+            drafts = self.splitter(dict(spec)) or []
+        else:
+            drafts = self._model_spec_split(spec)
+        filed = self._file_split_drafts(spec, drafts)
+        if filed:
+            self._board.update(spec_id, trail={"event": "spec-split", "filed": list(filed),
+                                               "via": "served-board"})
+        return filed
+
+    def _model_spec_split(self, spec: Dict[str, Any]) -> List[Dict[str, Any]]:
+        """One model call that plans a spec into coarse backlog jobs."""
+        model = self._resolved_model(
+            self._effective("utilityModel", self.utility_model) or self._effective_model())
+        if isinstance(model, str):
+            from .models.registry import resolve as _resolve_model
+            model = _resolve_model(model, {"CONFIG": self._config or {}}, "the spec split")
+        if model is None:
+            raise CircuitFlowError("spec split needs a model: name one with model=/utility_model=")
+        others = [t for t in self._board.list() if t["id"] != spec["id"]][:40]
+        digest = "\n".join("- [%s] %s (%s)" % (t["id"], t.get("title", ""),
+                                               t.get("list") or t.get("state", "")) for t in others)
+        brief = (
+            "You plan work for a software factory. You read a spec and break it into "
+            "logical chunks of work — each chunk something we could verify when it is "
+            "done. A ticket is one deliverable that goes through the whole pipeline "
+            "(plan, build, validate, review); it is not an implementation step — plan "
+            "expands each ticket later. Split only where the spec genuinely has "
+            "separate deliverables with their own acceptance, or a prerequisite that "
+            "must land first. ONE ticket is a valid answer, often the right one. "
+            "Each job's notes use labelled sections on their own lines: Objective, "
+            "Done when, Serves, Read (e.g. 'spec: <title>'). Reply with JSON only: "
+            '{"jobs": [{"title": "...", "notes": "...", "depends_on": [1]}]} — '
+            "depends_on entries are 1-based positions in this jobs array (or sibling "
+            "titles) for jobs whose output this one consumes; omit it otherwise. "
+            "Never more than 12 jobs."
+        )
+        turn = ("THE SPEC (%s): %s\n%s\n\nTHE BOARD (context):\n%s"
+                % (spec["id"], spec.get("title", ""), spec.get("notes") or "(no notes)",
+                   digest or "(empty apart from this spec)"))
+        reply = model.complete([{"role": "system", "content": brief},
+                                {"role": "user", "content": turn}])
+        text = (reply.text or "").strip()
+        start = min([i for i in (text.find("{"), text.find("[")) if i >= 0], default=-1)
+        if start < 0:
+            raise CircuitFlowError("spec split returned no JSON jobs: %r" % text[:200])
+        try:
+            parsed = json.loads(text[start:])
+        except ValueError as exc:
+            raise CircuitFlowError("spec split returned unparseable JSON: %s" % exc) from exc
+        jobs = parsed.get("jobs") if isinstance(parsed, dict) else parsed
+        if not isinstance(jobs, list):
+            raise CircuitFlowError("spec split returned no jobs list: %r" % text[:200])
+        drafts = [j for j in jobs if isinstance(j, dict) and str(j.get("title") or "").strip()]
+        return drafts[:12]
 
     def _call_station_once(self, item: Any, work: Dict[str, Any], project: Path,
                            model_override: Any = None) -> Dict[str, Any]:
@@ -1003,7 +1112,13 @@ class Factory:
         index = {key: i for i, key in enumerate(keys)}
         attempts: Dict[str, int] = {}
         i = 0
-        current = envelope
+        # A board dispatch ("Send to station") enters the walk at its
+        # station; the marker is consumed here, once.
+        dispatch = envelope.get("dispatch") if isinstance(envelope.get("dispatch"), dict) else {}
+        start_station = dispatch.get("station")
+        if isinstance(start_station, str) and start_station in index:
+            i = index[start_station]
+        current = {k: v for k, v in envelope.items() if k != "dispatch"}
         while i < len(self._pipeline):
             key, item = self._pipeline[i]
             # Incoming snapshot: a send_back routes a copy of the INCOMING
@@ -1612,7 +1727,9 @@ class Factory:
                                      project_label=str(self._root), queue=self.queue,
                                      on_pause=paused.set, on_resume=paused.clear,
                                      is_paused=paused.is_set, board_name=self.board_name,
-                                     username=self.board_username)
+                                     username=self.board_username,
+                                     station_names=[key for key, _ in self._pipeline],
+                                     on_spec_split=self.run_spec_split)
                 try:
                     served_url = server.start(host, 8000 if port is None else port)
                 except OSError as exc:

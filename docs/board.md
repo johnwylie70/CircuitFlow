@@ -8,10 +8,9 @@ surface and the trail of what happened.
 
 ## The lanes
 
-- **Specs** — abstract briefs (goal, acceptance, no file paths). In
-  Circuitry, "Create backlog tickets" splits a spec into jobs filed to
-  Backlog. In the Python library, specs are the shelf the split will
-  read from (the split itself is a pending slice).
+- **Specs** — abstract briefs (goal, acceptance, no file paths). Right-click
+  a spec card → **Create backlog tickets** runs the plant's model over it
+  and files the split into Backlog as ordered jobs (see the card menu below).
 - **Issues / Jira** — mirrors of your trackers when connected; drag an
   issue onto a lane to take it on (see [Issues](issues.md)).
 - **Backlog** — the curation shelf. Work waits here until you pick it.
@@ -23,6 +22,43 @@ surface and the trail of what happened.
   actually are in their walk (working / parked at the human gate /
   approved), whatever lane they were dragged from.
 - **Shipped** — one card per push: what landed, as one record per batch.
+
+## The fields that order the work
+
+Three ticket fields carry the relationships; the manager reads them
+deterministically first, and judges with AI where they're missing:
+
+- **`depends_on`** — ticket ids that must be **done before this one is
+  claimed**. The manager holds the ticket until its prerequisites land;
+  the chain also fixes their run order inside a feature.
+- **`parent_id`** — the spec this ticket was split from. Siblings form
+  one feature: one lane at a time, in dependency order, sharing one
+  worktree.
+- **`order`** — the ticket's position in its lane, stamped `0, 1, 2…` by
+  dragging on the board and stored on the ticket. Queued claims follow
+  it, so dragging to the top of Queued is "do this next". Unstamped
+  tickets keep insertion order.
+
+Missing links are the AI manager's job: a ticket with no parent and no
+`depends_on` rows gets judged from its trail and the board (reading code
+once for an unlinked question), and the conclusion is stamped back as
+grouping + reason — advisory over the deterministic floor, never instead
+of the user's own rows. See [Factory](factory.md#the-manager).
+
+## The card menu
+
+Right-click a card (same menu as Circuitry's board):
+
+- **Send to station** (Queued tickets) — the walk starts at that station;
+  everything upstream is skipped.
+- **✦ Create backlog tickets** (specs, marked AI) — the plant's model
+  reads the spec and files coarse jobs into Backlog, each a child of the
+  spec (`parent_id`) with explicit `depends_on` chains and `order`
+  stamps. Repeating a split skips titles already filed from that spec.
+- **Duplicate** — a copy in the same lane.
+- **Decline** — off the board and never claimed; the ticket stays in the
+  store with its reason.
+- **Delete** — removed from the store.
 
 ## One ticket end to end
 

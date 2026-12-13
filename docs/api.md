@@ -50,9 +50,30 @@ See [Knowledge](knowledge.md).
 
 | Name | What it is |
 |---|---|
-| `Board` | The protocol: `add/ready/claim/update/get/list/report/reports` |
+| `Board` | The protocol: `add/ready/claim/update/get/delete/list/report/reports` |
 | `MemoryBoard` | Ephemeral board (tests, embedding) |
 | `SqliteBoard` | The local board: tickets + reports in the project's sqlite file |
 
 A custom board (Jira/GitHub adapter, your own system) implements the
 same surface and feeds the plant unchanged. See [Factory](factory.md).
+
+## Serving the plant — `factory(...).serve()`
+
+`serve()` runs the plant until stopped (`once()` takes one CI batch
+instead). With a lib-owned board it also serves the ticket board in the
+browser; `board_ui` overrides that default.
+
+| Option | Default | What it does |
+|---|---|---|
+| `host=` | `127.0.0.1` | Bind address (loopback). A non-loopback bind **requires** `password=` |
+| `port=` | `8000` | Board port (`port=0` picks a free one; read `plant.board_url`) |
+| `password=` | env `CIRCUITFLOW_BOARD_PASSWORD`, else none | Board login. No password = open on loopback only |
+| `board_ui=` | follows board ownership | Force the served board on (`True`) or run headless (`False`) |
+| `poll_interval=` | `0.5` | Seconds between claim polls |
+| `start_paused=` | `False` | Come up paused — the header's **▶ Run** starts claiming |
+| `stop_event=` | — | A `threading.Event` the caller sets to stop `serve()` |
+
+The login form's username defaults to `operator`; set it once with
+`factory(board_username=…)` (or in the board's config panel). Options
+beyond serving — pipeline, lanes, gate, models, worktree scope — are
+declaration arguments on `factory(...)` itself; see [Factory](factory.md).

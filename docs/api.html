@@ -247,7 +247,7 @@ href="tutorial.html">Tutorial</a></td>
 <tr>
 <td><code>Board</code></td>
 <td>The protocol:
-<code>add/ready/claim/update/get/list/report/reports</code></td>
+<code>add/ready/claim/update/get/delete/list/report/reports</code></td>
 </tr>
 <tr>
 <td><code>MemoryBoard</code></td>
@@ -262,6 +262,73 @@ href="tutorial.html">Tutorial</a></td>
 <p>A custom board (Jira/GitHub adapter, your own system) implements the
 same surface and feeds the plant unchanged. See <a
 href="factory.html">Factory</a>.</p>
+<h2 id="serving-the-plant-factory....serve">Serving the plant —
+<code>factory(...).serve()</code></h2>
+<p><code>serve()</code> runs the plant until stopped
+(<code>once()</code> takes one CI batch instead). With a lib-owned board
+it also serves the ticket board in the browser; <code>board_ui</code>
+overrides that default.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Option</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>host=</code></td>
+<td><code>127.0.0.1</code></td>
+<td>Bind address (loopback). A non-loopback bind
+<strong>requires</strong> <code>password=</code></td>
+</tr>
+<tr>
+<td><code>port=</code></td>
+<td><code>8000</code></td>
+<td>Board port (<code>port=0</code> picks a free one; read
+<code>plant.board_url</code>)</td>
+</tr>
+<tr>
+<td><code>password=</code></td>
+<td>env <code>CIRCUITFLOW_BOARD_PASSWORD</code>, else none</td>
+<td>Board login. No password = open on loopback only</td>
+</tr>
+<tr>
+<td><code>board_ui=</code></td>
+<td>follows board ownership</td>
+<td>Force the served board on (<code>True</code>) or run headless
+(<code>False</code>)</td>
+</tr>
+<tr>
+<td><code>poll_interval=</code></td>
+<td><code>0.5</code></td>
+<td>Seconds between claim polls</td>
+</tr>
+<tr>
+<td><code>start_paused=</code></td>
+<td><code>False</code></td>
+<td>Come up paused — the header’s <strong>▶ Run</strong> starts
+claiming</td>
+</tr>
+<tr>
+<td><code>stop_event=</code></td>
+<td>—</td>
+<td>A <code>threading.Event</code> the caller sets to stop
+<code>serve()</code></td>
+</tr>
+</tbody>
+</table>
+<p>The login form’s username defaults to <code>operator</code>; set it
+once with <code>factory(board_username=…)</code> (or in the board’s
+config panel). Options beyond serving — pipeline, lanes, gate, models,
+worktree scope — are declaration arguments on <code>factory(...)</code>
+itself; see <a href="factory.html">Factory</a>.</p>
 
 </main>
 </body>

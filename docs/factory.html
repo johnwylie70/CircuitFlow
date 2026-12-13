@@ -387,6 +387,15 @@ reads. It never creates a worktree and never starts a session
 itself.</li>
 <li><strong>The plan is data.</strong> It is stored with the run, so
 “why was this deferred?” is answerable, and a test can replay it.</li>
+<li><strong>The fields it reads.</strong> <code>depends_on</code>
+(ticket ids that must be done first — the claim waits on them, and they
+fix the order), <code>parent_id</code> (the spec a ticket was split from
+— siblings are one feature, one worktree), and <code>order</code> (the
+ticket’s position in its lane, stamped by board drags; Queued claims
+follow it). Where they’re missing, judgement is the AI manager’s:
+trails, board state, one read-only code look for an unlinked question,
+then a grouping stamped with its reason — advisory over the
+deterministic floor, so a missing plan never stalls a clean board.</li>
 <li><strong>The policy lives in a file</strong> — priorities, release
 rules, lane limits, house constraints — so the factory file stays
 short.</li>

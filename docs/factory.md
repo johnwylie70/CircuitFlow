@@ -254,6 +254,14 @@ def schedule(work: dict) -> dict:
   worktree and never starts a session itself.
 - **The plan is data.** It is stored with the run, so "why was this deferred?"
   is answerable, and a test can replay it.
+- **The fields it reads.** `depends_on` (ticket ids that must be done first —
+  the claim waits on them, and they fix the order), `parent_id` (the spec a
+  ticket was split from — siblings are one feature, one worktree), and
+  `order` (the ticket's position in its lane, stamped by board drags;
+  Queued claims follow it). Where they're missing, judgement is the AI
+  manager's: trails, board state, one read-only code look for an unlinked
+  question, then a grouping stamped with its reason — advisory over the
+  deterministic floor, so a missing plan never stalls a clean board.
 - **The policy lives in a file** — priorities, release rules, lane limits,
   house constraints — so the factory file stays short.
 
