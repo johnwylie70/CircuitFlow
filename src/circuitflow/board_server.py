@@ -7,7 +7,9 @@ the same order (Specs, Issues, Jira, custom lists incl. Backlog, Triage,
 Queued, In Progress, Review, Approved, Shipped), same dark zinc styling
 and tints, same header gestures (New ticket composer, Run/Stop, + List,
 the gear that slides the config panel in from the right, search), drag a
-card between lanes, drag a column header to rearrange lanes, collapse a
+card between lanes (or move it from the card menu's Move submenu — other
+lanes only, landing with the target lane scrolled into view; on a phone
+the preview and config panels take the whole screen), drag a column header to rearrange lanes, collapse a
 lane to its shelf strip, rename lanes, and the FactoryConfigPanel fields
 persisted to the project's `.circuitflow/config.json` for the plant to read.
 
@@ -198,6 +200,19 @@ footer.sync{display:flex;align-items:center;gap:.4rem;padding:.4rem .6rem;border
 .pv-empty{font-size:12px;color:#71717a;font-style:italic;text-align:center;padding:.75rem 0}
 .pv-logrow{font-size:11px;color:#a1a1aa;padding:.25rem 0;border-bottom:1px solid #27272a}
 main.below{flex-direction:column} main.below #preview{width:auto;height:42%;flex:none;border-left:0;border-top:1px solid rgba(63,63,70,.6)}
+@media (max-width:600px){
+  /* PHONE (owner, 2026-12-13): the preview and the config slide-out take the
+     WHOLE screen — a 380px side panel or a 42% strip below the board cannot
+     work at phone width. The preview only renders with a ticket open, so
+     full-view never covers the board uninvited; its ✕ (finger-sized here)
+     is the way back. Menu rows grow to touch size too. */
+  #preview{position:fixed;inset:0;width:auto;flex:none;z-index:60;border-left:0}
+  main.below #preview{height:auto}
+  #preview .pv-icon{padding:.55rem .65rem;font-size:15px}
+  #configPanel{width:100%;left:0}
+  .ctx-item{padding:9px 14px}
+  #composer{min-width:0;flex-basis:100%}
+}
 """.strip()
 
 _JS = r"""
@@ -548,6 +563,45 @@ document.querySelectorAll('.card[data-id]').forEach(c=>{
         ctxPost('/spec-split',{id:id}).finally(()=>{splitInFlight=false;});},'#90AAE4',"Run a harness on this spec (the board's model): it reads the board and files the spec's jobs into Backlog",'AI'));
       sep();
     }
+    // Move (Circuitry parity, 2026-12-13): the OTHER lanes only — the
+    // phone's lane-change, since dragging is a mouse gesture. Picking one
+    // moves the ticket, uncollapses the target lane if it is a shelf strip
+    // (the ticket would land invisible inside it), and lands with that lane
+    // scrolled into view: sessionStorage survives the reload every board
+    // action ends in (moveTicket reloads), and the boot scroll at the foot
+    // of this script consumes it. Inline-expanding submenu (a fly-out would
+    // clip at the screen edge on a phone).
+    const laneEls=[...document.querySelectorAll('.col[data-state],.shelf[data-state]')]
+      .filter(el=>el.dataset.state&&el.dataset.state!==colState);
+    if(laneEls.length){
+      const moveBtn=document.createElement('button');moveBtn.type='button';moveBtn.className='ctx-item';
+      moveBtn.setAttribute('role','menuitem');moveBtn.setAttribute('aria-expanded','false');
+      moveBtn.title='Move to another lane';
+      moveBtn.innerHTML="<span style='flex:1'>Move</span><span aria-hidden='true'>›</span>";
+      const moveSub=document.createElement('div');moveSub.style.display='none';moveSub.setAttribute('role','menu');
+      moveBtn.addEventListener('click',e=>{e.stopPropagation();
+        const open=moveSub.style.display!=='none';
+        moveSub.style.display=open?'none':'block';
+        moveBtn.setAttribute('aria-expanded',String(!open));});
+      moveBtn.addEventListener('mouseenter',()=>{
+        moveSub.style.display='block';moveBtn.setAttribute('aria-expanded','true');});
+      laneEls.forEach(el=>{
+        const st=el.dataset.state;
+        const h=el.querySelector('h2');
+        const vn=el.querySelector('.vname');
+        const b=document.createElement('button');b.type='button';b.className='ctx-item';
+        b.style.paddingLeft='26px';b.textContent=(h&&h.dataset.label)||(vn&&vn.textContent)||st;
+        b.addEventListener('click',()=>{closeCtx();
+          try{sessionStorage.setItem('cf-scroll-lane',st);}catch(_){}
+          if(el.classList.contains('shelf')){
+            fetch('/api/prefs',{method:'POST',headers:{'Content-Type':'application/json'},
+              body:JSON.stringify({collapsed:COLLAPSED.filter(k=>k!==st)})})
+              .then(()=>moveTicket(id,st,null),()=>moveTicket(id,st,null));
+          }else moveTicket(id,st,null);});
+        moveSub.appendChild(b);});
+      menu.appendChild(moveBtn);menu.appendChild(moveSub);
+      const moveSep=document.createElement('div');moveSep.className='ctx-sep';menu.appendChild(moveSep);
+    }
     menu.appendChild(ctxItem('Duplicate',()=>ctxPost('/duplicate',{id:id})));
     menu.appendChild(ctxItem('Decline',()=>ctxPost('/decline',{id:id}),'#FDE89A'));
     menu.appendChild(ctxItem('Delete',()=>ctxPost('/delete',{id:id}),'#E36558'));
@@ -567,6 +621,16 @@ document.getElementById('noteseditbtn')?.addEventListener('click',()=>{
   document.getElementById('noteseditbtn').textContent=editing?'Edit':'View';});
 document.getElementById('pvlayout')?.addEventListener('click',()=>{
   document.querySelector('main')?.classList.toggle('below');});
+// A Move just landed (its target lane was stashed across the reload in
+// sessionStorage): bring that lane into view and flash it, so the eye finds
+// the ticket it just moved — on a phone the lane may be a screenful right.
+try{
+  const lane=sessionStorage.getItem('cf-scroll-lane');
+  if(lane){sessionStorage.removeItem('cf-scroll-lane');
+    const q='[data-state="'+lane.replace(/["\\]/g,'\\$&')+'"]';
+    const el=document.querySelector('.col'+q)||document.querySelector('.shelf'+q);
+    if(el){el.scrollIntoView({behavior:'smooth',inline:'start',block:'nearest'});
+      el.classList.add('drop');setTimeout(()=>el.classList.remove('drop'),1600);}}}catch(_){}
 """.strip()
 
 
@@ -1097,7 +1161,12 @@ class BoardServer:
                 collapsed = json.dumps(server.config.collapsed())
                 # No meta-refresh: it reloaded the page mid-typing and ate
                 # composer text. The script polls instead, and only when idle.
+                # The viewport meta is what makes the phone layout reachable at
+                # all: without it a real phone lays out at ~980px and the
+                # max-width:600px rules below never fire (owner, 2026-12-13:
+                # "didn't see responsive layout" on the actual device).
                 return ("<!doctype html><html><head><meta charset='utf-8'>"
+                        "<meta name='viewport' content='width=device-width, initial-scale=1'>"
                         "<title>%s</title><style>%s</style></head><body>%s"
                         "<script>const COLLAPSED=%s;const STATIONS=%s;</script>%s</body></html>"
                         % (_esc(title), _CSS, body, collapsed, json.dumps(server.station_names),

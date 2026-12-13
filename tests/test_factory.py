@@ -556,6 +556,35 @@ def test_served_board_shows_the_board_and_approves_the_gate(tmp_path):
         thread.join(timeout=10)
 
 
+def test_served_board_phone_full_view_panels_and_move_submenu(tmp_path):
+    # Phone (2026-12-13): preview + config fill the screen under 600px, and
+    # the card menu's Move submenu offers the other lanes, moving the ticket
+    # and scrolling the target lane into view across the reload.
+    board = MemoryBoard([ticket("T1", title="Widget sprocket")])
+    plant, stop, thread = _start_served_plant(board, tmp_path, board_ui=True)
+    try:
+        with _get(plant.board_url) as response:
+            page = response.read().decode()
+        # without the viewport meta a real phone lays out at ~980px and the
+        # media query below never fires — the meta is half the feature.
+        assert "<meta name='viewport' content='width=device-width, initial-scale=1'>" in page
+        assert "@media (max-width:600px)" in page
+        assert "#preview{position:fixed;inset:0" in page
+        assert "#configPanel{width:100%" in page
+        # the Move submenu: other lanes only (the current column is filtered
+        # out client-side), and the landing lane is stashed for the reload.
+        assert "cf-scroll-lane" in page
+        assert ".filter(el=>el.dataset.state&&el.dataset.state!==colState)" in page
+        assert "scrollIntoView({behavior:'smooth',inline:'start',block:'nearest'})" in page
+        # the preview's close ✕ exists (the phone's way back from full-view)
+        with _get(plant.board_url + "/?selected=T1") as response:
+            detail = response.read().decode()
+        assert "title='Close'>✕</a>" in detail
+    finally:
+        stop.set()
+        thread.join(timeout=10)
+
+
 def test_served_board_login_password_set_in_code(tmp_path):
     import http.cookiejar
     import urllib.error
