@@ -809,6 +809,44 @@ themselves
 (<code>work</code>/<code>exit</code>/<code>findings</code>/<code>attempts</code>).
 Inside a lane the step adapters call through the plant’s station proxy,
 exactly as in the other dialects.</p>
+<h2 id="the-strands-dialect">The Strands dialect</h2>
+<p>The factory writer’s dialect choice also writes the lane as a Strands
+graph (<code>pip install circuitflow[strands]</code>). Short form: the
+bridge builds the graph for you —
+<code>build_lane_workflow([...], loopbacks={...})</code> and
+<code>run_lane_workflow(graph, ticket)</code> in the lane. Long form:
+the graph written out Strands-style, one editable executor class per
+station on a <code>GraphBuilder</code>, edges conditioned on the lane
+exit:</p>
+<div class="sourceCode" id="cb14"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> strands.multiagent.graph <span class="im">import</span> GraphBuilder</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> factory, stations</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.strands <span class="im">import</span> StationExecutor, run_lane_workflow, station_looped_back, station_proceeds</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ValidateNode(StationExecutor):</span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>):</span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>        <span class="bu">super</span>().<span class="fu">__init__</span>(<span class="st">&quot;validate&quot;</span>, loopback<span class="op">=</span>(<span class="st">&quot;build&quot;</span>, <span class="dv">3</span>))</span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> run_station(<span class="va">self</span>, work):</span>
+<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> stations.validate(work)</span>
+<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-14"><a href="#cb14-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-15"><a href="#cb14-15" aria-hidden="true" tabindex="-1"></a>builder <span class="op">=</span> GraphBuilder()</span>
+<span id="cb14-16"><a href="#cb14-16" aria-hidden="true" tabindex="-1"></a>builder.add_node(ValidateNode(), node_id<span class="op">=</span><span class="st">&quot;validate&quot;</span>)</span>
+<span id="cb14-17"><a href="#cb14-17" aria-hidden="true" tabindex="-1"></a>builder.set_entry_point(<span class="st">&quot;build&quot;</span>)</span>
+<span id="cb14-18"><a href="#cb14-18" aria-hidden="true" tabindex="-1"></a>builder.add_edge(<span class="st">&quot;validate&quot;</span>, <span class="st">&quot;build&quot;</span>, condition<span class="op">=</span>station_looped_back(<span class="st">&quot;validate&quot;</span>, <span class="st">&quot;build&quot;</span>, <span class="dv">3</span>))</span>
+<span id="cb14-19"><a href="#cb14-19" aria-hidden="true" tabindex="-1"></a>builder.add_edge(<span class="st">&quot;validate&quot;</span>, <span class="st">&quot;review&quot;</span>, condition<span class="op">=</span>station_proceeds(<span class="st">&quot;validate&quot;</span>, has_loopback<span class="op">=</span><span class="va">True</span>))</span>
+<span id="cb14-20"><a href="#cb14-20" aria-hidden="true" tabindex="-1"></a>lane_graph <span class="op">=</span> builder.build()</span></code></pre></div>
+<p>Graph nodes must be executors, so the bridge’s
+<code>StationExecutor</code> (a <code>MultiAgentBase</code>) is the node
+unit: it runs the station on the envelope in the invocation state,
+merges the result, and records the exit the edge conditions read.
+<code>send_back</code> within its bound traverses the loop-back edge;
+exhaustion and give_up traverse no edge, so the walk ends with the exit
+restored for the plant to triage. Inside a lane the executors call
+through the plant’s station proxy, exactly as in the other dialects.</p>
 <h2 id="status-and-remaining-slices">Status and remaining slices</h2>
 <p>Implemented: the runner core (shortform + longform, manager
 validation, loop-backs, gate hold, <code>then</code>, worktrees,

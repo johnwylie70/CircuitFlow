@@ -167,7 +167,8 @@ pip install circuitflow
 
 Optional extras, only if you use them: `circuitflow[langgraph]`,
 `circuitflow[adk]`, `circuitflow[maf]`, `circuitflow[openai]`,
-`circuitflow[beeai]`, `circuitflow[crewai]`, `circuitflow[llama]`
+`circuitflow[beeai]`, `circuitflow[crewai]`, `circuitflow[llama]`,
+`circuitflow[strands]`
 (framework dialects; BeeAI needs Python >=3.11,<3.14, CrewAI
 >=3.10,<3.14),
 `circuitflow[postgres]` (Postgres-backed boards). From source:

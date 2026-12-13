@@ -686,6 +686,48 @@ themselves (`work`/`exit`/`findings`/`attempts`). Inside a lane the
 step adapters call through the plant's station proxy, exactly as in
 the other dialects.
 
+## The Strands dialect
+
+The factory writer's dialect choice also writes the lane as a Strands
+graph (`pip install circuitflow[strands]`). Short form: the bridge
+builds the graph for you — `build_lane_workflow([...],
+loopbacks={...})` and `run_lane_workflow(graph, ticket)` in the lane.
+Long form: the graph written out Strands-style, one editable executor
+class per station on a `GraphBuilder`, edges conditioned on the lane
+exit:
+
+```python
+from strands.multiagent.graph import GraphBuilder
+
+from circuitflow import factory, stations
+from circuitflow.strands import StationExecutor, run_lane_workflow, station_looped_back, station_proceeds
+
+
+class ValidateNode(StationExecutor):
+    def __init__(self):
+        super().__init__("validate", loopback=("build", 3))
+
+    def run_station(self, work):
+        return stations.validate(work)
+
+
+builder = GraphBuilder()
+builder.add_node(ValidateNode(), node_id="validate")
+builder.set_entry_point("build")
+builder.add_edge("validate", "build", condition=station_looped_back("validate", "build", 3))
+builder.add_edge("validate", "review", condition=station_proceeds("validate", has_loopback=True))
+lane_graph = builder.build()
+```
+
+Graph nodes must be executors, so the bridge's `StationExecutor` (a
+`MultiAgentBase`) is the node unit: it runs the station on the
+envelope in the invocation state, merges the result, and records the
+exit the edge conditions read. `send_back` within its bound traverses
+the loop-back edge; exhaustion and give_up traverse no edge, so the
+walk ends with the exit restored for the plant to triage. Inside a
+lane the executors call through the plant's station proxy, exactly as
+in the other dialects.
+
 ## Status and remaining slices
 
 Implemented: the runner core (shortform + longform, manager validation,

@@ -56,12 +56,13 @@ pip install "circuitflow[openai]"      # OpenAI Agents SDK
 pip install "circuitflow[beeai]"       # IBM BeeAI (Python >=3.11,<3.14)
 pip install "circuitflow[crewai]"      # CrewAI (Python >=3.10,<3.14)
 pip install "circuitflow[llama]"       # LlamaIndex Workflows
+pip install "circuitflow[strands]"     # Strands Agents (graph)
 pip install "circuitflow[postgres]"    # Postgres-backed boards
 ```
 
 From source instead: clone this repository and run
 `pip install -e .` (add the extras the same way, e.g.
-`pip install -e ".[langgraph,adk,maf,openai,beeai,crewai,llama,postgres]"`).
+`pip install -e ".[langgraph,adk,maf,openai,beeai,crewai,llama,strands,postgres]"`).
 
 ## Getting started
 
