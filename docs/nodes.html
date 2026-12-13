@@ -229,6 +229,14 @@ back when present</td>
 <td><code>build_app({"/path": flow})</code> — FastAPI endpoints; POST
 JSON in, flow result out</td>
 </tr>
+<tr>
+<td>Report</td>
+<td><code>report</code></td>
+<td>— (core)</td>
+<td><code>report(data, model=..., template="executive-summary")</code> —
+one model call; returns the document plus <code>outputExt</code>/mime
+hints so <code>save.files</code> names it</td>
+</tr>
 </tbody>
 </table>
 <p>Display-only canvas nodes (chart, web widgets, 3D, notes) have no

@@ -50,6 +50,7 @@ standard-library-only.
 | To Vector | `tovec` | `[tovec]` | raster → SVG via vtracer |
 | PDF | `pdf` | `[docs]` | `pdf.render(html)` → PDF bytes via weasyprint |
 | Webhook serve | `serve` | `[serve]` | `build_app({"/path": flow})` — FastAPI endpoints; POST JSON in, flow result out |
+| Report | `report` | — (core) | `report(data, model=..., template="executive-summary")` — one model call; returns the document plus `outputExt`/mime hints so `save.files` names it |
 
 Display-only canvas nodes (chart, web widgets, 3D, notes) have no
 Python execution meaning and deliberately have no function here.
