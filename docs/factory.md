@@ -396,10 +396,11 @@ longform) × dialect checkbox (`langGraph`):
   loop-backs, attempts in state), invoked per ticket inside the longform
   body — the smallest LangGraph form.
 - **LangGraph (long)** — longform + the checkbox: the lane as a
-  `StateGraph` written out (your state class, `station_node` per station,
-  explicit edges) — the shape a LangGraph user writes by hand, with the
-  bridge pieces carrying merge/attempts semantics. The next section
-  documents this form in full. The board/intake/manager/worktree
+  `StateGraph` written out (your state class, one editable node
+  *function* per station, explicit edges) — the shape a LangGraph user
+  writes by hand, with the bridge pieces carrying merge/attempts
+  semantics. The next section documents this form in full. The
+  board/intake/manager/worktree
   machinery has no LangGraph equivalent — it is host code around the
   graph in every dialect; here `serve()` is that host loop, packaged.
   (Two dialects exist today — CircuitFlow and LangGraph; each is an
@@ -432,7 +433,7 @@ from typing import TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
-from circuitflow import factory
+from circuitflow import factory, merge_station_result, stations
 from circuitflow.langgraph import route_loopback, station_node
 
 
@@ -447,11 +448,28 @@ def score_risk(state):  # your own node, mixed in freely
     return {"work": {**state["work"], "risk": "high"}}
 
 
+def step_build(state):  # a station as a node function — yours to customize
+    result = stations.build(state["work"])
+    return {"work": merge_station_result(state["work"], result, "build"),
+            "exit": result.get("exit", "complete"),
+            "findings": result.get("findings", "")}
+
+
+def step_validate(state):
+    result = stations.validate(state["work"])
+    attempts = dict(state["attempts"])
+    if result.get("exit") == "send_back":
+        attempts["validate->build"] = attempts.get("validate->build", 0) + 1
+    return {"work": merge_station_result(state["work"], result, "validate"),
+            "exit": result.get("exit", "complete"),
+            "findings": result.get("findings", ""), "attempts": attempts}
+
+
 builder = StateGraph(ReleaseState)
 builder.add_node("plan", station_node("plan"))
 builder.add_node("risk", score_risk)
-builder.add_node("build", station_node("build"))
-builder.add_node("validate", station_node("validate", loopback=("build", 3)))
+builder.add_node("build", step_build)
+builder.add_node("validate", step_validate)
 builder.add_edge(START, "plan")
 builder.add_edge("plan", "risk")
 builder.add_edge("risk", "build")

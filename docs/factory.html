@@ -531,9 +531,9 @@ lane as a graph built with the <code>circuitflow.langgraph</code> bridge
 nodes, conditional-edge loop-backs, attempts in state), invoked per
 ticket inside the longform body — the smallest LangGraph form.</li>
 <li><strong>LangGraph (long)</strong> — longform + the checkbox: the
-lane as a <code>StateGraph</code> written out (your state class,
-<code>station_node</code> per station, explicit edges) — the shape a
-LangGraph user writes by hand, with the bridge pieces carrying
+lane as a <code>StateGraph</code> written out (your state class, one
+editable node <em>function</em> per station, explicit edges) — the shape
+a LangGraph user writes by hand, with the bridge pieces carrying
 merge/attempts semantics. The next section documents this form in full.
 The board/intake/manager/worktree machinery has no LangGraph equivalent
 — it is host code around the graph in every dialect; here
@@ -570,7 +570,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a hr
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> langgraph.graph <span class="im">import</span> END, START, StateGraph</span>
 <span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> factory</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> factory, merge_station_result, stations</span>
 <span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.langgraph <span class="im">import</span> route_loopback, station_node</span>
 <span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a></span>
@@ -585,29 +585,46 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a hr
 <span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">&quot;work&quot;</span>: {<span class="op">**</span>state[<span class="st">&quot;work&quot;</span>], <span class="st">&quot;risk&quot;</span>: <span class="st">&quot;high&quot;</span>}}</span>
 <span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a>builder <span class="op">=</span> StateGraph(ReleaseState)</span>
-<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a>builder.add_node(<span class="st">&quot;plan&quot;</span>, station_node(<span class="st">&quot;plan&quot;</span>))</span>
-<span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a>builder.add_node(<span class="st">&quot;risk&quot;</span>, score_risk)</span>
-<span id="cb8-23"><a href="#cb8-23" aria-hidden="true" tabindex="-1"></a>builder.add_node(<span class="st">&quot;build&quot;</span>, station_node(<span class="st">&quot;build&quot;</span>))</span>
-<span id="cb8-24"><a href="#cb8-24" aria-hidden="true" tabindex="-1"></a>builder.add_node(<span class="st">&quot;validate&quot;</span>, station_node(<span class="st">&quot;validate&quot;</span>, loopback<span class="op">=</span>(<span class="st">&quot;build&quot;</span>, <span class="dv">3</span>)))</span>
-<span id="cb8-25"><a href="#cb8-25" aria-hidden="true" tabindex="-1"></a>builder.add_edge(START, <span class="st">&quot;plan&quot;</span>)</span>
-<span id="cb8-26"><a href="#cb8-26" aria-hidden="true" tabindex="-1"></a>builder.add_edge(<span class="st">&quot;plan&quot;</span>, <span class="st">&quot;risk&quot;</span>)</span>
-<span id="cb8-27"><a href="#cb8-27" aria-hidden="true" tabindex="-1"></a>builder.add_edge(<span class="st">&quot;risk&quot;</span>, <span class="st">&quot;build&quot;</span>)</span>
-<span id="cb8-28"><a href="#cb8-28" aria-hidden="true" tabindex="-1"></a>builder.add_conditional_edges(</span>
-<span id="cb8-29"><a href="#cb8-29" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;validate&quot;</span>,</span>
-<span id="cb8-30"><a href="#cb8-30" aria-hidden="true" tabindex="-1"></a>    route_loopback(<span class="st">&quot;validate&quot;</span>, <span class="st">&quot;build&quot;</span>, retries<span class="op">=</span><span class="dv">3</span>, next_node<span class="op">=</span>END),</span>
-<span id="cb8-31"><a href="#cb8-31" aria-hidden="true" tabindex="-1"></a>    [<span class="st">&quot;build&quot;</span>, END])</span>
-<span id="cb8-32"><a href="#cb8-32" aria-hidden="true" tabindex="-1"></a>lane_graph <span class="op">=</span> builder.<span class="bu">compile</span>()</span>
-<span id="cb8-33"><a href="#cb8-33" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-34"><a href="#cb8-34" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-35"><a href="#cb8-35" aria-hidden="true" tabindex="-1"></a><span class="at">@factory</span>(board<span class="op">=</span><span class="st">&quot;local&quot;</span>, gate<span class="op">=</span><span class="st">&quot;human&quot;</span>, name<span class="op">=</span><span class="st">&quot;release&quot;</span>)</span>
-<span id="cb8-36"><a href="#cb8-36" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> release_lane(ticket, stations):</span>
-<span id="cb8-37"><a href="#cb8-37" aria-hidden="true" tabindex="-1"></a>    final <span class="op">=</span> lane_graph.invoke(</span>
-<span id="cb8-38"><a href="#cb8-38" aria-hidden="true" tabindex="-1"></a>        {<span class="st">&quot;work&quot;</span>: ticket, <span class="st">&quot;exit&quot;</span>: <span class="st">&quot;&quot;</span>, <span class="st">&quot;findings&quot;</span>: <span class="st">&quot;&quot;</span>, <span class="st">&quot;attempts&quot;</span>: {}})</span>
-<span id="cb8-39"><a href="#cb8-39" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="op">**</span>final[<span class="st">&quot;work&quot;</span>], <span class="st">&quot;exit&quot;</span>: final[<span class="st">&quot;exit&quot;</span>] <span class="kw">or</span> <span class="st">&quot;complete&quot;</span>}</span>
-<span id="cb8-40"><a href="#cb8-40" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-41"><a href="#cb8-41" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-42"><a href="#cb8-42" aria-hidden="true" tabindex="-1"></a>release <span class="op">=</span> release_lane  <span class="co"># the plant; release.serve()</span></span></code></pre></div>
+<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> step_build(state):  <span class="co"># a station as a node function — yours to customize</span></span>
+<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a>    result <span class="op">=</span> stations.build(state[<span class="st">&quot;work&quot;</span>])</span>
+<span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">&quot;work&quot;</span>: merge_station_result(state[<span class="st">&quot;work&quot;</span>], result, <span class="st">&quot;build&quot;</span>),</span>
+<span id="cb8-23"><a href="#cb8-23" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;exit&quot;</span>: result.get(<span class="st">&quot;exit&quot;</span>, <span class="st">&quot;complete&quot;</span>),</span>
+<span id="cb8-24"><a href="#cb8-24" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;findings&quot;</span>: result.get(<span class="st">&quot;findings&quot;</span>, <span class="st">&quot;&quot;</span>)}</span>
+<span id="cb8-25"><a href="#cb8-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-26"><a href="#cb8-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-27"><a href="#cb8-27" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> step_validate(state):</span>
+<span id="cb8-28"><a href="#cb8-28" aria-hidden="true" tabindex="-1"></a>    result <span class="op">=</span> stations.validate(state[<span class="st">&quot;work&quot;</span>])</span>
+<span id="cb8-29"><a href="#cb8-29" aria-hidden="true" tabindex="-1"></a>    attempts <span class="op">=</span> <span class="bu">dict</span>(state[<span class="st">&quot;attempts&quot;</span>])</span>
+<span id="cb8-30"><a href="#cb8-30" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> result.get(<span class="st">&quot;exit&quot;</span>) <span class="op">==</span> <span class="st">&quot;send_back&quot;</span>:</span>
+<span id="cb8-31"><a href="#cb8-31" aria-hidden="true" tabindex="-1"></a>        attempts[<span class="st">&quot;validate-&gt;build&quot;</span>] <span class="op">=</span> attempts.get(<span class="st">&quot;validate-&gt;build&quot;</span>, <span class="dv">0</span>) <span class="op">+</span> <span class="dv">1</span></span>
+<span id="cb8-32"><a href="#cb8-32" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">&quot;work&quot;</span>: merge_station_result(state[<span class="st">&quot;work&quot;</span>], result, <span class="st">&quot;validate&quot;</span>),</span>
+<span id="cb8-33"><a href="#cb8-33" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;exit&quot;</span>: result.get(<span class="st">&quot;exit&quot;</span>, <span class="st">&quot;complete&quot;</span>),</span>
+<span id="cb8-34"><a href="#cb8-34" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;findings&quot;</span>: result.get(<span class="st">&quot;findings&quot;</span>, <span class="st">&quot;&quot;</span>), <span class="st">&quot;attempts&quot;</span>: attempts}</span>
+<span id="cb8-35"><a href="#cb8-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-36"><a href="#cb8-36" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-37"><a href="#cb8-37" aria-hidden="true" tabindex="-1"></a>builder <span class="op">=</span> StateGraph(ReleaseState)</span>
+<span id="cb8-38"><a href="#cb8-38" aria-hidden="true" tabindex="-1"></a>builder.add_node(<span class="st">&quot;plan&quot;</span>, station_node(<span class="st">&quot;plan&quot;</span>))</span>
+<span id="cb8-39"><a href="#cb8-39" aria-hidden="true" tabindex="-1"></a>builder.add_node(<span class="st">&quot;risk&quot;</span>, score_risk)</span>
+<span id="cb8-40"><a href="#cb8-40" aria-hidden="true" tabindex="-1"></a>builder.add_node(<span class="st">&quot;build&quot;</span>, step_build)</span>
+<span id="cb8-41"><a href="#cb8-41" aria-hidden="true" tabindex="-1"></a>builder.add_node(<span class="st">&quot;validate&quot;</span>, step_validate)</span>
+<span id="cb8-42"><a href="#cb8-42" aria-hidden="true" tabindex="-1"></a>builder.add_edge(START, <span class="st">&quot;plan&quot;</span>)</span>
+<span id="cb8-43"><a href="#cb8-43" aria-hidden="true" tabindex="-1"></a>builder.add_edge(<span class="st">&quot;plan&quot;</span>, <span class="st">&quot;risk&quot;</span>)</span>
+<span id="cb8-44"><a href="#cb8-44" aria-hidden="true" tabindex="-1"></a>builder.add_edge(<span class="st">&quot;risk&quot;</span>, <span class="st">&quot;build&quot;</span>)</span>
+<span id="cb8-45"><a href="#cb8-45" aria-hidden="true" tabindex="-1"></a>builder.add_conditional_edges(</span>
+<span id="cb8-46"><a href="#cb8-46" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;validate&quot;</span>,</span>
+<span id="cb8-47"><a href="#cb8-47" aria-hidden="true" tabindex="-1"></a>    route_loopback(<span class="st">&quot;validate&quot;</span>, <span class="st">&quot;build&quot;</span>, retries<span class="op">=</span><span class="dv">3</span>, next_node<span class="op">=</span>END),</span>
+<span id="cb8-48"><a href="#cb8-48" aria-hidden="true" tabindex="-1"></a>    [<span class="st">&quot;build&quot;</span>, END])</span>
+<span id="cb8-49"><a href="#cb8-49" aria-hidden="true" tabindex="-1"></a>lane_graph <span class="op">=</span> builder.<span class="bu">compile</span>()</span>
+<span id="cb8-50"><a href="#cb8-50" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-51"><a href="#cb8-51" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-52"><a href="#cb8-52" aria-hidden="true" tabindex="-1"></a><span class="at">@factory</span>(board<span class="op">=</span><span class="st">&quot;local&quot;</span>, gate<span class="op">=</span><span class="st">&quot;human&quot;</span>, name<span class="op">=</span><span class="st">&quot;release&quot;</span>)</span>
+<span id="cb8-53"><a href="#cb8-53" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> release_lane(ticket, stations):</span>
+<span id="cb8-54"><a href="#cb8-54" aria-hidden="true" tabindex="-1"></a>    final <span class="op">=</span> lane_graph.invoke(</span>
+<span id="cb8-55"><a href="#cb8-55" aria-hidden="true" tabindex="-1"></a>        {<span class="st">&quot;work&quot;</span>: ticket, <span class="st">&quot;exit&quot;</span>: <span class="st">&quot;&quot;</span>, <span class="st">&quot;findings&quot;</span>: <span class="st">&quot;&quot;</span>, <span class="st">&quot;attempts&quot;</span>: {}})</span>
+<span id="cb8-56"><a href="#cb8-56" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="op">**</span>final[<span class="st">&quot;work&quot;</span>], <span class="st">&quot;exit&quot;</span>: final[<span class="st">&quot;exit&quot;</span>] <span class="kw">or</span> <span class="st">&quot;complete&quot;</span>}</span>
+<span id="cb8-57"><a href="#cb8-57" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-58"><a href="#cb8-58" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-59"><a href="#cb8-59" aria-hidden="true" tabindex="-1"></a>release <span class="op">=</span> release_lane  <span class="co"># the plant; release.serve()</span></span></code></pre></div>
 <p><code>station_node</code> runs the station with the factory merge
 semantics (envelope threaded, artifacts keyed, trail appended) and
 counts loop-back attempts when <code>loopback=</code> is given;
