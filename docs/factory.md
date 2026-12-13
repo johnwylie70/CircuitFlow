@@ -86,7 +86,14 @@ the same plant either way.
   program (the declaration above, the module `CONFIG`), or edited on the
   board's config surface, which writes the same values into the project —
   house rules, test strategy, and the station briefs all live as files in
-  the project folder. The plant reads only the project folder and the code;
+  the project folder. Every panel field has a code equivalent on the
+  `factory(...)` call — `project` (the folder), `model`, `utility_model`,
+  `fallback_model`, `max_steps`, `max_duration`, `loopback_retries`,
+  `maximize_throughput`, `house_rules`, `local_test_strategy`,
+  `cloud_test_strategy`, `environment`, `worktree_scope`, `max_worktrees`,
+  `max_threads`, `station_trace`, `lane_names`, `board_name` — so the
+  declaration in code is the whole default configuration. The plant reads
+  only the project folder and the code;
   it never looks a value up in a host at run time. Precedence: the code
   declaration is the default; board-edited values override it at run time
   for operational settings (board name, lane names/order, loop-back bound,

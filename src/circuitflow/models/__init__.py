@@ -28,6 +28,7 @@ from .cli import CliModel
 from .discovery import clear_cache, find_executable, user_bin_dirs
 from .ollama import OllamaModel
 from .openai_compat import BASE_URLS, OpenAICompatModel
+from .probe import probe
 from .registry import CONVENTIONAL_KEYS, configure, get, make
 
 __all__ = [
@@ -53,5 +54,6 @@ __all__ = [
     "find_executable",
     "get",
     "make",
+    "probe",
     "user_bin_dirs",
 ]

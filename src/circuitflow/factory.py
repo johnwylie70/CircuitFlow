@@ -254,7 +254,26 @@ class Factory:
         gate_handler: Optional[Callable[[List[Dict[str, Any]]], Dict[str, str]]] = None,
         name: Optional[str] = None,
         board_name: Optional[str] = None,
+        board_project: Optional[str] = None,
+        model: Any = None,
+        utility_model: Any = None,
+        fallback_model: Any = None,
+        max_steps: Optional[int] = None,
+        max_duration: Optional[float] = None,
+        maximize_throughput: Optional[bool] = None,
+        house_rules: Optional[str] = None,
+        local_test_strategy: Optional[str] = None,
+        cloud_test_strategy: Optional[str] = None,
+        environment: Optional[str] = None,
+        worktree_scope: str = "ticket",
+        max_worktrees: Optional[int] = None,
+        max_threads: Optional[int] = None,
+        station_trace: Optional[bool] = None,
+        lane_names: Optional[Dict[str, str]] = None,
     ) -> None:
+        # Every config-panel field has a code equivalent here (the declaration
+        # defaults); board-edited config in the project overrides operational
+        # values at runtime. See _effective().
         # loopback_retries=None means "not pinned in code": the board-edited
         # project config supplies it, else the default 3.
         if lane is not None and pipeline:
@@ -267,6 +286,23 @@ class Factory:
             raise ValueError("gate is 'human' or None — got %r" % (gate,))
         self.name = name or "factory"
         self.board_name = board_name
+        self.board_project = board_project
+        self.model = model
+        self.utility_model = utility_model
+        self.fallback_model = fallback_model
+        self.max_steps = max_steps
+        self.max_duration = max_duration
+        self.maximize_throughput = maximize_throughput
+        self.house_rules = house_rules
+        self.local_test_strategy = local_test_strategy
+        self.cloud_test_strategy = cloud_test_strategy
+        self.environment = environment
+        self.worktree_scope = worktree_scope
+        self.max_worktrees = max_worktrees
+        self.max_threads = max_threads
+        self.station_trace = station_trace
+        self.lane_names = lane_names
+        self._wt_counts: Dict[str, int] = {}
         self.board_spec = board
         self.project = project
         self.queue = queue
@@ -309,6 +345,19 @@ class Factory:
         return {
             "name": self.name,
             "board_name": self.board_name,
+            "board_project": self.board_project,
+            "config": {
+                "project": self.project, "model": self.model,
+                "utilityModel": self.utility_model, "fallbackModel": self.fallback_model,
+                "maxSteps": self.max_steps, "maxDuration": self.max_duration,
+                "loopbackRetries": self._loopback_retries_explicit,
+                "maximizeThroughput": self.maximize_throughput,
+                "houseRules": self.house_rules, "localTestStrategy": self.local_test_strategy,
+                "cloudTestStrategy": self.cloud_test_strategy, "environment": self.environment,
+                "worktreeScope": self.worktree_scope, "maxWorktrees": self.max_worktrees,
+                "maxThreads": self.max_threads, "stationTrace": self.station_trace,
+                "laneNames": self.lane_names,
+            },
             "board": self.board_spec if isinstance(self.board_spec, str) else type(self.board_spec).__name__,
             "project": self.project,
             "queue": self.queue,
@@ -350,11 +399,53 @@ class Factory:
             self._require_git()
         return self._board
 
+    def _project_root(self) -> Path:
+        if self._root is not None:
+            return self._root
+        root = Path(self.project).expanduser()
+        if not root.is_absolute():
+            root = (Path.cwd() / root).resolve()
+        return root
+
     def _config_path(self) -> Path:
-        return self._root / ".circuitflow" / "config.json"
+        return self._project_root() / ".circuitflow" / "config.json"
 
     def _load_config(self) -> Dict[str, Any]:
-        return BoardConfig(self._config_path()).all() if self._root is not None else {}
+        return BoardConfig(self._config_path()).all()
+
+    def _effective(self, panel_key: str, code_value: Any, default: Any = None) -> Any:
+        """Board-edited config wins over the code declaration (operational settings)."""
+        configured = self._load_config().get(panel_key)
+        if configured is not None:
+            return configured
+        return code_value if code_value is not None else default
+
+    def _effective_model(self) -> Any:
+        return self._effective("model", self.model)
+
+    def _effective_max_steps(self) -> Optional[int]:
+        value = self._effective("maxSteps", self.max_steps)
+        return int(value) if isinstance(value, (int, float)) else None
+
+    def _effective_max_duration(self) -> Optional[float]:
+        value = self._effective("maxDuration", self.max_duration)
+        return float(value) if isinstance(value, (int, float)) else None
+
+    def _effective_lanes(self) -> int:
+        cap = self._effective("maxThreads", self.max_threads)
+        return min(self.lanes, int(cap)) if isinstance(cap, (int, float)) and cap >= 1 else self.lanes
+
+    def _effective_max_worktrees(self) -> Optional[int]:
+        value = self._effective("maxWorktrees", self.max_worktrees)
+        return int(value) if isinstance(value, (int, float)) and value >= 1 else None
+
+    def _free_lanes(self) -> int:
+        with self._lock:
+            free = self._effective_lanes() - self._active
+            cap = self._effective_max_worktrees() if self.worktrees else None
+            if cap is not None:
+                free = min(free, max(0, cap - len(self._wt_counts)))
+            return max(0, free)
 
     def _refresh_loopbacks(self) -> None:
         """Re-derive the loopback bound: board config overrides, else code, else 3.
@@ -389,13 +480,16 @@ class Factory:
 
     def _call_station_item(self, item: Any, work: Dict[str, Any], project: Path) -> Dict[str, Any]:
         if isinstance(item, Station):
-            return item(work, project=project)
+            return item(work, project=project, model=self._effective_model(),
+                        max_steps=self._effective_max_steps(), max_duration=self._effective_max_duration())
         if isinstance(item, str):
             station_obj = self._role_stations.get(item)
             if station_obj is None:
                 station_obj = make_station(item)
                 self._role_stations[item] = station_obj
-            return station_obj(work, project=project)
+            return station_obj(work, project=project, model=self._effective_model(),
+                                max_steps=self._effective_max_steps(),
+                                max_duration=self._effective_max_duration())
         result = item(work)
         if isinstance(result, dict):
             return result
@@ -517,19 +611,47 @@ class Factory:
 
     # -- worktrees --------------------------------------------------------------
 
-    def _make_worktree(self, ticket: Dict[str, Any]) -> Path:
+    def _worktree_scope(self) -> str:
+        value = self._effective("worktreeScope", self.worktree_scope, "ticket")
+        return value if value in ("ticket", "spec", "release") else "ticket"
+
+    def _worktree_key(self, ticket: Dict[str, Any], pass_id: str) -> str:
+        scope = self._worktree_scope()
+        if scope == "release":
+            return pass_id
+        if scope == "spec":
+            return str(ticket.get("parent_id") or ticket.get("parentId") or ticket.get("parent") or ticket["id"])
+        return str(ticket["id"])
+
+    def _make_worktree(self, ticket: Dict[str, Any], key: str) -> Path:
         slug = re.sub(r"[^a-z0-9]+", "-", str(ticket.get("title", "")).lower()).strip("-")[:40]
-        branch = "factory/%s%s" % (ticket["id"], ("-" + slug) if slug else "")
-        dest = self._root / ".circuitflow" / "worktrees" / str(ticket["id"])
+        safe_key = re.sub(r"[^A-Za-z0-9._-]+", "-", key)
+        dest = self._root / ".circuitflow" / "worktrees" / safe_key
+        with self._lock:
+            if str(dest) in self._wt_counts:
+                self._wt_counts[str(dest)] += 1
+                return dest
+            self._wt_counts[str(dest)] = 1
+        if dest.exists():
+            return dest
+        branch = "factory/%s%s" % (key, ("-" + slug) if slug else "")
         result = subprocess.run(
             ["git", "-C", str(self._root), "worktree", "add", "-b", branch, str(dest), "HEAD"],
             capture_output=True, text=True,
         )
         if result.returncode != 0:
+            with self._lock:
+                self._wt_counts.pop(str(dest), None)
             raise CircuitFlowError("git worktree add failed for %s: %s" % (ticket["id"], result.stderr.strip()))
         return dest
 
-    def _remove_worktree(self, dest: Path) -> None:
+    def _release_worktree(self, dest: Path) -> None:
+        with self._lock:
+            remaining = self._wt_counts.get(str(dest), 0) - 1
+            if remaining > 0:
+                self._wt_counts[str(dest)] = remaining
+                return
+            self._wt_counts.pop(str(dest), None)
         subprocess.run(
             ["git", "-C", str(self._root), "worktree", "remove", "--force", str(dest)],
             capture_output=True, text=True,
@@ -552,15 +674,18 @@ class Factory:
                 "pass_id": pass_id,
             }
             board_cfg = self._load_config()
-            if board_cfg.get("houseRules"):
-                envelope["house_rules"] = board_cfg["houseRules"]
-            strategy = (board_cfg.get("cloudTestStrategy") if board_cfg.get("environment") == "cloud"
-                        else board_cfg.get("localTestStrategy"))
+            rules = board_cfg.get("houseRules") or self.house_rules
+            if rules:
+                envelope["house_rules"] = rules
+            cloud = self._effective("environment", self.environment, "local") == "cloud"
+            strategy = ((board_cfg.get("cloudTestStrategy") or self.cloud_test_strategy) if cloud
+                        else (board_cfg.get("localTestStrategy") or self.local_test_strategy))
             if strategy:
                 envelope["test_strategy"] = strategy
             project = self._root
+            shared_tree = self._worktree_scope() != "ticket"
             if self.worktrees:
-                worktree = self._make_worktree(ticket)
+                worktree = self._make_worktree(ticket, self._worktree_key(ticket, pass_id))
                 project = worktree
                 board.update(ticket["id"], worktree=str(worktree))
             outcome = self._run_lane(envelope, project)
@@ -572,13 +697,13 @@ class Factory:
             if outcome["status"] == "complete":
                 board.update(ticket["id"], state="done",
                              trail={"event": "finished", "pass_id": pass_id, "at": time.time()})
-                if worktree is not None:
-                    self._remove_worktree(worktree)
+                if worktree is not None and not shared_tree:
+                    self._release_worktree(worktree)
                 return {"status": "done", "envelope": final, "reason": ""}
             board.update(ticket["id"], state="triage",
                          trail={"event": "triage", "reason": outcome.get("reason", ""), "pass_id": pass_id, "at": time.time()})
-            if worktree is not None:
-                self._remove_worktree(worktree)
+            if worktree is not None and not shared_tree:
+                self._release_worktree(worktree)
             return {"status": "triage", "envelope": final, "reason": outcome.get("reason", "")}
         except Exception as exc:  # a lane failure is a triage outcome, never a lost ticket
             try:
@@ -586,8 +711,8 @@ class Factory:
                              trail={"event": "error", "reason": "%s: %s" % (type(exc).__name__, exc)})
             except Exception:
                 pass
-            if worktree is not None:
-                self._remove_worktree(worktree)
+            if worktree is not None and self._worktree_scope() == "ticket":
+                self._release_worktree(worktree)
             return {"status": "triage", "envelope": dict(ticket), "reason": "%s: %s" % (type(exc).__name__, exc)}
         finally:
             with self._lock:
@@ -621,6 +746,12 @@ class Factory:
                 current = board.get(tid)
                 if current and current["state"] == "done":
                     outcomes[tid] = {**outcomes[tid], "status": "done"}
+
+        if self.worktrees and self._worktree_scope() != "ticket":
+            for tid in outcomes:
+                record = board.get(tid)
+                if record and record.get("worktree") and record.get("state") != "review":
+                    self._release_worktree(Path(record["worktree"]))
 
         then_results: List[Dict[str, Any]] = []
         approved = [tid for tid, o in outcomes.items() if o["status"] == "done"]
@@ -714,7 +845,7 @@ class Factory:
         self._begin()
         try:
             pass_id = "pass-%d" % int(time.time() * 1000)
-            batch = self._claim_batch(self.lanes, pass_id)
+            batch = self._claim_batch(self._free_lanes(), pass_id)
             if not batch:
                 return {"pass_id": pass_id, "tickets": {}, "then": [], "idle": True}
             return self._run_pass(batch, pass_id)
@@ -752,6 +883,11 @@ class Factory:
         served_url: Optional[str] = None
         try:
             if serving_password is not None:
+                if self.lane_names:
+                    seeded = BoardConfig(self._config_path())
+                    merged = {**self.lane_names, **seeded.lane_names()}
+                    if merged != seeded.lane_names():
+                        seeded.save({"laneNames": merged})
                 server = BoardServer(self._board, password=serving_password or None,
                                      config=BoardConfig(self._config_path()),
                                      project_label=str(self._root), queue=self.queue,
@@ -771,7 +907,7 @@ class Factory:
                     continue
                 with self._lock:
                     self._pass_threads = [t for t in self._pass_threads if t.is_alive()]
-                    free = self.lanes - self._active
+                free = self._free_lanes()
                 if free > 0:
                     pass_id = "pass-%d-%d" % (int(time.time() * 1000), passes)
                     batch = self._claim_batch(free, pass_id)
@@ -814,6 +950,22 @@ def factory(
     gate_handler: Optional[Callable[[List[Dict[str, Any]]], Dict[str, str]]] = None,
     name: Optional[str] = None,
     board_name: Optional[str] = None,
+    board_project: Optional[str] = None,
+    model: Any = None,
+    utility_model: Any = None,
+    fallback_model: Any = None,
+    max_steps: Optional[int] = None,
+    max_duration: Optional[float] = None,
+    maximize_throughput: Optional[bool] = None,
+    house_rules: Optional[str] = None,
+    local_test_strategy: Optional[str] = None,
+    cloud_test_strategy: Optional[str] = None,
+    environment: Optional[str] = None,
+    worktree_scope: str = "ticket",
+    max_worktrees: Optional[int] = None,
+    max_threads: Optional[int] = None,
+    station_trace: Optional[bool] = None,
+    lane_names: Optional[Dict[str, str]] = None,
 ) -> Any:
     """Declare a plant (shortform), or decorate a lane subflow (longform).
 
@@ -829,7 +981,14 @@ def factory(
             loopbacks=loopbacks, loopback_retries=loopback_retries, gate=gate,
             then=then, stations=stations, gate_handler=gate_handler,
             name=name or (getattr(lane_fn, "__name__", None) if lane_fn else None),
-            board_name=board_name,
+            board_name=board_name, board_project=board_project,
+            model=model, utility_model=utility_model, fallback_model=fallback_model,
+            max_steps=max_steps, max_duration=max_duration,
+            maximize_throughput=maximize_throughput, house_rules=house_rules,
+            local_test_strategy=local_test_strategy, cloud_test_strategy=cloud_test_strategy,
+            environment=environment, worktree_scope=worktree_scope,
+            max_worktrees=max_worktrees, max_threads=max_threads,
+            station_trace=station_trace, lane_names=lane_names,
         )
 
     # Decorator use (`@factory(board=...)` over a lane body) has neither a

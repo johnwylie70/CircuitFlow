@@ -86,6 +86,29 @@ Windows), and the answer is remembered for the process. Override with
 A CLI agent brings its own tools, login and context management. The library
 does not pass tool schemas to it and does not compact for it.
 
+### Picking the CLI's model and effort
+
+Model and effort names differ per CLI, so ask the CLI itself:
+
+```python
+from circuitflow.models import probe
+probe("claude-code")   # {"models": [{"id": "sonnet", "efforts": [...]}, ...], "efforts": [...]}
+probe("opencode")      # every provider/model id; effort is the #variant suffix
+probe("codex")         # -m for the model; efforts minimal..xhigh via config
+probe("gemini")        # -m only; no effort knob
+```
+
+Then name them in the binding — each CLI's flag spelled its own way:
+
+```python
+"builder": {"provider": "cli", "cli": "claude-code", "model": "sonnet", "effort": "high"}
+"builder": {"provider": "cli", "cli": "opencode", "model": "openai/gpt-5-codex", "effort": "deep"}
+"builder": {"provider": "cli", "cli": "codex", "model": "gpt-5.4-codex", "effort": "xhigh"}
+```
+
+An effort name the CLI doesn't have fails at construction, naming the
+valid ones — never deep inside a subprocess.
+
 ## Direct use
 
 ```python

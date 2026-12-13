@@ -12,6 +12,7 @@ from circuitflow.models import clear_cache, find_executable, user_bin_dirs
 from circuitflow.models.base import ModelReplyError, ProviderDown
 from circuitflow.models.cli import CliModel, _parse_opencode
 from circuitflow.models.discovery import require_executable
+from circuitflow.models.probe import parse_claude_help, parse_opencode_models, probe
 
 
 def test_macos_dirs_include_homebrew_and_the_user_bin():
@@ -122,3 +123,60 @@ def test_a_non_zero_exit_carries_the_message():
     )
     with pytest.raises(ProviderDown, match="exited with 3.*boom"):
         model.complete([{"role": "user", "content": "hi"}])
+
+
+# -- model + effort selection, and the probe that lists the exact names -------
+
+
+def test_cli_model_and_effort_flags_are_spelled_per_cli():
+    claude = CliModel("claude-code", model_id="sonnet", effort="high")
+    argv, _ = claude._argv("p")
+    assert argv[-4:] == ["--model", "sonnet", "--effort", "high"]
+
+    opencode = CliModel("opencode", model_id="openai/gpt-5-codex", effort="deep")
+    argv, _ = opencode._argv("p")
+    assert argv[-2:] == ["--model", "openai/gpt-5-codex#deep"]
+
+    codex = CliModel("codex", model_id="gpt-5.4-codex", effort="xhigh")
+    argv, _ = codex._argv("p")
+    assert argv[-4:] == ["-m", "gpt-5.4-codex", "-c", 'model_reasoning_effort="xhigh"']
+
+    gemini = CliModel("gemini", model_id="gemini-2.5-pro")
+    argv, _ = gemini._argv("p")
+    assert argv[-2:] == ["-m", "gemini-2.5-pro"]
+
+
+def test_cli_effort_is_validated_against_the_clis_own_names():
+    with pytest.raises(ValueError, match="effort.*not a claude-code effort"):
+        CliModel("claude-code", effort="turbo")
+    with pytest.raises(ValueError, match="no effort setting"):
+        CliModel("gemini", effort="high")
+    with pytest.raises(ValueError, match="set model_id too"):
+        CliModel("opencode", effort="deep")
+
+
+def test_probe_parsers_read_the_clis_own_words():
+    claude_help = (
+        "  --effort <level>                      Effort level for the current session\n"
+        "                                        (low, medium, high, xhigh, max)\n"
+        "  --model <model>                       Model for the current session. Provide\n"
+        "                                        an alias for the latest model (e.g.\n"
+        "                                        'fable', 'opus', or 'sonnet') or a\n"
+        "                                        model's full name.\n"
+    )
+    info = parse_claude_help(claude_help)
+    assert info["efforts"] == ["low", "medium", "high", "xhigh", "max"]
+    assert [m["id"] for m in info["models"]] == ["fable", "opus", "sonnet"]
+
+    info = parse_opencode_models("openai/gpt-5-codex\na/provider/model#deep\nUSAGE\n")
+    assert info["models"] == [
+        {"id": "openai/gpt-5-codex", "efforts": []},
+        {"id": "a/provider/model", "efforts": ["deep"]},
+    ]
+    assert info["efforts"] == ["deep"]
+
+
+def test_probe_reports_a_missing_cli_honestly():
+    info = probe("ghost-cli-xyz-probe")
+    assert info["executable"] is None
+    assert "not installed" in info["notes"]

@@ -736,6 +736,38 @@ def test_serve_can_start_paused(tmp_path):
         thread.join(timeout=10)
 
 
+def test_factory_code_config_equivalents_with_panel_precedence(tmp_path):
+    import json as _json
+    (tmp_path / ".circuitflow").mkdir(parents=True)
+    (tmp_path / ".circuitflow" / "config.json").write_text(_json.dumps({
+        "model": "panel-model", "loopbackRetries": 1, "houseRules": "panel rules",
+    }))
+    seen = []
+
+    def build(work):
+        seen.append(dict(work))
+        return {"exit": "complete", "summary": "built"}
+
+    plant = factory(board=MemoryBoard([ticket()]), project=str(tmp_path), queue=QUEUE,
+                    lanes=3, pipeline=[fake("build", build)], model="code-model",
+                    max_steps=7, house_rules="code rules", max_threads=1)
+    # Panel values override code defaults; code supplies the rest.
+    assert plant._effective_model() == "panel-model"
+    assert plant._effective_max_steps() == 7
+    assert plant._effective_lanes() == 1
+    assert plant.describe()["config"]["model"] == "code-model"
+    plant.once()
+    assert seen and seen[0]["house_rules"] == "panel rules"
+
+
+def test_session_wall_clock_cap():
+    from circuitflow.harness.session import Session, SessionTimeout
+
+    session = Session(ScriptedModel(), "brief", duration=-1)
+    with pytest.raises(SessionTimeout):
+        session.run({"id": 1})
+
+
 def test_served_board_refuses_a_non_loopback_bind_without_a_password(tmp_path):
     plant = factory(board=MemoryBoard([ticket()]), project=str(tmp_path), queue=QUEUE,
                     lanes=1, pipeline=[fake("build", complete())])

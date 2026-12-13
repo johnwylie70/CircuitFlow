@@ -35,6 +35,17 @@ DEFAULT_COMMANDS: Dict[str, List[str]] = {
     "gemini": ["gemini", "-p"],
 }
 
+#: Effort levels each built-in CLI accepts, spelled as the CLI spells them.
+#: `None` = dynamic per model (OpenCode variants); `[]` = no effort knob.
+#: `models.probe()` reads the live values where the CLI lists them.
+EFFORTS_BY_CLI: Dict[str, Any] = {
+    "claude-code": ["low", "medium", "high", "xhigh", "max"],
+    "claude": ["low", "medium", "high", "xhigh", "max"],
+    "opencode": None,
+    "codex": ["minimal", "low", "medium", "high", "xhigh"],
+    "gemini": [],
+}
+
 
 def render_prompt(messages: Sequence[Dict[str, Any]]) -> str:
     """Flatten a conversation into the text a CLI receives.
@@ -116,6 +127,8 @@ class CliModel:
         env: Optional[Dict[str, str]] = None,
         window: Optional[int] = None,
         executable: Optional[str] = None,
+        model_id: Optional[str] = None,
+        effort: Optional[str] = None,
     ) -> None:
         self.name = model
         self.command = list(command) if command else list(DEFAULT_COMMANDS.get(model, [model]))
@@ -123,6 +136,26 @@ class CliModel:
         self.cwd = cwd
         self.env = dict(env or {})
         self.executable = executable
+        # Which of the CLI's own models to run, and how hard it should think.
+        # Names differ per CLI — `models.probe(model)` reads the exact ones.
+        self.model_id = model_id
+        self.effort = effort
+        if effort:
+            known = EFFORTS_BY_CLI.get(model, None)
+            if known is not None and effort not in known:
+                if not known:
+                    raise ValueError(
+                        "%r has no effort setting — choose capability via the model instead "
+                        "(see models.probe(%r))" % (model, model)
+                    )
+                raise ValueError(
+                    "effort %r is not a %s effort level (valid: %s) — models.probe(%r) lists the exact names"
+                    % (effort, model, ", ".join(known), model)
+                )
+            if model == "opencode" and not model_id:
+                raise ValueError(
+                    "opencode effort is a variant of a model (--model provider/model#variant): set model_id too"
+                )
         # The CLI owns its context; we do not compact for it.
         self.window = window
 
@@ -171,10 +204,42 @@ class CliModel:
         return Reply(text=text, finish_reason="stop", raw=result.stdout)
 
     def _argv(self, prompt: str) -> Tuple[List[str], Optional[str]]:
-        if any("{prompt}" in token for token in self.command):
-            argv = [token.replace("{prompt}", prompt) for token in self.command]
+        argv = list(self.command)
+        if not any("{model}" in token or "{effort}" in token for token in argv):
+            argv = argv + self._model_flags()
+        argv = [
+            token.replace("{model}", self.model_id or "").replace("{effort}", self.effort or "")
+            for token in argv
+        ]
+        argv = [token for token in argv if token != ""]
+        if any("{prompt}" in token for token in argv):
+            argv = [token.replace("{prompt}", prompt) for token in argv]
             return argv, None
-        return list(self.command), prompt
+        return argv, prompt
+
+    def _model_flags(self) -> List[str]:
+        """The model/effort flags spelled the way THIS cli spells them."""
+        flags: List[str] = []
+        if self.name in ("claude-code", "claude"):
+            if self.model_id:
+                flags += ["--model", self.model_id]
+            if self.effort:
+                flags += ["--effort", self.effort]
+        elif self.name == "opencode":
+            if self.model_id or self.effort:
+                value = self.model_id or ""
+                if self.effort:
+                    value = "%s#%s" % (value, self.effort)
+                flags += ["--model", value]
+        elif self.name == "codex":
+            if self.model_id:
+                flags += ["-m", self.model_id]
+            if self.effort:
+                flags += ["-c", 'model_reasoning_effort="%s"' % self.effort]
+        elif self.name == "gemini":
+            if self.model_id:
+                flags += ["-m", self.model_id]
+        return flags
 
     def _resolve(self, executable: str) -> str:
         if self.executable:

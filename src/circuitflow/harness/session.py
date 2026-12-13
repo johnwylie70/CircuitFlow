@@ -52,6 +52,10 @@ class MissingExit(CircuitFlowError):
     """A session that must end by calling an operation answered in prose instead."""
 
 
+class SessionTimeout(CircuitFlowError):
+    """A session ran past its wall-clock cap (the factory's max duration)."""
+
+
 @dataclass
 class SessionResult:
     """What one finished session produced."""
@@ -112,7 +116,11 @@ class Session:
         max_nudges: int = 2,
         context_share: float = 0.55,
         sleep: Callable[[float], None] = time.sleep,
+        duration: Optional[float] = None,
+        clock: Callable[[], float] = time.monotonic,
     ) -> None:
+        self.duration = duration
+        self._clock = clock
         self.model = model
         self.brief = brief.strip()
         if not self.brief:
@@ -168,7 +176,12 @@ class Session:
         self.history = [{"role": "user", "content": user_text}]
         tool_schemas = self._tool_schemas()
         nudges = 0
+        started = self._clock()
         for step in range(1, self.max_steps + 1):
+            if self.duration is not None and self._clock() - started > self.duration:
+                raise SessionTimeout(
+                    "session exceeded its %ss wall-clock cap at step %d" % (self.duration, step)
+                )
             self.compact()
             self._trim()
             reply = self._ask(tool_schemas)

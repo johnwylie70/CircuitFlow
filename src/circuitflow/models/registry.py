@@ -22,7 +22,7 @@ import os
 from typing import Any, Dict, Mapping, Optional
 
 from .base import AuthError, Model, ModelNotFound, UnsupportedProvider
-from .cli import CliModel
+from .cli import DEFAULT_COMMANDS, CliModel
 from .ollama import OllamaModel
 from .openai_compat import BASE_URLS, OpenAICompatModel, normalise_base_url
 
@@ -125,14 +125,21 @@ def make(
 
     if provider == "cli":
         command = entry.get("command")
+        # {"provider": "cli", "cli": "claude-code", "model": "sonnet", "effort": "high"}
+        # or the older {"provider": "cli", "model": "claude-code"} spelling.
+        cli_name = str(entry.get("cli") or (model_id if model_id in DEFAULT_COMMANDS else "claude-code"))
+        inner_model = entry.get("model") if entry.get("cli") else (
+            None if model_id in DEFAULT_COMMANDS else model_id)
         return CliModel(
-            model=model_id,
+            model=cli_name,
             command=list(command) if command else None,
             timeout=timeout,
             cwd=entry.get("cwd"),
             env=dict(entry.get("env") or {}),
             window=entry.get("window"),
             executable=entry.get("path") or entry.get("executable"),
+            model_id=str(inner_model) if inner_model else None,
+            effort=str(entry["effort"]) if entry.get("effort") else None,
         )
 
     if provider == "ollama":

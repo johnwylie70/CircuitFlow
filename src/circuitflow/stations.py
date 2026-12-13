@@ -137,6 +137,8 @@ class Station:
         project: str = ".",
         before: Optional[Callable[[Dict[str, Any]], Dict[str, Any]]] = None,
         after: Optional[Callable[[Dict[str, Any]], Dict[str, Any]]] = None,
+        max_steps: Optional[int] = None,
+        max_duration: Optional[float] = None,
     ) -> None:
         preset = _role(role)
         self.role = role
@@ -144,6 +146,9 @@ class Station:
         self.title = preset["title"]
         self.fn = fn
         self.model = model
+        self.model_explicit = model != "default"
+        self.max_steps = max_steps
+        self.max_duration = max_duration
         self.brief_file = brief_file
         self.tools = tuple(tools) if tools is not None else tuple(preset["tools"])
         chosen_exits = tuple(exits) if exits is not None else tuple(preset["exits"])
@@ -167,7 +172,9 @@ class Station:
             "after": getattr(after, "__name__", None),
         })
 
-    def __call__(self, work: Dict[str, Any], *, project: Optional[Any] = None) -> Dict[str, Any]:
+    def __call__(self, work: Dict[str, Any], *, project: Optional[Any] = None,
+                 model: Any = None, max_steps: Optional[int] = None,
+                 max_duration: Optional[float] = None) -> Dict[str, Any]:
         current: Dict[str, Any] = work
         if self.before is not None:
             prepared = self.before(current)
@@ -186,14 +193,17 @@ class Station:
         # CONFIG/model resolution); a default station has no function, so
         # borrow this module's globals with a placeholder-shaped callable.
         target = self.fn or _default_target(self.role)
+        minutes = max_duration if max_duration is not None else self.max_duration
         runner = _harness(
-            model=self._effective_model(),
+            model=self._effective_model(model),
             brief=brief,
             brief_file=brief_file,
             context=self.instructions or None,
             tools=list(self.tools),
             exits=list(self.exits),
             project=str(root) if root is not None else self.project,
+            max_steps=max_steps if max_steps is not None else (self.max_steps or 20),
+            duration=(minutes * 60.0) if minutes else None,
         )(target)  # type: ignore[arg-type]
         result = runner(current)
         if self.after is not None:
@@ -202,18 +212,19 @@ class Station:
                 result = checked
         return result  # type: ignore[return-value]
 
-    def _effective_model(self) -> Any:
-        # A default station has no user module globals to resolve "default"
-        # from; the process-configured binding is the fallback, and a named
-        # instance/binding passes straight through.
-        if isinstance(self.model, str) and self.model == "default":
+    def _effective_model(self, override: Any = None) -> Any:
+        # The plant's model wins unless this station declared its own; a
+        # default station has no user module globals to resolve "default"
+        # from, so the process-configured binding is the fallback.
+        chosen = override if (override is not None and not self.model_explicit) else self.model
+        if isinstance(chosen, str) and chosen == "default":
             try:
                 from .models.registry import get as _configured_model
 
                 return _configured_model("default")
             except Exception:
-                return self.model
-        return self.model
+                return chosen
+        return chosen
 
     def spec(self) -> Dict[str, Any]:
         return dict(getattr(self, "__circuitflow_station__"))
@@ -238,6 +249,8 @@ def station(
     project: str = ".",
     before: Optional[Callable[[Dict[str, Any]], Dict[str, Any]]] = None,
     after: Optional[Callable[[Dict[str, Any]], Dict[str, Any]]] = None,
+    max_steps: Optional[int] = None,
+    max_duration: Optional[float] = None,
 ) -> Any:
     """Declare a tuned station. `role=` selects the powers; the function name
     is the station's name; its docstring is the extra instructions."""
@@ -246,6 +259,7 @@ def station(
         return Station(
             fn, role=role, name=name, model=model, brief_file=brief_file,
             tools=tools, exits=exits, project=project, before=before, after=after,
+            max_steps=max_steps, max_duration=max_duration,
         )
 
     return decorate(_fn) if _fn is not None else decorate

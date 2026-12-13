@@ -69,6 +69,7 @@ def harness(
     project: str = ".",
     exits: Optional[Sequence[str]] = None,
     max_steps: int = 20,
+    duration: Optional[float] = None,
     max_nudges: int = 2,
     context_share: float = 0.55,
 ) -> Any:
@@ -117,6 +118,7 @@ def harness(
                 workspace=workspace,
                 exits=definitions,
                 max_steps=max_steps,
+                duration=duration,
                 max_nudges=max_nudges,
                 context_share=context_share,
             )
