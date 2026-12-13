@@ -85,6 +85,24 @@ def _lane_fakes(order, validate_results):
     return [fake("build", build), fake("validate", validate)]
 
 
+def test_stash_result_records_and_returns_json():
+    """The longform tool-body helper: result rides the context for the
+    bridge runner and returns as the tool's JSON text."""
+    import json
+
+    from circuitflow.openai_agents import stash_result
+
+    class Ctx:
+        context = {"work": {"id": "T1"}}
+
+    ctx = Ctx()
+    out = stash_result(ctx, {"exit": "complete", "summary": "ok"})
+    assert json.loads(out) == {"exit": "complete", "summary": "ok"}
+    assert ctx.context["last_result"] == {"exit": "complete", "summary": "ok"}
+    out2 = stash_result(ctx, 42)
+    assert json.loads(out2) == {"exit": "complete", "result": 42}
+
+
 def test_missing_framework_names_the_extra(monkeypatch):
     from circuitflow.models.base import CircuitFlowError
     from circuitflow.openai_agents import station_agent

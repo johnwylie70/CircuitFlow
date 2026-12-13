@@ -91,6 +91,18 @@ def _parse_loopback(loopback: Optional[Union[str, Tuple[str, int]]],
     return str(target), "%s->%s" % (station, target), retries
 
 
+def stash_result(ctx: Any, result: Any) -> str:
+    """Record a station result on the run context and return it as the
+    tool's JSON text. The editable tool functions in generated longform
+    code call this after their station call — one line, so the body
+    stays a readable station call the user can customize around."""
+    if not isinstance(result, dict):
+        result = {"exit": "complete", "result": result}
+    context = ctx.context if isinstance(getattr(ctx, "context", None), dict) else {}
+    context["last_result"] = result
+    return json.dumps(result, default=str)
+
+
 def station_tool(step: Any, *, project: Any = None, model: Any = None,
                  extra_tools: Optional[Iterable[Any]] = None,
                  key: Optional[str] = None) -> Any:
@@ -110,10 +122,7 @@ def station_tool(step: Any, *, project: Any = None, model: Any = None,
         context = ctx.context if isinstance(getattr(ctx, "context", None), dict) else {}
         work: Dict[str, Any] = dict(context.get("work") or {})
         result = _call_step(step, station_key, work, project, model, extra_tools)
-        if not isinstance(result, dict):
-            result = {"exit": "complete", "result": result}
-        context["last_result"] = result
-        return json.dumps(result, default=str)
+        return stash_result(ctx, result)
 
     # The SDK recognizes the context parameter by its RunContextWrapper
     # annotation; under `from __future__ import annotations` the string
@@ -288,4 +297,4 @@ def run_lane_agents(agents: Iterable[Any], ticket: Dict[str, Any], *,
 
 
 __all__ = ["station_tool", "station_agent", "build_lane_agents",
-           "run_lane_agents", "arun_lane_agents", "set_default_model"]
+           "run_lane_agents", "arun_lane_agents", "set_default_model", "stash_result"]
