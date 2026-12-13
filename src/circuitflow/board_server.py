@@ -547,7 +547,8 @@ class BoardServer:
                  config: Optional[BoardConfig] = None, project_label: Optional[str] = None,
                  queue: Optional[Dict[str, Any]] = None,
                  on_pause: Optional[Any] = None, on_resume: Optional[Any] = None,
-                 is_paused: Optional[Any] = None, board_name: Optional[str] = None) -> None:
+                 is_paused: Optional[Any] = None, board_name: Optional[str] = None,
+                 username: Optional[str] = None) -> None:
         self.board = board
         self.password = password
         self.config = config or BoardConfig()
@@ -557,6 +558,7 @@ class BoardServer:
         self.on_resume = on_resume
         self.is_paused = is_paused
         self.board_name = board_name
+        self.username = username
         self._sessions = set()
         self._lock = threading.Lock()
         self._httpd: Optional[ThreadingHTTPServer] = None
@@ -565,6 +567,10 @@ class BoardServer:
     def display_name(self) -> str:
         """The wordmark text: board-edited config, else factory(board_name=), else CircuitFlow."""
         return str(self.config.get("boardName") or self.board_name or "CircuitFlow")
+
+    def expected_username(self) -> str:
+        """The login username: board-edited config, else factory(board_username=), else operator."""
+        return str(self.config.get("username") or self.username or "operator")
 
     @property
     def url(self) -> Optional[str]:
@@ -1113,6 +1119,7 @@ class BoardServer:
                     "<div><h2>Project folder</h2><div style='color:#d4d4d8'>📁 %s</div></div>"
                     % _esc(server.project_label or "(embedded board)"),
                     text("boardName", "Board name", cfg.get("boardName") or "", hint="The wordmark text beside the logo", placeholder="CircuitFlow"),
+                    text("username", "Username", cfg.get("username") or "", hint="Login name for the served board (with the password)", placeholder="operator"),
                     "<div><h2>Deploy servers</h2><div class='hint'>Standalone plant — the project folder above is where this server works.</div></div>",
                     text("model", "Main model", cfg.get("model") or "", hint="The model every station runs on unless a station overrides it", placeholder="default"),
                     text("utilityModel", "Utility model", cfg.get("utilityModel") or "", hint="None = factory main model", placeholder="None (use factory model)"),
@@ -1158,6 +1165,7 @@ class BoardServer:
                     return [ln.strip() for ln in str(form.get(key) or "").splitlines() if ln.strip()]
                 values: Dict[str, Any] = {
                     "boardName": str(form.get("boardName") or "").strip() or None,
+                    "username": str(form.get("username") or "").strip() or None,
                     "model": str(form.get("model") or "").strip() or None,
                     "utilityModel": str(form.get("utilityModel") or "").strip() or None,
                     "fallbackModel": str(form.get("fallbackModel") or "").strip() or None,
@@ -1243,8 +1251,11 @@ class BoardServer:
             def do_POST(self) -> None:  # noqa: N802
                 path = urlparse(self.path).path
                 if path == "/login":
-                    given = str(self._form().get("password", ""))
-                    if server.password and hmac.compare_digest(given, server.password):
+                    submitted = self._form()
+                    given = str(submitted.get("password", ""))
+                    given_user = str(submitted.get("username", "") or "")
+                    user_ok = not given_user or given_user == server.expected_username()
+                    if server.password and user_ok and hmac.compare_digest(given, server.password):
                         token = secrets.token_hex(16)
                         with server._lock:
                             server._sessions.add(token)
@@ -1405,11 +1416,11 @@ class BoardServer:
                         "<h1 style='font-size:1rem'>Factory board</h1>%s"
                         "<form method='post' action='/login' autocomplete='on'>"
                         "<div class='field'><label>Username</label>"
-                        "<input type='text' name='username' id='board-username' autocomplete='username' required value='operator' style='width:100%%;background:#27272a;border:1px solid #3f3f46;border-radius:6px;color:#f4f4f5;padding:.45rem .6rem'></div>"
+                        "<input type='text' name='username' id='board-username' autocomplete='username' required value='%s' style='width:100%%;background:#27272a;border:1px solid #3f3f46;border-radius:6px;color:#f4f4f5;padding:.45rem .6rem'></div>"
                         "<div class='field'><label>Password</label>"
                         "<input type='password' name='password' id='board-password' autocomplete='current-password' required autofocus style='width:100%%;background:#27272a;border:1px solid #3f3f46;border-radius:6px;color:#f4f4f5;padding:.45rem .6rem'></div>"
                         "<button class='btn-blue' type='submit' style='margin-top:.6rem'>Log in</button></form></div>"
-                        % ("<p>%s</p>" % _esc(error) if error else ""))
+                        % ("<p>%s</p>" % _esc(error) if error else "", _esc(server.expected_username())))
                 self._send(401 if error else 200, self._page("Log in", body))
 
         self._httpd = ThreadingHTTPServer((host, port), Handler)

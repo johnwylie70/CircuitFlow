@@ -799,6 +799,35 @@ def test_serve_without_a_board_driven_by_the_board_object(tmp_path):
     assert result.get("board_url") is None
 
 
+def test_board_username_from_code_config_is_enforced_at_login(tmp_path):
+    import urllib.error
+    import urllib.parse
+    import urllib.request
+
+    board = MemoryBoard([ticket("T1")])
+    plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=1,
+                    pipeline=[fake("build", complete())], board_username="john.wylie@me.com")
+    stop = threading.Event()
+    thread = threading.Thread(
+        target=lambda: plant.serve(poll_interval=0.02, stop_event=stop, port=0,
+                                   board_ui=True, password="pw-test"), daemon=True)
+    thread.start()
+    try:
+        assert wait_for(lambda: plant.board_url is not None)
+        with _get(plant.board_url + "/login") as response:
+            assert "value='john.wylie@me.com'" in response.read().decode()
+        wrong_user = urllib.request.Request(
+            plant.board_url + "/login",
+            data=urllib.parse.urlencode({"username": "someone-else", "password": "pw-test"}).encode(),
+            method="POST")
+        with pytest.raises(urllib.error.HTTPError) as caught:
+            _get(wrong_user)
+        assert caught.value.code == 401
+    finally:
+        stop.set()
+        thread.join(timeout=10)
+
+
 def test_served_board_refuses_a_non_loopback_bind_without_a_password(tmp_path):
     plant = factory(board=MemoryBoard([ticket()]), project=str(tmp_path), queue=QUEUE,
                     lanes=1, pipeline=[fake("build", complete())])

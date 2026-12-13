@@ -254,6 +254,7 @@ class Factory:
         gate_handler: Optional[Callable[[List[Dict[str, Any]]], Dict[str, str]]] = None,
         name: Optional[str] = None,
         board_name: Optional[str] = None,
+        board_username: Optional[str] = None,
         board_project: Optional[str] = None,
         model: Any = None,
         utility_model: Any = None,
@@ -286,6 +287,7 @@ class Factory:
             raise ValueError("gate is 'human' or None — got %r" % (gate,))
         self.name = name or "factory"
         self.board_name = board_name
+        self.board_username = board_username
         self.board_project = board_project
         self.model = model
         self.utility_model = utility_model
@@ -345,9 +347,10 @@ class Factory:
         return {
             "name": self.name,
             "board_name": self.board_name,
+            "board_username": self.board_username,
             "board_project": self.board_project,
             "config": {
-                "project": self.project, "model": self.model,
+                "project": self.project, "model": self.model, "username": self.board_username,
                 "utilityModel": self.utility_model, "fallbackModel": self.fallback_model,
                 "maxSteps": self.max_steps, "maxDuration": self.max_duration,
                 "loopbackRetries": self._loopback_retries_explicit,
@@ -892,7 +895,8 @@ class Factory:
                                      config=BoardConfig(self._config_path()),
                                      project_label=str(self._root), queue=self.queue,
                                      on_pause=paused.set, on_resume=paused.clear,
-                                     is_paused=paused.is_set, board_name=self.board_name)
+                                     is_paused=paused.is_set, board_name=self.board_name,
+                                     username=self.board_username)
                 try:
                     served_url = server.start(host, 8000 if port is None else port)
                 except OSError as exc:
@@ -950,6 +954,7 @@ def factory(
     gate_handler: Optional[Callable[[List[Dict[str, Any]]], Dict[str, str]]] = None,
     name: Optional[str] = None,
     board_name: Optional[str] = None,
+    board_username: Optional[str] = None,
     board_project: Optional[str] = None,
     model: Any = None,
     utility_model: Any = None,
@@ -981,7 +986,7 @@ def factory(
             loopbacks=loopbacks, loopback_retries=loopback_retries, gate=gate,
             then=then, stations=stations, gate_handler=gate_handler,
             name=name or (getattr(lane_fn, "__name__", None) if lane_fn else None),
-            board_name=board_name, board_project=board_project,
+            board_name=board_name, board_username=board_username, board_project=board_project,
             model=model, utility_model=utility_model, fallback_model=fallback_model,
             max_steps=max_steps, max_duration=max_duration,
             maximize_throughput=maximize_throughput, house_rules=house_rules,
