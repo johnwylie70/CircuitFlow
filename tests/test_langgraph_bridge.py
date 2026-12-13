@@ -135,6 +135,72 @@ def test_build_lane_graph_give_up_stops_the_walk_and_preserves_exit():
     assert final["exit"] == "give_up"
 
 
+def test_handwritten_graph_mixes_custom_nodes_with_station_nodes():
+    """The docs' hand-written form: a LangGraph user's own StateGraph, their
+    own node function mixed in, our stations as nodes, run as a lane body."""
+    pytest.importorskip("langgraph")
+    from typing import TypedDict
+
+    from langgraph.graph import END, START, StateGraph
+
+    from circuitflow.langgraph import route_loopback, station_node
+
+    class ReleaseState(TypedDict, total=False):
+        work: dict
+        exit: str
+        findings: str
+        attempts: dict
+
+    seen = {}
+
+    def score_risk(state):
+        seen["risk_at"] = state["work"].get("id")
+        return {"work": {**state["work"], "risk": "high"}}
+
+    board = MemoryBoard([{"id": "T1", "title": "Ticket", "status": "Ready",
+                          "labels": ["factory-ready"]}])
+    order = []
+    validate_calls = {"n": 0}
+
+    def build(work):
+        order.append("build")
+        return {"exit": "complete", "summary": "built"}
+
+    def validate(work):
+        order.append("validate")
+        assert work.get("risk") == "high"  # the custom node's write reached the station
+        validate_calls["n"] += 1
+        if validate_calls["n"] == 1:
+            return {"exit": "send_back", "findings": "again"}
+        return {"exit": "complete", "passed": True}
+
+    builder = StateGraph(ReleaseState)
+    builder.add_node("build", station_node("build"))
+    builder.add_node("risk", score_risk)
+    builder.add_node("validate", station_node("validate", loopback=("build", 3)))
+    builder.add_edge(START, "build")
+    builder.add_edge("build", "risk")
+    builder.add_edge("risk", "validate")
+    builder.add_conditional_edges(
+        "validate",
+        route_loopback("validate", "build", retries=3, next_node=END),
+        ["build", END])
+    lane_graph = builder.compile()
+
+    @factory(board=board, project=".", queue={"status": "Ready", "label": "factory-ready"},
+             lanes=1, gate="human",
+             gate_handler=lambda tickets: {t["id"]: "done" for t in tickets},
+             stations=[fake("build", build), fake("validate", validate)])
+    def release(ticket, stations):
+        final = lane_graph.invoke({"work": ticket, "exit": "", "findings": "", "attempts": {}})
+        return {**final["work"], "exit": final["exit"] or "complete"}
+
+    report = release.once()
+    assert order == ["build", "validate", "build", "validate"]  # send_back routes back to build (risk re-runs too)
+    assert seen["risk_at"] == "T1"
+    assert report["tickets"] == {"T1": "done"}
+
+
 def test_lane_graph_as_factory_longform_body():
     """The same graph is a lane body: inside @factory the node adapters
     call through the plant's station proxy (fake stations here, roles in

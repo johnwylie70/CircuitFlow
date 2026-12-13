@@ -512,9 +512,9 @@ the same protocol, never a dependency of the library.</p>
 <p>A factory works with no board at all: the ticket rides the envelope,
 which is what CI and tests want.</p>
 <h2 id="what-it-compiles-to">What it compiles to</h2>
-<p>Three code styles, all idiomatic — the same canvas, expanded. The
-factory’s Python button (and its config <code>codeStyle</code>, compact
-by default) picks one:</p>
+<p>Two axes, four shapes, all idiomatic — the same canvas, expanded. The
+factory’s Python button picks by base form (<code>codeStyle</code>:
+compact or longform) × dialect checkbox (<code>langGraph</code>):</p>
 <ul>
 <li><strong>Compact</strong> — the declaration above:
 <code>pipeline</code> roles, <code>loopbacks</code> on the
@@ -524,21 +524,27 @@ loop.</li>
 <li><strong>Longform</strong> — the <code>@factory</code> decorator over
 a lane body written out: <code>stations.build(...)</code>,
 <code>stations.validate(...)</code>, and each drawn loop-back as a
-bounded <code>while</code> the reader can follow step by step.</li>
-<li><strong>LangGraph</strong> — the lane interior as a graph built with
-the <code>circuitflow.langgraph</code> bridge
+bounded <code>for</code> the reader can follow step by step.</li>
+<li><strong>LangGraph (short)</strong> — compact + the checkbox: the
+lane as a graph built with the <code>circuitflow.langgraph</code> bridge
 (<code>build_lane_graph</code>/<code>run_lane_graph</code>: station
 nodes, conditional-edge loop-backs, attempts in state), invoked per
-ticket inside the longform body — the smallest LangGraph form. Prefer
-the graph written out by hand? <code>station_node</code> and
-<code>route_loopback</code> are the same pieces, exported for exactly
-that. The board/intake/manager/worktree machinery has no LangGraph
-equivalent — it is host code around the graph in every dialect; here
-<code>serve()</code> is that host loop, packaged.</li>
+ticket inside the longform body — the smallest LangGraph form.</li>
+<li><strong>LangGraph (long)</strong> — longform + the checkbox: the
+lane as a <code>StateGraph</code> written out (your state class,
+<code>station_node</code> per station, explicit edges) — the shape a
+LangGraph user writes by hand, with the bridge pieces carrying
+merge/attempts semantics. The next section documents this form in full.
+The board/intake/manager/worktree machinery has no LangGraph equivalent
+— it is host code around the graph in every dialect; here
+<code>serve()</code> is that host loop, packaged. (Two dialects exist
+today — CircuitFlow and LangGraph; each is an emitter pair over the same
+canvas spec, so further framework dialects slot in without touching the
+canvas or the plant.)</li>
 </ul>
-<p>The lib runs all three because they are one plant at three levels of
+<p>The lib runs all four because they are one plant at two levels of
 expansion: compact is a declaration the longform runtime expands, and
-the other two styles <em>are</em> longform bodies. They also
+the other three shapes <em>are</em> longform bodies. They also
 interoperate by hand: <code>circuitflow.langgraph</code> adapts any
 station — a role preset, a tuned <code>@station</code>, an
 <code>@agent</code>/<code>@harness</code> callable, or your own function
@@ -550,6 +556,74 @@ OpenCode, Codex…) behind a station is therefore a LangGraph node like
 any other: LangGraph supplies the graph runtime, CircuitFlow supplies
 what the node does. (<code>pip install circuitflow[langgraph]</code>;
 the bridge imports lazily.)</p>
+<h3 id="writing-the-langgraph-lane-by-hand">Writing the LangGraph lane
+by hand</h3>
+<p>The generated LangGraph form is the smallest one that works, because
+the canvas is one shape. LangGraph users write their own graphs — state
+schema first, their node functions, edges, compile — and the point of
+the bridge is compatibility in both directions: our stations drop into
+<em>your</em> graph as nodes, and your graph drops into a factory lane
+as the body. Hand-written, the same lane reads like the LangGraph code
+it is:</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> typing <span class="im">import</span> TypedDict</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> langgraph.graph <span class="im">import</span> END, START, StateGraph</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> factory</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.langgraph <span class="im">import</span> route_loopback, station_node</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ReleaseState(TypedDict, total<span class="op">=</span><span class="va">False</span>):</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>    work: <span class="bu">dict</span>        <span class="co"># the ticket envelope, threaded station to station</span></span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>    exit: <span class="bu">str</span>         <span class="co"># the last station&#39;s exit op</span></span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>    findings: <span class="bu">str</span></span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>    attempts: <span class="bu">dict</span>    <span class="co"># loop-back counters, keyed &quot;validate-&gt;build&quot;</span></span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> score_risk(state):  <span class="co"># your own node, mixed in freely</span></span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">&quot;work&quot;</span>: {<span class="op">**</span>state[<span class="st">&quot;work&quot;</span>], <span class="st">&quot;risk&quot;</span>: <span class="st">&quot;high&quot;</span>}}</span>
+<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a>builder <span class="op">=</span> StateGraph(ReleaseState)</span>
+<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a>builder.add_node(<span class="st">&quot;plan&quot;</span>, station_node(<span class="st">&quot;plan&quot;</span>))</span>
+<span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a>builder.add_node(<span class="st">&quot;risk&quot;</span>, score_risk)</span>
+<span id="cb8-23"><a href="#cb8-23" aria-hidden="true" tabindex="-1"></a>builder.add_node(<span class="st">&quot;build&quot;</span>, station_node(<span class="st">&quot;build&quot;</span>))</span>
+<span id="cb8-24"><a href="#cb8-24" aria-hidden="true" tabindex="-1"></a>builder.add_node(<span class="st">&quot;validate&quot;</span>, station_node(<span class="st">&quot;validate&quot;</span>, loopback<span class="op">=</span>(<span class="st">&quot;build&quot;</span>, <span class="dv">3</span>)))</span>
+<span id="cb8-25"><a href="#cb8-25" aria-hidden="true" tabindex="-1"></a>builder.add_edge(START, <span class="st">&quot;plan&quot;</span>)</span>
+<span id="cb8-26"><a href="#cb8-26" aria-hidden="true" tabindex="-1"></a>builder.add_edge(<span class="st">&quot;plan&quot;</span>, <span class="st">&quot;risk&quot;</span>)</span>
+<span id="cb8-27"><a href="#cb8-27" aria-hidden="true" tabindex="-1"></a>builder.add_edge(<span class="st">&quot;risk&quot;</span>, <span class="st">&quot;build&quot;</span>)</span>
+<span id="cb8-28"><a href="#cb8-28" aria-hidden="true" tabindex="-1"></a>builder.add_conditional_edges(</span>
+<span id="cb8-29"><a href="#cb8-29" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;validate&quot;</span>,</span>
+<span id="cb8-30"><a href="#cb8-30" aria-hidden="true" tabindex="-1"></a>    route_loopback(<span class="st">&quot;validate&quot;</span>, <span class="st">&quot;build&quot;</span>, retries<span class="op">=</span><span class="dv">3</span>, next_node<span class="op">=</span>END),</span>
+<span id="cb8-31"><a href="#cb8-31" aria-hidden="true" tabindex="-1"></a>    [<span class="st">&quot;build&quot;</span>, END])</span>
+<span id="cb8-32"><a href="#cb8-32" aria-hidden="true" tabindex="-1"></a>lane_graph <span class="op">=</span> builder.<span class="bu">compile</span>()</span>
+<span id="cb8-33"><a href="#cb8-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-34"><a href="#cb8-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-35"><a href="#cb8-35" aria-hidden="true" tabindex="-1"></a><span class="at">@factory</span>(board<span class="op">=</span><span class="st">&quot;local&quot;</span>, gate<span class="op">=</span><span class="st">&quot;human&quot;</span>, name<span class="op">=</span><span class="st">&quot;release&quot;</span>)</span>
+<span id="cb8-36"><a href="#cb8-36" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> release_lane(ticket, stations):</span>
+<span id="cb8-37"><a href="#cb8-37" aria-hidden="true" tabindex="-1"></a>    final <span class="op">=</span> lane_graph.invoke(</span>
+<span id="cb8-38"><a href="#cb8-38" aria-hidden="true" tabindex="-1"></a>        {<span class="st">&quot;work&quot;</span>: ticket, <span class="st">&quot;exit&quot;</span>: <span class="st">&quot;&quot;</span>, <span class="st">&quot;findings&quot;</span>: <span class="st">&quot;&quot;</span>, <span class="st">&quot;attempts&quot;</span>: {}})</span>
+<span id="cb8-39"><a href="#cb8-39" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="op">**</span>final[<span class="st">&quot;work&quot;</span>], <span class="st">&quot;exit&quot;</span>: final[<span class="st">&quot;exit&quot;</span>] <span class="kw">or</span> <span class="st">&quot;complete&quot;</span>}</span>
+<span id="cb8-40"><a href="#cb8-40" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-41"><a href="#cb8-41" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-42"><a href="#cb8-42" aria-hidden="true" tabindex="-1"></a>release <span class="op">=</span> release_lane  <span class="co"># the plant; release.serve()</span></span></code></pre></div>
+<p><code>station_node</code> runs the station with the factory merge
+semantics (envelope threaded, artifacts keyed, trail appended) and
+counts loop-back attempts when <code>loopback=</code> is given;
+<code>route_loopback</code> is the conditional router (target within
+bound, END on exhaustion or <code>give_up</code>/<code>error</code> —
+the plant triages). Own nodes return plain state updates like any
+LangGraph node. Because the graph is yours, everything LangGraph-native
+works around it: <code>builder.compile(checkpointer=…)</code> with a
+<code>thread_id</code> config for interrupts/resume,
+<code>graph.stream(...)</code> for token streaming, <code>Send</code>
+fan-out, your own middleware. Inside a lane the station nodes call
+through the plant’s station proxy (worktrees, connection cycle, board
+tools included); outside a lane, pass
+<code>project=</code>/<code>model=</code> to <code>station_node</code>
+and the station runs directly — which is also how a CLI coding harness
+becomes a node in a graph that owes the factory nothing.</p>
 <h2 id="status-and-remaining-slices">Status and remaining slices</h2>
 <p>Implemented: the runner core (shortform + longform, manager
 validation, loop-backs, gate hold, <code>then</code>, worktrees,

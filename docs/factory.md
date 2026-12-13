@@ -380,28 +380,35 @@ what CI and tests want.
 
 ## What it compiles to
 
-Three code styles, all idiomatic — the same canvas, expanded. The factory's
-Python button (and its config `codeStyle`, compact by default) picks one:
+Two axes, four shapes, all idiomatic — the same canvas, expanded. The
+factory's Python button picks by base form (`codeStyle`: compact or
+longform) × dialect checkbox (`langGraph`):
 
 - **Compact** — the declaration above: `pipeline` roles, `loopbacks`
   on the `retry()` contract (bounded, findings ride forward), the gate as
   a persisted park on the board, `serve()` as the plant loop.
 - **Longform** — the `@factory` decorator over a lane body written out:
   `stations.build(...)`, `stations.validate(...)`, and each drawn
-  loop-back as a bounded `while` the reader can follow step by step.
-- **LangGraph** — the lane interior as a graph built with the
-  `circuitflow.langgraph` bridge (`build_lane_graph`/`run_lane_graph`:
-  station nodes, conditional-edge loop-backs, attempts in state),
-  invoked per ticket inside the longform body — the smallest LangGraph
-  form. Prefer the graph written out by hand? `station_node` and
-  `route_loopback` are the same pieces, exported for exactly that. The
-  board/intake/manager/worktree machinery has no LangGraph equivalent —
-  it is host code around the graph in every dialect; here `serve()` is
-  that host loop, packaged.
+  loop-back as a bounded `for` the reader can follow step by step.
+- **LangGraph (short)** — compact + the checkbox: the lane as a graph
+  built with the `circuitflow.langgraph` bridge
+  (`build_lane_graph`/`run_lane_graph`: station nodes, conditional-edge
+  loop-backs, attempts in state), invoked per ticket inside the longform
+  body — the smallest LangGraph form.
+- **LangGraph (long)** — longform + the checkbox: the lane as a
+  `StateGraph` written out (your state class, `station_node` per station,
+  explicit edges) — the shape a LangGraph user writes by hand, with the
+  bridge pieces carrying merge/attempts semantics. The next section
+  documents this form in full. The board/intake/manager/worktree
+  machinery has no LangGraph equivalent — it is host code around the
+  graph in every dialect; here `serve()` is that host loop, packaged.
+  (Two dialects exist today — CircuitFlow and LangGraph; each is an
+  emitter pair over the same canvas spec, so further framework dialects
+  slot in without touching the canvas or the plant.)
 
-The lib runs all three because they are one plant at three levels of
+The lib runs all four because they are one plant at two levels of
 expansion: compact is a declaration the longform runtime expands, and
-the other two styles *are* longform bodies. They also interoperate by
+the other three shapes *are* longform bodies. They also interoperate by
 hand: `circuitflow.langgraph` adapts any station — a role preset, a tuned
 `@station`, an `@agent`/`@harness` callable, or your own function — into
 a LangGraph node (`station_node`, `route_loopback`), builds a lane graph
@@ -410,6 +417,75 @@ from steps (`build_lane_graph`), and runs one inside a lane
 behind a station is therefore a LangGraph node like any other: LangGraph
 supplies the graph runtime, CircuitFlow supplies what the node does.
 (`pip install circuitflow[langgraph]`; the bridge imports lazily.)
+
+### Writing the LangGraph lane by hand
+
+The generated LangGraph form is the smallest one that works, because the
+canvas is one shape. LangGraph users write their own graphs — state
+schema first, their node functions, edges, compile — and the point of
+the bridge is compatibility in both directions: our stations drop into
+*your* graph as nodes, and your graph drops into a factory lane as the
+body. Hand-written, the same lane reads like the LangGraph code it is:
+
+```python
+from typing import TypedDict
+
+from langgraph.graph import END, START, StateGraph
+
+from circuitflow import factory
+from circuitflow.langgraph import route_loopback, station_node
+
+
+class ReleaseState(TypedDict, total=False):
+    work: dict        # the ticket envelope, threaded station to station
+    exit: str         # the last station's exit op
+    findings: str
+    attempts: dict    # loop-back counters, keyed "validate->build"
+
+
+def score_risk(state):  # your own node, mixed in freely
+    return {"work": {**state["work"], "risk": "high"}}
+
+
+builder = StateGraph(ReleaseState)
+builder.add_node("plan", station_node("plan"))
+builder.add_node("risk", score_risk)
+builder.add_node("build", station_node("build"))
+builder.add_node("validate", station_node("validate", loopback=("build", 3)))
+builder.add_edge(START, "plan")
+builder.add_edge("plan", "risk")
+builder.add_edge("risk", "build")
+builder.add_conditional_edges(
+    "validate",
+    route_loopback("validate", "build", retries=3, next_node=END),
+    ["build", END])
+lane_graph = builder.compile()
+
+
+@factory(board="local", gate="human", name="release")
+def release_lane(ticket, stations):
+    final = lane_graph.invoke(
+        {"work": ticket, "exit": "", "findings": "", "attempts": {}})
+    return {**final["work"], "exit": final["exit"] or "complete"}
+
+
+release = release_lane  # the plant; release.serve()
+```
+
+`station_node` runs the station with the factory merge semantics
+(envelope threaded, artifacts keyed, trail appended) and counts
+loop-back attempts when `loopback=` is given; `route_loopback` is the
+conditional router (target within bound, END on exhaustion or
+`give_up`/`error` — the plant triages). Own nodes return plain state
+updates like any LangGraph node. Because the graph is yours, everything
+LangGraph-native works around it: `builder.compile(checkpointer=…)`
+with a `thread_id` config for interrupts/resume, `graph.stream(...)` for
+token streaming, `Send` fan-out, your own middleware. Inside a lane the
+station nodes call through the plant's station proxy (worktrees,
+connection cycle, board tools included); outside a lane, pass
+`project=`/`model=` to `station_node` and the station runs directly —
+which is also how a CLI coding harness becomes a node in a graph that
+owes the factory nothing.
 
 ## Status and remaining slices
 

@@ -214,15 +214,19 @@ def route_loopback(
     return route
 
 
-def _stop_or_next(next_node: Any, *, exit_key: str = "exit") -> Callable[[Dict[str, Any]], Any]:
+def stop_or_next(next_node: Any, *, exit_key: str = "exit") -> Callable[[Dict[str, Any]], Any]:
     """Route for a station with no loop-back: END on give_up/error (the
-    plant triages), else the next node — compact's stop semantics."""
+    plant triages), else the next node — compact's stop semantics. The
+    plain-station counterpart to `route_loopback`, for hand-written graphs."""
     def route(state: Dict[str, Any]) -> Any:
         if str(state.get(exit_key, "")) in ("give_up", "error"):
             return _end()
         return next_node
 
     return route
+
+
+_stop_or_next = stop_or_next
 
 
 def build_lane_graph(
