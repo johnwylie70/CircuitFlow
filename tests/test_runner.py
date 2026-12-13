@@ -8,6 +8,7 @@ import sys
 
 import pytest
 
+import circuitflow
 from circuitflow.__main__ import main
 from circuitflow.core.agentctx import attached_context
 from circuitflow.core.runner import FlowCancelled, run
@@ -120,6 +121,35 @@ def test_cli_run_flow_error_exit_code(tmp_path, capsys):
     assert main(["run", str(target), "--entry", "bad"]) == 1
     last = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
     assert last["status"] == "flow_error" and "kaput" in last["error"]
+
+
+def test_cli_new_scaffolds_runnable_flow(tmp_path, capsys):
+    import subprocess
+
+    assert main(["new", "demo", "--dir", str(tmp_path)]) == 0
+    created = tmp_path / "demo"
+    assert (created / "flow.py").exists()
+    assert "demo" in (created / "README.md").read_text()
+    out = capsys.readouterr().out
+    assert "created" in out
+
+    # the scaffold runs standalone, zero config
+    proc = subprocess.run(
+        [sys.executable, str(created / "flow.py")],
+        capture_output=True, text=True, timeout=60,
+        env={"PYTHONPATH": str(__import__("pathlib").Path(circuitflow.__file__).parent.parent),
+             "PATH": "/usr/bin:/bin"})
+    assert proc.returncode == 0, proc.stderr
+    assert "paged" in proc.stdout
+
+
+def test_cli_new_refuses_overwrite_and_bad_names(tmp_path, capsys):
+    assert main(["new", "demo", "--dir", str(tmp_path)]) == 0
+    capsys.readouterr()
+    assert main(["new", "demo", "--dir", str(tmp_path)]) == 1
+    assert "already exists" in capsys.readouterr().out
+    assert main(["new", "../escape", "--dir", str(tmp_path)]) == 1
+    assert "invalid name" in capsys.readouterr().out
 
 
 def test_cli_missing_file(tmp_path, capsys):

@@ -1,7 +1,8 @@
-"""`circuitflow run|graph FILE` — the standalone CLI (§20 outside modes).
+"""`circuitflow run|graph|new` — the standalone CLI (§20 outside modes).
 
     circuitflow run triage.py [--input JSON]     run the @flow, NDJSON events
     circuitflow graph triage.py                   inventory of marked callables
+    circuitflow new myflow [--dir DIR]            scaffold a runnable flow
 
 `run` executes the file's REAL code under the trace runner and prints
 one NDJSON event per node boundary to stdout, ending with a flow_done
@@ -128,6 +129,85 @@ def _cmd_graph(args) -> int:
     return 0
 
 
+_SCAFFOLD_FLOW = '''"""A first CircuitFlow flow — plain Python, zero dependencies to run it.
+
+    python flow.py            # runs the example below
+    circuitflow run flow.py --input '{"ticket": "checkout is broken"}'
+
+The graph lives in the code: calls are steps, `if` is a branch,
+`return` is the end. Open the same file in Circuitry Studio and it
+appears as a diagram beside this code.
+"""
+
+from circuitflow import agent, flow
+
+
+@agent(model="fast")
+def classify(ticket: str) -> str:
+    """Classify this support ticket as billing, bug or question.
+    Reply with the category word only."""
+
+
+def page_oncall(ticket: str) -> dict:
+    return {"paged": ticket}
+
+
+def queue(ticket: str) -> dict:
+    return {"queued": ticket}
+
+
+@flow
+def triage(input: dict) -> dict:
+    ticket = input.get("ticket", "")
+    # Standalone runs have no model credential handy in every shell, so
+    # the example's step is a plain function; swap classify() in when
+    # you have one configured in CONFIG["models"].
+    severity = ticket.split(":")[0].strip().lower() or "question"
+    if severity == "bug":
+        return page_oncall(ticket)
+    return queue(ticket)
+
+
+if __name__ == "__main__":
+    print(triage({"ticket": "bug: checkout is broken"}))
+'''
+
+_SCAFFOLD_README = """# {name}
+
+A CircuitFlow flow. The code is the program; run it:
+
+```bash
+pip install circuitflow
+python flow.py
+circuitflow run flow.py --input '{{"ticket": "bug: checkout is broken"}}'
+```
+
+Edit `flow.py` freely — in Circuitry Studio the same file appears as a
+live diagram beside the code, and canvas edits patch the code.
+"""
+
+
+def _cmd_new(args) -> int:
+    import re
+    from pathlib import Path
+
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", args.name):
+        print(json.dumps({"error": "invalid name %r (letters, digits, - and _ only)" % args.name}))
+        return 1
+    target = Path(args.dir) / args.name
+    if target.exists() and any(target.iterdir()):
+        print(json.dumps({"error": "%s already exists and is not empty" % target}))
+        return 1
+    target.mkdir(parents=True, exist_ok=True)
+    (target / "flow.py").write_text(_SCAFFOLD_FLOW, encoding="utf-8")
+    (target / "README.md").write_text(
+        _SCAFFOLD_README.format(name=args.name), encoding="utf-8")
+    print("created %s/flow.py" % target)
+    print("created %s/README.md" % target)
+    print("run it: python %s" % (target / "flow.py"))
+    return 0
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(
         prog="circuitflow",
@@ -146,9 +226,15 @@ def main(argv: Optional[List[str]] = None) -> int:
     graph_parser = sub.add_parser("graph", help="inventory marked callables as JSON")
     graph_parser.add_argument("file")
 
+    new_parser = sub.add_parser("new", help="scaffold a runnable flow project")
+    new_parser.add_argument("name")
+    new_parser.add_argument("--dir", default=".", help="parent directory (default: .)")
+
     args = parser.parse_args(argv)
     if args.command == "run":
         return _cmd_run(args)
+    if args.command == "new":
+        return _cmd_new(args)
     return _cmd_graph(args)
 
 
