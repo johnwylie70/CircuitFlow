@@ -190,6 +190,66 @@ def test_bare_cli_name_resolves_as_a_cli_model():
     assert bound.model_id == "sonnet" and bound.effort == "high"
 
 
+def test_antigravity_argv_places_model_flags_before_the_prompt():
+    model = CliModel("antigravity", model_id="gemini-4-hydrogen-high", effort="high")
+    argv, stdin = model._argv("say hello")
+    assert argv == ["agy", "--dangerously-skip-permissions",
+                    "--model", "gemini-4-hydrogen-high", "--effort", "high",
+                    "-p", "say hello"]
+    assert stdin is None
+    # unset placeholders take their flags with them — never a dangling --model
+    bare = CliModel("antigravity")
+    argv, _ = bare._argv("say hello")
+    assert argv == ["agy", "--dangerously-skip-permissions", "-p", "say hello"]
+
+
+def test_qwen_is_model_only_and_yolo():
+    model = CliModel("qwen", model_id="qwen-max")
+    argv, stdin = model._argv("say hello")
+    assert argv == ["qwen", "--yolo", "-p", "say hello", "-m", "qwen-max"]
+    assert stdin is None
+    with pytest.raises(ValueError, match="no effort setting"):
+        CliModel("qwen", model_id="qwen-max", effort="high")
+
+
+def test_dsh_overlay_and_ndjson_reply():
+    from circuitflow.models.cli import _dsh_overlay, _parse_dsh
+    patches = _dsh_overlay("openrouter/deepseek-chat", "high")
+    row = patches[-1]
+    assert row == {"id": "agent-default-model",
+                   "config": {"provider": "openrouter", "model": "deepseek-chat",
+                              "reasoningEffort": "high"}}
+    bare = _dsh_overlay("deepseek-chat", None)[-1]
+    assert bare["config"] == {"provider": "deepseek-official", "model": "deepseek-chat"}
+    # an effort alone never writes a model row (it would move the user's route)
+    assert all(p.get("id") != "agent-default-model" for p in _dsh_overlay(None, "high"))
+    stdout = "\n".join([
+        '{"type":"session","sessionId":"session-1"}',
+        '{"type":"text","text":"working"}',
+        '{"type":"final","text":"done"}',
+    ])
+    assert _parse_dsh(stdout).text == "done"
+    with pytest.raises(Exception, match="boom"):
+        _parse_dsh('{"type":"error","message":"boom"}')
+    # dsh effort scale is its own: off|low|high|max
+    with pytest.raises(ValueError, match="not a dsh effort"):
+        CliModel("dsh", effort="medium")
+    assert CliModel("dsh", model_id="deepseek-chat", effort="high")._argv("p") == \
+        (["dsh", "headless", "--json", "-"], "p")
+
+
+def test_agy_models_parse_skips_the_banner():
+    from circuitflow.models.probe import parse_agy_models
+    text = "Fetching available models...\ngemini-x\tGemini X (High)\ngemini-y\tGemini Y\n"
+    assert parse_agy_models(text) == [
+        {"id": "gemini-x", "efforts": []}, {"id": "gemini-y", "efforts": []}]
+
+
+def test_discovery_includes_the_circuitry_managed_bin_dir():
+    dirs = user_bin_dirs("darwin", home="/Users/tester")
+    assert "/Users/tester/.circuitry/npm-global/bin" in dirs
+
+
 def test_model_ids_extracted_from_binary_bytes_are_numbered_and_sorted():
     blob = b"noise claude-sonnet-4-5 claude-sonnet-5-5 claude-sonnet-5-5-v1 claude-opus-4-8 x claude-sonnet-4-5-20250929-"
     assert model_ids_from_bytes(blob) == ["claude-sonnet-5-5", "claude-sonnet-4-5-20250929", "claude-sonnet-4-5", "claude-opus-4-8"]

@@ -34,6 +34,9 @@ _BINARIES: Dict[str, str] = {
     "opencode": "opencode",
     "codex": "codex",
     "gemini": "gemini",
+    "antigravity": "agy",
+    "qwen": "qwen",
+    "dsh": "dsh",
 }
 
 _CACHE: Dict[str, Dict[str, Any]] = {}
@@ -109,6 +112,18 @@ def parse_opencode_models(text: str) -> Dict[str, Any]:
             "notes": "effort is the #variant suffix: --model provider/model#variant"}
 
 
+def parse_agy_models(text: str) -> List[Dict[str, Any]]:
+    """`agy models` lines are `<id>\\t<label>`; the banner line has no tab."""
+    models: List[Dict[str, Any]] = []
+    for line in text.splitlines():
+        if "\t" not in line:
+            continue
+        model_id = line.split("\t", 1)[0].strip()
+        if model_id:
+            models.append({"id": model_id, "efforts": []})
+    return models
+
+
 def parse_generic_help(text: str) -> Dict[str, Any]:
     """A custom CLI: whatever --effort/--model choices its help advertises."""
     efforts: List[str] = []
@@ -153,6 +168,21 @@ def probe(cli: str, *, executable: Optional[str] = None, timeout: float = 30.0) 
     elif cli == "gemini":
         parsed = {"models": [], "efforts": [],
                   "notes": "no effort setting; choose capability via the model (-m)"}
+    elif cli == "antigravity":
+        efforts = parse_generic_help(_run(path, ["--help"], timeout))["efforts"] \
+            or list(EFFORTS_BY_CLI["antigravity"] or [])
+        models = parse_agy_models(_run(path, ["models"], timeout))
+        for model in models:
+            model["efforts"] = list(efforts)
+        parsed = {"models": models, "efforts": efforts,
+                  "notes": "`agy models` ids (tab-separated); --effort levels from --help"}
+    elif cli == "qwen":
+        parsed = {"models": [], "efforts": [],
+                  "notes": "no list command; name any model with -m; no effort knob"}
+    elif cli == "dsh":
+        parsed = {"models": [], "efforts": list(EFFORTS_BY_CLI["dsh"] or []),
+                  "notes": "no list command; model/effort ride a per-run --patch overlay "
+                           "(the agent-default-model row), never flags"}
     else:
         parsed = parse_generic_help(_run(path, ["--help"], timeout))
     result.update(parsed)

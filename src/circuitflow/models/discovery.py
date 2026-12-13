@@ -44,6 +44,7 @@ def user_bin_dirs(platform: Optional[str] = None, home: Optional[str] = None) ->
                 os.path.join(home, ".local", "bin"),
                 os.path.join(home, ".opencode", "bin"),
                 os.path.join(home, ".bun", "bin"),
+                os.path.join(home, ".circuitry", "npm-global", "bin"),
                 os.path.join(program_files, "nodejs"),
             ]
         )
@@ -54,6 +55,7 @@ def user_bin_dirs(platform: Optional[str] = None, home: Optional[str] = None) ->
         os.path.join(home, ".claude", "local"),
         os.path.join(home, ".bun", "bin"),
         os.path.join(home, ".npm-global", "bin"),
+        os.path.join(home, ".circuitry", "npm-global", "bin"),
         os.path.join(home, ".volta", "bin"),
         os.path.join(home, ".deno", "bin"),
         os.path.join(home, ".cargo", "bin"),
@@ -90,8 +92,19 @@ def extra_dirs() -> List[str]:
 
 def _candidates(name: str, platform: str) -> List[str]:
     extensions = WINDOWS_EXEC_EXTS if platform == "win32" else ("",)
+    dirs = [*user_bin_dirs(platform), *extra_dirs()]
+    if platform == "win32":
+        # Per-tool native installers (e.g. %LOCALAPPDATA%\agy\bin\agy.exe),
+        # the extra dir Circuitry's candidate scan adds beyond the generic set.
+        home = str(Path.home())
+        local = os.environ.get("LOCALAPPDATA") or os.path.join(home, "AppData", "Local")
+        dirs += [
+            os.path.join(local, "Programs", name),
+            os.path.join(local, "Programs", name, "bin"),
+            os.path.join(local, name, "bin"),
+        ]
     candidates: List[str] = []
-    for directory in [*user_bin_dirs(platform), *extra_dirs()]:
+    for directory in dirs:
         for extension in extensions:
             candidates.append(os.path.join(directory, name + extension))
     return candidates

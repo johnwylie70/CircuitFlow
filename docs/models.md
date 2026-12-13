@@ -2,7 +2,8 @@
 
 > [Docs](README.md) · [Tutorial](tutorial.md) · [API](api.md) · [Models](models.md) · [Agents](agents.md) · [Harness](harness.md) · [Knowledge](knowledge.md) · [Procedures](procedures.md) · [Flows](flows.md) · [Factory](factory.md) · [Board](board.md) · [Issues](issues.md)
 
-On this page: [Bindings](#a-binding-in-the-file) · [Credentials](#credentials) ·
+On this page: [Supported providers](#supported-providers) ·
+[Bindings](#a-binding-in-the-file) · [Credentials](#credentials) ·
 [Local/LAN](#local-and-lan-servers) · [CLI agents](#cli-agents) ·
 [Direct use](#direct-use) · [Errors](#errors) · [Windows](#windows)
 
@@ -10,6 +11,39 @@ On this page: [Bindings](#a-binding-in-the-file) · [Credentials](#credentials) 
 A model is a caller: messages and tool schemas in, a reply out. It holds no
 conversation — the agent or harness owns the transcript. Three wires cover the
 field: OpenAI-compatible HTTP, native Ollama, and CLI coding agents.
+
+## Supported providers
+
+- **Cloud APIs** — OpenAI-compatible HTTP, the provider's key read from an
+  environment variable: `openai`, `groq`, `mistral`, `deepseek`, `xai`,
+  `openrouter`, `together`, `fireworks` (variables in
+  [Credentials](#credentials)). The native Anthropic and Google wires are
+  not built yet; reach those models through the Claude/Gemini CLI bindings
+  below, or any OpenAI-compatible gateway.
+- **Local and LAN servers** — no key unless the server asks for one:
+  `ollama` on its native wire, and `local`, `lmstudio`, `vllm`, `llamacpp`
+  or any bare `base_url` on the OpenAI-compatible wire (Strata, a proxy, an
+  internal gateway — anything that speaks it).
+- **CLI agents** — the CLI's own login, no API key in the file. Built-ins:
+  `claude-code`, `opencode`, `codex`, `gemini`, `antigravity`, `qwen`,
+  `dsh`. Any other CLI goes in as a custom `command` (see
+  [CLI agents](#cli-agents)).
+
+One binding of each kind, in one file:
+
+```python
+CONFIG = {
+    "models": {
+        "cloud": {"provider": "openrouter", "model": "deepseek/deepseek-chat"},
+        "local": {"provider": "ollama", "base_url": "localhost:11434", "model": "qwen4"},
+        "lan":   {"base_url": "192.168.1.20:8080/v1", "key": "MY_LLM_KEY", "model": "qwen4-35b"},
+        "cli":   {"provider": "cli", "cli": "claude-code", "model": "claude-opus-5-5", "effort": "high"},
+    }
+}
+```
+
+`cloud` reads `OPENROUTER_API_KEY` from the environment; `lan` reads the
+variable its `key` names. No secret ever appears in the file.
 
 ## A binding in the file
 
@@ -76,10 +110,13 @@ tried, so a wrong address never looks like a model problem.
 ## CLI agents
 
 ```python
-"claude-code": {"provider": "cli", "cli": "claude-code", "model": "claude-opus-5-5", "effort": "high"}
-"opencode":    {"provider": "cli", "cli": "opencode", "model": "openai/gpt-5-codex", "effort": "deep"}
-"gemini":      {"provider": "cli", "cli": "gemini", "model": "gemini-2.5-pro"}
-"custom":      {"provider": "cli", "command": ["my-agent", "--stdin"]}
+"claude-code":   {"provider": "cli", "cli": "claude-code", "model": "claude-opus-5-5", "effort": "high"}
+"opencode":      {"provider": "cli", "cli": "opencode", "model": "openai/gpt-5-codex", "effort": "deep"}
+"gemini":        {"provider": "cli", "cli": "gemini", "model": "gemini-2.5-pro"}
+"antigravity":   {"provider": "cli", "cli": "antigravity", "model": "gemini-4-hydrogen-high", "effort": "high"}
+"qwen":          {"provider": "cli", "cli": "qwen"}
+"dsh":           {"provider": "cli", "cli": "dsh", "model": "deepseek-chat", "effort": "high"}
+"custom":        {"provider": "cli", "command": ["my-agent", "--stdin"]}
 ```
 
 The preferred spelling names the CLI separately (`"cli":`) and puts that
@@ -91,8 +128,14 @@ is Claude Code on Opus 5.5 thinking at high effort. Bind the name in
 CONFIG, as above, to change either.
 
 Built-in commands: `claude` (`-p`), `opencode` (`run --format json`), `codex`
-(`exec`), `gemini` (`-p`). The prompt goes on stdin unless the command contains
-`{prompt}`, so a long brief never hits the command-line limit.
+(`exec`), `gemini` (`-p`), `agy` (`--dangerously-skip-permissions -p {prompt}`,
+flags before the prompt), `qwen` (`--yolo -p {prompt}`), `dsh`
+(`headless --json -`, task on stdin). The prompt goes on stdin unless the
+command contains `{prompt}`, so a long brief never hits the command-line
+limit. `dsh` has no model flags at all: a binding's model/effort ride a
+per-run `--patch` overlay (the `agent-default-model` row) written for that
+one completion and deleted after — an effort on its own never writes the
+row, so it can't move you off your own default route.
 
 The executable is searched for on the PATH and in the usual install locations
 (`~/.local/bin`, `~/.opencode/bin`, Homebrew, npm globals, `AppData` on
@@ -112,6 +155,9 @@ probe("claude-code")   # {"models": [{"id": "sonnet", "efforts": [...]}, ...], "
 probe("opencode")      # every provider/model id; effort is the #variant suffix
 probe("codex")         # -m for the model; efforts minimal..xhigh via config
 probe("gemini")        # -m only; no effort knob
+probe("antigravity")   # `agy models` ids; --effort none|low|medium|high|xhigh|max
+probe("qwen")          # -m only; no effort knob
+probe("dsh")           # no list; model/effort ride a per-run --patch overlay
 ```
 
 Then name them in the binding — each CLI's flag spelled its own way:
@@ -131,7 +177,7 @@ it — it prints each CLI's exact model ids and effort levels:
 ```python
 from circuitflow.models import probe
 
-for cli in ("claude-code", "opencode", "codex", "gemini"):
+for cli in ("claude-code", "opencode", "codex", "gemini", "antigravity", "qwen", "dsh"):
     info = probe(cli)
     print(cli, "->", info["executable"])
     for model in info["models"][:5]:

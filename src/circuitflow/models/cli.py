@@ -20,6 +20,7 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import tempfile
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from .base import ModelReplyError, ProviderDown, Reply, Usage
@@ -33,6 +34,14 @@ DEFAULT_COMMANDS: Dict[str, List[str]] = {
     "opencode": ["opencode", "run", "--format", "json"],
     "codex": ["codex", "exec"],
     "gemini": ["gemini", "-p"],
+    # Antigravity cannot prompt headless, and its flags must precede the
+    # -p prompt (Circuitry's runAgy argv, probed against agy itself).
+    "antigravity": ["agy", "--dangerously-skip-permissions",
+                    "--model", "{model}", "--effort", "{effort}", "-p", "{prompt}"],
+    "qwen": ["qwen", "--yolo", "-p", "{prompt}"],
+    # DeepSeek Harness: profile first, task on stdin, NDJSON out. Model and
+    # effort ride a per-run --patch overlay (see _dsh_overlay), never flags.
+    "dsh": ["dsh", "headless", "--json", "-"],
 }
 
 #: Effort levels each built-in CLI accepts, spelled as the CLI spells them.
@@ -44,6 +53,9 @@ EFFORTS_BY_CLI: Dict[str, Any] = {
     "opencode": None,
     "codex": ["minimal", "low", "medium", "high", "xhigh"],
     "gemini": [],
+    "antigravity": ["none", "low", "medium", "high", "xhigh", "max"],
+    "qwen": [],
+    "dsh": ["off", "low", "high", "max"],
 }
 
 
@@ -113,6 +125,66 @@ def _parse_opencode(stdout: str) -> Reply:
     return Reply(text=text, usage=usage, finish_reason=finish, raw=stdout)
 
 
+def _dsh_overlay(model_id: Optional[str], effort: Optional[str]) -> List[Dict[str, Any]]:
+    """The --patch overlay for one `dsh headless` run (Circuitry's shape).
+
+    The credential rows re-enable the store the shipped headless profile
+    ignores. The model row replaces the whole agent-default-model config,
+    provider included, so an effort only ever rides along with a model —
+    an effort alone would move a user off their own default route.
+    `model_id` is `provider/model`, or bare on dsh's DeepSeek route.
+    """
+    patches: List[Dict[str, Any]] = [
+        {"id": "credentials", "disabled": False},
+        {"id": "authorization", "disabled": False},
+        {"id": "deepseek-account", "disabled": False},
+    ]
+    if model_id:
+        provider, sep, model = model_id.partition("/")
+        if not sep:
+            provider, model = "deepseek-official", model_id
+        config: Dict[str, Any] = {"provider": provider, "model": model}
+        if effort:
+            config["reasoningEffort"] = effort
+        patches.append({"id": "agent-default-model", "config": config})
+    return patches
+
+
+def _parse_dsh(stdout: str) -> Reply:
+    """`dsh headless --json` prints NDJSON events; the reply is the final text."""
+    texts: List[str] = []
+    final = ""
+    usage = Usage()
+    for line in stdout.splitlines():
+        line = line.strip()
+        if not line.startswith("{"):
+            continue
+        try:
+            event = json.loads(line)
+        except ValueError:
+            continue
+        kind = event.get("type")
+        if kind == "text" and event.get("text"):
+            texts.append(str(event["text"]))
+        elif kind == "final":
+            final = str(event.get("text") or "")
+        elif kind == "error":
+            raise ProviderDown(str(event.get("message") or "DeepSeek Harness reported an error"))
+        elif kind == "status" and event.get("phase") == "step_end" and isinstance(event.get("usage"), dict):
+            tokens = event["usage"]
+            usage = Usage(
+                prompt_tokens=int(tokens.get("inputTokens") or 0),
+                completion_tokens=int(tokens.get("outputTokens") or 0),
+                total_tokens=int(tokens.get("inputTokens") or 0) + int(tokens.get("outputTokens") or 0),
+            )
+    text = final.strip() or "\n\n".join(texts).strip()
+    if not text:
+        raise ModelReplyError(
+            "dsh returned no text (stdout: %r)" % stdout[-300:].strip()
+        )
+    return Reply(text=text, usage=usage, finish_reason="stop", raw=stdout)
+
+
 class CliModel:
     """A model that is a command-line agent."""
 
@@ -177,6 +249,15 @@ class CliModel:
             raise ProviderDown("no command configured for CLI model %r" % self.name)
         prompt = render_prompt(messages)
         argv, stdin = self._argv(prompt)
+        overlay_path: Optional[str] = None
+        if self.name == "dsh" and self.model_id:
+            # No model flags exist on dsh: the choice rides a per-run
+            # --patch overlay (0600: it can carry credential enablement).
+            fd, overlay_path = tempfile.mkstemp(prefix="circuitflow-dsh-", suffix=".cordis.yml")
+            with os.fdopen(fd, "w") as handle:
+                json.dump(_dsh_overlay(self.model_id, self.effort), handle)
+            os.chmod(overlay_path, 0o600)
+            argv[2:2] = ["--patch", overlay_path]
         path = self._resolve(argv[0])
         launch = _windows_launch(path, argv[1:])
         environment = dict(os.environ)
@@ -197,6 +278,12 @@ class CliModel:
             ) from None
         except OSError as exc:
             raise ProviderDown("CLI model %r could not start: %s" % (self.name, exc)) from None
+        finally:
+            if overlay_path:
+                try:
+                    os.unlink(overlay_path)
+                except OSError:
+                    pass
         if result.returncode != 0:
             detail = (result.stderr or result.stdout or "").strip()
             raise ProviderDown(
@@ -206,6 +293,8 @@ class CliModel:
         tool = os.path.basename(self.command[0]) if self.command else ""
         if tool == "opencode":
             return _parse_opencode(result.stdout)
+        if tool == "dsh":
+            return _parse_dsh(result.stdout)
         text = (result.stdout or "").strip()
         if not text:
             raise ModelReplyError("CLI model %r returned nothing" % self.name)
@@ -215,11 +304,18 @@ class CliModel:
         argv = list(self.command)
         if not any("{model}" in token or "{effort}" in token for token in argv):
             argv = argv + self._model_flags()
-        argv = [
-            token.replace("{model}", self.model_id or "").replace("{effort}", self.effort or "")
-            for token in argv
-        ]
-        argv = [token for token in argv if token != ""]
+        built: List[str] = []
+        for token in argv:
+            value = token.replace("{model}", self.model_id or "").replace("{effort}", self.effort or "")
+            if value == "" and token in ("{model}", "{effort}"):
+                # An unset placeholder takes its flag with it — a dangling
+                # "--model" with no value must never reach the CLI.
+                if built and built[-1].startswith("-"):
+                    built.pop()
+                continue
+            if value != "":
+                built.append(value)
+        argv = built
         if any("{prompt}" in token for token in argv):
             argv = [token.replace("{prompt}", prompt) for token in argv]
             return argv, None
@@ -247,6 +343,15 @@ class CliModel:
         elif self.name == "gemini":
             if self.model_id:
                 flags += ["-m", self.model_id]
+        elif self.name == "antigravity":
+            if self.model_id:
+                flags += ["--model", self.model_id]
+            if self.effort:
+                flags += ["--effort", self.effort]
+        elif self.name == "qwen":
+            if self.model_id:
+                flags += ["-m", self.model_id]
+        # dsh: no flags exist — model/effort ride the per-run overlay.
         return flags
 
     def _resolve(self, executable: str) -> str:
