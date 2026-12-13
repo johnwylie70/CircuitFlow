@@ -225,9 +225,11 @@ back when present</td>
 <tr>
 <td>Webhook serve</td>
 <td><code>serve</code></td>
-<td><code>[serve]</code></td>
-<td><code>build_app({"/path": flow})</code> — FastAPI endpoints; POST
-JSON in, flow result out</td>
+<td><code>[serve]</code> FastAPI, <code>[flask]</code> Flask (Lambda:
+none)</td>
+<td>Three dialects, one contract: FastAPI <code>build_app(...)</code>,
+Flask <code>flask_app(...)</code>, Lambda
+<code>lambda_handler(routes)</code> — POST JSON in, flow result out</td>
 </tr>
 <tr>
 <td>Report</td>
