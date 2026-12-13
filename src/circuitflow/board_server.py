@@ -72,7 +72,7 @@ main{display:flex;height:calc(100vh - 45px);min-height:0}
 .brand img{border-radius:4px}
 .wordmark{font-weight:700;font-size:18px;line-height:28px;white-space:nowrap;
 background:linear-gradient(90deg,#06b6d4,#c084fc);-webkit-background-clip:text;background-clip:text;color:transparent}
-#board{display:flex;overflow-x:auto;flex:1;min-width:0;padding:.5rem;align-items:flex-start}
+#board{display:flex;overflow-x:auto;flex:1;min-width:0;padding:.5rem;align-items:stretch}
 .col{position:relative;width:224px;flex:0 0 224px;display:flex;flex-direction:column;background:rgba(24,24,27,.4);border:1px solid rgba(63,63,70,.6);border-radius:8px;overflow:visible;max-height:calc(100% - 2.75rem);margin-bottom:2.75rem}
 .col>h2{border-radius:8px 8px 0 0}
 .lane-addwrap{position:absolute;left:0;right:0;top:calc(100% + 4px);padding:0;z-index:3}

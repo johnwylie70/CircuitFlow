@@ -720,9 +720,10 @@ def test_served_board_empty_states_match_circuitry(tmp_path):
             page = response.read().decode()
         assert "Nothing here yet" in page    # system lanes (Specs, Triage, ...)
         assert "Drop tickets here" in page   # custom lists (Backlog)
-        # Empty lanes hug their content instead of stretching full height;
-        # Specs' + is permanent, others reveal on hover.
-        assert "#board{display:flex;overflow-x:auto;flex:1;min-width:0;padding:.5rem;align-items:flex-start}" in page
+        # Lanes stretch full height even when empty (an empty lane that
+        # hugs its content is no drop target); Specs' + is permanent,
+        # others reveal on hover.
+        assert "#board{display:flex;overflow-x:auto;flex:1;min-width:0;padding:.5rem;align-items:stretch}" in page
         assert ".lane-addwrap{position:absolute;left:0;right:0;top:calc(100% + 4px)" in page  # + floats UNDER the lane
         assert ".col[data-state='specs'] .lane-add{opacity:1}" in page
         # Collapse chevron sits FIRST in the lane header, before the name.
