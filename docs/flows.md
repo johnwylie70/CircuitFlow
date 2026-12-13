@@ -60,7 +60,10 @@ For an agent to call a flow, mark it with `@proc` instead (see
 ## What is not built yet
 
 - `circuitflow run` (tracing, breakpoints, the event stream) — the file runs as
-  plain Python today.
+  plain Python today. Visual testing and Python breakpoint debugging of
+  flows and factories live in Circuitry Studio (see
+  [Logging & debugging](api.md#logging--debugging-opt-in)); the lib's
+  standalone runner is still pending.
 
 The retry edge is a helper, `circuitflow.retry(step, judge, work)`: the
 verdict is checked first, then the cap (default 3 attempts), and the

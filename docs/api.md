@@ -115,3 +115,12 @@ outcomes, gate parks and splits as they happen — tail the file (or
 stderr) to follow a run live. See
 [When things fail](board.md#when-things-fail-what-you-see-where) for what
 the board itself shows you without any logging at all.
+
+The same workflows and factories can also be tested and debugged
+visually in Circuitry Studio: run them on the canvas, follow the Run Log
+and the station monitor, and set breakpoints in the Python editor — the
+Studio IDE breakpoint-debugs Python (pause, step, inspect variables)
+while the workflow runs. Standalone, the lib's part of that story is
+this logging plus the board's trails and banners; a `circuitflow run`
+tracing/breakpoint runner for plain-terminal use is still pending (see
+[Flows](flows.md)).
