@@ -422,8 +422,10 @@ def test_served_board_login_password_set_in_code(tmp_path):
             assert "/login" in response.geturl()
             login_page = response.read().decode()
             assert "Password" in login_page
-            # Password-manager friendly: username field + current-password autocomplete.
+            # A real visible username field + current-password autocomplete:
+            # browsers only offer to save when both fields are present.
             assert "autocomplete='username'" in login_page
+            assert "value='operator'" in login_page
             assert "autocomplete='current-password'" in login_page
         wrong = urllib.request.Request(
             plant.board_url + "/login",
