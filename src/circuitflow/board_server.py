@@ -526,7 +526,10 @@ document.querySelectorAll('.card[data-id]').forEach(c=>{
       sep();
     }
     if(c.dataset.kind==='spec'||colState==='specs'){
-      menu.appendChild(ctxItem('✦ Create backlog tickets',()=>{c.classList.add('splitting');ctxPost('/spec-split',{id:id});},'#90AAE4',"Run a harness on this spec (the board's model): it reads the board and files the spec's jobs into Backlog",'AI'));
+      menu.appendChild(ctxItem('✦ Create backlog tickets',()=>{c.classList.add('splitting');
+        const tl=c.querySelector('.topline');
+        if(tl&&!tl.querySelector('[data-split-spin]')){const s=document.createElement('span');s.className='spinner';s.dataset.splitSpin='1';s.title='Creating backlog tickets…';tl.prepend(s);}
+        ctxPost('/spec-split',{id:id});},'#90AAE4',"Run a harness on this spec (the board's model): it reads the board and files the spec's jobs into Backlog",'AI'));
       sep();
     }
     menu.appendChild(ctxItem('Duplicate',()=>ctxPost('/duplicate',{id:id})));
