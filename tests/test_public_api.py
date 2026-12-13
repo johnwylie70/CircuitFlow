@@ -21,6 +21,7 @@ def test_the_public_names_exist():
         "LaneState", "build_lane_graph", "route_loopback", "run_lane_graph", "station_node", "stop_or_next",
         "GraphRunner", "run_graph", "arun_graph", "async_station_node",
         "build_lane_workflow", "run_lane_workflow", "station_event",
+        "build_lane_agents", "run_lane_agents", "set_default_model", "station_agent", "station_tool",
         "board", "knowledge", "models", "__version__",
     ]
     for name in circuitflow.__all__:

@@ -28,6 +28,7 @@ postgres = ["psycopg[binary]>=3.1"]
 langgraph = ["langgraph"]
 adk = ["google-adk"]
 maf = ["agent-framework"]
+openai = ["openai-agents"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

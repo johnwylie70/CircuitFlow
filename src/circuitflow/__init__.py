@@ -29,6 +29,7 @@ from .debuglog import configure_logging
 from .langgraph import LaneState, build_lane_graph, route_loopback, run_lane_graph, station_node, stop_or_next
 from .graphrunner import GraphRunner, arun_graph, async_station_node, run_graph
 from .adk import build_lane_workflow, run_lane_workflow, station_event
+from .openai_agents import build_lane_agents, run_lane_agents, set_default_model, station_agent, station_tool
 from . import board, knowledge, models
 
 __all__ = [
@@ -39,5 +40,6 @@ __all__ = [
     "LaneState", "build_lane_graph", "route_loopback", "run_lane_graph", "station_node", "stop_or_next",
     "GraphRunner", "run_graph", "arun_graph", "async_station_node",
     "build_lane_workflow", "run_lane_workflow", "station_event",
+    "build_lane_agents", "run_lane_agents", "set_default_model", "station_agent", "station_tool",
     "board", "knowledge", "models", "__version__",
 ]
