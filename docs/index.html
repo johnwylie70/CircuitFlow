@@ -113,6 +113,22 @@ alt="The factory board served by serve() in the browser" />
 <figcaption aria-hidden="true">The factory board served by serve() in
 the browser</figcaption>
 </figure>
+<h2 id="install">Install</h2>
+<p>Python 3.9 or newer. The core library is standard-library only — this
+is the whole install for flows, agents, the harness and factories:</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow</span></code></pre></div>
+<p>Framework dialects and database boards are optional extras, installed
+only if you use them:</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;circuitflow[langgraph]&quot;</span>   <span class="co"># LangGraph lane graphs</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;circuitflow[adk]&quot;</span>         <span class="co"># Google ADK workflows as lane bodies</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;circuitflow[maf]&quot;</span>         <span class="co"># Microsoft Agent Framework</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;circuitflow[openai]&quot;</span>      <span class="co"># OpenAI Agents SDK</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;circuitflow[postgres]&quot;</span>    <span class="co"># Postgres-backed boards</span></span></code></pre></div>
+<p>From source instead: clone this repository and run
+<code>pip install -e .</code> (add the extras the same way, e.g.
+<code>pip install -e ".[langgraph,adk,maf,openai,postgres]"</code>).</p>
 <h2 id="getting-started">Getting started</h2>
 <ul>
 <li><a href="tutorial.html">Tutorial</a> — your first factory, step by

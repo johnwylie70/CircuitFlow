@@ -36,6 +36,30 @@ Standalone, `serve()` serves the ticket board itself in the browser — the same
 
 ![The factory board served by serve() in the browser](assets/served-board.png)
 
+## Install
+
+Python 3.9 or newer. The core library is standard-library only — this is
+the whole install for flows, agents, the harness and factories:
+
+```bash
+pip install circuitflow
+```
+
+Framework dialects and database boards are optional extras, installed
+only if you use them:
+
+```bash
+pip install "circuitflow[langgraph]"   # LangGraph lane graphs
+pip install "circuitflow[adk]"         # Google ADK workflows as lane bodies
+pip install "circuitflow[maf]"         # Microsoft Agent Framework
+pip install "circuitflow[openai]"      # OpenAI Agents SDK
+pip install "circuitflow[postgres]"    # Postgres-backed boards
+```
+
+From source instead: clone this repository and run
+`pip install -e .` (add the extras the same way, e.g.
+`pip install -e ".[langgraph,adk,maf,openai,postgres]"`).
+
 ## Getting started
 
 - [Tutorial](tutorial.md) — your first factory, step by step

@@ -157,6 +157,19 @@ For flows, Studio is the visual half. Draw the workflow and it generates working
 
 Selection runs both ways: select a node and its code is selected; put the cursor in the code and the node is selected. A diagram becomes a readable API contract for stakeholders and a runnable program for the engineer, from one file.
 
+## Install
+
+Python 3.9 or newer; the core library is standard-library only:
+
+```bash
+pip install circuitflow
+```
+
+Optional extras, only if you use them: `circuitflow[langgraph]`,
+`circuitflow[adk]`, `circuitflow[maf]`, `circuitflow[openai]` (framework
+dialects), `circuitflow[postgres]` (Postgres-backed boards). From source:
+clone this repository and `pip install -e .`.
+
 ## Docs
 
 The [docs](docs/) cover models, agents, harness sessions, knowledge, procedures
