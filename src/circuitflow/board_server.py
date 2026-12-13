@@ -316,8 +316,9 @@ document.querySelectorAll('.lane-add').forEach(b=>b.addEventListener('click',e=>
   col.querySelector('.cards').appendChild(wrap);
   const input=wrap.querySelector('textarea'); input.focus();
   const titleInput=wrap.querySelector('.lc-title');
-  let expanded=false, boxGrew=false, titleEnters=0;
+  let expanded=false, boxGrew=false, titleEnters=0, committed=false, cancelled=false;
   const create=(title,notes)=>{
+    committed=true;
     fetch('/tickets',{method:'POST',body:new URLSearchParams({title:title,notes:notes,target:col.dataset.state,
       kind:wrap.querySelector('.lc-kind').value,icon:document.getElementById('cicon').value})})
       .then(()=>location.reload());};
@@ -329,6 +330,7 @@ document.querySelectorAll('.lane-add').forEach(b=>b.addEventListener('click',e=>
     const long=raw.length>=160||lines.some(l=>l.length>=100)||boxGrew; boxGrew=false;
     if(long){expandInline('',raw,true);return;}
     if(lines.length>1){
+      committed=true;
       let chain=Promise.resolve();
       lines.forEach(line=>{chain=chain.then(()=>fetch('/tickets',{method:'POST',
         body:new URLSearchParams({title:line,target:col.dataset.state,kind:wrap.querySelector('.lc-kind').value,icon:document.getElementById('cicon').value})}))});
@@ -346,12 +348,28 @@ document.querySelectorAll('.lane-add').forEach(b=>b.addEventListener('click',e=>
       if(titleEnters>=2) submitExpanded(); else input.focus();}});
   input.addEventListener('input',()=>{boxGrew=input.scrollHeight>44;});
   input.addEventListener('keydown',ev=>{
-    if(ev.key==='Escape'){wrap.remove();return;}
+    if(ev.key==='Escape'){cancelled=true;wrap.remove();return;}
     if(ev.key==='Enter'&&!ev.shiftKey){
       ev.preventDefault(); expanded?submitExpanded():resolveStep();}});
   wrap.querySelector('.lc-go').addEventListener('click',()=>{expanded?submitExpanded():resolveStep();});
+  // Clicking away commits what was typed (the title just written becomes
+  // the ticket) instead of discarding it on the next idle reload.
+  const commitBlur=()=>{
+    if(committed||cancelled)return;
+    if(expanded){submitExpanded();return;}
+    const raw=input.value.trim(); if(!raw){wrap.remove();return;}
+    const lines=raw.split('\n').map(l=>l.trim()).filter(Boolean);
+    const long=raw.length>=160||lines.some(l=>l.length>=100)||boxGrew; boxGrew=false;
+    if(!long&&lines.length>1){
+      committed=true;
+      let chain=Promise.resolve();
+      lines.forEach(line=>{chain=chain.then(()=>fetch('/tickets',{method:'POST',
+        body:new URLSearchParams({title:line,target:col.dataset.state,kind:wrap.querySelector('.lc-kind').value,icon:document.getElementById('cicon').value})}))});
+      chain.then(()=>location.reload());return;}
+    create(raw,'');};
   wrap.addEventListener('focusout',ev=>{
-    if(!wrap.contains(ev.relatedTarget)&&!input.value.trim()) wrap.remove();});}));
+    if(wrap.contains(ev.relatedTarget))return;
+    commitBlur();});}));
 // search
 const searchbar=document.getElementById('searchbar');
 document.getElementById('searchbtn').addEventListener('click',()=>{
