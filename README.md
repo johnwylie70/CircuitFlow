@@ -2,7 +2,9 @@
 
 [![MIT licence](https://img.shields.io/badge/licence-MIT-green)](LICENSE)
 
-**CircuitFlow** is an agentic orchestration library: write your automation as plain Python and the graph lives in the code — visible, runnable, shareable. Or draw the flow and the code writes itself. **It is the same file; both views are always true.** It runs on its own, and it complements LangGraph and the other graph libraries.
+**CircuitFlow** is an agentic orchestration library for Python for building AI harnesses for coding pipelines or business process automation. Design Factories with a ticket mamagement system or integrate with Jira or Github to automate fixes or implement features and have a pipeline that check the work and ensures security and compliance is done on all work before a human review stage pending release.
+
+You can also visuallly design, debug and test workflows and factories in Circuitry Studio if you prefer and it generates the code too.
 
 ## The pieces
 
@@ -10,7 +12,7 @@ Eight of them carry the whole design.
 
 | Piece | What it is |
 |---|---|
-| `@agent` | A step that asks a model. Its docstring is the prompt; the reply is the step's value. |
+| `@agent` | An agent can talk to any LLM, with knowledge from a vector store or mcp tools |
 | `@harness` | A coding agent as a step: a project folder, file and shell tools, a standing brief, and named operations to finish — complete, send back, file a ticket. Any model or CLI coding assistant behind it: Claude Code, OpenCode, a hosted model. |
 | `@factory` | A high-level harness over a flow. It takes specs and tickets from your board — GitHub Issues, Jira, or the local board — builds them with harnesses in parallel, verifies the work and hands back what passed. A manager decides the lanes and the order; you assemble the rest from agents and stations for whatever workflow you run. |
 | `@manager` | The factory's AI scheduler: reads the board and the spec tree, decides what work is ready, how many lanes, what goes on each, what to defer and why. The library validates the plan and creates the worktrees. |
@@ -41,9 +43,9 @@ def triage(ticket_id: str) -> dict:
 
 `load_ticket`, `page_oncall` and `queue` are ordinary functions in the same file. Open the file in [Circuitry Studio](https://www.circuitry.dev) and the same program appears as a diagram, in the positions kept in the LAYOUT block. Edit the canvas and the code is patched; edit the code and the canvas follows. The canvas patches, it never rewrites.
 
-## A release factory, drawn
+## Design your own factory
 
-Planning, building, validating and reviewing are stations in a lane, the loop-backs are edges, and a human gate holds the batch before anything ships. Drawn in Circuitry Studio — the Python side is the same plant: a station is a harness session with its own brief, the loop-backs are edges, the gate is a blocking wait, and the manager hands out the lanes.
+Design a factory in Circutiry Studio IDE and it writes the code or configure the code direct, a factory is a pipeline that can take Specs and issues a drive it through a production loop checking and specialist agents validating other agents work and sending it back itself if not right. It can work in parallel and has a manager agent distributing to work in multiple production lines, you dont babysit a chat reporting back all its silly mistakes you review much more complete or finished work.
 
 ![The release factory designed in Circuitry Studio](docs/assets/release-factory.png)
 
@@ -55,8 +57,10 @@ from circuitflow import factory, station
 def review(work: dict) -> dict:
     'Use headless Playwright for testing.'
 
+CONFIG = {"models": {"claude-sonnet-5-5": {"provider": "cli", "cli": "claude-code", "model": "claude-sonnet-5-5", "effort": "high"}}}
+
 release_factory = factory(
-    board="jira", project="OPS",
+    board="jira", board_project="OPS", project=".", model="claude-sonnet-5-5",
     queue={"status": "Ready for Factory", "label": "factory-ready"},
     lanes=3, worktrees=True,
     pipeline=["plan", "build", "validate", review],   # roles by name; the tuned station as itself
