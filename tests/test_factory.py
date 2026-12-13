@@ -433,7 +433,8 @@ def test_served_board_login_password_set_in_code(tmp_path):
         with opener.open(right, timeout=5) as response:
             assert response.status == 200
         with opener.open(plant.board_url, timeout=5) as response:
-            assert "Factory board" in response.read().decode()
+            page = response.read().decode()
+            assert "CircuitFlow" in page and "wordmark" in page
     finally:
         stop.set()
         thread.join(timeout=10)
