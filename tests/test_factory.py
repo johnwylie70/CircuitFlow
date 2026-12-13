@@ -463,6 +463,35 @@ def test_longform_stations_global_proxy_needs_a_lane():
         stations.build({})
 
 
+def test_longform_body_trail_survives_to_the_board(tmp_path):
+    """A body that threads its own per-station trail (generated
+    longform/LangGraph `_merge`) keeps it on the envelope the then-steps
+    receive — the lane entry rides on top instead of replacing it."""
+    board = MemoryBoard([ticket()])
+    seen = {}
+
+    def build(work):
+        return {"exit": "complete", "summary": "built"}
+
+    def integrate(work):
+        seen["trail"] = list((work.get("results") or {}).get("T1", {}).get("trail") or [])
+        return {"exit": "complete"}
+
+    @factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=1, gate="human",
+             gate_handler=approve, stations=[fake("build", build)],
+             then=[fake("integrate", integrate)])
+    def release(ticket, stations):
+        work = stations.build(ticket)
+        work["trail"] = list(work.get("trail") or []) + [
+            {"station": "build", "exit": "complete", "summary": "built"}]
+        return work
+
+    release.once()
+    trail = [e for e in seen["trail"] if isinstance(e, dict)]
+    assert any(e.get("station") == "build" for e in trail)
+    assert trail[-1]["station"] == "release"  # the lane's own entry rides on top
+
+
 # -- the served board ---------------------------------------------------------
 
 def _get(url, opener=None):

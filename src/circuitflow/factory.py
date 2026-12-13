@@ -1462,7 +1462,11 @@ class Factory:
             result = self._call_lane_fn(envelope, project, ensure_worktree)
             exit_name = str(result.get("exit", "complete"))
             merged = self._merge(envelope, result)
-            merged["trail"] = list(envelope.get("trail") or []) + [{
+            # A body that threads its own trail (generated longform/LangGraph
+            # merge per station) keeps it; the lane entry rides on top.
+            body_trail = result.get("trail") if isinstance(result.get("trail"), list) else []
+            base_trail = body_trail if len(body_trail) >= len(envelope.get("trail") or []) else list(envelope.get("trail") or [])
+            merged["trail"] = list(base_trail) + [{
                 "station": self.name, "exit": exit_name,
                 "summary": result.get("summary", ""), "findings": result.get("findings", "")} ]
             if exit_name == "complete" or exit_name in ("notify", "attach", "file_ticket"):
