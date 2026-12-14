@@ -211,184 +211,115 @@ processing: OCR, images, documents, integrations</h2>
 Nothing is imported until its function is called, and calling one
 without its extra fails naming the exact
 <code>pip install circuitflow[...]</code> —
-<code>import circuitflow</code> itself stays standard-library-only.</p>
-<table>
-<colgroup>
-<col style="width: 25%" />
-<col style="width: 25%" />
-<col style="width: 25%" />
-<col style="width: 25%" />
-</colgroup>
-<thead>
-<tr>
-<th>Node</th>
-<th>Module</th>
-<th>Extra</th>
-<th>What it does</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Image Ops</td>
-<td><code>imgops</code></td>
-<td><code>[images]</code></td>
-<td><code>resize</code>/<code>rotate</code>/<code>flip</code>/<code>crop</code>/<code>convert</code>/<code>strip_metadata</code>/<code>watermark</code>/<code>layers</code>/<code>favicon_set</code>/<code>app_icon_set</code>
-(Pillow);
-<code>canny</code>/<code>edge_detect</code>/<code>threshold</code>/<code>find_contours</code>/<code>detect_shapes</code>
-(OpenCV, numpy fallback)</td>
-</tr>
-<tr>
-<td>Database (non-sqlite)</td>
-<td><code>database</code></td>
-<td><code>[db]</code></td>
-<td><code>database.query(sql, params, engine=..., dsn=...)</code> /
-<code>execute(...)</code> via SQLAlchemy; sqlite works stdlib-only</td>
-</tr>
-<tr>
-<td>Send Message</td>
-<td><code>notify</code></td>
-<td>— (stdlib)</td>
-<td><code>notify.send(text, channel="slack"\|"discord"\|"teams"\|"telegram"\|"email", ...)</code>;
-credentials from the environment</td>
-</tr>
-<tr>
-<td>Vision (OCR, remove-background)</td>
-<td><code>vision</code></td>
-<td><code>[vision]</code></td>
-<td>RapidOCR + snipbg (pip-only); pytesseract/rembg fall back when
-present</td>
-</tr>
-<tr>
-<td>To Vector</td>
-<td><code>tovec</code></td>
-<td><code>[tovec]</code></td>
-<td>raster → SVG via vtracer</td>
-</tr>
-<tr>
-<td>PDF</td>
-<td><code>pdf</code></td>
-<td><code>[docs]</code></td>
-<td><code>pdf.render(html)</code> → PDF bytes via weasyprint</td>
-</tr>
-<tr>
-<td>Integration (API endpoint)</td>
-<td><code>plugin</code></td>
-<td>— (stdlib)</td>
-<td><code>load_plugin(manifest, …)</code> → <code>Plugin</code>: connect
-a service by its OpenAPI description; its operations become callables
-and agent Tools (below)</td>
-</tr>
-<tr>
-<td>Webhook serve</td>
-<td><code>serve</code></td>
-<td><code>[serve]</code> FastAPI, <code>[flask]</code>,
-<code>[django]</code>, <code>[starlette]</code> (Lambda/stdlib:
-none)</td>
-<td><code>build_app</code>/<code>webhook_app</code>/<code>serve</code>
-(FastAPI), <code>flask_app</code>/<code>serve_flask</code>,
-<code>django_view</code>/<code>django_urls</code>,
-<code>starlette_app</code>, <code>lambda_handler</code> (no extra),
-<code>stdlib_handler</code>/<code>serve_stdlib</code> (no extra) — every
-dialect, one contract: POST JSON in, flow result out (see <a
-href="enterprise.html#deploying-apis-and-workers">In production</a>)</td>
-</tr>
-<tr>
-<td>Report</td>
-<td><code>report</code></td>
-<td>— (core)</td>
-<td><code>report(data, model=..., template="executive-summary")</code> —
-one model call; returns the document plus <code>outputExt</code>/mime
-hints so <code>save.files</code> names it</td>
-</tr>
-<tr>
-<td>Vector stores (real backend)</td>
-<td><code>stores</code></td>
-<td><code>[stores]</code></td>
-<td>Chroma behind the knowledge <code>search()</code> protocol:
-<code>chroma_store(name, documents, path)</code> (a
-<code>ChromaStore</code>) in code, or <code>register_engines()</code> +
-<code>CONFIG["stores"]</code> with <code>engine="chroma"</code></td>
-</tr>
-<tr>
-<td>Chat</td>
-<td><code>chat</code></td>
-<td>— (core)</td>
-<td><code>chat(msg, history=[...], model=..., system=...)</code> — the
-canvas output modes (<code>response</code> / <code>fullHistory</code>);
-<code>ChatSession</code> holds the conversation</td>
-</tr>
-</tbody>
-</table>
+<code>import circuitflow</code> itself stays standard-library-only. One
+entry per family:</p>
+<h3
+id="vision-ocr-and-background-removal-vision-circuitflowvision">Vision —
+OCR and background removal (<code>vision</code>,
+<code>circuitflow[vision]</code>)</h3>
 <div class="sourceCode" id="cb3"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> imgops, notify, pdf, vision</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> vision</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="co"># OCR a scanned page: text plus per-line confidence and boxes.</span></span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>page <span class="op">=</span> vision.ocr(image_bytes)</span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>text <span class="op">=</span> page[<span class="st">&quot;text&quot;</span>]</span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Cut the subject out of a photo (PNG bytes back).</span></span>
-<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>cutout <span class="op">=</span> vision.remove_background(image_bytes)</span>
-<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a><span class="co"># Everyday image work, and detection:</span></span>
-<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>small <span class="op">=</span> imgops.resize(image_bytes, width<span class="op">=</span><span class="dv">800</span>)</span>
-<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>shapes <span class="op">=</span> imgops.find_contours(image_bytes)      <span class="co"># polygons, areas, kinds</span></span>
-<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a><span class="co"># A document, and a message:</span></span>
-<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>pdf_bytes <span class="op">=</span> pdf.render(<span class="st">&quot;&lt;h1&gt;Invoice 7&lt;/h1&gt;&lt;p&gt;…&lt;/p&gt;&quot;</span>)</span>
-<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>notify.send(<span class="st">&quot;Import finished: </span><span class="sc">%d</span><span class="st"> rows&quot;</span> <span class="op">%</span> <span class="bu">len</span>(rows), channel<span class="op">=</span><span class="st">&quot;slack&quot;</span>)</span></code></pre></div>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>page <span class="op">=</span> vision.ocr(image_bytes)        <span class="co"># {&quot;text&quot;: …, &quot;lines&quot;: [{&quot;text&quot;, &quot;score&quot;, &quot;box&quot;}]}</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>cutout <span class="op">=</span> vision.remove_background(image_bytes)   <span class="co"># subject cut out, PNG result back</span></span></code></pre></div>
+<p>RapidOCR + snipbg, pip-only; pytesseract/rembg are used instead when
+they are installed. The first background-removal run downloads its model
+once (~170 MB, cached).</p>
+<h3 id="image-ops-imgops-circuitflowimages">Image Ops
+(<code>imgops</code>, <code>circuitflow[images]</code>)</h3>
 <div class="sourceCode" id="cb4"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.plugin <span class="im">import</span> load_plugin</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> imgops</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Integration: describe the API once (its OpenAPI manifest), then call</span></span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="co"># its operations like ordinary functions — in a flow, or as agent tools.</span></span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>api <span class="op">=</span> load_plugin(<span class="st">&quot;acme-openapi.json&quot;</span>, token_env<span class="op">=</span><span class="st">&quot;ACME_API_KEY&quot;</span>)</span>
-<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>issue <span class="op">=</span> api.get_issue(issue_id<span class="op">=</span><span class="dv">42</span>)</span>
-<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>ticket <span class="op">=</span> api.create_issue(title<span class="op">=</span><span class="st">&quot;…&quot;</span>, labels<span class="op">=</span>[<span class="st">&quot;auto&quot;</span>])</span>
-<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a><span class="at">@agent</span>(model<span class="op">=</span><span class="st">&quot;fast&quot;</span>, tools<span class="op">=</span>api.tools)</span>
-<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> support(ticket: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
-<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>    <span class="co">&#39;Use the Acme operations to look the issue up and answer.&#39;</span></span></code></pre></div>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>small <span class="op">=</span> imgops.resize(image_bytes, width<span class="op">=</span><span class="dv">800</span>)</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>turned <span class="op">=</span> imgops.rotate(image_bytes, <span class="dv">90</span>)</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>clean <span class="op">=</span> imgops.strip_metadata(image_bytes)</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>icons <span class="op">=</span> imgops.favicon_set(image_bytes, prefix<span class="op">=</span><span class="st">&quot;icon-&quot;</span>)</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>contours <span class="op">=</span> imgops.find_contours(image_bytes)   <span class="co"># polygons, areas, kinds</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>shapes <span class="op">=</span> imgops.detect_shapes(image_bytes)</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>edges <span class="op">=</span> imgops.canny(image_bytes, low<span class="op">=</span><span class="dv">50</span>, high<span class="op">=</span><span class="dv">150</span>)</span></code></pre></div>
+<p>Also <code>flip</code>, <code>crop</code>, <code>convert</code>,
+<code>threshold</code>, <code>edge_detect</code>,
+<code>watermark</code>, <code>layers</code>, <code>app_icon_set</code>.
+Pillow ops always; detection ops use OpenCV where installed, pure numpy
+where not.</p>
+<h3
+id="documents-pdf-vector-graphics-reports-pdf-tovec-report">Documents —
+PDF, vector graphics, reports (<code>pdf</code>, <code>tovec</code>,
+<code>report</code>)</h3>
 <div class="sourceCode" id="cb5"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> chat, database, report, schedule, tovec, wait</span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.stores <span class="im">import</span> chroma_store</span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Wait for a timer or a moment (pass the value through, canvas-style):</span></span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>wait.seconds(<span class="dv">300</span>, ticket)</span>
-<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>wait.until(<span class="st">&quot;2026-12-14T09:30:00Z&quot;</span>, ticket)</span>
-<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="co"># On a timer (the schedule runner fires these — see In production):</span></span>
-<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="at">@schedule</span>(cron<span class="op">=</span><span class="st">&quot;30 9 * * *&quot;</span>)</span>
-<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> morning_digest():</span>
-<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>    ...</span>
-<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a><span class="co"># A non-sqlite database, parameterized, rows back as dicts:</span></span>
-<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>rows <span class="op">=</span> database.query(<span class="st">&quot;SELECT id, title FROM tickets WHERE status = :s&quot;</span>,</span>
-<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>                      {<span class="st">&quot;s&quot;</span>: <span class="st">&quot;open&quot;</span>}, engine<span class="op">=</span><span class="st">&quot;postgres&quot;</span>, dsn<span class="op">=</span>dsn, retries<span class="op">=</span><span class="dv">2</span>)</span>
-<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>database.execute(<span class="st">&quot;UPDATE tickets SET title = :t WHERE id = :i&quot;</span>, {<span class="st">&quot;t&quot;</span>: t, <span class="st">&quot;i&quot;</span>: i},</span>
-<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>                 engine<span class="op">=</span><span class="st">&quot;postgres&quot;</span>, dsn<span class="op">=</span>dsn)</span>
-<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a><span class="co"># Raster drawing to SVG, a report from data, one chat turn:</span></span>
-<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>svg <span class="op">=</span> tovec.to_svg(png_bytes)</span>
-<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a>doc <span class="op">=</span> report(rows, model<span class="op">=</span><span class="st">&quot;fast&quot;</span>, template<span class="op">=</span><span class="st">&quot;executive-summary&quot;</span>)</span>
-<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a>answer <span class="op">=</span> chat(<span class="st">&quot;Summarise these tickets&quot;</span>, history<span class="op">=</span>[...], model<span class="op">=</span><span class="st">&quot;fast&quot;</span>, output<span class="op">=</span><span class="st">&quot;response&quot;</span>)</span>
-<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a><span class="co"># A real vector backend, attached like any other store:</span></span>
-<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a>store <span class="op">=</span> chroma_store(<span class="st">&quot;Product FAQ&quot;</span>, documents<span class="op">=</span>[...], path<span class="op">=</span><span class="st">&quot;kb/&quot;</span>)</span>
-<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.serve <span class="im">import</span> build_app   <span class="co"># or flask_app / django_view / lambda_handler / …</span></span>
-<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1"></a>app <span class="op">=</span> build_app({<span class="st">&quot;/triage&quot;</span>: triage_flow})  <span class="co"># POST JSON in, flow result out</span></span></code></pre></div>
+class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> pdf, report, tovec</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>pdf_bytes <span class="op">=</span> pdf.render(<span class="st">&quot;&lt;h1&gt;Invoice 7&lt;/h1&gt;&lt;p&gt;…&lt;/p&gt;&quot;</span>)     <span class="co"># circuitflow[docs]</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>svg <span class="op">=</span> tovec.to_svg(png_bytes)                            <span class="co"># circuitflow[tovec]</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>doc <span class="op">=</span> report(rows, model<span class="op">=</span><span class="st">&quot;fast&quot;</span>, template<span class="op">=</span><span class="st">&quot;executive-summary&quot;</span>)</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="co"># doc: {&quot;value&quot;: text, &quot;name&quot;: &quot;report.md&quot;, &quot;outputExt&quot;, &quot;outputMimeType&quot;}</span></span></code></pre></div>
+<h3 id="database-beyond-sqlite-database-circuitflowdb">Database beyond
+sqlite (<code>database</code>, <code>circuitflow[db]</code>)</h3>
 <div class="sourceCode" id="cb6"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow<span class="pp">[</span><span class="ss">images</span><span class="pp">]</span>    <span class="co"># imgops</span></span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow<span class="pp">[</span><span class="ss">vision</span><span class="pp">]</span>    <span class="co"># OCR + background removal</span></span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow<span class="pp">[</span><span class="ss">db</span><span class="pp">]</span>        <span class="co"># database (SQLAlchemy)</span></span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow<span class="pp">[</span><span class="ss">docs</span><span class="pp">]</span>      <span class="co"># pdf (weasyprint)</span></span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow<span class="pp">[</span><span class="ss">tovec</span><span class="pp">]</span>     <span class="co"># raster -&gt; SVG</span></span>
-<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow<span class="pp">[</span><span class="ss">stores</span><span class="pp">]</span>    <span class="co"># Chroma</span></span>
-<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow<span class="pp">[</span><span class="ss">serve</span><span class="pp">]</span>     <span class="co"># FastAPI webhook serving</span></span></code></pre></div>
-<p>Two platform notes. The vision extra needs an
-<code>onnxruntime</code> wheel for your Python version — current for the
-common platforms; where there is no wheel yet the call fails naming
-<code>circuitflow[vision]</code>. And <code>imgops</code> detection uses
-OpenCV where installed, with a pure-numpy fallback where it is not.</p>
+class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> database</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>rows <span class="op">=</span> database.query(<span class="st">&quot;SELECT id, title FROM tickets WHERE status = :s&quot;</span>,</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>                      {<span class="st">&quot;s&quot;</span>: <span class="st">&quot;open&quot;</span>}, engine<span class="op">=</span><span class="st">&quot;postgres&quot;</span>, dsn<span class="op">=</span>dsn, retries<span class="op">=</span><span class="dv">2</span>)</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>database.execute(<span class="st">&quot;UPDATE tickets SET title = :t WHERE id = :i&quot;</span>,</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>                 {<span class="st">&quot;t&quot;</span>: title, <span class="st">&quot;i&quot;</span>: ticket_id}, engine<span class="op">=</span><span class="st">&quot;postgres&quot;</span>, dsn<span class="op">=</span>dsn)</span></code></pre></div>
+<p>SQLAlchemy underneath, always parameterized; sqlite engines work
+stdlib-only with no extra.</p>
+<h3 id="send-message-notify-standard-library">Send Message
+(<code>notify</code>, standard library)</h3>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> notify</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>notify.send(<span class="st">&quot;Import finished: </span><span class="sc">%d</span><span class="st"> rows&quot;</span> <span class="op">%</span> <span class="bu">len</span>(rows), channel<span class="op">=</span><span class="st">&quot;slack&quot;</span>)</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>notify.send(<span class="st">&quot;Deploy failed&quot;</span>, channel<span class="op">=</span><span class="st">&quot;email&quot;</span>, to<span class="op">=</span><span class="st">&quot;ops@example.com&quot;</span>)</span></code></pre></div>
+<p>Channels: slack, discord, teams, telegram, email. Credentials come
+from the environment (<code>SLACK_WEBHOOK_URL</code> and friends).</p>
+<h3 id="integration-an-api-endpoint-plugin-standard-library">Integration
+— an API endpoint (<code>plugin</code>, standard library)</h3>
+<p>Design the call in Studio, export it, and it lands as one integration
+object described by the service’s OpenAPI manifest:</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.plugin <span class="im">import</span> load_plugin</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>api <span class="op">=</span> load_plugin(<span class="st">&quot;acme-openapi.json&quot;</span>, token_env<span class="op">=</span><span class="st">&quot;ACME_API_KEY&quot;</span>)   <span class="co"># a Plugin</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>issue <span class="op">=</span> api.get_issue(issue_id<span class="op">=</span><span class="dv">42</span>)                 <span class="co"># operations are callables</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>ticket <span class="op">=</span> api.create_issue(title<span class="op">=</span><span class="st">&quot;…&quot;</span>, labels<span class="op">=</span>[<span class="st">&quot;auto&quot;</span>])</span></code></pre></div>
+<p>Hand the same operations to an agent as tools with
+<code>tools=api.tools</code>. Every operation name comes from the
+manifest’s <code>operationId</code>s.</p>
+<h3
+id="vector-stores-with-a-real-backend-stores-circuitflowstores">Vector
+stores with a real backend (<code>stores</code>,
+<code>circuitflow[stores]</code>)</h3>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.stores <span class="im">import</span> chroma_store, register_engines</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>store <span class="op">=</span> chroma_store(<span class="st">&quot;Product FAQ&quot;</span>, documents<span class="op">=</span>[...], path<span class="op">=</span><span class="st">&quot;kb/&quot;</span>)   <span class="co"># a ChromaStore</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>found <span class="op">=</span> store.search(<span class="st">&quot;returns&quot;</span>, top_k<span class="op">=</span><span class="dv">3</span>)</span></code></pre></div>
+<p>Or register the engine once and name it in CONFIG like any store:
+<code>register_engines()</code>, then <code>engine="chroma"</code> in
+<code>CONFIG["stores"]</code>.</p>
+<h3 id="chat-chat-core">Chat (<code>chat</code>, core)</h3>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> chat</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.chat <span class="im">import</span> ChatSession</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>reply <span class="op">=</span> chat(<span class="st">&quot;Summarise these tickets&quot;</span>, history<span class="op">=</span>[...], model<span class="op">=</span><span class="st">&quot;fast&quot;</span>,</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>             output<span class="op">=</span><span class="st">&quot;response&quot;</span>)                    <span class="co"># or output=&quot;fullHistory&quot;</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>session <span class="op">=</span> ChatSession(model<span class="op">=</span><span class="st">&quot;fast&quot;</span>)                <span class="co"># holds the conversation for you</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>reply <span class="op">=</span> session.ask(<span class="st">&quot;…&quot;</span>)</span></code></pre></div>
+<h3 id="webhook-serving-serve">Webhook serving (<code>serve</code>)</h3>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.serve <span class="im">import</span> build_app        <span class="co"># FastAPI (circuitflow[serve])</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="co"># webhook_app = the one-flow form · serve() runs it under uvicorn</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Flask: flask_app / serve_flask · Django: django_view / django_urls</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Starlette: starlette_app · No extra: lambda_handler · stdlib_handler / serve_stdlib</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>app <span class="op">=</span> build_app({<span class="st">&quot;/triage&quot;</span>: triage_flow}, token<span class="op">=</span><span class="st">&quot;…&quot;</span>)   <span class="co"># or auth= your verifier</span></span></code></pre></div>
+<p>One contract in every dialect: POST JSON in, flow result out,
+response-node shape honoured, 500 as <code>{"error": …}</code>. Details
+in <a href="enterprise.html#deploying-apis-and-workers">In
+production</a>.</p>
 <p>A few canvas nodes only <em>show</em> something — a chart, a web
 widget, a 3D view. In the editor they are presentation; there is nothing
 for a standalone program to execute, so they have no node function.
