@@ -29,7 +29,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from circuitflow import agent, flow, models
+from circuitflow import agent, flow, models, proc
 from circuitflow.voice import (
     OpenAICompatSynthesizer,
     OpenAICompatTranscriber,
@@ -56,6 +56,7 @@ def log(message: str) -> None:
         print(message, flush=True)
 
 
+@proc(description="Look up an order by its ID. Use when the user mentions an order number.")
 def lookup_order(orderId: str) -> dict:
     """Look up an order by ID."""
     log(f"  [TOOL] lookup_order({orderId!r})")
@@ -100,7 +101,8 @@ def speak_reply(text: str) -> str:
 # Studio's preview draws, and the shape `circuitflow run` executes.
 # (No body docstring: generated flows carry none, and the Studio
 # preview was spending the docstring as an empty opaque node.)
-# Two @flows, two different jobs:
+# Two @flows, two different jobs (plus lookup_order, a @proc the agent
+# calls with no wiring):
 #   voice_turn      — the ENTRY flow: one spoken turn in, one out.
 #                     This is what Studio draws and `circuitflow run` runs.
 #   restart_worker  — a TOOL flow: not an entry point; the voice agent
@@ -133,9 +135,11 @@ _deltas: _queue.Queue = _queue.Queue()
 
 
 # The modeled agent: a plain @agent at top level (this is the node
-# Studio draws), armed with the tool function and the tool flow above.
+# Studio draws). lookup_order needs no tools= entry — it is a @proc above,
+# and the lib hands every @proc in this module to the agent automatically.
+# restart_worker is listed explicitly: it is a whole @flow used as a tool.
 # on_token feeds VoiceAgent.stream() sentence-by-sentence TTS.
-@agent(model="fast", tools=[lookup_order, restart_worker], on_token=_deltas.put)
+@agent(model="fast", tools=[restart_worker], on_token=_deltas.put)
 def respond_fn(text: str) -> str:
     """You are the shop assistant. Answer briefly in speech. Use
     lookup_order for order questions and restart_worker to restart a
@@ -221,3 +225,11 @@ def main(argv=None) -> int:
 #          spoken playback. The __main__ guard belongs to this path only.
 if __name__ == "__main__":
     raise SystemExit(main())
+
+LAYOUT = {
+    "voice_turn": {
+        "__start__": {"pos": [0, 5]},
+        "Respond": {"pos": [520, 296]},
+        "restart_worker": {"pos": [1109, -7]},
+    },
+}
