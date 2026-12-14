@@ -238,7 +238,7 @@ def test_intent_step_and_flow_branching():
     actions = []
 
     @flow
-    def phone_line(input: dict) -> dict:
+    def voice_turn(input: dict) -> dict:
         session = VoiceSession(lambda text: "spoken reply",
                                transcriber=input["stt"], synthesizer=StubSynth())
         turn = session(input["audio"])            # transcribe + default reply
@@ -253,9 +253,9 @@ def test_intent_step_and_flow_branching():
         return {"action": "logged"}
 
     try:
-        cmd = phone_line({"audio": b"x",
+        cmd = voice_turn({"audio": b"x",
                           "stt": StubTranscriber("restart the worker please")})
-        ask = phone_line({"audio": b"x",
+        ask = voice_turn({"audio": b"x",
                           "stt": StubTranscriber("when are you open?")})
     finally:
         models.configure({})
@@ -376,7 +376,7 @@ def test_voice_agent_brief_context_and_web_ability():
 
     models.configure({"models": {"fast": {"provider": "fake", "reply": reply}}})
     try:
-        agent = voice_agent("fast", brief="You are the shop phone assistant.",
+        agent = voice_agent("fast", brief="You are the shop assistant.",
                             context=lambda: "caller's ticket: refund",
                             abilities=["web"])
         assert agent("when are you open?") == "We are open 9 to 5."
@@ -385,7 +385,7 @@ def test_voice_agent_brief_context_and_web_ability():
         models.configure({})
     assert searched == ["opening hours"]
     system_text = " ".join(str(m.get("content", "")) for m in seen_messages)
-    assert "shop phone assistant" in system_text
+    assert "shop assistant" in system_text
     assert "caller's ticket: refund" in system_text
 
 
@@ -785,3 +785,15 @@ def test_listen_local_on_turn_accepts_handler_list(monkeypatch):
 
     _time.sleep(0.3)  # handlers run on the playback thread
     assert calls == ["a", "b"]  # failing middle handler skipped, others ran
+
+
+def test_voice_demo_graph_inventory():
+    # The demo as the CLI sees it: voice_turn is the entry flow.
+    from circuitflow.__main__ import _inventory, _load
+
+    module = _load("examples/voice_demo.py")
+    inv = _inventory(module)
+    assert inv["flow"] == "voice_turn"
+    kinds = {(n["name"], n["kind"]) for n in inv["nodes"]}
+    assert ("voice_turn", "flow") in kinds
+    assert ("restart_worker", "flow") in kinds

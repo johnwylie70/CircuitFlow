@@ -10,12 +10,12 @@ from circuitflow.voice import (
 
 models.configure({"models": {"fast": {"provider": "openai", "model": "gpt-4o-mini",
                                       "key": "OPENAI_API_KEY"}}})
-agent = voice_agent("fast", brief="You are the shop phone assistant.")
+agent = voice_agent("fast", brief="You are the shop assistant.")
 session = VoiceSession(
     agent,
     transcriber=OpenAICompatTranscriber(key_env="OPENAI_API_KEY"),
     synthesizer=OpenAICompatSynthesizer(key_env="OPENAI_API_KEY"),
-    greeting="Hello, thanks for calling the shop.",
+    greeting="Hello, thanks for visiting the shop.",
 )
 reply_turn = session.turn(wav_bytes)   # {"transcript", "reply", "audio"}
 ```
@@ -118,12 +118,12 @@ def log_turn(turn):                        # handler 2: keep the call log
 
 
 agent = voice_agent("fast", tools=[lookup_order, restart_worker],
-                    brief="You are the shop phone assistant.")
+                    brief="You are the shop assistant.")
 session = VoiceSession(
     agent,
     transcriber=OpenAICompatTranscriber(key_env="OPENAI_API_KEY", language="en"),
     synthesizer=OpenAICompatSynthesizer(key_env="OPENAI_API_KEY"),
-    greeting="Hello, thanks for calling the shop. How can I help?",
+    greeting="Hello, thanks for visiting the shop. How can I help?",
 )
 play_reply(session.greet())
 turns = listen_local(session, on_turn=[play_reply, log_turn])  # Ctrl-C ends gracefully
@@ -281,7 +281,7 @@ Python branches on it:
 from circuitflow import flow
 
 @flow
-def phone_line(input: dict) -> dict:
+def voice_turn(input: dict) -> dict:
     result = voice_session(input["audio"])
     if "down" in result["transcript"]:
         return page_oncall({"transcript": result["transcript"]})
@@ -345,7 +345,7 @@ true right now — the same three things a harness brief carries:
 ```python
 agent = voice_agent(
     "fast",
-    brief="You are the shop phone assistant. You may look up orders "
+    brief="You are the shop assistant. You may look up orders "
           "and restart named workers after confirming. You may not "
           "quote prices you did not look up.",
     context=lambda: "caller's open ticket: refund for order 42",
@@ -416,7 +416,7 @@ from circuitflow.voice import make_intent_step
 understand = make_intent_step("fast")
 
 @flow
-def phone_line(input: dict) -> dict:
+def voice_turn(input: dict) -> dict:
     turn = voice_session(input["audio"])
     said = understand(turn["transcript"])
     if said["intent"] == "command":

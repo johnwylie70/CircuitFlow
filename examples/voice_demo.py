@@ -38,6 +38,10 @@ from circuitflow.voice import (
 )
 
 
+# The reasoning model. voice_agent("fast", ...) resolves this binding:
+# gpt-4o-mini is the brain (understanding, tool calls, reply text).
+# Swap in any binding — local, CLI agent, another provider. Speech is
+# separate services below (transcriber/synthesizer), not this model.
 CONFIG = {"models": {"fast": {"provider": "openai", "model": "gpt-4o-mini",
                               "key": "OPENAI_API_KEY"}}}
 models.configure(CONFIG)
@@ -61,7 +65,7 @@ def build_session() -> VoiceSession:
     """The demo's voice session: agent with tools, OpenAI speech, greeting."""
     agent = voice_agent(
         "fast",
-        brief=("You are the shop phone assistant. Answer briefly in speech. "
+        brief=("You are the shop assistant. Answer briefly in speech. "
                "Use lookup_order for order questions and restart_worker to "
                "restart a worker. Confirm what was done after any tool call."),
         tools=[lookup_order, restart_worker],
@@ -71,7 +75,7 @@ def build_session() -> VoiceSession:
         transcriber=OpenAICompatTranscriber(key_env="OPENAI_API_KEY",
                                             language="en"),
         synthesizer=OpenAICompatSynthesizer(key_env="OPENAI_API_KEY"),
-        greeting="Hello, thanks for calling the shop. "
+        greeting="Hello, thanks for visiting the shop. "
                  "Ask me about an order, or tell me to restart a worker.",
     )
 
@@ -97,8 +101,15 @@ def run_turn(input: dict) -> dict:
 # Studio's preview draws, and the shape `circuitflow run` executes.
 # (No body docstring: generated flows carry none, and the Studio
 # preview was spending the docstring as an empty opaque node.)
+# Two @flows, two different jobs:
+#   voice_turn      — the ENTRY flow: one spoken turn in, one out.
+#                     This is what Studio draws and `circuitflow run` runs.
+#   restart_worker  — a TOOL flow: not an entry point; the voice agent
+#                     calls it mid-conversation when asked to restart.
+# (Transport is the local microphone / posted events / audio files —
+# nothing here is telephony; "shop" is just the demo persona.)
 @flow
-def phone_line(input: dict) -> dict:
+def voice_turn(input: dict) -> dict:
     # node: Run Turn ->
     return run_turn(input)
 
