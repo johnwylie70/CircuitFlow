@@ -74,9 +74,18 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 </aside>
 <main>
 <h1 id="node-functions">Node functions</h1>
-<p>What a generated file actually looks like — canvas nodes become plain
-Python statements, with the family calls where the library is
-needed:</p>
+<p>Circuitry Studio is a visual editor for workflows: you draw the steps
+on a canvas, and Studio writes the Python for you. That Python is plain,
+readable Python — that is the point — and it is also the program: you
+can run it, test it and deploy it without ever opening the editor again.
+(You can write the same file by hand, too, and open it in Studio to see
+the diagram. The file is the meeting point.)</p>
+<p>Studio can generate the same workflow in a few shapes — plain
+CircuitFlow Python (the default, shown here), or as LangGraph, CrewAI,
+ADK and similar framework code when a project wants one of those
+runtimes underneath. Whatever the shape, the canvas nodes have to turn
+into something that runs. Most become ordinary Python, as a Python
+developer would write them:</p>
 <div class="sourceCode" id="cb1"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="at">@flow</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> triage(<span class="bu">input</span>):</span>
@@ -92,28 +101,25 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a hr
 <span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    <span class="co"># node: Approved? -&gt;</span></span>
 <span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    approved <span class="op">=</span> ui.confirm()</span>
 <span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> fan_out</span></code></pre></div>
-<p>Most canvas nodes need no library at all. A code node is a function,
-a branch is an <code>if</code>, a loop is a <code>for</code>, a Set
-Variable is a local, a Database node on sqlite is inline
-<code>sqlite3</code>, a Text or Sheet node is a literal. The generated
-file reads like Python a Python developer would write, because Circuitry
-writes it that way on purpose.</p>
-<p>Generated files carry one <code># node:</code> comment per node. That
-line is not decoration: it anchors the node’s identity, span and edge
-handles, which is what makes canvas↔︎code reversible near-exactly (the
-Studio preview can hide the comments for a clean read; the file keeps
-them). And the direction of travel is deliberate — everything an
-enterprise team would ask of a workflow framework (durability,
-scheduling, observability, deployment, governance) is built behind the
-runner and these calls, never as ceremony in the generated file: the
-syntax stays the cleanest of any dialect Circuitry emits (DESIGN §1,
-“the beauty moat”).</p>
-<p>The nodes that <em>do</em> need a runtime surface are the ones with
-side effects or a pause in them. Those are the family names a generated
-file imports —
+<p>A code node is a function, a branch is an <code>if</code>, a loop is
+a <code>for</code>, a Set Variable is just a local, a Database node on
+sqlite is inline <code>sqlite3</code>, a Text or Sheet node is a
+literal. No library needed for any of that.</p>
+<p>The nodes that <em>do</em> something to the outside world — call an
+API, read files, pause for a person, run OCR over a scan — cannot be
+invented by generated code. They need a real function to call, and that
+is what this library provides: the <strong>node functions</strong>, one
+family per kind of canvas node. A generated file imports them by name —
 <code>from circuitflow import flow, agent, http, gather, wait, file, files, save, ui, vectorstore, mcp</code>
-— and they are all standard library, so a generated flow runs anywhere
-Python does:</p>
+— and because they are all standard library, the file runs anywhere
+Python does.</p>
+<p>Each <code># node:</code> comment marks one canvas node. It is there
+so the code and the diagram stay tied together: edit the canvas and
+Studio rewrites the code below the comment; edit the code and Studio
+re-reads it. If you never open Studio, the comments are just comments —
+Studio can hide them for a clean read, and the file runs the same with
+or without them.</p>
+<p>The everyday families:</p>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -190,20 +196,28 @@ spelling of <code>{{env.API_KEY}}</code></td>
 </tr>
 </tbody>
 </table>
-<p>Two honest divergences to know about. <code>wait.seconds(n)</code>
-cannot pass the canvas input through (the emitted call carries no
-value), so it returns the seconds slept — pass
+<p>Two things worth knowing before you rely on them:
+<code>wait.seconds(n)</code> cannot pass the canvas input through (the
+emitted call carries no value), so it returns the seconds slept — pass
 <code>wait.seconds(n, value)</code> to get the canvas behaviour. And
 <code>gather(...)</code> collects already-evaluated branch results, so
 it cannot parallelise after the fact; the join’s output is the list, in
 branch order.</p>
-<h2 id="heavier-nodes-one-module-and-one-extra-each">Heavier nodes: one
-module and one extra each</h2>
+<h2 id="special-nodes-ocr-images-and-other-heavy-lifting">Special nodes:
+OCR, images and other heavy lifting</h2>
+<p>Some canvas nodes do work a plain Python statement cannot: OCR over a
+scanned document, resizing and detecting shapes in images, turning a
+raster drawing into SVG, rendering a PDF. Studio can draw all of those,
+and for the generated code to run on its own, the library supplies the
+node function behind each one — in its own module, with its own optional
+extra:</p>
 <p>Nothing below is imported until its function is called. Using one
 without its extra installed fails with an error naming the exact
 <code>pip install circuitflow[...]</code> — the library never drags a
 backend in for code paths you don’t take, and
-<code>import circuitflow</code> stays standard-library-only.</p>
+<code>import circuitflow</code> stays standard-library-only, so
+<code>pip install circuitflow</code> alone is enough for everyday
+flows.</p>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -310,8 +324,10 @@ path or URL</td>
 </tr>
 </tbody>
 </table>
-<p>Display-only canvas nodes (chart, web widgets, 3D, notes) have no
-Python execution meaning and deliberately have no function here.</p>
+<p>A few canvas nodes only <em>show</em> something — a chart, a web
+widget, a 3D view. In the editor they are presentation; there is nothing
+for a standalone program to execute, so they deliberately have no node
+function. Everything that <em>does</em> something has one.</p>
 <h2 id="where-each-piece-runs">Where each piece runs</h2>
 <table>
 <colgroup>
@@ -361,9 +377,10 @@ Python execution meaning and deliberately have no function here.</p>
 </tr>
 </tbody>
 </table>
-<p>A named error on a runtime without the backend is a routing fact, not
-a failure of the flow: the run resolver sends the step to a runtime that
-can serve it (Pyodide, the device, or a connected computer).</p>
+<p>Where a backend is not available — iOS has no OpenCV, say — the call
+fails with a clear, named error instead of a half-result, and the
+Pillow-only and numpy paths above keep working. On a normal pip install
+every row above works; the extras are the only question.</p>
 <h2 id="example-folders-in-summaries-out">Example: folders in, summaries
 out</h2>
 <p>The classic batch pipeline, whole file — files node in, plain loop,

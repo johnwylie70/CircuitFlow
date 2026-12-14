@@ -1,7 +1,18 @@
 # Node functions
 
-What a generated file actually looks like — canvas nodes become plain
-Python statements, with the family calls where the library is needed:
+Circuitry Studio is a visual editor for workflows: you draw the steps
+on a canvas, and Studio writes the Python for you. That Python is
+plain, readable Python — that is the point — and it is also the
+program: you can run it, test it and deploy it without ever opening
+the editor again. (You can write the same file by hand, too, and open
+it in Studio to see the diagram. The file is the meeting point.)
+
+Studio can generate the same workflow in a few shapes — plain
+CircuitFlow Python (the default, shown here), or as LangGraph, CrewAI,
+ADK and similar framework code when a project wants one of those
+runtimes underneath. Whatever the shape, the canvas nodes have to turn
+into something that runs. Most become ordinary Python, as a Python
+developer would write them:
 
 ```python
 @flow
@@ -20,27 +31,28 @@ def triage(input):
     return fan_out
 ```
 
-Most canvas nodes need no library at all. A code node is a function, a
-branch is an `if`, a loop is a `for`, a Set Variable is a local, a
-Database node on sqlite is inline `sqlite3`, a Text or Sheet node is a
-literal. The generated file reads like Python a Python developer would
-write, because Circuitry writes it that way on purpose.
+A code node is a function, a branch is an `if`, a loop is a `for`, a
+Set Variable is just a local, a Database node on sqlite is inline
+`sqlite3`, a Text or Sheet node is a literal. No library needed for
+any of that.
 
-Generated files carry one `# node:` comment per node. That line is not
-decoration: it anchors the node's identity, span and edge handles, which
-is what makes canvas↔code reversible near-exactly (the Studio preview
-can hide the comments for a clean read; the file keeps them). And the
-direction of travel is deliberate — everything an enterprise team would
-ask of a workflow framework (durability, scheduling, observability,
-deployment, governance) is built behind the runner and these calls,
-never as ceremony in the generated file: the syntax stays the cleanest
-of any dialect Circuitry emits (DESIGN §1, "the beauty moat").
+The nodes that *do* something to the outside world — call an API,
+read files, pause for a person, run OCR over a scan — cannot be
+invented by generated code. They need a real function to call, and
+that is what this library provides: the **node functions**, one family
+per kind of canvas node. A generated file imports them by name —
+`from circuitflow import flow, agent, http, gather, wait, file, files,
+save, ui, vectorstore, mcp` — and because they are all standard
+library, the file runs anywhere Python does.
 
-The nodes that *do* need a runtime surface are the ones with side
-effects or a pause in them. Those are the family names a generated file
-imports — `from circuitflow import flow, agent, http, gather, wait,
-file, files, save, ui, vectorstore, mcp` — and they are all standard
-library, so a generated flow runs anywhere Python does:
+Each `# node:` comment marks one canvas node. It is there so the code
+and the diagram stay tied together: edit the canvas and Studio rewrites
+the code below the comment; edit the code and Studio re-reads it. If
+you never open Studio, the comments are just comments — Studio can
+hide them for a clean read, and the file runs the same with or without
+them.
+
+The everyday families:
 
 | Canvas node | Python |
 |---|---|
@@ -56,20 +68,28 @@ library, so a generated flow runs anywhere Python does:
 | Trigger (schedule) | `@schedule(cron="30 9 * * *")`, `@schedule(every=60)`, `@schedule(daily="09:30")` |
 | (anywhere) | `env("API_KEY")` — an environment variable, the Python spelling of `{{env.API_KEY}}` |
 
-Two honest divergences to know about. `wait.seconds(n)` cannot pass
+Two things worth knowing before you rely on them: `wait.seconds(n)` cannot pass
 the canvas input through (the emitted call carries no value), so it
 returns the seconds slept — pass `wait.seconds(n, value)` to get the
 canvas behaviour. And `gather(...)` collects already-evaluated branch
 results, so it cannot parallelise after the fact; the join's output is
 the list, in branch order.
 
-## Heavier nodes: one module and one extra each
+## Special nodes: OCR, images and other heavy lifting
+
+Some canvas nodes do work a plain Python statement cannot: OCR over a
+scanned document, resizing and detecting shapes in images, turning a
+raster drawing into SVG, rendering a PDF. Studio can draw all of
+those, and for the generated code to run on its own, the library
+supplies the node function behind each one — in its own module, with
+its own optional extra:
 
 Nothing below is imported until its function is called. Using one
 without its extra installed fails with an error naming the exact
 `pip install circuitflow[...]` — the library never drags a backend in
 for code paths you don't take, and `import circuitflow` stays
-standard-library-only.
+standard-library-only, so `pip install circuitflow` alone is enough
+for everyday flows.
 
 | Canvas node | Module | Extra | What it does |
 |---|---|---|---|
@@ -85,8 +105,10 @@ standard-library-only.
 | Chat | `chat` | — (core) | `chat(msg, history=[...], model=..., system=...)` — the canvas output modes (`response` / `fullHistory`); `ChatSession` holds the conversation for you |
 | Plugin | `plugin` | — (stdlib) | `load_plugin(manifest, base_url=..., token_env="...")` — OpenAPI operations as callables (`plugin.get_issue(...)`) and agent Tools (`plugin.tools`); manifest as dict, JSON string, path or URL |
 
-Display-only canvas nodes (chart, web widgets, 3D, notes) have no
-Python execution meaning and deliberately have no function here.
+A few canvas nodes only *show* something — a chart, a web widget, a
+3D view. In the editor they are presentation; there is nothing for a
+standalone program to execute, so they deliberately have no node
+function. Everything that *does* something has one.
 
 ## Where each piece runs
 
@@ -98,9 +120,10 @@ Python execution meaning and deliberately have no function here.
 | database (SQLAlchemy) | ✓ | ✓ (bundled) | ✗ — sqlite stdlib still works |
 | vision (onnxruntime) | ✓ | ✗ named error | ✗ named error |
 
-A named error on a runtime without the backend is a routing fact, not
-a failure of the flow: the run resolver sends the step to a runtime
-that can serve it (Pyodide, the device, or a connected computer).
+Where a backend is not available — iOS has no OpenCV, say — the call
+fails with a clear, named error instead of a half-result, and the
+Pillow-only and numpy paths above keep working. On a normal pip
+install every row above works; the extras are the only question.
 
 ## Example: folders in, summaries out
 
