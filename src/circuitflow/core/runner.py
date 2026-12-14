@@ -28,6 +28,7 @@ import time
 from typing import Any, Callable, Optional
 
 from ..debuglog import get_logger
+from ..parks import Parked, park_context
 
 _log = get_logger("runner")
 
@@ -40,7 +41,8 @@ class FlowCancelled(Exception):
 
 def run(flow_module: Any, entry: str, args: tuple = (), on_event: Optional[Callable[[dict], None]] = None,
         should_stop: Optional[Callable[[], bool]] = None, run_store: Any = None,
-        run_id: Optional[str] = None) -> Any:
+        run_id: Optional[str] = None, *, park_at_ui: bool = False,
+        park_answers: Any = None) -> Any:
     """Run one @flow function with tracing; return its result.
 
     `on_event(event_dict)` receives one dict per node boundary:
@@ -49,6 +51,12 @@ def run(flow_module: Any, entry: str, args: tuple = (), on_event: Optional[Calla
     `should_stop()` polled at line boundaries (only when given, so the
     common path pays no line-tracing cost) raises FlowCancelled.
     Exceptions from the flow propagate after their error event.
+
+    `park_at_ui=True` makes `ui.*` calls park the run (raise `Parked`,
+    record status ``parked`` with the question) instead of prompting or
+    auto-deciding; `park_answers=[...]` replays answers in call order
+    for a resumed run (see `circuitflow.parks`). Parking implies a
+    replay context even when no store is attached.
 
     `run_store` (a `circuitflow.runstore.RunStore`) additionally records
     the run durably: pass its `start_run` id as `run_id`, or leave it
@@ -60,6 +68,11 @@ def run(flow_module: Any, entry: str, args: tuple = (), on_event: Optional[Calla
     active_run_id: Optional[str] = None
     if run_store is not None:
         active_run_id = run_id or run_store.start_run(entry, args)
+        if run_id is not None and hasattr(run_store, "resume_run"):
+            try:
+                run_store.resume_run(active_run_id)
+            except Exception as exc:
+                _log.warning("run resume-mark failed for %s: %s", active_run_id, exc)
 
     def emit(event: dict) -> None:
         nonlocal active_run_id
@@ -110,7 +123,7 @@ def run(flow_module: Any, entry: str, args: tuple = (), on_event: Optional[Calla
                           "startedAt": started.pop(key, time.time())})
             return tracer
         if event == "exception":
-            if isinstance(arg[1], FlowCancelled):
+            if isinstance(arg[1], (FlowCancelled, Parked)):
                 return tracer
             if depth.get(key, 0) == 1 and key not in errored:
                 emit({"nodeId": name, "status": "error",
@@ -131,7 +144,22 @@ def run(flow_module: Any, entry: str, args: tuple = (), on_event: Optional[Calla
     previous = sys.gettrace()
     sys.settrace(tracer)
     try:
-        result = entry_fn(*args)
+        if park_at_ui or park_answers is not None:
+            with park_context(park_answers or ()):
+                result = entry_fn(*args)
+        else:
+            result = entry_fn(*args)
+    except Parked as park:
+        sys.settrace(previous)  # recording must not re-enter the tracer
+        if active_run_id is not None and hasattr(run_store, "park_run"):
+            try:
+                run_store.park_run(active_run_id, park.question, park.answers)
+            except Exception as exc:
+                _log.warning("run park failed for %s: %s", active_run_id, exc)
+                _finish("parked", error=repr(park.question))
+        else:
+            _finish("parked", error=repr(park.question))
+        raise
     except FlowCancelled:
         _finish("cancelled", error="cancelled")
         raise
@@ -139,6 +167,11 @@ def run(flow_module: Any, entry: str, args: tuple = (), on_event: Optional[Calla
         _finish("error", error="%s: %s" % (type(exc).__name__, exc))
         raise
     else:
+        if park_answers is not None and active_run_id is not None and hasattr(run_store, "park_run"):
+            try:
+                run_store.park_run(active_run_id, {}, list(park_answers))
+            except Exception as exc:
+                _log.warning("run answers update failed for %s: %s", active_run_id, exc)
         _finish("done", result=result)
         return result
     finally:

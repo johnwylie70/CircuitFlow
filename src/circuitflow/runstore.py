@@ -34,7 +34,7 @@ import sqlite3
 import threading
 import time
 import uuid
-from typing import Any, Dict, List, Optional, Protocol
+from typing import Any, Dict, List, Optional, Protocol, Sequence
 
 
 def _jsonable(value: Any) -> str:
@@ -78,6 +78,15 @@ class RunStore(Protocol):
         """Run summaries, newest first (no events)."""
         ...
 
+    def park_run(self, run_id: str, question: Dict[str, Any],
+                 answers: Sequence[Any] = ()) -> None:
+        """Mark the run parked at a `ui.*` question (human approval pause)."""
+        ...
+
+    def resume_run(self, run_id: str) -> None:
+        """Mark a parked run running again (replay in progress)."""
+        ...
+
 
 class MemoryRunStore:
     """In-process store for tests and embedding. Loses everything on exit."""
@@ -93,7 +102,7 @@ class MemoryRunStore:
             "runId": run_id, "entry": entry, "status": "running",
             "startedAt": time.time(), "endedAt": None,
             "args": _parsed(_jsonable(list(args))), "result": None,
-            "error": None, "events": [],
+            "error": None, "events": [], "park": {"pending": None, "answers": []},
         }
         with self._lock:
             self._runs[run_id] = record
@@ -115,6 +124,24 @@ class MemoryRunStore:
                 run["endedAt"] = time.time()
                 run["result"] = _parsed(_jsonable(result)) if result is not None else None
                 run["error"] = error
+                if status != "parked" and run.get("park"):
+                    run["park"]["pending"] = None
+
+    def park_run(self, run_id: str, question: Dict[str, Any],
+                 answers: Sequence[Any] = ()) -> None:
+        with self._lock:
+            run = self._runs.get(run_id)
+            if run is not None:
+                run["status"] = "parked"
+                run["park"] = {"pending": dict(question),
+                               "answers": _parsed(_jsonable(list(answers)))}
+
+    def resume_run(self, run_id: str) -> None:
+        with self._lock:
+            run = self._runs.get(run_id)
+            if run is not None:
+                run["status"] = "running"
+                run["endedAt"] = None
 
     def get_run(self, run_id: str) -> Optional[Dict[str, Any]]:
         with self._lock:
@@ -139,7 +166,8 @@ CREATE TABLE IF NOT EXISTS runs (
     ended_at REAL,
     args_json TEXT,
     result_json TEXT,
-    error TEXT
+    error TEXT,
+    park_json TEXT
 );
 CREATE TABLE IF NOT EXISTS run_events (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -173,6 +201,9 @@ class SqliteRunStore:
         self._lock = threading.Lock()
         with self._lock, self._conn:
             self._conn.executescript(_SCHEMA)
+            cols = {r[1] for r in self._conn.execute("PRAGMA table_info(runs)")}
+            if "park_json" not in cols:  # pre-park databases
+                self._conn.execute("ALTER TABLE runs ADD COLUMN park_json TEXT")
 
     def start_run(self, entry: str, args: tuple = ()) -> str:
         run_id = uuid.uuid4().hex
@@ -205,6 +236,29 @@ class SqliteRunStore:
                 " error = ? WHERE run_id = ?",
                 (status, time.time(),
                  _jsonable(result) if result is not None else None, error, run_id))
+            if status != "parked":
+                row = self._conn.execute(
+                    "SELECT park_json FROM runs WHERE run_id = ?", (run_id,)).fetchone()
+                park = _parsed(row[0]) if row else None
+                if isinstance(park, dict) and park.get("pending") is not None:
+                    park["pending"] = None
+                    self._conn.execute("UPDATE runs SET park_json = ? WHERE run_id = ?",
+                                       (_jsonable(park), run_id))
+
+    def park_run(self, run_id: str, question: Dict[str, Any],
+                 answers: Sequence[Any] = ()) -> None:
+        park = {"pending": dict(question), "answers": _parsed(_jsonable(list(answers)))}
+        with self._lock, self._conn:
+            self._conn.execute(
+                "UPDATE runs SET status = 'parked', ended_at = ?, park_json = ?"
+                " WHERE run_id = ?",
+                (time.time(), _jsonable(park), run_id))
+
+    def resume_run(self, run_id: str) -> None:
+        with self._lock, self._conn:
+            self._conn.execute(
+                "UPDATE runs SET status = 'running', ended_at = NULL WHERE run_id = ?",
+                (run_id,))
 
     def _row(self, row: sqlite3.Row, *, with_events: bool) -> Dict[str, Any]:
         record: Dict[str, Any] = {
@@ -212,6 +266,8 @@ class SqliteRunStore:
             "startedAt": row["started_at"], "endedAt": row["ended_at"],
             "args": _parsed(row["args_json"]), "result": _parsed(row["result_json"]),
             "error": row["error"],
+            "park": (_parsed(row["park_json"]) if "park_json" in row.keys() and row["park_json"]
+                     else {"pending": None, "answers": []}),
         }
         if with_events:
             events = self._conn.execute(

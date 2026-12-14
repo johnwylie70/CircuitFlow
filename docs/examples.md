@@ -44,6 +44,6 @@ circuitflow inspect <run-id>                           # every node event
 - **Slack to board** — two integrations, a loop, a schedule
   (→ [In production](enterprise.md))
 - **Parked approval** — a run pauses for a person and resumes
-  (→ [In production](enterprise.md), with the slice)
+  (→ [In production](enterprise.md#human-approval-pauses))
 - **API from a workflow** — a webhook-start flow served as an endpoint
   (→ [In production](enterprise.md), with the slice)

@@ -1,10 +1,12 @@
-"""`circuitflow run|graph|new|runs|inspect` — the standalone CLI (§20 outside modes).
+"""`circuitflow run|graph|new|runs|inspect|resume` — the standalone CLI (§20 outside modes).
 
     circuitflow run triage.py [--input JSON]     run the @flow, NDJSON events
     circuitflow graph triage.py                   inventory of marked callables
     circuitflow new myflow [--dir DIR]            scaffold a runnable flow
     circuitflow runs [--limit N]                  recorded runs, newest first
     circuitflow inspect RUN_ID                    one recorded run, with events
+    circuitflow run FILE --park                   park at the first ui.* call
+    circuitflow resume RUN_ID --answer JSON ...   replay answers, continue
 
 `run` records the run by default (.circuitflow/runs.db, or
 $CIRCUITFLOW_RUN_DB, or --record-db PATH; --no-record opts out) and
@@ -33,6 +35,7 @@ import sys
 from typing import Any, List, Optional
 
 from .core.runner import FlowCancelled, run as traced_run
+from .parks import Parked
 
 
 def _load(path: str):
@@ -132,7 +135,13 @@ def _cmd_run(args) -> int:
     run_tag = {"runId": run_id} if run_id else {}
     try:
         result = traced_run(module, entry, (flow_input,), on_event=on_event,
-                            run_store=store, run_id=run_id)
+                            run_store=store, run_id=run_id,
+                            park_at_ui=bool(getattr(args, "park", False)))
+    except Parked as park:
+        print(json.dumps({"status": "flow_parked", "question": park.question,
+                          "answer_with": "circuitflow resume %s --answer <JSON>" % run_id,
+                          **run_tag}))
+        return 0
     except FlowCancelled:
         print(json.dumps({"status": "flow_error", "error": "cancelled", **run_tag}))
         return 1
@@ -169,6 +178,68 @@ def _cmd_inspect(args) -> int:
         print(json.dumps({"error": "no run %s" % args.run_id}))
         return 1
     print(json.dumps(record, indent=2, default=str))
+    return 0
+
+
+def _parse_answer(text: str):
+    try:
+        return json.loads(text)
+    except ValueError:
+        return text
+
+
+def _cmd_resume(args) -> int:
+    """Replay stored answers plus the new one(s); park at the next question
+    or run to completion. The flow file and entry come from the record
+    (recorded as ``file:entry`` by `run`); --file overrides the file."""
+    db_path = _record_db_path(args) or ".circuitflow/runs.db"
+    store = _open_store(db_path)
+    try:
+        record = store.get_run(args.run_id)
+        if record is None:
+            print(json.dumps({"error": "no run %s" % args.run_id}))
+            return 1
+        if record.get("status") != "parked":
+            print(json.dumps({"error": "run %s is %s, not parked" % (args.run_id, record.get("status"))}))
+            return 1
+        entry_record = str(record.get("entry") or "")
+        recorded_file, _, recorded_entry = entry_record.rpartition(":")
+        file_path = args.file or recorded_file
+        entry = args.entry or recorded_entry
+        if not file_path or not entry:
+            print(json.dumps({"error": "run %s has no file:entry recorded; pass --file/--entry" % args.run_id}))
+            return 1
+        try:
+            module = _load(file_path)
+        except Exception as exc:
+            print(json.dumps({"status": "flow_error",
+                              "error": "load: %s: %s" % (type(exc).__name__, exc)}))
+            return 1
+        stored = ((record.get("park") or {}).get("answers") or [])
+        answers = list(stored) + [_parse_answer(a) for a in (args.answer or [])]
+        flow_args = record.get("args") or [{}]
+        def on_event(event: dict) -> None:
+            print(json.dumps(event, default=str), flush=True)
+        try:
+            result = traced_run(module, entry, tuple(flow_args), on_event=on_event,
+                                run_store=store, run_id=args.run_id,
+                                park_answers=answers)
+        except Parked as park:
+            print(json.dumps({"status": "flow_parked", "question": park.question,
+                              "answer_with": "circuitflow resume %s --answer <JSON>" % args.run_id,
+                              "runId": args.run_id}))
+            return 0
+        except Exception as exc:
+            print(json.dumps({"status": "flow_error",
+                              "error": "%s: %s" % (type(exc).__name__, exc),
+                              "runId": args.run_id}))
+            return 1
+    finally:
+        store.close()
+    short = repr(result)
+    if len(short) > 300:
+        short = short[:300] + "…"
+    print(json.dumps({"status": "flow_done", "result": short, "runId": args.run_id}))
     return 0
 
 
@@ -279,6 +350,8 @@ def main(argv: Optional[List[str]] = None) -> int:
                             help="do not record the run (default: record to .circuitflow/runs.db)")
     run_parser.add_argument("--record-db", default=None,
                             help="run-record sqlite path (default: $CIRCUITFLOW_RUN_DB or .circuitflow/runs.db)")
+    run_parser.add_argument("--park", action="store_true",
+                            help="park at the first ui.* call (human approval pause); resume with `circuitflow resume`")
 
     graph_parser = sub.add_parser("graph", help="inventory marked callables as JSON")
     graph_parser.add_argument("file")
@@ -291,6 +364,15 @@ def main(argv: Optional[List[str]] = None) -> int:
     runs_parser.add_argument("--record-db", default=None,
                              help="run-record sqlite path (same default as run)")
     runs_parser.add_argument("--limit", type=int, default=20)
+
+    resume_parser = sub.add_parser("resume", help="continue a parked run by replaying answers")
+    resume_parser.add_argument("run_id")
+    resume_parser.add_argument("--answer", action="append", default=None,
+                                 help="one answer as JSON (repeatable, in ui.* call order)")
+    resume_parser.add_argument("--file", default=None, help="flow file (default: the recorded one)")
+    resume_parser.add_argument("--entry", default=None, help="entry function (default: the recorded one)")
+    resume_parser.add_argument("--record-db", default=None,
+                                 help="run-record sqlite path (same default as run)")
 
     inspect_parser = sub.add_parser("inspect", help="show one recorded run with its events")
     inspect_parser.add_argument("run_id")
@@ -306,6 +388,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         return _cmd_runs(args)
     if args.command == "inspect":
         return _cmd_inspect(args)
+    if args.command == "resume":
+        return _cmd_resume(args)
     return _cmd_graph(args)
 
 

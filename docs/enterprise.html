@@ -130,11 +130,47 @@ the same seams</h2>
 implementations + tests + a runnable example on this page, file syntax
 unchanged). Headings are in place first so the page reads as a contents
 list; sections fill in as slices ship.</p>
-<h3 id="human-approval-pauses-planned">Human approval pauses —
-planned</h3>
-<p><code>ui.*</code> pauses persist their state, so a run can resume
-after a restart by token. The factory’s own human gate is the same
-mechanism at plant scale.</p>
+<h3 id="human-approval-pauses">Human approval pauses</h3>
+<p>A <code>ui.*</code> call parks the run instead of blocking: the
+question and the answers given so far are stored in the run record, the
+run ends <code>parked</code>, and a person can answer later — in another
+process, after a restart. Resuming replays the answers in call order and
+continues; when the answers run out, the run parks again at the next
+question.</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="at">@flow</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> triage(<span class="bu">input</span>: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    ticket <span class="op">=</span> load_ticket(<span class="bu">input</span>[<span class="st">&quot;ticket_id&quot;</span>])</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="kw">not</span> ui.confirm(<span class="st">&quot;Page the on-call for ticket </span><span class="sc">%s</span><span class="st">?&quot;</span> <span class="op">%</span> ticket[<span class="st">&quot;id&quot;</span>]):</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> queue(ticket)</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> page_oncall(ticket)</span></code></pre></div>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> run triage.py <span class="at">--input</span> <span class="st">&#39;{&quot;ticket_id&quot;: 7}&#39;</span> <span class="at">--park</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="co"># {&quot;status&quot;: &quot;flow_parked&quot;, &quot;question&quot;: {&quot;kind&quot;: &quot;confirm&quot;, &quot;prompt&quot;: &quot;Page the on-call…&quot;}, &quot;runId&quot;: &quot;…&quot;}</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> resume <span class="op">&lt;</span>run-id<span class="op">&gt;</span> --answer true      <span class="co"># replayed; the flow continues</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> inspect <span class="op">&lt;</span>run-id<span class="op">&gt;</span>                   <span class="co"># status parked|done, park.answers</span></span></code></pre></div>
+<p>In library code the same seam is two kwargs on the runner — the flow
+file does not change:</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.core.runner <span class="im">import</span> run</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.parks <span class="im">import</span> Parked</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="cf">try</span>:</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>    run(module, <span class="st">&quot;triage&quot;</span>, ({<span class="st">&quot;ticket_id&quot;</span>: <span class="dv">7</span>},), run_store<span class="op">=</span>store, park_at_ui<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="cf">except</span> Parked <span class="im">as</span> park:</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>    question <span class="op">=</span> park.question          <span class="co"># {&quot;kind&quot;: ..., &quot;prompt&quot;: ..., &quot;options&quot;: [...]}</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>    <span class="co"># ... a person answers ...</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>run(module, <span class="st">&quot;triage&quot;</span>, ({<span class="st">&quot;ticket_id&quot;</span>: <span class="dv">7</span>},), run_store<span class="op">=</span>store,</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>    run_id<span class="op">=</span>run_id, park_answers<span class="op">=</span>[<span class="va">True</span>])   <span class="co"># positional, ui.* call order</span></span></code></pre></div>
+<p>Replay honesty: resuming re-runs the flow from the top feeding the
+stored answers back, so steps before a pause should be reads or
+idempotent — there is no serialised stack to resume from, and the docs
+do not pretend otherwise. Without
+<code>--park</code>/<code>park_at_ui=</code>, <code>ui.*</code> keeps
+its terminal prompt / headless auto-decide behaviour. The factory’s own
+<code>gate="human"</code> is the same mechanism at plant scale: a
+finished pass parks at the Review lane until a person approves or sends
+it back (see <a href="factory.html">Factory</a>).</p>
 <h3 id="schedule-runner-planned">Schedule runner — planned</h3>
 <p><code>run_due()</code> over <code>@schedule</code> functions as a
 CLI/process concern, with overlap/catch-up flags.</p>

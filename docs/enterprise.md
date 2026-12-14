@@ -65,11 +65,54 @@ implementations + tests + a runnable example on this page, file syntax
 unchanged). Headings are in place first so the page reads as a contents
 list; sections fill in as slices ship.
 
-### Human approval pauses — planned
+### Human approval pauses
 
-`ui.*` pauses persist their state, so a run can resume after a restart
-by token. The factory's own human gate is the same mechanism at plant
-scale.
+A `ui.*` call parks the run instead of blocking: the question and the
+answers given so far are stored in the run record, the run ends
+`parked`, and a person can answer later — in another process, after a
+restart. Resuming replays the answers in call order and continues;
+when the answers run out, the run parks again at the next question.
+
+```python
+@flow
+def triage(input: dict) -> dict:
+    ticket = load_ticket(input["ticket_id"])
+    if not ui.confirm("Page the on-call for ticket %s?" % ticket["id"]):
+        return queue(ticket)
+    return page_oncall(ticket)
+```
+
+```bash
+circuitflow run triage.py --input '{"ticket_id": 7}' --park
+# {"status": "flow_parked", "question": {"kind": "confirm", "prompt": "Page the on-call…"}, "runId": "…"}
+circuitflow resume <run-id> --answer true      # replayed; the flow continues
+circuitflow inspect <run-id>                   # status parked|done, park.answers
+```
+
+In library code the same seam is two kwargs on the runner — the flow
+file does not change:
+
+```python
+from circuitflow.core.runner import run
+from circuitflow.parks import Parked
+
+try:
+    run(module, "triage", ({"ticket_id": 7},), run_store=store, park_at_ui=True)
+except Parked as park:
+    question = park.question          # {"kind": ..., "prompt": ..., "options": [...]}
+    # ... a person answers ...
+run(module, "triage", ({"ticket_id": 7},), run_store=store,
+    run_id=run_id, park_answers=[True])   # positional, ui.* call order
+```
+
+Replay honesty: resuming re-runs the flow from the top feeding the
+stored answers back, so steps before a pause should be reads or
+idempotent — there is no serialised stack to resume from, and the docs
+do not pretend otherwise. Without `--park`/`park_at_ui=`, `ui.*` keeps
+its terminal prompt / headless auto-decide behaviour. The factory's
+own `gate="human"` is the same mechanism at plant scale: a finished
+pass parks at the Review lane until a person approves or sends it back
+(see [Factory](factory.md)).
 
 ### Schedule runner — planned
 

@@ -59,6 +59,7 @@ from .debuglog import get_logger
 from .knowledge import MemoryStore, StoreNotFound, _from_config, passages
 from .models.base import CircuitFlowError
 from .tools import Tool
+from . import parks as _parks
 
 _log = get_logger("nodefns")
 
@@ -380,6 +381,9 @@ class _Ui:
         return None
 
     def confirm(self, prompt: str = "Confirm?") -> bool:
+        handled, answer = _parks.consume("confirm", {"prompt": prompt})
+        if handled:
+            return bool(answer)
         if _headless():
             return True
         try:
@@ -392,6 +396,11 @@ class _Ui:
         options = list(options)
         if not options:
             raise CircuitFlowError("ui.choice() needs at least one option")
+        handled, answer = _parks.consume("choice", {"prompt": prompt, "options": list(options)})
+        if handled:
+            if answer not in options:
+                raise CircuitFlowError("ui.choice() replayed answer %r is not one of %r" % (answer, options))
+            return answer
         if _headless():
             return options[0]
         for i, option in enumerate(options, 1):
@@ -415,6 +424,12 @@ class _Ui:
                               field.get("default", "")))
             else:
                 specs.append((str(field), str(field), ""))
+        handled, answer = _parks.consume("form", {"prompt": prompt, "fields": [{"name": n, "label": l, "default": d} for n, l, d in specs]})
+        if handled:
+            merged = {name: default for name, _label, default in specs}
+            if isinstance(answer, dict):
+                merged.update(answer)
+            return merged
         if _headless():
             return {name: default for name, _label, default in specs}
         if prompt:
@@ -429,6 +444,9 @@ class _Ui:
         return answers
 
     def file(self, prompt: str = "File path") -> Optional[str]:
+        handled, answer = _parks.consume("file", {"prompt": prompt})
+        if handled:
+            return None if answer is None else str(answer)
         if _headless():
             return None
         try:
