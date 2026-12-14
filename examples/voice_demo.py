@@ -2,7 +2,7 @@
 
     pip install circuitflow[voice-local]     # sounddevice (+ faster-whisper if local STT)
     export OPENAI_API_KEY=sk-...             # your key, env only
-    python examples/voice_demo.py            # mic mode (default)
+    python examples/voice_demo.py            # mic mode (default; in a repo checkout: PYTHONPATH=src python ...)
     python examples/voice_demo.py --file question.mp3 --no-play
     python examples/voice_demo.py --debug    # live endpointing diagnostics
 
@@ -28,10 +28,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
-
-from circuitflow import flow, models  # noqa: E402
-from circuitflow.voice import (  # noqa: E402
+from circuitflow import flow, models
+from circuitflow.voice import (
     OpenAICompatSynthesizer,
     OpenAICompatTranscriber,
     VoiceSession,
@@ -101,6 +99,7 @@ def phone_line(input: dict) -> dict:
     live mic loop below runs, in flow form: this is the entry point
     Studio's preview draws, and the shape `circuitflow run` executes.
     """
+    # node: Run Turn ->
     return run_turn(input)
 
 
