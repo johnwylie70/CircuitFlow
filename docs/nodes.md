@@ -1,5 +1,25 @@
 # Node functions
 
+What a generated file actually looks like — canvas nodes become plain
+Python statements, with the family calls where the library is needed:
+
+```python
+@flow
+def triage(input):
+    # node: Fetch Tickets -> [db:sqlite]
+    with sqlite3.connect(CONFIG["db"]["file"]) as conn:
+        conn.row_factory = sqlite3.Row
+        tickets = [dict(r) for r in conn.execute(
+            "SELECT id, title FROM tickets WHERE status = 'open'").fetchall()]
+
+    # node: Fan Out ->
+    fan_out = gather(enrich_fn(input), knowledge_fn(input))
+
+    # node: Approved? ->
+    approved = ui.confirm()
+    return fan_out
+```
+
 Most canvas nodes need no library at all. A code node is a function, a
 branch is an `if`, a loop is a `for`, a Set Variable is a local, a
 Database node on sqlite is inline `sqlite3`, a Text or Sheet node is a

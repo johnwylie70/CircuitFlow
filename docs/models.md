@@ -7,6 +7,23 @@ On this page: [Supported providers](#supported-providers) ·
 [Local/LAN](#local-and-lan-servers) · [CLI agents](#cli-agents) ·
 [Direct use](#direct-use) · [Errors](#errors) · [Windows](#windows)
 
+The whole setup is one binding in the file; the environment supplies
+the credential:
+
+```python
+CONFIG = {
+    "models": {
+        "default": {"provider": "openai", "model": "gpt-4o-mini"},
+        "builder": {"provider": "cli", "cli": "claude-code",
+                    "model": "claude-opus-5-5", "effort": "high"},
+    },
+}
+
+@agent(model="fast")
+def classify(ticket: dict) -> str:
+    'Is this ticket urgent, normal or spam?'
+```
+
 
 A model is a caller: messages and tool schemas in, a reply out. It holds no
 conversation — the agent or harness owns the transcript. Three wires cover the

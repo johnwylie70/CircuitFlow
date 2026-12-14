@@ -72,6 +72,24 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 </aside>
 <main>
 <h1 id="node-functions">Node functions</h1>
+<p>What a generated file actually looks like — canvas nodes become plain
+Python statements, with the family calls where the library is
+needed:</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="at">@flow</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> triage(<span class="bu">input</span>):</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="co"># node: Fetch Tickets -&gt; [db:sqlite]</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> sqlite3.<span class="ex">connect</span>(CONFIG[<span class="st">&quot;db&quot;</span>][<span class="st">&quot;file&quot;</span>]) <span class="im">as</span> conn:</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>        conn.row_factory <span class="op">=</span> sqlite3.Row</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>        tickets <span class="op">=</span> [<span class="bu">dict</span>(r) <span class="cf">for</span> r <span class="kw">in</span> conn.execute(</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;SELECT id, title FROM tickets WHERE status = &#39;open&#39;&quot;</span>).fetchall()]</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    <span class="co"># node: Fan Out -&gt;</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    fan_out <span class="op">=</span> gather(enrich_fn(<span class="bu">input</span>), knowledge_fn(<span class="bu">input</span>))</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    <span class="co"># node: Approved? -&gt;</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    approved <span class="op">=</span> ui.confirm()</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> fan_out</span></code></pre></div>
 <p>Most canvas nodes need no library at all. A code node is a function,
 a branch is an <code>if</code>, a loop is a <code>for</code>, a Set
 Variable is a local, a Database node on sqlite is inline
@@ -342,11 +360,11 @@ Python execution meaning and deliberately have no function here.</p>
 a failure of the flow: the run resolver sends the step to a runtime that
 can serve it (Pyodide, the device, or a connected computer).</p>
 <h2 id="running-a-generated-file">Running a generated file</h2>
-<div class="sourceCode" id="cb1"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> run triage.py <span class="at">--input</span> <span class="st">&#39;{&quot;ticket_id&quot;: 7}&#39;</span>   <span class="co"># NDJSON node events</span></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> graph triage.py                            <span class="co"># marked-callable inventory</span></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> triage.py                                       <span class="co"># or just run it</span></span></code></pre></div>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> run triage.py <span class="at">--input</span> <span class="st">&#39;{&quot;ticket_id&quot;: 7}&#39;</span>   <span class="co"># NDJSON node events</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> graph triage.py                            <span class="co"># marked-callable inventory</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> triage.py                                       <span class="co"># or just run it</span></span></code></pre></div>
 
 </main>
 </body>
