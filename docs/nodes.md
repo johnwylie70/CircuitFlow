@@ -6,6 +6,16 @@ Database node on sqlite is inline `sqlite3`, a Text or Sheet node is a
 literal. The generated file reads like Python a Python developer would
 write, because Circuitry writes it that way on purpose.
 
+Generated files carry one `# node:` comment per node. That line is not
+decoration: it anchors the node's identity, span and edge handles, which
+is what makes canvas↔code reversible near-exactly (the Studio preview
+can hide the comments for a clean read; the file keeps them). And the
+direction of travel is deliberate — everything an enterprise team would
+ask of a workflow framework (durability, scheduling, observability,
+deployment, governance) is built behind the runner and these calls,
+never as ceremony in the generated file: the syntax stays the cleanest
+of any dialect Circuitry emits (DESIGN §1, "the beauty moat").
+
 The nodes that *do* need a runtime surface are the ones with side
 effects or a pause in them. Those are the family names a generated file
 imports — `from circuitflow import flow, agent, http, gather, wait,
