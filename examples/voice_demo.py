@@ -74,6 +74,20 @@ def build_session() -> VoiceSession:
     )
 
 
+def run_turn(input: dict) -> dict:
+    """One spoken turn: decode the clip, run it through the session."""
+    import base64
+
+    session = build_session()
+    result = session.turn(base64.b64decode(input["audio_b64"]),
+                          input.get("mime") or "audio/mpeg")
+    return {
+        "transcript": result["transcript"],
+        "reply": result["reply"],
+        "audio_b64": base64.b64encode(result["audio"]).decode("ascii"),
+    }
+
+
 @flow
 def phone_line(input: dict) -> dict:
     """One spoken turn through the agent, as a workflow.
@@ -83,11 +97,7 @@ def phone_line(input: dict) -> dict:
     live mic loop below runs, in flow form: this is the entry point
     Studio's preview draws, and the shape `circuitflow run` executes.
     """
-    import base64
-
-    session = build_session()
-    result = session.turn(base64.b64decode(input["audio_b64"]),
-                          input.get("mime") or "audio/mpeg")
+    return run_turn(input)
 
 
 @flow
