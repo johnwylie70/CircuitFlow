@@ -60,8 +60,11 @@ double.
 
 ## Other providers: shipped adapters and custom ones
 
-Deepgram and ElevenLabs ship as adapters in the library (same
-protocols, keys named explicitly — none assumed):
+Only the `OpenAICompat*` pair speaks the OpenAI-compatible wire
+(OpenAI itself plus any compatible gateway). Deepgram and ElevenLabs
+below are **native** provider APIs shipped as adapters — same
+two-method protocols, their own endpoints and auth (keys named
+explicitly, none assumed):
 
 ```python
 from circuitflow.voice import DeepgramTranscriber, DeepgramSynthesizer, ElevenLabsTranscriber, ElevenLabsSynthesizer

@@ -128,8 +128,11 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a hr
 speech service, a test double.</p>
 <h2 id="other-providers-shipped-adapters-and-custom-ones">Other
 providers: shipped adapters and custom ones</h2>
-<p>Deepgram and ElevenLabs ship as adapters in the library (same
-protocols, keys named explicitly — none assumed):</p>
+<p>Only the <code>OpenAICompat*</code> pair speaks the OpenAI-compatible
+wire (OpenAI itself plus any compatible gateway). Deepgram and
+ElevenLabs below are <strong>native</strong> provider APIs shipped as
+adapters — same two-method protocols, their own endpoints and auth (keys
+named explicitly, none assumed):</p>
 <div class="sourceCode" id="cb4"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.voice <span class="im">import</span> DeepgramTranscriber, DeepgramSynthesizer, ElevenLabsTranscriber, ElevenLabsSynthesizer</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
