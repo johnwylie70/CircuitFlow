@@ -114,7 +114,7 @@ Enterprise machinery lives behind the runner, never as ceremony in the file: run
 
 ## Works with the frameworks you already use
 
-CircuitFlow complements rather than replaces: generate a workflow directly in the dialect your team runs — LangGraph, ADK, Microsoft Agent Framework, OpenAI Agents, BeeAI, CrewAI, LlamaIndex Workflows, Strands — each two-way with the canvas, with circuitflow calls where the framework has no construct; run their graphs as factory lane bodies; or turn a webhook-start flow into an API endpoint (FastAPI, Flask, Django, Starlette, Lambda, stdlib) via `circuitflow.serve`. Already have framework code? Open it and the graph displays — nodes are recognised by what they do and re-typed on read, your builder calls stay yours, and the graph is read-only until you choose to co-edit:
+CircuitFlow is built to replace the patchwork — but nobody migrates big-bang, so the on-ramp meets you where you are: generate a workflow directly in the dialect your team already runs — LangGraph, ADK, Microsoft Agent Framework, OpenAI Agents, BeeAI, CrewAI, LlamaIndex Workflows, Strands — each two-way with the canvas, with circuitflow calls where the framework has no construct; run their graphs as factory lane bodies; or turn a webhook-start flow into an API endpoint (FastAPI, Flask, Django, Starlette, Lambda, stdlib) via `circuitflow.serve`. Already have framework code? Open it and the graph displays — nodes are recognised by what they do and re-typed on read, your builder calls stay yours, and the graph is read-only until you choose to co-edit:
 
 ```python
 from langgraph.graph import StateGraph
