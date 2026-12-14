@@ -442,7 +442,10 @@ room still registers. Ending flushes any pending utterance into a
 final turn (`session.finish()`) instead of dropping it.
 
 Both halves fail with a named error naming the extra when their
-library is absent — never a silent no-op.
+library is absent — never a silent no-op. A runnable version of the
+whole loop lives in the repository as `examples/voice_demo.py`
+(greeting → mic → tool calls → spoken replies; `--debug` turns the
+diagnostics on, `--no-play` keeps replies off the speakers).
 
 Two local-mic realities, handled: while a reply is playing through
 speakers the mic is **gated** (`gate_playback=True` default) —

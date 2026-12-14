@@ -468,7 +468,11 @@ level, so quiet speech in a noisy room still registers. Ending flushes
 any pending utterance into a final turn (<code>session.finish()</code>)
 instead of dropping it.</p>
 <p>Both halves fail with a named error naming the extra when their
-library is absent — never a silent no-op.</p>
+library is absent — never a silent no-op. A runnable version of the
+whole loop lives in the repository as
+<code>examples/voice_demo.py</code> (greeting → mic → tool calls →
+spoken replies; <code>--debug</code> turns the diagnostics on,
+<code>--no-play</code> keeps replies off the speakers).</p>
 <p>Two local-mic realities, handled: while a reply is playing through
 speakers the mic is <strong>gated</strong>
 (<code>gate_playback=True</code> default) — otherwise it transcribes the

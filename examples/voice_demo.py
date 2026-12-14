@@ -1,0 +1,136 @@
+"""Live voice demo — greeting, mic listening, tool calls, spoken replies.
+
+    pip install circuitflow[voice-local]     # sounddevice (+ faster-whisper if local STT)
+    export OPENAI_API_KEY=sk-...             # your key, env only
+    python examples/voice_demo.py            # mic mode (default)
+    python examples/voice_demo.py --file question.mp3 --no-play
+    python examples/voice_demo.py --debug    # live endpointing diagnostics
+
+What happens: the agent greets you through the speakers, listens on
+this machine's microphone, and answers — calling lookup_order /
+restart_worker (a whole @flow used as a tool) when your words ask for
+them, then confirms out loud. Try:
+
+    "where is order forty two?"
+    "restart worker w1"
+    "tell me about order number one, then say goodbye"
+
+Diagnostics (`--debug`) print every listen event as it happens:
+level, speech_start/end, pending fragments, turns. Off by default.
+Replies play through the speakers unless `--no-play` (the mic is
+gated during playback either way when playing via callback).
+"""
+
+from __future__ import annotations
+
+import argparse
+import subprocess
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+
+from circuitflow import flow, models  # noqa: E402
+from circuitflow.voice import (  # noqa: E402
+    OpenAICompatSynthesizer,
+    OpenAICompatTranscriber,
+    VoiceSession,
+    listen_local,
+    voice_agent,
+)
+
+
+def lookup_order(orderId: str) -> dict:
+    """Look up an order by ID."""
+    print(f"  [TOOL] lookup_order({orderId!r})", flush=True)
+    return {"orderId": orderId, "status": "shipped Tuesday"}
+
+
+@flow
+def restart_worker(input: dict) -> dict:
+    """Restart a named worker (a whole flow, called as a tool)."""
+    print(f"  [FLOW TOOL] restart_worker({input.get('name')!r}) executed", flush=True)
+    return {"restarted": input.get("name")}
+
+
+def play(mp3: bytes, label: str) -> None:
+    path = "/tmp/voice-demo-%s.mp3" % label
+    Path(path).write_bytes(mp3)
+    print(f"  [speakers: {label} -> {path}]", flush=True)
+    subprocess.run(["afplay", path], check=False)
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--file", default=None,
+                        help="transcribe this audio file once instead of listening")
+    parser.add_argument("--mic-seconds", type=float, default=45,
+                        help="listening window in mic mode (default 45)")
+    parser.add_argument("--debug", action="store_true",
+                        help="print live endpointing diagnostics")
+    parser.add_argument("--no-play", action="store_true",
+                        help="do not play replies through speakers")
+    parser.add_argument("--language", default="en",
+                        help="pin transcription language (default: en)")
+    args = parser.parse_args(argv)
+
+    models.configure({"models": {"fast": {"provider": "openai",
+                                          "model": "gpt-4o-mini"}}})
+    agent = voice_agent(
+        "fast",
+        brief=("You are the shop phone assistant. Answer briefly in speech. "
+               "Use lookup_order for order questions and restart_worker to "
+               "restart a worker. Confirm what was done after any tool call."),
+        tools=[lookup_order, restart_worker],
+    )
+    session = VoiceSession(
+        agent,
+        transcriber=OpenAICompatTranscriber(key_env="OPENAI_API_KEY",
+                                            language=args.language),
+        synthesizer=OpenAICompatSynthesizer(key_env="OPENAI_API_KEY"),
+        greeting="Hello, thanks for calling the shop. "
+                 "Ask me about an order, or tell me to restart a worker.",
+    )
+
+    def on_event(event):
+        if not args.debug:
+            return
+        print(f"[diag] {event}", flush=True)
+
+    counter = {"n": 0}
+
+    def on_turn(turn):
+        counter["n"] += 1
+        print(f"--- live reply {counter['n']} ---", flush=True)
+        print(" heard:", turn.get("transcript"), flush=True)
+        print(" said: ", turn.get("reply"), flush=True)
+        if turn.get("audio") and not args.no_play:
+            play(turn["audio"], "live%d" % counter["n"])
+
+    greeted = session.greet()
+    print("=== AGENT GREETING ===", flush=True)
+    if greeted and greeted.get("audio") and not args.no_play:
+        play(greeted["audio"], "greeting")
+    else:
+        print(" ", greeted["reply"] if greeted else "(no greeting)", flush=True)
+
+    if args.file:
+        audio = Path(args.file).read_bytes()
+        mime = "audio/mpeg" if args.file.endswith(".mp3") else "audio/wav"
+        result = session.turn(audio, mime)
+        print(f"heard: {result['transcript']!r}")
+        print(f"said:  {result['reply']!r}")
+        on_turn(result)
+        return 0
+
+    print(f"=== LISTENING {args.mic_seconds:g}s — speak a test phrase ===",
+          flush=True)
+    turns = listen_local(session, max_seconds=args.mic_seconds,
+                           on_turn=on_turn,
+                           on_event=on_event if args.debug else None)
+    print(f"demo done: {len(turns)} turn(s)")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

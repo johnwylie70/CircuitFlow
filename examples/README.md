@@ -12,3 +12,8 @@ Planned first five (each lands on its doc page first):
 3. `rag.py` — attached store + agent knowledge
 4. `slack_to_board.py` — two integrations, a loop, a schedule
 5. `langgraph_import.py` — an existing LangGraph file, untouched
+
+Interactive (not a suite fixture — needs a mic/key): `voice_demo.py` — the live
+voice demo from the Voice help page (greeting → mic → tool calls → spoken
+replies). Run `python examples/voice_demo.py --help`; `--debug` enables
+live endpointing diagnostics (off by default), `--no-play` silences replies.

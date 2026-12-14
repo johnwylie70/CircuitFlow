@@ -721,3 +721,16 @@ def test_listen_local_gates_mic_during_playback(monkeypatch):
     assert played.is_set()
     # Burst 2 was gated: at most 2 transcriptions (burst1 + burst3).
     assert len(transcribed) <= 2
+
+
+def test_voice_demo_script_compiles_and_parses_args():
+    import py_compile
+    import subprocess
+    import sys
+
+    src = "examples/voice_demo.py"
+    py_compile.compile(src, doraise=True)
+    out = subprocess.run([sys.executable, src, "--help"],
+                         capture_output=True, text=True, timeout=30)
+    assert out.returncode == 0
+    assert "--debug" in out.stdout and "--no-play" in out.stdout
