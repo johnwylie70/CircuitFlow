@@ -5,6 +5,7 @@
     python examples/voice_demo.py            # mic mode (default; in a repo checkout: PYTHONPATH=src python ...)
     python examples/voice_demo.py --file question.mp3 --no-play
     python examples/voice_demo.py --debug    # live endpointing diagnostics
+    circuitflow run examples/voice_demo.py --input '{"audio_b64": "..."}'  # @flow entry, JSON in/out
 
 What happens: the agent greets you through the speakers, listens on
 this machine's microphone, and answers — calling lookup_order /
@@ -28,17 +29,17 @@ import subprocess
 import sys
 from pathlib import Path
 
-from circuitflow import flow, models
+from circuitflow import agent, flow, models
 from circuitflow.voice import (
     OpenAICompatSynthesizer,
     OpenAICompatTranscriber,
+    VoiceAgent,
     VoiceSession,
     listen_local,
-    voice_agent,
 )
 
 
-# The reasoning model. voice_agent("fast", ...) resolves this binding:
+# The reasoning model. The @agent below (model="fast") resolves this binding:
 # gpt-4o-mini is the brain (understanding, tool calls, reply text).
 # Swap in any binding — local, CLI agent, another provider. Speech is
 # separate services below (transcriber/synthesizer), not this model.
@@ -62,14 +63,8 @@ def lookup_order(orderId: str) -> dict:
 
 
 def build_session() -> VoiceSession:
-    """The demo's voice session: agent with tools, OpenAI speech, greeting."""
-    agent = voice_agent(
-        "fast",
-        brief=("You are the shop assistant. Answer briefly in speech. "
-               "Use lookup_order for order questions and restart_worker to "
-               "restart a worker. Confirm what was done after any tool call."),
-        tools=[lookup_order, restart_worker],
-    )
+    """The demo's voice session: modeled agent (below) + speech + greeting."""
+    agent = VoiceAgent(respond, _deltas)
     return VoiceSession(
         agent,
         transcriber=OpenAICompatTranscriber(key_env="OPENAI_API_KEY",
@@ -119,6 +114,22 @@ def restart_worker(input: dict) -> dict:
     """Restart a named worker (a whole flow, called as a tool)."""
     log(f"  [FLOW TOOL] restart_worker({input.get('name')!r}) executed")
     return {"restarted": input.get("name")}
+
+
+import queue as _queue
+
+_deltas: _queue.Queue = _queue.Queue()
+
+
+# The modeled agent: a plain @agent at top level (this is the node
+# Studio draws), armed with the tool function and the tool flow above.
+# on_token feeds VoiceAgent.stream() sentence-by-sentence TTS.
+@agent(model="fast", tools=[lookup_order, restart_worker],
+       on_token=_deltas.put)
+def respond(text: str) -> str:
+    """You are the shop assistant. Answer briefly in speech. Use
+    lookup_order for order questions and restart_worker to restart a
+    worker. Confirm what was done after any tool call."""
 
 
 def play(mp3: bytes, label: str) -> None:
@@ -191,5 +202,12 @@ def main(argv=None) -> int:
     return 0
 
 
+# Two ways in, by design:
+#   circuitflow run examples/voice_demo.py --input '{"audio_b64": "..."}'
+#       -> executes the voice_turn @flow entry (JSON in/out; Studio's
+#          preview and the CLI runner both start there).
+#   python examples/voice_demo.py [--mic | --file X] [--debug] [--no-play]
+#       -> this CLI main: interactive mic loop / one-file turn with
+#          spoken playback. The __main__ guard belongs to this path only.
 if __name__ == "__main__":
     raise SystemExit(main())
