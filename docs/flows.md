@@ -103,11 +103,11 @@ stores.
 
 ## What is not built yet
 
-- `circuitflow run` (tracing, breakpoints, the event stream) — the file runs as
-  plain Python today. Visual testing and Python breakpoint debugging of
-  flows and factories live in Circuitry Studio (see
-  [Logging & debugging](api.md#logging--debugging-opt-in)); the lib's
-  standalone runner is still pending.
+- Breakpoint/step-through debugging of Python flows is Studio-only.
+  Standalone, `circuitflow run` traces every step boundary as NDJSON
+  events and records the run (`runs`/`inspect` read them back), and a
+  parked run can be resumed — see [In production](enterprise.md) and
+  [CLI reference](cli.md).
 
 The retry edge is a helper, `circuitflow.retry(step, judge, work)`: the
 verdict is checked first, then the cap (default 3 attempts), and the

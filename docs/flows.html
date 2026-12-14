@@ -182,11 +182,12 @@ Strands’ driver executor invoking the body executors); agent steps are
 real <code>@agent</code> functions wired to CONFIG stores.</p>
 <h2 id="what-is-not-built-yet">What is not built yet</h2>
 <ul>
-<li><code>circuitflow run</code> (tracing, breakpoints, the event
-stream) — the file runs as plain Python today. Visual testing and Python
-breakpoint debugging of flows and factories live in Circuitry Studio
-(see <a href="api.html#logging--debugging-opt-in">Logging &amp;
-debugging</a>); the lib’s standalone runner is still pending.</li>
+<li>Breakpoint/step-through debugging of Python flows is Studio-only.
+Standalone, <code>circuitflow run</code> traces every step boundary as
+NDJSON events and records the run
+(<code>runs</code>/<code>inspect</code> read them back), and a parked
+run can be resumed — see <a href="enterprise.html">In production</a> and
+<a href="cli.html">CLI reference</a>.</li>
 </ul>
 <p>The retry edge is a helper,
 <code>circuitflow.retry(step, judge, work)</code>: the verdict is
