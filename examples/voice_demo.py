@@ -64,7 +64,7 @@ def lookup_order(orderId: str) -> dict:
 
 def build_session() -> VoiceSession:
     """The demo's voice session: modeled agent (below) + speech + greeting."""
-    agent = VoiceAgent(respond, _deltas)
+    agent = VoiceAgent(respond_fn, _deltas)
     return VoiceSession(
         agent,
         transcriber=OpenAICompatTranscriber(key_env="OPENAI_API_KEY",
@@ -75,18 +75,22 @@ def build_session() -> VoiceSession:
     )
 
 
-def run_turn(input: dict) -> dict:
-    """One spoken turn: decode the clip, run it through the session."""
+def hear_caller(input: dict) -> str:
+    """Decode the clip and transcribe it (the Hear Caller step)."""
     import base64
 
     session = build_session()
-    result = session.turn(base64.b64decode(input["audio_b64"]),
-                          input.get("mime") or "audio/mpeg")
-    return {
-        "transcript": result["transcript"],
-        "reply": result["reply"],
-        "audio_b64": base64.b64encode(result["audio"]).decode("ascii"),
-    }
+    return session.transcriber.transcribe(
+        base64.b64decode(input["audio_b64"]),
+        input.get("mime") or "audio/mpeg")
+
+
+def speak_reply(text: str) -> str:
+    """Synthesize the reply; returns base64 audio (the Reply step)."""
+    import base64
+
+    session = build_session()
+    return base64.b64encode(b"".join(session.synthesizer.synthesize(text))).decode("ascii")
 
 
 # One spoken turn through the agent, as a workflow.
@@ -105,8 +109,15 @@ def run_turn(input: dict) -> dict:
 # nothing here is telephony; "shop" is just the demo persona.)
 @flow
 def voice_turn(input: dict) -> dict:
-    # node: Run Turn ->
-    return run_turn(input)
+    # node: Hear Caller ->
+    transcript = hear_caller(input)
+
+    # node: Respond ->
+    reply = respond_fn(transcript)
+
+    # node: Reply ->
+    return {"transcript": transcript, "reply": reply,
+            "audio_b64": speak_reply(reply)}
 
 
 @flow
@@ -124,9 +135,8 @@ _deltas: _queue.Queue = _queue.Queue()
 # The modeled agent: a plain @agent at top level (this is the node
 # Studio draws), armed with the tool function and the tool flow above.
 # on_token feeds VoiceAgent.stream() sentence-by-sentence TTS.
-@agent(model="fast", tools=[lookup_order, restart_worker],
-       on_token=_deltas.put)
-def respond(text: str) -> str:
+@agent(model="fast", tools=[lookup_order, restart_worker], on_token=_deltas.put)
+def respond_fn(text: str) -> str:
     """You are the shop assistant. Answer briefly in speech. Use
     lookup_order for order questions and restart_worker to restart a
     worker. Confirm what was done after any tool call."""
