@@ -1,11 +1,20 @@
-# In production — run records, and what is coming
+# In production
 
-Enterprise features land here one slice at a time, each behind the
-runner seam: the flow file never changes, and `python flow.py` keeps
-working with nothing installed but the core. This page documents only
-what has shipped; the roadmap at the bottom is labelled as such.
+Running a flow on your laptop is one thing. Running it for real — on a
+schedule, for other people, at 3am when it breaks — asks for a few more
+things: a record of what each run did, a way to pause and ask a human,
+timers, retries, tests that don't call a real model, traces you can
+actually look at, and a choice of how to serve it over HTTP.
 
-## Run records — every CLI run is remembered
+Everything on this page does one of those jobs, and none of it changes
+your flow file. You switch each piece on where you launch the run — a
+CLI flag, a store you hand to the runner, a keyword on a call — so
+`python flow.py` keeps working exactly as it did, with nothing
+installed but the core.
+
+Start with run records; the rest hang off them.
+
+## Run records — what each run did
 
 `circuitflow run` records each run durably and prints its id on the
 closing line:
@@ -34,8 +43,9 @@ entry, status, started/ended, args, result, error) and `run_events`
 not JSON-serialisable are stored as their `repr`, never pickled, and
 re-parsed on read when they can be.
 
-In library code the same seam is explicit and optional — recording is
-a property of how a run is launched, never of the flow file:
+From your own code it is just as simple, and just as optional. Whether
+a run is recorded is decided when you launch it, never inside the
+flow:
 
 ```python
 from circuitflow.core.runner import run
@@ -47,23 +57,24 @@ result = run(module, "triage", ({"ticket_id": 7},), run_store=store, run_id=run_
 record = store.get_run(run_id)             # {"status": "done", "events": [...], ...}
 ```
 
-The protocol is `circuitflow.runstore.RunStore` (`start_run` /
-`record_event` / `finish_run` / `get_run` / `list_runs`): memory and
-sqlite ship in the package; a Postgres or warehouse backend implements
-the same five methods from outside. Recording failures never break the
-flow — a broken store logs a warning and the run proceeds unrecorded.
+Want the records somewhere else — Postgres, a warehouse?
+`circuitflow.runstore.RunStore` is the small protocol a store
+implements (`start_run`, `record_event`, `finish_run`, `get_run`,
+`list_runs`, plus `park_run`/`resume_run` below). Memory and sqlite
+ship in the package; your own backend implements the same methods from
+outside it. And a broken store can never break your flow: the failure
+shows up as a warning in the log and the run carries on, unrecorded.
 
-`factory(...).serve()` still runs the plant and serves its board; run
-records are about workflow execution (`circuitflow run`, the library
-runner), which is the `run()` verb every other surface — CLI, generated
-dialect helpers, LangGraph's `invoke` — converges on.
+One distinction worth keeping straight: `factory(...).serve()` runs
+the plant and serves its board. Run records are about running a
+workflow — `circuitflow run` here, or the library runner's `run()`,
+which is also what the CLI, the generated framework helpers and
+LangGraph's `invoke` all end up calling under the hood.
 
-## Roadmap — planned, behind the same seams
+## The rest of the toolbox
 
-Each item below lands the same way (protocol + memory/sqlite
-implementations + tests + a runnable example on this page, file syntax
-unchanged). Headings are in place first so the page reads as a contents
-list; sections fill in as slices ship.
+Each piece below is off until you ask for it, and each one shows its
+own switch in the example.
 
 ### Human approval pauses
 
@@ -89,8 +100,8 @@ circuitflow resume <run-id> --answer true      # replayed; the flow continues
 circuitflow inspect <run-id>                   # status parked|done, park.answers
 ```
 
-In library code the same seam is two kwargs on the runner — the flow
-file does not change:
+From your own code, the same thing is two keywords on the runner — and
+again, the flow file never hears about it:
 
 ```python
 from circuitflow.core.runner import run
@@ -105,10 +116,11 @@ run(module, "triage", ({"ticket_id": 7},), run_store=store,
     run_id=run_id, park_answers=[True])   # positional, ui.* call order
 ```
 
-Replay honesty: resuming re-runs the flow from the top feeding the
-stored answers back, so steps before a pause should be reads or
-idempotent — there is no serialised stack to resume from, and the docs
-do not pretend otherwise. Without `--park`/`park_at_ui=`, `ui.*` keeps
+One honest caveat: resuming re-runs the flow from the top, feeding the
+stored answers back in as it reaches each `ui.*` call. So anything
+before a pause should be a read, or safe to do twice — there is no
+half-finished stack to resume from, and we would rather say so here
+than have you discover it in production. Without `--park`/`park_at_ui=`, `ui.*` keeps
 its terminal prompt / headless auto-decide behaviour. The factory's
 own `gate="human"` is the same mechanism at plant scale: a finished
 pass parks at the Review lane until a person approves or sends it back
@@ -135,12 +147,14 @@ circuitflow schedule jobs.py --once          # fire what is due now, exit
 circuitflow schedule jobs.py --catch-up      # also fire cron jobs missed while down (once)
 ```
 
-Due semantics: `every` fires when never fired, then at last+interval;
-cron fires when its next fire time is at most now. Without `--catch-up`
-a cron job with no history fires only if its fire time fell in the last
-minute; with it, the runner looks back 8 days and fires each missed job
-once on startup. A firing that raises is reported (and visible in the
-run record) and still stamped — a broken job cannot spin the loop.
+A few details worth knowing. `every` fires straight away the first
+time, then every interval after its last firing. A cron job fires when
+its next scheduled time has passed. If the runner has been down:
+without `--catch-up`, a cron job with no history only fires if its
+time fell in the last minute; with `--catch-up`, it looks back eight
+days and fires each missed job once. And if a firing raises, the error
+is reported and stamped anyway — a broken job should complain loudly
+once, not spin the loop complaining forever.
 
 State lives in `.circuitflow/schedule.db` (`--schedule-db` overrides);
 in library code it is `circuitflow.scheduler.SqliteScheduleState` (or
@@ -175,12 +189,14 @@ Defaults for a whole program go in CONFIG once, call sites win:
 http.configure(CONFIG)   # CONFIG["http"] = {"retries": 2, "timeout": 10, "retry_backoff": 0.5}
 ```
 
-### Streaming — planned (library events shipped)
+### Streaming
 
-Runner events already stream live to any `on_event` callable — the CLI
-prints them as NDJSON as the flow runs, and the telemetry sink above is
-the same seam. SSE framing inside the serve dialects is the remaining
-piece; the flow file is untouched either way.
+Runner events already stream live to any `on_event` callable: run with
+the CLI and they print as NDJSON while the flow runs, and the telemetry
+sink below is the same door. Still to come is SSE framing inside the
+serve dialects, for browsers and dashboards that want the stream over
+HTTP. Your flow file is untouched either way — streaming is about who
+is listening, not about how the flow is written.
 
 ### Testing and evaluating
 
@@ -211,7 +227,7 @@ consumes the next reply (the last repeats), or `reply=` takes a callable
 for content-dependent answers; calls are recorded for assertions. The
 judge defaults to equality; `judge=` takes your callable — bool verdict
 or numeric score (≥1.0 passes) — so a second model, a rubric, or a
-string check all slot in. A raising step or judge fails that case with
+plain string check all fit. A raising step or judge fails that case with
 the error recorded; the run continues. Cases are dicts or
 `(input, expected)` pairs.
 
@@ -235,10 +251,12 @@ with OTel's `start_as_current_span` protocol plugs in via `tracer=`.
 
 ### Deploying: APIs and workers
 
-API-style serving is shipped in the library (`circuitflow.serve` — see
-[Node functions](nodes.md)), now with an `auth=` hook on every dialect:
-your callable receives `{"method", "path", "headers", "body"}` and
-returns truthy to allow — falsy or raising fails closed with 401:
+You can serve a flow as an HTTP endpoint in six dialects
+(`circuitflow.serve` — see [Node functions](nodes.md)), and every one
+of them takes the same `auth=` hook: your callable receives
+`{"method", "path", "headers", "body"}` and answers truthy to let the
+request through. Answer falsy — or raise — and it fails closed: 401,
+and your flow never runs:
 
 ```python
 def auth(info):
@@ -248,10 +266,11 @@ app = build_app({"/triage": triage}, auth=auth)          # FastAPI dialect
 handler = lambda_handler(routes, auth=auth)              # same hook, Lambda dialect
 ```
 
-Deploy bundles remain planned. The worker queue is shipped — producers
-enqueue `(file, entry, input)` triples into one sqlite queue, workers
-claim atomically (many workers, one file), each job runs through the
-trace runner and is stamped done/failed:
+If you would rather hand work out than answer it inline, there is a
+small queue. Producers enqueue `(file, entry, input)` triples into one
+sqlite file; workers claim jobs atomically — run as many as you like
+against the same file — and each job runs through the trace runner and
+is stamped done or failed:
 
 ```bash
 circuitflow enqueue triage.py --input '{"ticket_id": 7}'   # {"jobId": …}
@@ -259,9 +278,11 @@ circuitflow worker            # loop chewing the queue (.circuitflow/jobs.db)
 circuitflow worker --once     # one job, then exit (CI/cron)
 ```
 
-In library code: `circuitflow.jobs.SqliteJobQueue` (`enqueue`/`claim`/
-`complete`/`fail`) and `process_one(queue, loader, run_store=store)`.
-All opt-in; none adds a line to a flow file.
+In library code that is `circuitflow.jobs.SqliteJobQueue`
+(`enqueue`/`claim`/`complete`/`fail`) and `process_one(queue, loader,
+run_store=store)`. The one piece still to come here is ready-made
+deploy bundles; the queue above is deliberately just a file and a
+process you point at your own hosting.
 
 Two integrations, a schedule, one board — the shape a small ops bot
 takes, whole:

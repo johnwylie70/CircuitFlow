@@ -73,15 +73,20 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 </nav>
 </aside>
 <main>
-<h1 id="in-production-run-records-and-what-is-coming">In production —
-run records, and what is coming</h1>
-<p>Enterprise features land here one slice at a time, each behind the
-runner seam: the flow file never changes, and
-<code>python flow.py</code> keeps working with nothing installed but the
-core. This page documents only what has shipped; the roadmap at the
-bottom is labelled as such.</p>
-<h2 id="run-records-every-cli-run-is-remembered">Run records — every CLI
-run is remembered</h2>
+<h1 id="in-production">In production</h1>
+<p>Running a flow on your laptop is one thing. Running it for real — on
+a schedule, for other people, at 3am when it breaks — asks for a few
+more things: a record of what each run did, a way to pause and ask a
+human, timers, retries, tests that don’t call a real model, traces you
+can actually look at, and a choice of how to serve it over HTTP.</p>
+<p>Everything on this page does one of those jobs, and none of it
+changes your flow file. You switch each piece on where you launch the
+run — a CLI flag, a store you hand to the runner, a keyword on a call —
+so <code>python flow.py</code> keeps working exactly as it did, with
+nothing installed but the core.</p>
+<p>Start with run records; the rest hang off them.</p>
+<h2 id="run-records-what-each-run-did">Run records — what each run
+did</h2>
 <p><code>circuitflow run</code> records each run durably and prints its
 id on the closing line:</p>
 <div class="sourceCode" id="cb1"><pre
@@ -104,8 +109,9 @@ per run: entry, status, started/ended, args, result, error) and
 JSON; values that are not JSON-serialisable are stored as their
 <code>repr</code>, never pickled, and re-parsed on read when they can
 be.</p>
-<p>In library code the same seam is explicit and optional — recording is
-a property of how a run is launched, never of the flow file:</p>
+<p>From your own code it is just as simple, and just as optional.
+Whether a run is recorded is decided when you launch it, never inside
+the flow:</p>
 <div class="sourceCode" id="cb3"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.core.runner <span class="im">import</span> run</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.runstore <span class="im">import</span> SqliteRunStore</span>
@@ -114,24 +120,24 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a hr
 <span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>run_id <span class="op">=</span> store.start_run(<span class="st">&quot;triage&quot;</span>, ({<span class="st">&quot;ticket_id&quot;</span>: <span class="dv">7</span>},))</span>
 <span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>result <span class="op">=</span> run(module, <span class="st">&quot;triage&quot;</span>, ({<span class="st">&quot;ticket_id&quot;</span>: <span class="dv">7</span>},), run_store<span class="op">=</span>store, run_id<span class="op">=</span>run_id)</span>
 <span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>record <span class="op">=</span> store.get_run(run_id)             <span class="co"># {&quot;status&quot;: &quot;done&quot;, &quot;events&quot;: [...], ...}</span></span></code></pre></div>
-<p>The protocol is <code>circuitflow.runstore.RunStore</code>
-(<code>start_run</code> / <code>record_event</code> /
-<code>finish_run</code> / <code>get_run</code> /
-<code>list_runs</code>): memory and sqlite ship in the package; a
-Postgres or warehouse backend implements the same five methods from
-outside. Recording failures never break the flow — a broken store logs a
-warning and the run proceeds unrecorded.</p>
-<p><code>factory(...).serve()</code> still runs the plant and serves its
-board; run records are about workflow execution
-(<code>circuitflow run</code>, the library runner), which is the
-<code>run()</code> verb every other surface — CLI, generated dialect
-helpers, LangGraph’s <code>invoke</code> — converges on.</p>
-<h2 id="roadmap-planned-behind-the-same-seams">Roadmap — planned, behind
-the same seams</h2>
-<p>Each item below lands the same way (protocol + memory/sqlite
-implementations + tests + a runnable example on this page, file syntax
-unchanged). Headings are in place first so the page reads as a contents
-list; sections fill in as slices ship.</p>
+<p>Want the records somewhere else — Postgres, a warehouse?
+<code>circuitflow.runstore.RunStore</code> is the small protocol a store
+implements (<code>start_run</code>, <code>record_event</code>,
+<code>finish_run</code>, <code>get_run</code>, <code>list_runs</code>,
+plus <code>park_run</code>/<code>resume_run</code> below). Memory and
+sqlite ship in the package; your own backend implements the same methods
+from outside it. And a broken store can never break your flow: the
+failure shows up as a warning in the log and the run carries on,
+unrecorded.</p>
+<p>One distinction worth keeping straight:
+<code>factory(...).serve()</code> runs the plant and serves its board.
+Run records are about running a workflow — <code>circuitflow run</code>
+here, or the library runner’s <code>run()</code>, which is also what the
+CLI, the generated framework helpers and LangGraph’s <code>invoke</code>
+all end up calling under the hood.</p>
+<h2 id="the-rest-of-the-toolbox">The rest of the toolbox</h2>
+<p>Each piece below is off until you ask for it, and each one shows its
+own switch in the example.</p>
 <h3 id="human-approval-pauses">Human approval pauses</h3>
 <p>A <code>ui.*</code> call parks the run instead of blocking: the
 question and the answers given so far are stored in the run record, the
@@ -151,8 +157,8 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="co"># {&quot;status&quot;: &quot;flow_parked&quot;, &quot;question&quot;: {&quot;kind&quot;: &quot;confirm&quot;, &quot;prompt&quot;: &quot;Page the on-call…&quot;}, &quot;runId&quot;: &quot;…&quot;}</span></span>
 <span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> resume <span class="op">&lt;</span>run-id<span class="op">&gt;</span> --answer true      <span class="co"># replayed; the flow continues</span></span>
 <span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> inspect <span class="op">&lt;</span>run-id<span class="op">&gt;</span>                   <span class="co"># status parked|done, park.answers</span></span></code></pre></div>
-<p>In library code the same seam is two kwargs on the runner — the flow
-file does not change:</p>
+<p>From your own code, the same thing is two keywords on the runner —
+and again, the flow file never hears about it:</p>
 <div class="sourceCode" id="cb6"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.core.runner <span class="im">import</span> run</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.parks <span class="im">import</span> Parked</span>
@@ -164,10 +170,11 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a hr
 <span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>    <span class="co"># ... a person answers ...</span></span>
 <span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>run(module, <span class="st">&quot;triage&quot;</span>, ({<span class="st">&quot;ticket_id&quot;</span>: <span class="dv">7</span>},), run_store<span class="op">=</span>store,</span>
 <span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>    run_id<span class="op">=</span>run_id, park_answers<span class="op">=</span>[<span class="va">True</span>])   <span class="co"># positional, ui.* call order</span></span></code></pre></div>
-<p>Replay honesty: resuming re-runs the flow from the top feeding the
-stored answers back, so steps before a pause should be reads or
-idempotent — there is no serialised stack to resume from, and the docs
-do not pretend otherwise. Without
+<p>One honest caveat: resuming re-runs the flow from the top, feeding
+the stored answers back in as it reaches each <code>ui.*</code> call. So
+anything before a pause should be a read, or safe to do twice — there is
+no half-finished stack to resume from, and we would rather say so here
+than have you discover it in production. Without
 <code>--park</code>/<code>park_at_ui=</code>, <code>ui.*</code> keeps
 its terminal prompt / headless auto-decide behaviour. The factory’s own
 <code>gate="human"</code> is the same mechanism at plant scale: a
@@ -189,13 +196,14 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a hr
 class="sourceCode bash"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> schedule jobs.py                 <span class="co"># poll loop (Ctrl-C stops)</span></span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> schedule jobs.py <span class="at">--once</span>          <span class="co"># fire what is due now, exit</span></span>
 <span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> schedule jobs.py <span class="at">--catch-up</span>      <span class="co"># also fire cron jobs missed while down (once)</span></span></code></pre></div>
-<p>Due semantics: <code>every</code> fires when never fired, then at
-last+interval; cron fires when its next fire time is at most now.
-Without <code>--catch-up</code> a cron job with no history fires only if
-its fire time fell in the last minute; with it, the runner looks back 8
-days and fires each missed job once on startup. A firing that raises is
-reported (and visible in the run record) and still stamped — a broken
-job cannot spin the loop.</p>
+<p>A few details worth knowing. <code>every</code> fires straight away
+the first time, then every interval after its last firing. A cron job
+fires when its next scheduled time has passed. If the runner has been
+down: without <code>--catch-up</code>, a cron job with no history only
+fires if its time fell in the last minute; with <code>--catch-up</code>,
+it looks back eight days and fires each missed job once. And if a firing
+raises, the error is reported and stamped anyway — a broken job should
+complain loudly once, not spin the loop complaining forever.</p>
 <p>State lives in <code>.circuitflow/schedule.db</code>
 (<code>--schedule-db</code> overrides); in library code it is
 <code>circuitflow.scheduler.SqliteScheduleState</code> (or
@@ -224,13 +232,13 @@ propagate on the first attempt.</p>
 <p>Defaults for a whole program go in CONFIG once, call sites win:</p>
 <div class="sourceCode" id="cb10"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>http.configure(CONFIG)   <span class="co"># CONFIG[&quot;http&quot;] = {&quot;retries&quot;: 2, &quot;timeout&quot;: 10, &quot;retry_backoff&quot;: 0.5}</span></span></code></pre></div>
-<h3 id="streaming-planned-library-events-shipped">Streaming — planned
-(library events shipped)</h3>
+<h3 id="streaming">Streaming</h3>
 <p>Runner events already stream live to any <code>on_event</code>
-callable — the CLI prints them as NDJSON as the flow runs, and the
-telemetry sink above is the same seam. SSE framing inside the serve
-dialects is the remaining piece; the flow file is untouched either
-way.</p>
+callable: run with the CLI and they print as NDJSON while the flow runs,
+and the telemetry sink below is the same door. Still to come is SSE
+framing inside the serve dialects, for browsers and dashboards that want
+the stream over HTTP. Your flow file is untouched either way — streaming
+is about who is listening, not about how the flow is written.</p>
 <h3 id="testing-and-evaluating">Testing and evaluating</h3>
 <p>Fake the model by binding, evaluate by cases — no credential, no
 network, nothing hosted:</p>
@@ -256,9 +264,9 @@ binding: each call consumes the next reply (the last repeats), or
 <code>reply=</code> takes a callable for content-dependent answers;
 calls are recorded for assertions. The judge defaults to equality;
 <code>judge=</code> takes your callable — bool verdict or numeric score
-(≥1.0 passes) — so a second model, a rubric, or a string check all slot
-in. A raising step or judge fails that case with the error recorded; the
-run continues. Cases are dicts or <code>(input, expected)</code>
+(≥1.0 passes) — so a second model, a rubric, or a plain string check all
+fit. A raising step or judge fails that case with the error recorded;
+the run continues. Cases are dicts or <code>(input, expected)</code>
 pairs.</p>
 <h3 id="telemetry">Telemetry</h3>
 <p>Runner events become OpenTelemetry spans through an
@@ -277,31 +285,34 @@ store, no re-execution. A custom tracer with OTel’s
 <code>start_as_current_span</code> protocol plugs in via
 <code>tracer=</code>.</p>
 <h3 id="deploying-apis-and-workers">Deploying: APIs and workers</h3>
-<p>API-style serving is shipped in the library
+<p>You can serve a flow as an HTTP endpoint in six dialects
 (<code>circuitflow.serve</code> — see <a href="nodes.html">Node
-functions</a>), now with an <code>auth=</code> hook on every dialect:
-your callable receives
-<code>{"method", "path", "headers", "body"}</code> and returns truthy to
-allow — falsy or raising fails closed with 401:</p>
+functions</a>), and every one of them takes the same <code>auth=</code>
+hook: your callable receives
+<code>{"method", "path", "headers", "body"}</code> and answers truthy to
+let the request through. Answer falsy — or raise — and it fails closed:
+401, and your flow never runs:</p>
 <div class="sourceCode" id="cb13"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> auth(info):</span>
 <span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> verify_jwt(info[<span class="st">&quot;headers&quot;</span>].get(<span class="st">&quot;authorization&quot;</span>, <span class="st">&quot;&quot;</span>))  <span class="co"># your IdP, your SDK</span></span>
 <span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>app <span class="op">=</span> build_app({<span class="st">&quot;/triage&quot;</span>: triage}, auth<span class="op">=</span>auth)          <span class="co"># FastAPI dialect</span></span>
 <span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>handler <span class="op">=</span> lambda_handler(routes, auth<span class="op">=</span>auth)              <span class="co"># same hook, Lambda dialect</span></span></code></pre></div>
-<p>Deploy bundles remain planned. The worker queue is shipped —
-producers enqueue <code>(file, entry, input)</code> triples into one
-sqlite queue, workers claim atomically (many workers, one file), each
-job runs through the trace runner and is stamped done/failed:</p>
+<p>If you would rather hand work out than answer it inline, there is a
+small queue. Producers enqueue <code>(file, entry, input)</code> triples
+into one sqlite file; workers claim jobs atomically — run as many as you
+like against the same file — and each job runs through the trace runner
+and is stamped done or failed:</p>
 <div class="sourceCode" id="cb14"><pre
 class="sourceCode bash"><code class="sourceCode bash"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> enqueue triage.py <span class="at">--input</span> <span class="st">&#39;{&quot;ticket_id&quot;: 7}&#39;</span>   <span class="co"># {&quot;jobId&quot;: …}</span></span>
 <span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> worker            <span class="co"># loop chewing the queue (.circuitflow/jobs.db)</span></span>
 <span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> worker <span class="at">--once</span>     <span class="co"># one job, then exit (CI/cron)</span></span></code></pre></div>
-<p>In library code: <code>circuitflow.jobs.SqliteJobQueue</code>
-(<code>enqueue</code>/<code>claim</code>/
-<code>complete</code>/<code>fail</code>) and
-<code>process_one(queue, loader, run_store=store)</code>. All opt-in;
-none adds a line to a flow file.</p>
+<p>In library code that is <code>circuitflow.jobs.SqliteJobQueue</code>
+(<code>enqueue</code>/<code>claim</code>/<code>complete</code>/<code>fail</code>)
+and <code>process_one(queue, loader, run_store=store)</code>. The one
+piece still to come here is ready-made deploy bundles; the queue above
+is deliberately just a file and a process you point at your own
+hosting.</p>
 <p>Two integrations, a schedule, one board — the shape a small ops bot
 takes, whole:</p>
 <div class="sourceCode" id="cb15"><pre
