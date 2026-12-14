@@ -383,3 +383,34 @@ def e2e_flow(input):
                       "hits": "e2e-animals", "saved": 1}
     assert (tmp_path / "note.txt").read_text().find("cat") >= 0
     assert (tmp_path / "out" / "summary.txt").read_text() == "ok|GET"
+
+
+def test_mcp_serve_stdio_roundtrip():
+    import io
+    import json as _json
+
+    from circuitflow import mcp
+
+    def lookup(orderId: str) -> dict:
+        """Look up an order."""
+        return {"orderId": orderId, "status": "shipped"}
+
+    requests = "\n".join([
+        _json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize",
+                     "params": {"protocolVersion": "2024-11-05"}}),
+        _json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}),
+        _json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}}),
+        _json.dumps({"jsonrpc": "2.0", "id": 3, "method": "tools/call",
+                     "params": {"name": "lookup", "arguments": {"orderId": "42"}}}),
+        _json.dumps({"jsonrpc": "2.0", "id": 4, "method": "tools/call",
+                     "params": {"name": "nope", "arguments": {}}}),
+    ]) + "\n"
+    out = io.StringIO()
+    mcp.serve_stdio([lookup], stdin=io.StringIO(requests), stdout=out)
+    replies = [_json.loads(l) for l in out.getvalue().splitlines() if l.strip()]
+    by_id = {r["id"]: r for r in replies}
+    assert by_id[1]["result"]["serverInfo"]["name"] == "circuitflow"
+    assert by_id[2]["result"]["tools"][0]["name"] == "lookup"
+    assert "inputSchema" in by_id[2]["result"]["tools"][0]
+    assert by_id[3]["result"]["structuredContent"] == {"orderId": "42", "status": "shipped"}
+    assert by_id[4]["error"]["code"] == -32602

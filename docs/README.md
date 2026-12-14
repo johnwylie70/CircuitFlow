@@ -145,8 +145,8 @@ Build the agents and workflows the factory — and everything else — is
 made of: model steps, coding-agent steps, plain-Python flows you can
 reuse as tools, and what every canvas node compiles to.
 
-- [Agents](agents.md) — `@agent`, prompts, tools, guardrails, sessions
-  and memory, knowledge, procedures
+- [Agents](agents.md) — `@agent`, prompts, tools, delegation,
+  guardrails, sessions and memory, knowledge, procedures
 - [Harness](harness.md) — `@harness`, briefs, project tools, exit operations,
   sessions and compaction, sandbox backends
 - [Flows](flows.md) — `@flow`, control, branches, loops and the retry edge

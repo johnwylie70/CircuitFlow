@@ -124,7 +124,10 @@ tool registry plugs in.
 
 ### External tools: MCP servers and integrations
 
-Tools from an external MCP server are one call — `mcp.tools(server_id)`
+The reverse direction works too: `mcp.serve_stdio([lookup_order, …])`
+exposes your own functions as an MCP server (stdio JSON-RPC, stdlib),
+so any MCP client — ours or anyone's — can call them. Tools from an
+external MCP server are one call — `mcp.tools(server_id)`
 over stdio JSON-RPC (stdlib), registered by CONFIG or
 `mcp.register_server(...)`. And an API endpoint described by its
 OpenAPI manifest becomes callables and Tools through one integration
@@ -133,6 +136,37 @@ call — `load_plugin(manifest, token_env="…")` from
 you are connecting is an integration). Both return ordinary `Tool`s,
 so they drop into `tools=[...]` unchanged. See
 [Node functions](nodes.md) for the call shapes.
+
+## Delegating to other agents
+
+There is no handoff object to learn: an agent step calling another
+step *is* the handoff, and plain Python decides who gets what. Three
+shapes cover what other frameworks name as patterns:
+
+```python
+@agent(model="fast")
+def triage_router(ticket: dict) -> str:
+    'Reply with exactly one of: billing, bug, question.'
+
+@flow
+def triage(input: dict) -> dict:
+    kind = triage_router(input)            # supervisor: classify, then route in code
+    if kind == "billing":
+        return billing_agent(input)        # specialist steps, called directly
+    if kind == "bug":
+        return bug_agent(input)
+    return faq_agent(input)
+```
+
+- **Direct call** — a step hands its material to a specialist `@agent`
+  (or `@proc`) and uses the result. Argument passing is the dict you
+  build; return values come back as that step's coerced result.
+- **Supervisor/router** — one `@agent` returns a label, code branches.
+  The routing decision stays readable (and resumable in a parked run)
+  instead of hiding in a framework's handoff machinery.
+- **Parallel team** — `gather(...)` specialists and join their
+  results, or let a [factory](factory.md) run stations in parallel
+  lanes over a board. That is the multi-agent pattern at plant scale.
 
 ## Knowledge
 

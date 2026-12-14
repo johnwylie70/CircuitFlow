@@ -205,7 +205,9 @@ def build_app(routes: Routes, *, path: str = "/webhook", title: str = "CircuitFl
                     return StreamingResponse(_event_frames(flow_fn, payload),
                                              media_type="text/event-stream")
                 try:
-                    result = flow_fn(payload)
+                    from starlette.concurrency import run_in_threadpool
+
+                    result = await run_in_threadpool(flow_fn, payload)
                 except Exception as exc:
                     _log.warning("webhook %s flow raised: %s", route_path, exc)
                     return JSONResponse(
@@ -504,7 +506,9 @@ def starlette_app(routes: Routes, *, path: str = "/webhook",
                     return _StreamingResponse(_event_frames(flow_fn, payload),
                                               media_type="text/event-stream")
                 try:
-                    result = flow_fn(payload)
+                    from starlette.concurrency import run_in_threadpool
+
+                    result = await run_in_threadpool(flow_fn, payload)
                 except Exception as exc:
                     _log.warning("starlette webhook %s flow raised: %s", route_path, exc)
                     return JSONResponse(

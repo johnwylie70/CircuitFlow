@@ -193,23 +193,57 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a hr
 how an MCP server or a tool registry plugs in.</p>
 <h3 id="external-tools-mcp-servers-and-integrations">External tools: MCP
 servers and integrations</h3>
-<p>Tools from an external MCP server are one call —
-<code>mcp.tools(server_id)</code> over stdio JSON-RPC (stdlib),
-registered by CONFIG or <code>mcp.register_server(...)</code>. And an
-API endpoint described by its OpenAPI manifest becomes callables and
-Tools through one integration call —
+<p>The reverse direction works too:
+<code>mcp.serve_stdio([lookup_order, …])</code> exposes your own
+functions as an MCP server (stdio JSON-RPC, stdlib), so any MCP client —
+ours or anyone’s — can call them. Tools from an external MCP server are
+one call — <code>mcp.tools(server_id)</code> over stdio JSON-RPC
+(stdlib), registered by CONFIG or <code>mcp.register_server(...)</code>.
+And an API endpoint described by its OpenAPI manifest becomes callables
+and Tools through one integration call —
 <code>load_plugin(manifest, token_env="…")</code> from
 <code>circuitflow.plugin</code> (the module keeps the short internal
 name; what you are connecting is an integration). Both return ordinary
 <code>Tool</code>s, so they drop into <code>tools=[...]</code>
 unchanged. See <a href="nodes.html">Node functions</a> for the call
 shapes.</p>
+<h2 id="delegating-to-other-agents">Delegating to other agents</h2>
+<p>There is no handoff object to learn: an agent step calling another
+step <em>is</em> the handoff, and plain Python decides who gets what.
+Three shapes cover what other frameworks name as patterns:</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="at">@agent</span>(model<span class="op">=</span><span class="st">&quot;fast&quot;</span>)</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> triage_router(ticket: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    <span class="co">&#39;Reply with exactly one of: billing, bug, question.&#39;</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="at">@flow</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> triage(<span class="bu">input</span>: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>    kind <span class="op">=</span> triage_router(<span class="bu">input</span>)            <span class="co"># supervisor: classify, then route in code</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> kind <span class="op">==</span> <span class="st">&quot;billing&quot;</span>:</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> billing_agent(<span class="bu">input</span>)        <span class="co"># specialist steps, called directly</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> kind <span class="op">==</span> <span class="st">&quot;bug&quot;</span>:</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> bug_agent(<span class="bu">input</span>)</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> faq_agent(<span class="bu">input</span>)</span></code></pre></div>
+<ul>
+<li><strong>Direct call</strong> — a step hands its material to a
+specialist <code>@agent</code> (or <code>@proc</code>) and uses the
+result. Argument passing is the dict you build; return values come back
+as that step’s coerced result.</li>
+<li><strong>Supervisor/router</strong> — one <code>@agent</code> returns
+a label, code branches. The routing decision stays readable (and
+resumable in a parked run) instead of hiding in a framework’s handoff
+machinery.</li>
+<li><strong>Parallel team</strong> — <code>gather(...)</code>
+specialists and join their results, or let a <a
+href="factory.html">factory</a> run stations in parallel lanes over a
+board. That is the multi-agent pattern at plant scale.</li>
+</ul>
 <h2 id="knowledge">Knowledge</h2>
 <p>Attach stores and the agent can look things up:</p>
-<div class="sourceCode" id="cb6"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="at">@agent</span>(model<span class="op">=</span><span class="st">&quot;apple-intelligence&quot;</span>, knowledge<span class="op">=</span>[<span class="st">&quot;Kestrelwood Knowledge&quot;</span>])</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> write_reply(ticket: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    <span class="co">&#39;Answer only from the shop knowledge you are given.&#39;</span></span></code></pre></div>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="at">@agent</span>(model<span class="op">=</span><span class="st">&quot;apple-intelligence&quot;</span>, knowledge<span class="op">=</span>[<span class="st">&quot;Kestrelwood Knowledge&quot;</span>])</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> write_reply(ticket: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    <span class="co">&#39;Answer only from the shop knowledge you are given.&#39;</span></span></code></pre></div>
 <p>The store is announced in the prompt, a
 <code>search_&lt;store&gt;</code> tool is registered for models that can
 call tools, and the top passages are pre-fetched for models that cannot.
@@ -218,15 +252,15 @@ See <a href="knowledge.html">Knowledge</a>.</p>
 <p>A function marked <code>@proc</code> in the same module becomes a
 <code>proc_&lt;name&gt;</code> tool automatically — the canvas’s
 procedure behaviour, with no registration step:</p>
-<div class="sourceCode" id="cb7"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> proc</span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="at">@proc</span>(description<span class="op">=</span><span class="st">&quot;Look up an order by its ID. Use when the user mentions one.&quot;</span>)</span>
-<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> lookup_order(orderId: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>: ...</span>
-<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="at">@agent</span>(model<span class="op">=</span><span class="st">&quot;default&quot;</span>)</span>
-<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> support(ticket: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
-<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>    <span class="co">&#39;Answer the customer. Use proc_lookup_order for order questions.&#39;</span></span></code></pre></div>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> proc</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="at">@proc</span>(description<span class="op">=</span><span class="st">&quot;Look up an order by its ID. Use when the user mentions one.&quot;</span>)</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> lookup_order(orderId: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>: ...</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a><span class="at">@agent</span>(model<span class="op">=</span><span class="st">&quot;default&quot;</span>)</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> support(ticket: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>    <span class="co">&#39;Answer the customer. Use proc_lookup_order for order questions.&#39;</span></span></code></pre></div>
 <p>Pass <code>procs=False</code> to turn the automatic exposure off for
 one agent. See <a href="procedures.html">Procedures</a>.</p>
 <h2 id="failures">Failures</h2>

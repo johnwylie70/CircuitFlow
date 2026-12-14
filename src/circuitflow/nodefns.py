@@ -702,6 +702,89 @@ class _Mcp:
             ))
         return tools
 
+    def serve_stdio(self, tools, stdin=None, stdout=None) -> None:
+        """Serve tools as an MCP server over stdio JSON-RPC (blocking).
+
+        The mirror of `tools()`: where `tools(server_id)` consumes an
+        external server, this exposes YOUR functions as one — any MCP
+        client (ours included) can then call them:
+
+            from circuitflow import mcp
+
+            mcp.serve_stdio([lookup_order, refund])   # blocks; IDEs spawn this
+
+        `tools` takes plain functions, `Tool` specs, or a toolset.
+        Protocol subset, deliberately: initialize, tools/list,
+        tools/call, ping — newline-delimited JSON-RPC, stdlib only.
+        """
+        import sys as _sys
+
+        from .tools import as_tools
+
+        offered = as_tools(list(tools))
+        by_name = {t.tool_name: t for t in offered}
+        src = stdin if stdin is not None else _sys.stdin
+        dst = stdout if stdout is not None else _sys.stdout
+
+        def send(payload: Dict[str, Any]) -> None:
+            dst.write(json.dumps(payload) + "\n")
+            dst.flush()
+
+        def schema_for(tool) -> Dict[str, Any]:
+            from .agent import schema_for_tool
+
+            fn_schema = schema_for_tool(tool)["function"]
+            return {"name": tool.tool_name,
+                    "description": fn_schema.get("description", ""),
+                    "inputSchema": fn_schema.get("parameters")
+                    or {"type": "object", "properties": {}}}
+
+        for line in src:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                message = json.loads(line)
+            except ValueError:
+                continue  # not protocol; a server's stdout stays clean
+            method = message.get("method")
+            request_id = message.get("id")
+            params = message.get("params") or {}
+            if method == "initialize":
+                send({"jsonrpc": "2.0", "id": request_id, "result": {
+                    "protocolVersion": params.get("protocolVersion") or "2024-11-05",
+                    "capabilities": {"tools": {}},
+                    "serverInfo": {"name": "circuitflow", "version": "1.0.0"}}})
+            elif method == "ping":
+                send({"jsonrpc": "2.0", "id": request_id, "result": {}})
+            elif method == "tools/list":
+                send({"jsonrpc": "2.0", "id": request_id,
+                      "result": {"tools": [schema_for(t) for t in offered]}})
+            elif method == "tools/call":
+                name = str(params.get("name") or "")
+                tool = by_name.get(name)
+                if tool is None:
+                    send({"jsonrpc": "2.0", "id": request_id, "error": {
+                        "code": -32602, "message": "unknown tool %r" % name}})
+                    continue
+                try:
+                    result = tool.fn(**dict(params.get("arguments") or {}))
+                except Exception as exc:
+                    send({"jsonrpc": "2.0", "id": request_id, "result": {
+                        "isError": True,
+                        "content": [{"type": "text",
+                                     "text": "%s: %s" % (type(exc).__name__, exc)}]}})
+                    continue
+                text = result if isinstance(result, str) else json.dumps(result, default=str)
+                reply_result: Dict[str, Any] = {
+                    "content": [{"type": "text", "text": text}]}
+                if isinstance(result, (dict, list)):
+                    reply_result["structuredContent"] = result
+                send({"jsonrpc": "2.0", "id": request_id, "result": reply_result})
+            elif request_id is not None:
+                send({"jsonrpc": "2.0", "id": request_id, "error": {
+                    "code": -32601, "message": "method not supported: %s" % method}})
+
     def close_all(self) -> None:
         for client in self._clients:
             client.close()

@@ -191,3 +191,5 @@ step-through remain Studio-side (see [Flows](flows.md) and
   bridge so user files do not change.
 - Doc-page examples double as contract tests: an example that stops
   running is a stability regression caught in CI, not by a user.
+- Per-release changes are listed in `CHANGELOG.md` at the repository
+  root.

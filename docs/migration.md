@@ -76,3 +76,12 @@ lane bodies.
   you own, behind a protocol your warehouse can implement.
 - **Decoration for its own sake.** `@flow` is a marker, steps are
   functions — nothing to learn beyond Python.
+- **Voice/realtime agents.** No speech pipeline, no websocket realtime
+  transport in the lib — wrap your provider's realtime API as a tool
+  if a workflow needs it.
+- **A2A / agent-to-agent wire protocols.** Other agents reach yours
+  as MCP servers (`mcp.serve_stdio`) or webhook endpoints
+  (`circuitflow.serve`); there is no A2A server surface.
+- **Generative frontend UI.** Presentation is the editor's half
+  (Studio, the served board); the lib emits data and events, never
+  components.

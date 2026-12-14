@@ -230,6 +230,16 @@ sqlite file you own, behind a protocol your warehouse can
 implement.</li>
 <li><strong>Decoration for its own sake.</strong> <code>@flow</code> is
 a marker, steps are functions — nothing to learn beyond Python.</li>
+<li><strong>Voice/realtime agents.</strong> No speech pipeline, no
+websocket realtime transport in the lib — wrap your provider’s realtime
+API as a tool if a workflow needs it.</li>
+<li><strong>A2A / agent-to-agent wire protocols.</strong> Other agents
+reach yours as MCP servers (<code>mcp.serve_stdio</code>) or webhook
+endpoints (<code>circuitflow.serve</code>); there is no A2A server
+surface.</li>
+<li><strong>Generative frontend UI.</strong> Presentation is the
+editor’s half (Studio, the served board); the lib emits data and events,
+never components.</li>
 </ul>
 
 </main>
