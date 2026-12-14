@@ -165,7 +165,13 @@ is the whole install for flows, agents, the harness and factories:</p>
 <div class="sourceCode" id="cb5"><pre
 class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow</span></code></pre></div>
 <p>Framework dialects and database boards are optional extras, installed
-only if you use them:</p>
+only if you use them. The dialects are the integration surface:
+CircuitFlow — and Circuitry Studio, which generates the code — works
+with the agent/workflow frameworks a team already runs, legacy or
+preferred. Generate a workflow directly in their dialect (two-way with
+the canvas), run their graphs as factory lane bodies, or open their
+existing files in Studio: LangGraph, ADK, Microsoft Agent Framework,
+OpenAI Agents, BeeAI, CrewAI, LlamaIndex Workflows and Strands.</p>
 <div class="sourceCode" id="cb6"><pre
 class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;circuitflow[langgraph]&quot;</span>   <span class="co"># LangGraph lane graphs</span></span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;circuitflow[adk]&quot;</span>         <span class="co"># Google ADK workflows as lane bodies</span></span>

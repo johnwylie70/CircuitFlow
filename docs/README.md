@@ -98,7 +98,13 @@ pip install circuitflow
 ```
 
 Framework dialects and database boards are optional extras, installed
-only if you use them:
+only if you use them. The dialects are the integration surface:
+CircuitFlow — and Circuitry Studio, which generates the code — works
+with the agent/workflow frameworks a team already runs, legacy or
+preferred. Generate a workflow directly in their dialect (two-way with
+the canvas), run their graphs as factory lane bodies, or open their
+existing files in Studio: LangGraph, ADK, Microsoft Agent Framework,
+OpenAI Agents, BeeAI, CrewAI, LlamaIndex Workflows and Strands.
 
 ```bash
 pip install "circuitflow[langgraph]"   # LangGraph lane graphs
