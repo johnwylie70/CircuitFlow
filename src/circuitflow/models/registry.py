@@ -21,7 +21,7 @@ from __future__ import annotations
 import os
 from typing import Any, Dict, Mapping, Optional
 
-from .base import AuthError, Model, ModelNotFound, UnsupportedProvider
+from .base import AuthError, CircuitFlowError, Model, ModelNotFound, UnsupportedProvider
 from .cli import DEFAULT_COMMANDS, CliModel
 from .ollama import OllamaModel
 from .openai_compat import BASE_URLS, OpenAICompatModel, normalise_base_url
@@ -99,7 +99,7 @@ def _env_key(entry: Mapping[str, Any], provider: str, environ: Mapping[str, str]
     return None
 
 
-def make(
+def _make_base(
     name: str,
     config: Optional[Mapping[str, Any]] = None,
     environ: Optional[Mapping[str, str]] = None,
@@ -180,6 +180,94 @@ def make(
         effort=str(entry["effort"]) if entry.get("effort") else None,
     )
 
+
+
+# ── binding policy wrappers: budget + fallback (docs/models.md Costs) ──────
+
+class BudgetModel:
+    """Caps one model instance's total token spend (`budget_tokens=`).
+
+    Every reply's usage is counted; once the cap is reached the next
+    call raises CircuitFlowError instead of spending more. The cap is
+    per instance — hold one model object (`models.get(name)` once) for
+    a process-wide budget, or accept the per-step cap a fresh make()
+    implies. Either way it is stated, not implicit.
+    """
+
+    def __init__(self, inner, budget_tokens: int) -> None:
+        self._inner = inner
+        self.budget_tokens = int(budget_tokens)
+        self.spent_tokens = 0
+        self.name = getattr(inner, "name", "model")
+        self.window = getattr(inner, "window", None)
+        self.supports_tools = bool(getattr(inner, "supports_tools", False))
+
+    def complete(self, messages, tools=None, **kwargs):
+        if self.spent_tokens >= self.budget_tokens:
+            raise CircuitFlowError(
+                "model %r budget exhausted: %d/%d tokens spent (budget_tokens= in the binding)"
+                % (self.name, self.spent_tokens, self.budget_tokens))
+        reply = self._inner.complete(messages, tools, **kwargs)
+        usage = getattr(reply, "usage", None)
+        self.spent_tokens += int(getattr(usage, "total_tokens", 0) or 0)
+        return reply
+
+    def session(self, *args, **kwargs):  # CLI delegation passthrough
+        return self._inner.session(*args, **kwargs)
+
+
+class FallbackModel:
+    """Primary, then a fallback binding on rate-limit/provider failure.
+
+    Only RateLimit and ProviderDown fall through — an auth or shape
+    error is a configuration bug the fallback would only disguise.
+    """
+
+    def __init__(self, primary, fallback) -> None:
+        self._primary = primary
+        self._fallback = fallback
+        self.name = getattr(primary, "name", "model")
+        self.window = getattr(primary, "window", None)
+        self.supports_tools = bool(getattr(primary, "supports_tools", False)
+                                   and getattr(fallback, "supports_tools", False))
+
+    def complete(self, messages, tools=None, **kwargs):
+        from .base import ProviderDown, RateLimit
+
+        try:
+            return self._primary.complete(messages, tools, **kwargs)
+        except (RateLimit, ProviderDown):
+            return self._fallback.complete(messages, tools, **kwargs)
+
+    def session(self, *args, **kwargs):
+        return self._primary.session(*args, **kwargs)
+
+
+def make(
+    name: str,
+    config: Optional[Mapping[str, Any]] = None,
+    environ: Optional[Mapping[str, str]] = None,
+) -> Model:
+    """Resolve one binding into a model object, applying binding policy.
+
+    Policy keys on the binding beyond provider/model: `budget_tokens=`
+    caps this instance's total spend, `fallback="<binding name>"` answers
+    from another binding when the primary is rate-limited or down.
+    """
+    model = _make_base(name, config, environ)
+    try:
+        entry = _entry(name, config)
+    except Exception:
+        entry = {}
+    if not isinstance(entry, dict):
+        entry = {"model": entry}
+    fallback_name = entry.get("fallback")
+    if fallback_name:
+        model = FallbackModel(model, make(str(fallback_name), config, environ))
+    budget = entry.get("budget_tokens")
+    if budget:
+        model = BudgetModel(model, int(budget))
+    return model
 
 def get(name: str) -> Model:
     """The process-configured binding (after `configure(CONFIG)`)."""

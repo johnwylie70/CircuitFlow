@@ -417,12 +417,22 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb11-1"><a h
 <span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(reply.text, reply.usage.total_tokens)</span></code></pre></div>
 <h2 id="costs-and-limits">Costs and limits</h2>
 <p>Every reply carries its usage (<code>reply.usage.total_tokens</code>
-above), and harness sessions account theirs the same way — the numbers
-exist today. Budget and rate-limit policy (per-binding caps in
-<code>CONFIG</code>, failover to a fallback binding on exhaustion) is
-planned; factory declarations already accept
-<code>fallback_model=</code>. See <a href="enterprise.html">In
-production</a>.</p>
+above), and harness sessions account theirs the same way. Two policy
+keys sit on any binding:</p>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="co">&quot;fast&quot;</span>: {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;openai&quot;</span>, <span class="st">&quot;model&quot;</span>: <span class="st">&quot;gpt-4o-mini&quot;</span>,</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>         <span class="st">&quot;budget_tokens&quot;</span>: <span class="dv">200_000</span>,      <span class="co"># cap this instance&#39;s total spend</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>         <span class="st">&quot;fallback&quot;</span>: <span class="st">&quot;backup&quot;</span>},         <span class="co"># binding to answer from instead</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="co">&quot;backup&quot;</span>: {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;openai&quot;</span>, <span class="st">&quot;model&quot;</span>: <span class="st">&quot;gpt-4o-mini&quot;</span>},</span></code></pre></div>
+<p><code>budget_tokens</code> counts every reply’s usage on that model
+instance and fails loudly — naming the binding and the numbers — rather
+than spending past the cap. Hold one instance
+(<code>models.get("fast")</code> once) for a process-wide budget; a
+fresh <code>make()</code> per step caps per step. <code>fallback</code>
+answers from the named binding when the primary is rate-limited or down;
+auth and shape errors still surface where they happen, since a fallback
+would only disguise a configuration bug. Factory declarations accept the
+same idea at plant scale as <code>fallback_model=</code>.</p>
 <h2 id="errors">Errors</h2>
 <p>Every provider failure becomes one of: <code>AuthError</code>,
 <code>RateLimit</code> (with <code>retry_after</code>),

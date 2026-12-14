@@ -282,11 +282,25 @@ print(reply.text, reply.usage.total_tokens)
 ## Costs and limits
 
 Every reply carries its usage (`reply.usage.total_tokens` above), and
-harness sessions account theirs the same way — the numbers exist
-today. Budget and rate-limit policy (per-binding caps in `CONFIG`,
-failover to a fallback binding on exhaustion) is planned; factory
-declarations already accept `fallback_model=`. See
-[In production](enterprise.md).
+harness sessions account theirs the same way. Two policy keys sit on
+any binding:
+
+```python
+"fast": {"provider": "openai", "model": "gpt-4o-mini",
+         "budget_tokens": 200_000,      # cap this instance's total spend
+         "fallback": "backup"},         # binding to answer from instead
+"backup": {"provider": "openai", "model": "gpt-4o-mini"},
+```
+
+`budget_tokens` counts every reply's usage on that model instance and
+fails loudly — naming the binding and the numbers — rather than
+spending past the cap. Hold one instance (`models.get("fast")` once)
+for a process-wide budget; a fresh `make()` per step caps per step.
+`fallback` answers from the named binding when the primary is
+rate-limited or down; auth and shape errors still surface where they
+happen, since a fallback would only disguise a configuration bug.
+Factory declarations accept the same idea at plant scale as
+`fallback_model=`.
 
 ## Errors
 

@@ -198,3 +198,53 @@ def test_cloud_no_key_anywhere_fails_naming_the_conventional_var():
             {"models": {"cloud": {"provider": "openai", "model": "gpt-4o-mini"}}},
             environ={},
         )
+
+
+# ── budget + fallback policy (locked with docs/models.md Costs) ────────────
+
+def test_fallback_binding_answers_on_rate_limit():
+    from circuitflow.models.base import RateLimit, Reply
+
+    def flaky(messages):
+        raise RateLimit("slow down", retry_after=1)
+
+    config = {"models": {
+        "main": {"provider": "fake", "reply": flaky, "fallback": "backup"},
+        "backup": {"provider": "fake", "replies": ["from backup"]},
+    }}
+    model = make("main", config, environ={})
+    assert model.complete([{"role": "user", "content": "hi"}]).text == "from backup"
+
+
+def test_auth_error_does_not_fall_through():
+    from circuitflow.models.base import AuthError
+
+    def bad_auth(messages):
+        raise AuthError("no key")
+
+    config = {"models": {
+        "main": {"provider": "fake", "reply": bad_auth, "fallback": "backup"},
+        "backup": {"provider": "fake", "replies": ["from backup"]},
+    }}
+    model = make("main", config, environ={})
+    with pytest.raises(AuthError):
+        model.complete([{"role": "user", "content": "hi"}])
+
+
+def test_budget_tokens_cap_instance_spend():
+    from circuitflow.models.base import Reply, Usage
+
+    spent = {"n": 0}
+
+    def pricey(messages):
+        spent["n"] += 1
+        return Reply(text="ok", usage=Usage(total_tokens=60))
+
+    config = {"models": {"main": {"provider": "fake", "reply": pricey,
+                                  "budget_tokens": 100}}}
+    model = make("main", config, environ={})
+    model.complete([{"role": "user", "content": "a"}])   # 60 spent
+    model.complete([{"role": "user", "content": "b"}])   # 120 spent
+    with pytest.raises(Exception, match="budget exhausted"):
+        model.complete([{"role": "user", "content": "c"}])
+    assert spent["n"] == 2  # the third call never reached the model
