@@ -37,11 +37,18 @@ def triage(input: dict) -> dict:
     return queue(ticket)
 ```
 
-Run it traced and recorded — `circuitflow run triage.py --input '{"ticket_id": 7}'`
-— then inspect any run with `circuitflow runs` / `circuitflow inspect <id>`
-([In production](enterprise.md)). Open the same file in Circuitry Studio and
-it appears as a diagram beside the code — two-way editable: edit in the
-workflow editor or the code editor and the other view follows.
+Run it traced and recorded, then inspect the run afterwards
+([In production](enterprise.md)):
+
+```bash
+circuitflow run triage.py --input '{"ticket_id": 7}'   # traced, recorded
+circuitflow runs                                       # list recorded runs
+circuitflow inspect <run-id>                           # one run, every node event
+```
+
+Open the same file in Circuitry Studio and it appears as a diagram beside
+the code — two-way editable: edit in the workflow editor or the code
+editor and the other view follows.
 
 ## The factory, designed visually, running as code
 
