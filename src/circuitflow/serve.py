@@ -19,6 +19,13 @@ anything else wraps as ``{"result": …}``. A flow exception is a 500
 Optional shared-token verification: `token=` (or the
 CIRCUITFLOW_WEBHOOK_TOKEN environment variable) requires the
 ``X-CircuitFlow-Token`` header; mismatch is a 401 before the flow runs.
+Streaming: `stream=True` on any HTTP dialect turns the endpoint into
+server-sent events — each runner event as one `data:` frame as it
+happens, closing with the outcome frame. Routes given as
+``(module, entry_name)`` tuples stream real node events; plain
+callables stream their closing result frame. Lambda does not stream
+(API Gateway responses are not SSE) and says so at build time.
+
 An `auth=` callable (your JWT/OIDC verifier, API-key lookup, …) receives
 ``{"method", "path", "headers", "body"}`` headers-lowercased and must
 return truthy; falsy or raising fails closed with 401. Both may be set.
@@ -104,12 +111,65 @@ def _authorised(auth: Optional[Callable[[Dict[str, Any]], Any]], info: Dict[str,
         return False
 
 
-def _endpoints(routes: Routes, path: str) -> Dict[str, Callable[..., Any]]:
-    return {path: routes} if callable(routes) else dict(routes)  # type: ignore[arg-type]
+def _event_frames(route: Any, payload: Dict[str, Any]):
+    """SSE frames (`data: {json}\n\n`) for one streaming request.
+
+    The route runs in a thread feeding a queue. A `(module, entry)`
+    tuple route runs under the trace runner, so every node-boundary
+    event streams as it happens; a plain callable route streams one
+    closing frame with its result (there are no node events to stream
+    from a function the runner did not drive — said plainly rather
+    than dressed up). The last frame is always the outcome:
+    ``{"status": "done", "result": …}`` or ``{"status": "error", …}``.
+    """
+    import json as _json
+    import queue as _queue
+    import threading as _threading
+
+    frames: "Any" = _queue.Queue()
+
+    def target() -> None:
+        try:
+            if isinstance(route, tuple):
+                from .core.runner import run as _traced_run
+
+                module, entry = route
+                result = _traced_run(module, entry, (payload,),
+                                     on_event=lambda e: frames.put(e))
+            else:
+                result = route(payload)
+            frames.put({"status": "done", "result": result})
+        except Exception as exc:  # streamed, not raised: the stream is the response
+            frames.put({"status": "error",
+                        "error": "%s: %s" % (type(exc).__name__, exc)})
+        finally:
+            frames.put(None)
+
+    _threading.Thread(target=target, daemon=True).start()
+    while True:
+        item = frames.get()
+        if item is None:
+            break
+        yield "data: " + _json.dumps(item, default=str) + "\n\n"
+
+
+def _is_stream_route(route: Any) -> bool:
+    return isinstance(route, tuple)
+
+
+def _endpoints(routes: Routes, path: str, stream: bool = False) -> Dict[str, Callable[..., Any]]:
+    endpoints = {path: routes} if callable(routes) else dict(routes)  # type: ignore[arg-type]
+    for route_path, route in endpoints.items():
+        if isinstance(route, tuple) and not stream:
+            raise CircuitFlowError(
+                "route %s is a (module, entry) tuple: tuple routes stream "
+                "runner events and need stream=True on this dialect" % route_path)
+    return endpoints
 
 
 def build_app(routes: Routes, *, path: str = "/webhook", title: str = "CircuitFlow",
-              token: Optional[str] = None, auth: Optional[Callable[[Dict[str, Any]], Any]] = None) -> Any:
+              token: Optional[str] = None, auth: Optional[Callable[[Dict[str, Any]], Any]] = None,
+              stream: bool = False) -> Any:
     """A FastAPI app exposing each route path as a POST webhook endpoint.
 
     `routes` is either one flow function (mounted at `path`) or a
@@ -123,7 +183,7 @@ def build_app(routes: Routes, *, path: str = "/webhook", title: str = "CircuitFl
     def health() -> Dict[str, bool]:
         return {"ok": True}
 
-    endpoints = _endpoints(routes, path)
+    endpoints = _endpoints(routes, path, stream)
     for route_path, fn in endpoints.items():
         def make_handler(flow_fn: Callable[..., Any]) -> Callable[..., Any]:
             async def handler(request: Any) -> Any:
@@ -139,6 +199,11 @@ def build_app(routes: Routes, *, path: str = "/webhook", title: str = "CircuitFl
                                           "headers": {k.lower(): v for k, v in request.headers.items()},
                                           "body": payload}):
                     return JSONResponse({"error": "unauthorized"}, status_code=401)
+                if stream:
+                    from fastapi.responses import StreamingResponse
+
+                    return StreamingResponse(_event_frames(flow_fn, payload),
+                                             media_type="text/event-stream")
                 try:
                     result = flow_fn(payload)
                 except Exception as exc:
@@ -184,7 +249,8 @@ def _flask():
 
 
 def flask_app(routes: Routes, *, path: str = "/webhook",
-              token: Optional[str] = None, auth: Optional[Callable[[Dict[str, Any]], Any]] = None) -> Any:
+              token: Optional[str] = None, auth: Optional[Callable[[Dict[str, Any]], Any]] = None,
+              stream: bool = False) -> Any:
     """A Flask (WSGI) app exposing each route as a POST webhook endpoint.
 
     The dialect gunicorn/other WSGI servers run directly, e.g.
@@ -201,7 +267,7 @@ def flask_app(routes: Routes, *, path: str = "/webhook",
     def health():  # type: ignore[unused-variable]
         return {"ok": True}
 
-    for route_path, fn in _endpoints(routes, path).items():
+    for route_path, fn in _endpoints(routes, path, stream).items():
         def make_handler(flow_fn: Callable[..., Any]) -> Callable[..., Any]:
             def handler() -> Any:
                 if expected_token and flask.request.headers.get("X-CircuitFlow-Token") != expected_token:
@@ -213,6 +279,9 @@ def flask_app(routes: Routes, *, path: str = "/webhook",
                                           "headers": {k.lower(): v for k, v in flask.request.headers.items()},
                                           "body": payload}):
                     return flask.jsonify({"error": "unauthorized"}), 401
+                if stream:
+                    return flask.Response(_event_frames(flow_fn, payload),
+                                          mimetype="text/event-stream")
                 try:
                     result = flow_fn(payload)
                 except Exception as exc:
@@ -236,7 +305,8 @@ def serve_flask(routes: Routes, *, path: str = "/webhook", host: str = "127.0.0.
 
 
 def lambda_handler(routes: Routes, *, path: str = "/webhook",
-                   token: Optional[str] = None, auth: Optional[Callable[[Dict[str, Any]], Any]] = None) -> Callable[..., Dict[str, Any]]:
+                   token: Optional[str] = None, auth: Optional[Callable[[Dict[str, Any]], Any]] = None,
+                   stream: bool = False) -> Callable[..., Dict[str, Any]]:
     """An AWS Lambda handler (API Gateway proxy format) for the flows.
 
     Stdlib only — no Mangum needed for the proxy contract:
@@ -251,8 +321,13 @@ def lambda_handler(routes: Routes, *, path: str = "/webhook",
     import base64
     import json as _json
 
+    if stream:
+        raise CircuitFlowError(
+            "lambda_handler does not stream: API Gateway responses are not "
+            "server-sent events — use an HTTP dialect (FastAPI/Starlette/Flask) "
+            "for streaming, or the plain request/response contract here")
     expected_token = _expected_token(token)
-    endpoints = _endpoints(routes, path)
+    endpoints = _endpoints(routes, path, stream)
 
     def respond(status: int, body: Any) -> Dict[str, Any]:
         return {"statusCode": status,
@@ -312,7 +387,8 @@ def _django():
 
 
 def django_view(flow_fn: Callable[..., Any], *, token: Optional[str] = None,
-                auth: Optional[Callable[[Dict[str, Any]], Any]] = None) -> Any:
+                auth: Optional[Callable[[Dict[str, Any]], Any]] = None,
+                stream: bool = False) -> Any:
     """One flow function as a Django view (POST JSON in, JSON out).
 
     Wire it into the project's urlconf directly or via `django_urls`;
@@ -321,6 +397,10 @@ def django_view(flow_fn: Callable[..., Any], *, token: Optional[str] = None,
     shape honoured, flow exceptions as 500 ``{"error": ...}``.
     """
     django, JsonResponse, _path, csrf_exempt = _django()
+    if isinstance(flow_fn, tuple) and not stream:
+        raise CircuitFlowError(
+            "a (module, entry) tuple route streams runner events and needs "
+            "stream=True on this dialect")
     expected_token = _expected_token(token)
 
     @csrf_exempt
@@ -340,6 +420,11 @@ def django_view(flow_fn: Callable[..., Any], *, token: Optional[str] = None,
                                   "headers": {k.lower(): v for k, v in request.headers.items()},
                                   "body": payload}):
             return JsonResponse({"error": "unauthorized"}, status=401)
+        if stream:
+            from django.http import StreamingHttpResponse
+
+            return StreamingHttpResponse(_event_frames(flow_fn, payload),
+                                         content_type="text/event-stream")
         try:
             result = flow_fn(payload)
         except Exception as exc:
@@ -353,7 +438,8 @@ def django_view(flow_fn: Callable[..., Any], *, token: Optional[str] = None,
 
 
 def django_urls(routes: Routes, *, path: str = "/webhook",
-                token: Optional[str] = None, auth: Optional[Callable[[Dict[str, Any]], Any]] = None) -> list:
+                token: Optional[str] = None, auth: Optional[Callable[[Dict[str, Any]], Any]] = None,
+                stream: bool = False) -> list:
     """URLconf entries for the routes — include in the project urls.py.
 
         # urls.py
@@ -365,9 +451,9 @@ def django_urls(routes: Routes, *, path: str = "/webhook",
     """
     _django_module, _JsonResponse, django_path, _csrf = _django()
     return [
-        django_path(route_path.lstrip("/"), django_view(fn, token=token, auth=auth),
+        django_path(route_path.lstrip("/"), django_view(fn, token=token, auth=auth, stream=stream),
                     name="circuitflow_" + route_path.strip("/").replace("/", "_"))
-        for route_path, fn in _endpoints(routes, path).items()
+        for route_path, fn in _endpoints(routes, path, stream).items()
     ]
 
 
@@ -384,20 +470,22 @@ def _starlette():
 
 
 def starlette_app(routes: Routes, *, path: str = "/webhook",
-                  token: Optional[str] = None, auth: Optional[Callable[[Dict[str, Any]], Any]] = None) -> Any:
+                  token: Optional[str] = None, auth: Optional[Callable[[Dict[str, Any]], Any]] = None,
+                  stream: bool = False) -> Any:
     """A Starlette (ASGI) app — FastAPI's engine without its layer.
 
     Same contract as `build_app`; run under uvicorn/gunicorn ASGI
     workers like any Starlette application.
     """
     Starlette, JSONResponse, Route = _starlette()
+    from starlette.responses import StreamingResponse as _StreamingResponse
     expected_token = _expected_token(token)
 
     async def health(request: Any) -> Any:
         return JSONResponse({"ok": True})
 
     route_defs = [Route("/health", health, methods=["GET"])]
-    for route_path, fn in _endpoints(routes, path).items():
+    for route_path, fn in _endpoints(routes, path, stream).items():
         def make_handler(flow_fn: Callable[..., Any]) -> Callable[..., Any]:
             async def handler(request: Any) -> Any:
                 if expected_token and request.headers.get("x-circuitflow-token") != expected_token:
@@ -412,6 +500,9 @@ def starlette_app(routes: Routes, *, path: str = "/webhook",
                                           "headers": {k.lower(): v for k, v in request.headers.items()},
                                           "body": payload}):
                     return JSONResponse({"error": "unauthorized"}, status_code=401)
+                if stream:
+                    return _StreamingResponse(_event_frames(flow_fn, payload),
+                                              media_type="text/event-stream")
                 try:
                     result = flow_fn(payload)
                 except Exception as exc:
@@ -427,7 +518,8 @@ def starlette_app(routes: Routes, *, path: str = "/webhook",
 
 
 def stdlib_handler(routes: Routes, *, path: str = "/webhook",
-                   token: Optional[str] = None, auth: Optional[Callable[[Dict[str, Any]], Any]] = None) -> Any:
+                   token: Optional[str] = None, auth: Optional[Callable[[Dict[str, Any]], Any]] = None,
+                   stream: bool = False) -> Any:
     """A zero-dependency `http.server` handler class for the routes.
 
     For local testing and tiny hosts — no extra installed. Pair with
@@ -437,7 +529,7 @@ def stdlib_handler(routes: Routes, *, path: str = "/webhook",
     from http.server import BaseHTTPRequestHandler
 
     expected_token = _expected_token(token)
-    endpoints = _endpoints(routes, path)
+    endpoints = _endpoints(routes, path, stream)
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args: Any) -> None:
@@ -479,6 +571,15 @@ def stdlib_handler(routes: Routes, *, path: str = "/webhook",
                                       "body": payload}):
                 self._reply(401, {"error": "unauthorized"})
                 return
+            if stream:
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream")
+                self.send_header("Cache-Control", "no-cache")
+                self.end_headers()
+                for frame in _event_frames(fn, payload):
+                    self.wfile.write(frame.encode("utf-8"))
+                    self.wfile.flush()
+                return
             try:
                 result = fn(payload)
             except Exception as exc:
@@ -493,12 +594,13 @@ def stdlib_handler(routes: Routes, *, path: str = "/webhook",
 
 def serve_stdlib(routes: Routes, *, path: str = "/webhook", host: str = "127.0.0.1",
                  port: int = 8000, token: Optional[str] = None,
-                 auth: Optional[Callable[[Dict[str, Any]], Any]] = None) -> None:
+                 auth: Optional[Callable[[Dict[str, Any]], Any]] = None,
+                 stream: bool = False) -> None:
     """Serve the routes on stdlib http.server, blocking. Local testing."""
     from http.server import ThreadingHTTPServer
 
     server = ThreadingHTTPServer((host, int(port)),
-                                 stdlib_handler(routes, path=path, token=token, auth=auth))
+                                 stdlib_handler(routes, path=path, token=token, auth=auth, stream=stream))
     _log.info("circuitflow stdlib server on http://%s:%d", host, port)
     try:
         server.serve_forever()

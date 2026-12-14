@@ -306,3 +306,95 @@ def test_auth_hook_fastapi():
     client = TestClient(app, raise_server_exceptions=False)
     assert client.post("/triage", json={}).status_code == 401
     assert client.post("/triage", json={}, headers={"x-role": "ops"}).status_code == 200
+
+
+def _stream_module():
+    import types
+
+    module = types.ModuleType("stream_flow")
+    module.__file__ = __file__
+
+    def step(payload):
+        return {"checked": payload.get("x")}
+
+    def triage(payload):
+        return step(payload)
+
+    module.step = step
+    module.triage = triage
+    return module
+
+
+def test_stream_fastapi_tuple_route_streams_node_events():
+    pytest = __import__("pytest")
+    pytest.importorskip("fastapi")
+    pytest.importorskip("httpx")
+    from fastapi.testclient import TestClient
+
+    from circuitflow.serve import build_app
+
+    app = build_app({"/triage": (_stream_module(), "triage")}, stream=True)
+    client = TestClient(app, raise_server_exceptions=False)
+    with client.stream("POST", "/triage", json={"x": 7}) as resp:
+        assert resp.status_code == 200
+        body = "".join(resp.iter_text())
+    assert '"nodeId": "step"' in body
+    assert '"status": "done"' in body
+    assert '"checked": 7' in body
+
+
+def test_stream_flask_plain_callable_streams_result():
+    pytest = __import__("pytest")
+    pytest.importorskip("flask")
+    from circuitflow.serve import flask_app
+
+    app = flask_app({"/echo": lambda payload: {"got": payload}}, stream=True)
+    resp = app.test_client().post("/echo", json={"a": 1})
+    assert resp.status_code == 200
+    assert resp.mimetype == "text/event-stream"
+    assert b'"got": {"a": 1}' in resp.data
+
+
+def test_stream_stdlib_tuple_route():
+    import http.client
+    import threading
+    from http.server import ThreadingHTTPServer
+
+    from circuitflow.serve import stdlib_handler
+
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0),
+                                stdlib_handler({"/triage": (_stream_module(), "triage")},
+                                               stream=True))
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
+    try:
+        conn = http.client.HTTPConnection("127.0.0.1", httpd.server_address[1], timeout=10)
+        conn.request("POST", "/triage", body='{"x": 3}',
+                     headers={"Content-Type": "application/json"})
+        resp = conn.getresponse()
+        body = resp.read().decode("utf-8")
+        assert resp.status == 200
+        assert '"nodeId": "triage"' in body
+        assert '"checked": 3' in body
+        conn.close()
+    finally:
+        httpd.shutdown()
+
+
+def test_lambda_stream_is_refused_at_build():
+    pytest = __import__("pytest")
+    from circuitflow.models.base import CircuitFlowError
+    from circuitflow.serve import lambda_handler
+
+    with pytest.raises(CircuitFlowError, match="does not stream"):
+        lambda_handler({"/triage": lambda p: p}, stream=True)
+
+
+def test_tuple_route_without_stream_fails_at_build():
+    pytest = __import__("pytest")
+    pytest.importorskip("fastapi")
+    from circuitflow.models.base import CircuitFlowError
+    from circuitflow.serve import build_app
+
+    with pytest.raises(CircuitFlowError, match="stream=True"):
+        build_app({"/triage": (_stream_module(), "triage")})

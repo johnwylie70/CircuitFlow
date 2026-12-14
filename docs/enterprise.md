@@ -191,12 +191,30 @@ http.configure(CONFIG)   # CONFIG["http"] = {"retries": 2, "timeout": 10, "retry
 
 ### Streaming
 
-Runner events already stream live to any `on_event` callable: run with
-the CLI and they print as NDJSON while the flow runs, and the telemetry
-sink below is the same door. Still to come is SSE framing inside the
-serve dialects, for browsers and dashboards that want the stream over
-HTTP. Your flow file is untouched either way — streaming is about who
-is listening, not about how the flow is written.
+Runner events stream live two ways. From the CLI they print as NDJSON
+while the flow runs. Over HTTP, turn on `stream=True` in any serve
+dialect and the endpoint answers with server-sent events — one
+`data:` frame per runner event as it happens, closing with the
+outcome:
+
+```python
+from circuitflow.serve import build_app
+
+# A (module, entry) route streams real node events:
+app = build_app({"/triage": (triage_module, "triage")}, stream=True)
+# data: {"nodeId": "load_ticket", "status": "running", ...}
+# data: {"nodeId": "load_ticket", "status": "done", "output": {...}, ...}
+# data: {"status": "done", "result": {...}}
+```
+
+Plain callable routes stream their closing result frame (there are no
+node events to stream from a function the runner did not drive), and
+tuple routes without `stream=True` fail at build time saying so.
+Lambda is the one dialect that cannot stream — API Gateway responses
+are not server-sent events — and `lambda_handler(stream=True)` says
+that at build instead of pretending. Your flow file is untouched
+either way: streaming is about who is listening, not how the flow is
+written.
 
 ### Testing and evaluating
 
