@@ -144,15 +144,18 @@ file. Built-ins: <code>claude-code</code>, <code>opencode</code>,
 <div class="sourceCode" id="cb2"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>CONFIG <span class="op">=</span> {</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;models&quot;</span>: {</span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;cloud&quot;</span>: {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;openrouter&quot;</span>, <span class="st">&quot;model&quot;</span>: <span class="st">&quot;deepseek/deepseek-chat&quot;</span>},</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;cloud&quot;</span>: {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;openrouter&quot;</span>, <span class="st">&quot;model&quot;</span>: <span class="st">&quot;deepseek/deepseek-chat&quot;</span>, <span class="st">&quot;key&quot;</span>: <span class="st">&quot;OPENROUTER_API_KEY&quot;</span>},</span>
 <span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;local&quot;</span>: {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;ollama&quot;</span>, <span class="st">&quot;base_url&quot;</span>: <span class="st">&quot;localhost:11434&quot;</span>, <span class="st">&quot;model&quot;</span>: <span class="st">&quot;qwen4&quot;</span>},</span>
 <span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;lan&quot;</span>:   {<span class="st">&quot;base_url&quot;</span>: <span class="st">&quot;192.168.1.20:8080/v1&quot;</span>, <span class="st">&quot;key&quot;</span>: <span class="st">&quot;MY_LLM_KEY&quot;</span>, <span class="st">&quot;model&quot;</span>: <span class="st">&quot;qwen4-35b&quot;</span>},</span>
 <span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;cli&quot;</span>:   {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;cli&quot;</span>, <span class="st">&quot;cli&quot;</span>: <span class="st">&quot;claude-code&quot;</span>, <span class="st">&quot;model&quot;</span>: <span class="st">&quot;claude-opus-5-5&quot;</span>, <span class="st">&quot;effort&quot;</span>: <span class="st">&quot;high&quot;</span>},</span>
 <span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    }</span>
 <span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
-<p><code>cloud</code> reads <code>OPENROUTER_API_KEY</code> from the
-environment; <code>lan</code> reads the variable its <code>key</code>
-names. No secret ever appears in the file.</p>
+<p><code>cloud</code> and <code>lan</code> each name the environment
+variable their key is read from (omit <code>key=</code> and the
+provider’s conventional variable is used instead —
+<code>OPENAI_API_KEY</code> for openai, and so on under <a
+href="#credentials">Credentials</a>). No secret ever appears in the
+file.</p>
 <h2 id="a-binding-in-the-file">A binding in the file</h2>
 <div class="sourceCode" id="cb3"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>CONFIG <span class="op">=</span> {</span>

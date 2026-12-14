@@ -62,7 +62,7 @@ One binding of each kind, in one file:
 ```python
 CONFIG = {
     "models": {
-        "cloud": {"provider": "openrouter", "model": "deepseek/deepseek-chat"},
+        "cloud": {"provider": "openrouter", "model": "deepseek/deepseek-chat", "key": "OPENROUTER_API_KEY"},
         "local": {"provider": "ollama", "base_url": "localhost:11434", "model": "qwen4"},
         "lan":   {"base_url": "192.168.1.20:8080/v1", "key": "MY_LLM_KEY", "model": "qwen4-35b"},
         "cli":   {"provider": "cli", "cli": "claude-code", "model": "claude-opus-5-5", "effort": "high"},
@@ -70,8 +70,10 @@ CONFIG = {
 }
 ```
 
-`cloud` reads `OPENROUTER_API_KEY` from the environment; `lan` reads the
-variable its `key` names. No secret ever appears in the file.
+`cloud` and `lan` each name the environment variable their key is read
+from (omit `key=` and the provider's conventional variable is used
+instead — `OPENAI_API_KEY` for openai, and so on under
+[Credentials](#credentials)). No secret ever appears in the file.
 
 ## A binding in the file
 
