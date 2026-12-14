@@ -265,17 +265,36 @@ separate worktrees so parallel stations cannot collide. The
 <code>shell</code> tool is the host’s own shell unless you give it a
 sandbox backend:</p>
 <div class="sourceCode" id="cb5"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="at">@harness</span>(brief<span class="op">=</span><span class="st">&quot;…&quot;</span>, tools<span class="op">=</span>[<span class="st">&quot;files&quot;</span>, <span class="st">&quot;shell&quot;</span>], sandbox<span class="op">=</span><span class="st">&quot;docker&quot;</span>)</span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="at">@harness</span>(brief<span class="op">=</span><span class="st">&quot;…&quot;</span>, tools<span class="op">=</span>[<span class="st">&quot;files&quot;</span>, <span class="st">&quot;shell&quot;</span>],</span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>         sandbox<span class="op">=</span>{<span class="st">&quot;image&quot;</span>: <span class="st">&quot;python:3.12-slim&quot;</span>, <span class="st">&quot;network&quot;</span>: <span class="va">False</span>, <span class="st">&quot;memory&quot;</span>: <span class="st">&quot;512m&quot;</span>})</span></code></pre></div>
-<p><code>"docker"</code> runs each command in a throwaway container with
-the project mounted at <code>/workspace</code>, network off unless you
-allow it, memory/cpu caps if you set them (needs Docker on PATH; without
-it the tool reports why instead of crashing the session).
-<code>sandbox=</code> also accepts any object with
-<code>run(command, cwd, timeout)</code> — that is the seam a microVM or
-remote executor plugs into. Default remains the local host shell, named
-as such: see <a href="safety.html">Safety and governance</a>.</p>
+class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="at">@harness</span>(brief<span class="op">=</span><span class="st">&quot;…&quot;</span>, tools<span class="op">=</span>[<span class="st">&quot;files&quot;</span>, <span class="st">&quot;shell&quot;</span>], sandbox<span class="op">=</span><span class="st">&quot;docker&quot;</span>)   <span class="co"># any platform with Docker</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="at">@harness</span>(brief<span class="op">=</span><span class="st">&quot;…&quot;</span>, tools<span class="op">=</span>[<span class="st">&quot;files&quot;</span>, <span class="st">&quot;shell&quot;</span>], sandbox<span class="op">=</span><span class="st">&quot;auto&quot;</span>)     <span class="co"># this host&#39;s OS sandbox</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="at">@harness</span>(brief<span class="op">=</span><span class="st">&quot;…&quot;</span>, tools<span class="op">=</span>[<span class="st">&quot;files&quot;</span>, <span class="st">&quot;shell&quot;</span>],</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>         sandbox<span class="op">=</span>{<span class="st">&quot;backend&quot;</span>: <span class="st">&quot;systemd&quot;</span>, <span class="st">&quot;memory&quot;</span>: <span class="st">&quot;512M&quot;</span>})        <span class="co"># Linux server, no container</span></span></code></pre></div>
+<p>Backends, by where your code runs:</p>
+<ul>
+<li><strong><code>"docker"</code></strong> — a throwaway container per
+command, project mounted at <code>/workspace</code>, network off unless
+you allow it. Works anywhere Docker does: laptop, CI, server.</li>
+<li><strong><code>"auto"</code></strong> — the host’s own OS sandbox,
+falling through whatever the machine actually has: Seatbelt on macOS
+(writes confined to the project, network off), bubblewrap then
+systemd-run then docker on Linux, Job Objects on Windows. Landing on the
+unsandboxed local shell logs a warning — it never happens silently.</li>
+<li><strong><code>"systemd"</code></strong> — <code>systemd-run</code>
+user scope on a Linux server or VM: private tmp, read-only system with
+only the project writable, private network, memory/cpu caps. No
+container required.</li>
+<li><strong><code>"seatbelt"</code> / <code>"bwrap"</code> /
+<code>"windows-job"</code></strong> — one explicit OS backend (Windows
+Job Objects cap processes/memory and kill the tree on close; they do not
+confine the filesystem, and say so).</li>
+<li><strong>Your object</strong> — anything with
+<code>run(command, cwd, timeout)</code>; that is the seam a microVM or
+remote executor plugs into.</li>
+</ul>
+<p>Naming a backend the host cannot run fails with a named error the
+model sees as the tool’s stderr, not a crashed session. Default remains
+the local host shell, named as such: see <a href="safety.html">Safety and
+governance</a>.</p>
 
 </main>
 </body>

@@ -16,6 +16,16 @@ where commands run, not what the model sees:
   /workspace, network off by default, optional memory/cpu caps. Needs
   Docker on PATH; missing Docker fails with a named error the model
   sees as the tool's stderr, not a crashed session.
+- OS-native backends (`sandbox="auto"` picks yours): `SystemdSandbox`
+  on Linux servers (`systemd-run` user scope: PrivateTmp, ProtectSystem
+  with only the project writable, PrivateNetwork unless allowed,
+  memory/cpu caps — no container required), `SeatbeltSandbox`
+  on macOS (`sandbox-exec`: writes confined to the project, network
+  off unless allowed), `BubblewrapSandbox` on Linux (`bwrap`: root
+  read-only, project bind-mounted rw, `unshare-net` unless allowed),
+  `WindowsJobSandbox` on Windows (Job Object process/memory limits
+  with kill-on-close — process containment, not filesystem isolation,
+  and labelled as exactly that).
 
 Honest boundary: this contains the *shell*. The file tools are already
 project-scoped by construction; a sandbox backend is exactly the seam
@@ -109,6 +119,287 @@ class DockerSandbox:
         }
 
 
+# ── OS-native backends ────────────────────────────────────────────────────
+
+def _os_result(proc_result, timeout_note=None):
+    return {
+        "exitCode": proc_result.returncode, "timedOut": False,
+        "stdout": (proc_result.stdout or "")[:MAX_OUTPUT_CHARS],
+        "stderr": (proc_result.stderr or "")[:MAX_OUTPUT_CHARS],
+    }
+
+
+class SeatbeltSandbox:
+    """macOS Seatbelt via `sandbox-exec`: project-confined writes.
+
+    The profile allows the default policy, denies the network (unless
+    `network=True`), and denies file writes everywhere except the
+    project folder (and /dev, so redirects to /dev/null keep working).
+    Reads are not confined — this contains writes and network, which
+    is the honest claim for Seatbelt from a shell. macOS only.
+    """
+
+    def __init__(self, *, network: bool = False) -> None:
+        self.network = network
+
+    def profile(self, cwd: Path) -> str:
+        real = str(Path(cwd).resolve())
+        lines = ["(version 1)", "(allow default)"]
+        if not self.network:
+            lines.append("(deny network*)")
+        lines.append('(deny file-write* (require-not (subpath "%s")))' % real)
+        lines.append('(allow file-write* (subpath "/dev"))')
+        return "\n".join(lines) + "\n"
+
+    def run(self, command: str, cwd: Path, timeout: float = 120.0) -> Dict[str, Any]:
+        import sys as _sys
+        import tempfile
+
+        if _sys.platform != "darwin":
+            raise CircuitFlowError(
+                "the seatbelt sandbox runs on macOS only (this is %s) — "
+                "use sandbox='auto' for this platform's backend" % _sys.platform)
+        exe = shutil.which("sandbox-exec")
+        if exe is None:
+            raise CircuitFlowError("sandbox-exec not found on this macOS install")
+        handle = tempfile.NamedTemporaryFile(
+            "w", suffix=".sb", delete=False, encoding="utf-8")
+        try:
+            handle.write(self.profile(cwd))
+            handle.close()
+            try:
+                result = subprocess.run(
+                    [exe, "-f", handle.name, "sh", "-lc", command],
+                    cwd=str(cwd), capture_output=True, text=True, timeout=timeout)
+            except subprocess.TimeoutExpired:
+                return {"exitCode": None, "timedOut": True, "stdout": "",
+                        "stderr": "timed out after %ss" % timeout}
+            except OSError as exc:
+                return {"exitCode": None, "timedOut": False, "stdout": "", "stderr": str(exc)}
+            return _os_result(result)
+        finally:
+            try:
+                Path(handle.name).unlink()
+            except OSError:
+                pass
+
+
+class BubblewrapSandbox:
+    """Linux bubblewrap: read-only root, project bind-mounted read-write.
+
+    `--unshare-net` unless `network=True`; /tmp is a private tmpfs.
+    Needs `bwrap` on PATH (apt/dnf: bubblewrap). Linux only.
+    """
+
+    def __init__(self, *, network: bool = False) -> None:
+        self.network = network
+
+    def argv(self, command: str, cwd: Path) -> list:
+        root = str(Path(cwd).resolve())
+        argv = ["bwrap", "--die-with-parent",
+                "--ro-bind", "/", "/",
+                "--bind", root, root,
+                "--tmpfs", "/tmp",
+                "--dev", "/dev", "--proc", "/proc"]
+        if not self.network:
+            argv.append("--unshare-net")
+        argv += ["--", "sh", "-lc", command]
+        return argv
+
+    def run(self, command: str, cwd: Path, timeout: float = 120.0) -> Dict[str, Any]:
+        import sys as _sys
+
+        if not _sys.platform.startswith("linux"):
+            raise CircuitFlowError(
+                "the bubblewrap sandbox runs on Linux only (this is %s) — "
+                "use sandbox='auto' for this platform's backend" % _sys.platform)
+        if shutil.which("bwrap") is None:
+            raise CircuitFlowError(
+                "sandbox='bwrap' needs bubblewrap on PATH "
+                "(apt install bubblewrap / dnf install bubblewrap)")
+        try:
+            result = subprocess.run(
+                self.argv(command, cwd), cwd=str(cwd), capture_output=True,
+                text=True, timeout=timeout)
+        except subprocess.TimeoutExpired:
+            return {"exitCode": None, "timedOut": True, "stdout": "",
+                    "stderr": "timed out after %ss" % timeout}
+        except OSError as exc:
+            return {"exitCode": None, "timedOut": False, "stdout": "", "stderr": str(exc)}
+        return _os_result(result)
+
+
+class WindowsJobSandbox:
+    """Windows Job Objects: process-tree, memory and lifetime limits.
+
+    Containment here is about processes, not the filesystem or network:
+    the job caps active processes and (optionally) committed memory,
+    and closing the job kills the tree when the command ends or times
+    out. Labelled as exactly that — if you need filesystem/network
+    isolation on Windows, use DockerSandbox. Windows only.
+    """
+
+    def __init__(self, *, memory_mb: Optional[int] = None,
+                 max_processes: Optional[int] = None, network: bool = True) -> None:
+        self.memory_mb = memory_mb
+        self.max_processes = max_processes
+        # Accepted for spec symmetry; Job Objects cannot sever networking.
+        self.network = network
+
+    def run(self, command: str, cwd: Path, timeout: float = 120.0) -> Dict[str, Any]:
+        import sys as _sys
+
+        if _sys.platform != "win32":
+            raise CircuitFlowError(
+                "the windows job sandbox runs on Windows only (this is %s) — "
+                "use sandbox='auto' for this platform's backend" % _sys.platform)
+        import ctypes
+
+        kernel32 = ctypes.windll.kernel32  # type: ignore[attr-defined]
+
+        class _BasicLimit(ctypes.Structure):
+            _fields_ = [
+                ("PerProcessUserTimeLimit", ctypes.c_int64),
+                ("PerJobUserTimeLimit", ctypes.c_int64),
+                ("LimitFlags", ctypes.c_ulong),
+                ("MinimumWorkingSetSize", ctypes.c_size_t),
+                ("MaximumWorkingSetSize", ctypes.c_size_t),
+                ("ActiveProcessLimit", ctypes.c_ulong),
+                ("Affinity", ctypes.c_size_t),
+                ("PriorityClass", ctypes.c_ulong),
+                ("SchedulingClass", ctypes.c_ulong),
+            ]
+
+        job = kernel32.CreateJobObjectW(None, None)
+        if not job:
+            raise CircuitFlowError("windows job sandbox: CreateJobObjectW failed")
+        try:
+            info = _BasicLimit()
+            LIMIT_ACTIVE_PROCESS = 0x00000008
+            LIMIT_JOB_MEMORY = 0x00000100
+            LIMIT_KILL_ON_JOB_CLOSE = 0x00002000
+            info.LimitFlags = LIMIT_KILL_ON_JOB_CLOSE
+            if self.max_processes:
+                info.LimitFlags |= LIMIT_ACTIVE_PROCESS
+                info.ActiveProcessLimit = int(self.max_processes)
+            if self.memory_mb:
+                info.LimitFlags |= LIMIT_JOB_MEMORY
+                info.JobMemoryLimit = int(self.memory_mb) * 1024 * 1024  # type: ignore[attr-defined]
+            if not kernel32.SetInformationJobObject(job, 2, ctypes.byref(info), ctypes.sizeof(info)):
+                raise CircuitFlowError("windows job sandbox: SetInformationJobObject failed")
+            proc = subprocess.Popen(
+                command, shell=True, cwd=str(cwd),
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            kernel32.AssignProcessToJobObject(job, proc._handle)  # noqa: SLF001
+            try:
+                stdout, stderr = proc.communicate(timeout=timeout)
+                return {"exitCode": proc.returncode, "timedOut": False,
+                        "stdout": (stdout or "")[:MAX_OUTPUT_CHARS],
+                        "stderr": (stderr or "")[:MAX_OUTPUT_CHARS]}
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.communicate()
+                return {"exitCode": None, "timedOut": True, "stdout": "",
+                        "stderr": "timed out after %ss" % timeout}
+        finally:
+            kernel32.CloseHandle(job)
+
+
+class SystemdSandbox:
+    """Linux servers/VMs via `systemd-run --user --scope`.
+
+    PrivateTmp, ProtectSystem=strict with only the project folder
+    writable, PrivateNetwork unless `network=True`, optional
+    MemoryMax/CPUQuota. Needs a systemd user session on the host —
+    the normal case on a Linux server or CI runner; in a container
+    without systemd this backend is unavailable and `auto` moves on.
+    """
+
+    def __init__(self, *, network: bool = False, memory: Optional[str] = None,
+                 cpus: Optional[float] = None) -> None:
+        self.network = network
+        self.memory = memory
+        self.cpus = cpus
+
+    def argv(self, command: str, cwd: Path) -> list:
+        root = str(Path(cwd).resolve())
+        argv = ["systemd-run", "--user", "--scope",
+                "-p", "PrivateTmp=yes",
+                "-p", "ProtectSystem=strict",
+                "-p", "ReadWritePaths=" + root,
+                "--working-directory=" + root]
+        if not self.network:
+            argv += ["-p", "PrivateNetwork=yes"]
+        if self.memory:
+            argv += ["-p", "MemoryMax=" + str(self.memory)]
+        if self.cpus:
+            argv += ["-p", "CPUQuota=%s%%" % int(float(self.cpus) * 100)]
+        argv += ["sh", "-lc", command]
+        return argv
+
+    def run(self, command: str, cwd: Path, timeout: float = 120.0) -> Dict[str, Any]:
+        import sys as _sys
+
+        if not _sys.platform.startswith("linux"):
+            raise CircuitFlowError(
+                "the systemd sandbox runs on Linux only (this is %s) — "
+                "use sandbox='auto' for this platform's backend" % _sys.platform)
+        if shutil.which("systemd-run") is None:
+            raise CircuitFlowError(
+                "sandbox='systemd' needs systemd-run on PATH (any systemd Linux host)")
+        try:
+            result = subprocess.run(
+                self.argv(command, cwd), cwd=str(cwd), capture_output=True,
+                text=True, timeout=timeout)
+        except subprocess.TimeoutExpired:
+            return {"exitCode": None, "timedOut": True, "stdout": "",
+                    "stderr": "timed out after %ss" % timeout}
+        except OSError as exc:
+            return {"exitCode": None, "timedOut": False, "stdout": "", "stderr": str(exc)}
+        return _os_result(result)
+
+
+def _auto_sandbox() -> Any:
+    """This platform's OS sandbox, falling through whatever the host
+    actually has — servers differ: a VM has systemd, a container may
+    have docker but no user namespaces, a Mac mini has Seatbelt.
+    Landing on the local shell logs a warning; explicit backend names
+    never fall through silently."""
+    import sys as _sys
+
+    plat = _sys.platform
+    if plat == "darwin":
+        if shutil.which("sandbox-exec"):
+            return SeatbeltSandbox()
+    elif plat.startswith("linux"):
+        if shutil.which("bwrap"):
+            return BubblewrapSandbox()
+        if shutil.which("systemd-run"):
+            return SystemdSandbox()
+        if shutil.which("docker"):
+            return DockerSandbox()
+    elif plat == "win32":
+        return WindowsJobSandbox()
+    _log.warning(
+        "sandbox='auto': no OS sandbox backend found on this host (%s); "
+        "falling back to the local shell — install bubblewrap, systemd, "
+        "or docker for containment", plat)
+    return LocalSandbox()
+
+
+def _backend_with_options(backend: Any, options: Dict[str, Any]) -> Any:
+    classes = {"seatbelt": SeatbeltSandbox, "macos": SeatbeltSandbox,
+               "bwrap": BubblewrapSandbox, "bubblewrap": BubblewrapSandbox,
+               "linux": BubblewrapSandbox, "systemd": SystemdSandbox,
+               "windows-job": WindowsJobSandbox, "windows": WindowsJobSandbox,
+               "job": WindowsJobSandbox, "docker": DockerSandbox,
+               "local": LocalSandbox}
+    cls = classes.get(str(backend))
+    if cls is None:
+        raise CircuitFlowError("unknown sandbox backend %r" % (backend,))
+    return cls(**options)
+
+
 def resolve_sandbox(spec: Any) -> Any:
     """A sandbox spec -> a backend object with `.run(command, cwd, timeout)`.
 
@@ -120,7 +411,21 @@ def resolve_sandbox(spec: Any) -> Any:
         return LocalSandbox()
     if spec == "docker":
         return DockerSandbox()
+    if spec in ("auto", "sandboxed", "os"):
+        return _auto_sandbox()
+    if spec in ("seatbelt", "macos"):
+        return SeatbeltSandbox()
+    if spec in ("bwrap", "bubblewrap", "linux"):
+        return BubblewrapSandbox()
+    if spec == "systemd":
+        return SystemdSandbox()
+    if spec in ("windows-job", "windows", "job"):
+        return WindowsJobSandbox()
     if isinstance(spec, dict):
+        backend = spec.get("backend")
+        if backend is not None:
+            options = {k: v for k, v in spec.items() if k != "backend"}
+            return resolve_sandbox(backend) if not options else _backend_with_options(backend, options)
         options = dict(spec.get("docker") or spec)
         options.pop("docker", None)
         known = {"image", "network", "memory", "cpus", "user"}
@@ -133,8 +438,11 @@ def resolve_sandbox(spec: Any) -> Any:
     if hasattr(spec, "run"):
         return spec
     raise CircuitFlowError(
-        "sandbox must be 'local', 'docker', a dict of Docker options, or an "
-        "object with run(command, cwd, timeout) — got %r" % (spec,))
+        "sandbox must be 'local', 'docker', 'auto' (this platform's OS sandbox), "
+        "'seatbelt' (macOS), 'bwrap'/'systemd' (Linux), 'windows-job' (Windows), a dict of "
+        "options, or an object with run(command, cwd, timeout) — got %r" % (spec,))
 
 
-__all__ = ["LocalSandbox", "DockerSandbox", "resolve_sandbox"]
+__all__ = ["LocalSandbox", "DockerSandbox", "SeatbeltSandbox",
+           "BubblewrapSandbox", "WindowsJobSandbox", "SystemdSandbox",
+           "resolve_sandbox"]

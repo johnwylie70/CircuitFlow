@@ -101,3 +101,79 @@ def test_harness_sandbox_kwarg_is_accepted():
         return payload
 
     assert worker is not None  # decoration-time: spec resolves lazily at run
+
+
+# ── OS-native backends: seatbelt (macOS), bwrap + systemd (Linux), job (Win) ─
+
+def test_seatbelt_confines_writes(tmp_path):
+    import sys as _sys
+
+    if _sys.platform != "darwin":
+        pytest.skip("seatbelt is macOS-only")
+    from circuitflow.sandbox import SeatbeltSandbox
+
+    ok = SeatbeltSandbox().run("echo hi > inside.txt; cat inside.txt", tmp_path, 10)
+    assert ok["exitCode"] == 0 and ok["stdout"].strip() == "hi"
+    bad = SeatbeltSandbox().run("echo escape > ../escape.txt", tmp_path, 10)
+    assert bad["exitCode"] != 0
+    assert "Operation not permitted" in bad["stderr"]
+
+
+def test_bwrap_argv_and_platform_guard(tmp_path, monkeypatch):
+    from circuitflow.sandbox import BubblewrapSandbox
+
+    argv = BubblewrapSandbox(network=False).argv("make test", tmp_path)
+    assert argv[:2] == ["bwrap", "--die-with-parent"]
+    assert "--ro-bind" in argv and "--unshare-net" in argv
+    assert any(":/" not in a and str(tmp_path) in a for a in argv)
+    with pytest.raises(CircuitFlowError, match="Linux only"):
+        BubblewrapSandbox().run("echo hi", tmp_path, 5)
+
+
+def test_systemd_argv_and_platform_guard(tmp_path):
+    from circuitflow.sandbox import SystemdSandbox
+
+    argv = SystemdSandbox(memory="512M", cpus=2).argv("make test", tmp_path)
+    assert argv[:3] == ["systemd-run", "--user", "--scope"]
+    assert "ProtectSystem=strict" in argv
+    assert "PrivateNetwork=yes" in argv
+    assert "MemoryMax=512M" in argv and "CPUQuota=200%" in argv
+    assert any(a.startswith("ReadWritePaths=") for a in argv)
+    with pytest.raises(CircuitFlowError, match="Linux only"):
+        SystemdSandbox().run("echo hi", tmp_path, 5)
+
+
+def test_windows_job_platform_guard(tmp_path):
+    import sys as _sys
+
+    if _sys.platform == "win32":
+        pytest.skip("guard only applies off Windows")
+    from circuitflow.sandbox import WindowsJobSandbox
+
+    with pytest.raises(CircuitFlowError, match="Windows only"):
+        WindowsJobSandbox().run("echo hi", tmp_path, 5)
+
+
+def test_auto_falls_through_to_what_the_host_has(monkeypatch):
+    import sys as _sys
+
+    from circuitflow.sandbox import SystemdSandbox, resolve_sandbox
+
+    monkeypatch.setattr(_sys, "platform", "linux")
+    monkeypatch.setattr("circuitflow.sandbox.shutil.which",
+                        lambda name: "/usr/bin/systemd-run" if name == "systemd-run" else None)
+    assert isinstance(resolve_sandbox("auto"), SystemdSandbox)
+
+    monkeypatch.setattr("circuitflow.sandbox.shutil.which", lambda name: None)
+    assert isinstance(resolve_sandbox("auto"), LocalSandbox)  # warned fallback, never silent
+
+
+def test_resolve_os_backend_names():
+    from circuitflow.sandbox import (BubblewrapSandbox, SeatbeltSandbox,
+                                     SystemdSandbox, WindowsJobSandbox)
+
+    assert isinstance(resolve_sandbox("seatbelt"), SeatbeltSandbox)
+    assert isinstance(resolve_sandbox("bwrap"), BubblewrapSandbox)
+    assert isinstance(resolve_sandbox("systemd"), SystemdSandbox)
+    assert isinstance(resolve_sandbox("windows-job"), WindowsJobSandbox)
+    assert isinstance(resolve_sandbox({"backend": "systemd", "memory": "1G"}), SystemdSandbox)

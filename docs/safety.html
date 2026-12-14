@@ -129,13 +129,15 @@ in separate worktrees. See <a href="harness.html">Harness</a>.</li>
 <li><strong>Exit validation</strong> — harness exit operations are
 validated by the lib; a session that ends without a valid exit fails
 loudly.</li>
-<li><strong>Shell sandbox (opt-in)</strong> —
-<code>sandbox="docker"</code> on a harness runs shell commands in a
-throwaway container (project mounted, network off by default, memory/cpu
-caps available); a custom object with
-<code>run(command, cwd, timeout)</code> is the microVM/remote seam. The
-default shell is still the host’s, and worktree isolation is still not
-an OS sandbox — neither is described as stronger than it is.</li>
+<li><strong>Shell sandbox (opt-in)</strong> — <code>sandbox=</code> on a
+harness contains the shell where the code runs: <code>"docker"</code>
+(anywhere Docker runs), <code>"auto"</code> (the host’s OS sandbox —
+Seatbelt/macOS, bubblewrap or systemd-run/Linux, Job Objects/Windows —
+falling through what the host has and warning if it lands on the local
+shell), or your own object with <code>run(command, cwd, timeout)</code>
+— the microVM/remote seam. The default shell is still the host’s, and
+worktree isolation is still not an OS sandbox — neither is described as
+stronger than it is.</li>
 <li><strong>Guardrail hooks</strong> — your validators at the seams:
 <code>@agent(..., input_guards=[...], output_guards=[...])</code> runs
 callables on the material going in and the result coming out;

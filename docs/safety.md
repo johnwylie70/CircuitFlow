@@ -45,12 +45,15 @@ and configuration, never code, and never logged.
   worktrees. See [Harness](harness.md).
 - **Exit validation** — harness exit operations are validated by the
   lib; a session that ends without a valid exit fails loudly.
-- **Shell sandbox (opt-in)** — `sandbox="docker"` on a harness runs
-  shell commands in a throwaway container (project mounted,
-  network off by default, memory/cpu caps available); a custom object
-  with `run(command, cwd, timeout)` is the microVM/remote seam. The
-  default shell is still the host's, and worktree isolation is still
-  not an OS sandbox — neither is described as stronger than it is.
+- **Shell sandbox (opt-in)** — `sandbox=` on a harness contains the
+  shell where the code runs: `"docker"` (anywhere Docker runs),
+  `"auto"` (the host's OS sandbox — Seatbelt/macOS, bubblewrap or
+  systemd-run/Linux, Job Objects/Windows — falling through what the
+  host has and warning if it lands on the local shell), or your own
+  object with `run(command, cwd, timeout)` — the microVM/remote seam.
+  The default shell is still the host's, and worktree isolation is
+  still not an OS sandbox — neither is described as stronger than
+  it is.
 - **Guardrail hooks** — your validators at the seams: `@agent(...,
   input_guards=[...], output_guards=[...])` runs callables on the
   material going in and the result coming out; `@harness(...,

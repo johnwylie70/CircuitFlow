@@ -159,15 +159,32 @@ parallel stations cannot collide. The `shell` tool is the host's own
 shell unless you give it a sandbox backend:
 
 ```python
-@harness(brief="…", tools=["files", "shell"], sandbox="docker")
+@harness(brief="…", tools=["files", "shell"], sandbox="docker")   # any platform with Docker
+@harness(brief="…", tools=["files", "shell"], sandbox="auto")     # this host's OS sandbox
 @harness(brief="…", tools=["files", "shell"],
-         sandbox={"image": "python:3.12-slim", "network": False, "memory": "512m"})
+         sandbox={"backend": "systemd", "memory": "512M"})        # Linux server, no container
 ```
 
-`"docker"` runs each command in a throwaway container with the project
-mounted at `/workspace`, network off unless you allow it, memory/cpu
-caps if you set them (needs Docker on PATH; without it the tool
-reports why instead of crashing the session). `sandbox=` also accepts
-any object with `run(command, cwd, timeout)` — that is the seam a
-microVM or remote executor plugs into. Default remains the local host
-shell, named as such: see [Safety and governance](safety.md).
+Backends, by where your code runs:
+
+- **`"docker"`** — a throwaway container per command, project mounted
+  at `/workspace`, network off unless you allow it. Works anywhere
+  Docker does: laptop, CI, server.
+- **`"auto"`** — the host's own OS sandbox, falling through whatever
+  the machine actually has: Seatbelt on macOS (writes confined to the
+  project, network off), bubblewrap then systemd-run then docker on
+  Linux, Job Objects on Windows. Landing on the unsandboxed local
+  shell logs a warning — it never happens silently.
+- **`"systemd"`** — `systemd-run` user scope on a Linux server or VM:
+  private tmp, read-only system with only the project writable,
+  private network, memory/cpu caps. No container required.
+- **`"seatbelt"` / `"bwrap"` / `"windows-job"`** — one explicit OS
+  backend (Windows Job Objects cap processes/memory and kill the tree
+  on close; they do not confine the filesystem, and say so).
+- **Your object** — anything with `run(command, cwd, timeout)`; that
+  is the seam a microVM or remote executor plugs into.
+
+Naming a backend the host cannot run fails with a named error the
+model sees as the tool's stderr, not a crashed session. Default
+remains the local host shell, named as such: see
+[Safety and governance](safety.md).
