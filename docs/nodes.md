@@ -110,20 +110,30 @@ A few canvas nodes only *show* something — a chart, a web widget, a
 standalone program to execute, so they deliberately have no node
 function. Everything that *does* something has one.
 
-## Where each piece runs
+## Installing the extras
 
-| | Desktop pip | Pyodide (browser) | iOS bundled Python |
-|---|---|---|---|
-| Tier-1 families | ✓ | ✓ | ✓ |
-| imgops Pillow ops | ✓ | ✓ (Pillow bundled) | ✓ (Pillow bundled) |
-| imgops detect ops | ✓ | ✓ (OpenCV in Pyodide's catalog) | ✓ via numpy fallback |
-| database (SQLAlchemy) | ✓ | ✓ (bundled) | ✗ — sqlite stdlib still works |
-| vision (onnxruntime) | ✓ | ✗ named error | ✗ named error |
+`pip install circuitflow` gives you everything above the special
+nodes, standard library only. Each heavier family is one extra, and
+every extra is a normal wheel for your platform — macOS, Windows and
+Linux all covered:
 
-Where a backend is not available — iOS has no OpenCV, say — the call
-fails with a clear, named error instead of a half-result, and the
-Pillow-only and numpy paths above keep working. On a normal pip
-install every row above works; the extras are the only question.
+```bash
+pip install circuitflow[images]    # Pillow + OpenCV for imgops
+pip install circuitflow[vision]    # OCR + background removal (RapidOCR, snipbg)
+pip install circuitflow[db]        # SQLAlchemy for non-sqlite engines
+pip install circuitflow[docs]      # weasyprint for PDF rendering
+pip install circuitflow[tovec]     # vtracer for raster -> SVG
+pip install circuitflow[stores]    # Chroma vector store
+pip install circuitflow[serve]     # FastAPI + uvicorn webhook serving
+```
+
+Two honest platform notes. The vision extra needs an `onnxruntime`
+wheel for your Python version — current ones for the common platforms
+and versions; on a Python with no wheel yet, the call fails naming
+`circuitflow[vision]` rather than pretending. And image *detection*
+ops (`imgops` contours/shapes) use OpenCV where it is installed and
+fall back to a pure-numpy implementation where it is not, so they keep
+working either way. Everything else is platform-independent Python.
 
 ## Example: folders in, summaries out
 

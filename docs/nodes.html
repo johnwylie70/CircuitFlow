@@ -328,84 +328,52 @@ path or URL</td>
 widget, a 3D view. In the editor they are presentation; there is nothing
 for a standalone program to execute, so they deliberately have no node
 function. Everything that <em>does</em> something has one.</p>
-<h2 id="where-each-piece-runs">Where each piece runs</h2>
-<table>
-<colgroup>
-<col style="width: 25%" />
-<col style="width: 25%" />
-<col style="width: 25%" />
-<col style="width: 25%" />
-</colgroup>
-<thead>
-<tr>
-<th></th>
-<th>Desktop pip</th>
-<th>Pyodide (browser)</th>
-<th>iOS bundled Python</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Tier-1 families</td>
-<td>✓</td>
-<td>✓</td>
-<td>✓</td>
-</tr>
-<tr>
-<td>imgops Pillow ops</td>
-<td>✓</td>
-<td>✓ (Pillow bundled)</td>
-<td>✓ (Pillow bundled)</td>
-</tr>
-<tr>
-<td>imgops detect ops</td>
-<td>✓</td>
-<td>✓ (OpenCV in Pyodide’s catalog)</td>
-<td>✓ via numpy fallback</td>
-</tr>
-<tr>
-<td>database (SQLAlchemy)</td>
-<td>✓</td>
-<td>✓ (bundled)</td>
-<td>✗ — sqlite stdlib still works</td>
-</tr>
-<tr>
-<td>vision (onnxruntime)</td>
-<td>✓</td>
-<td>✗ named error</td>
-<td>✗ named error</td>
-</tr>
-</tbody>
-</table>
-<p>Where a backend is not available — iOS has no OpenCV, say — the call
-fails with a clear, named error instead of a half-result, and the
-Pillow-only and numpy paths above keep working. On a normal pip install
-every row above works; the extras are the only question.</p>
+<h2 id="installing-the-extras">Installing the extras</h2>
+<p><code>pip install circuitflow</code> gives you everything above the
+special nodes, standard library only. Each heavier family is one extra,
+and every extra is a normal wheel for your platform — macOS, Windows and
+Linux all covered:</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow<span class="pp">[</span><span class="ss">images</span><span class="pp">]</span>    <span class="co"># Pillow + OpenCV for imgops</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow<span class="pp">[</span><span class="ss">vision</span><span class="pp">]</span>    <span class="co"># OCR + background removal (RapidOCR, snipbg)</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow<span class="pp">[</span><span class="ss">db</span><span class="pp">]</span>        <span class="co"># SQLAlchemy for non-sqlite engines</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow<span class="pp">[</span><span class="ss">docs</span><span class="pp">]</span>      <span class="co"># weasyprint for PDF rendering</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow<span class="pp">[</span><span class="ss">tovec</span><span class="pp">]</span>     <span class="co"># vtracer for raster -&gt; SVG</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow<span class="pp">[</span><span class="ss">stores</span><span class="pp">]</span>    <span class="co"># Chroma vector store</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow<span class="pp">[</span><span class="ss">serve</span><span class="pp">]</span>     <span class="co"># FastAPI + uvicorn webhook serving</span></span></code></pre></div>
+<p>Two honest platform notes. The vision extra needs an
+<code>onnxruntime</code> wheel for your Python version — current ones
+for the common platforms and versions; on a Python with no wheel yet,
+the call fails naming <code>circuitflow[vision]</code> rather than
+pretending. And image <em>detection</em> ops (<code>imgops</code>
+contours/shapes) use OpenCV where it is installed and fall back to a
+pure-numpy implementation where it is not, so they keep working either
+way. Everything else is platform-independent Python.</p>
 <h2 id="example-folders-in-summaries-out">Example: folders in, summaries
 out</h2>
 <p>The classic batch pipeline, whole file — files node in, plain loop,
 save node out:</p>
-<div class="sourceCode" id="cb2"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> <span class="bu">file</span>, files, save</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> summarise(doc: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    words <span class="op">=</span> <span class="bu">len</span>(<span class="bu">file</span>.read(doc[<span class="st">&quot;path&quot;</span>]).split())</span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">&quot;file&quot;</span>: doc[<span class="st">&quot;name&quot;</span>], <span class="st">&quot;words&quot;</span>: words}</span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> process(<span class="bu">input</span>: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>    docs <span class="op">=</span> files.iterate(<span class="bu">input</span>[<span class="st">&quot;folder&quot;</span>])          <span class="co"># descriptors, sorted</span></span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>    rows <span class="op">=</span> [summarise(d) <span class="cf">for</span> d <span class="kw">in</span> docs]             <span class="co"># a loop is a loop</span></span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> save.files(<span class="bu">input</span>[<span class="st">&quot;out&quot;</span>], rows)           <span class="co"># tabular rows -&gt; dataset.csv</span></span></code></pre></div>
 <div class="sourceCode" id="cb3"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> run process.py <span class="at">--input</span> <span class="st">&#39;{&quot;folder&quot;: &quot;inbox&quot;, &quot;out&quot;: &quot;out&quot;}&#39;</span></span></code></pre></div>
-<h2 id="running-a-generated-file">Running a generated file</h2>
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> <span class="bu">file</span>, files, save</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> summarise(doc: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    words <span class="op">=</span> <span class="bu">len</span>(<span class="bu">file</span>.read(doc[<span class="st">&quot;path&quot;</span>]).split())</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">&quot;file&quot;</span>: doc[<span class="st">&quot;name&quot;</span>], <span class="st">&quot;words&quot;</span>: words}</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> process(<span class="bu">input</span>: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>    docs <span class="op">=</span> files.iterate(<span class="bu">input</span>[<span class="st">&quot;folder&quot;</span>])          <span class="co"># descriptors, sorted</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>    rows <span class="op">=</span> [summarise(d) <span class="cf">for</span> d <span class="kw">in</span> docs]             <span class="co"># a loop is a loop</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> save.files(<span class="bu">input</span>[<span class="st">&quot;out&quot;</span>], rows)           <span class="co"># tabular rows -&gt; dataset.csv</span></span></code></pre></div>
 <div class="sourceCode" id="cb4"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> run triage.py <span class="at">--input</span> <span class="st">&#39;{&quot;ticket_id&quot;: 7}&#39;</span>   <span class="co"># NDJSON node events</span></span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> graph triage.py                            <span class="co"># marked-callable inventory</span></span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> triage.py                                       <span class="co"># or just run it</span></span></code></pre></div>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> run process.py <span class="at">--input</span> <span class="st">&#39;{&quot;folder&quot;: &quot;inbox&quot;, &quot;out&quot;: &quot;out&quot;}&#39;</span></span></code></pre></div>
+<h2 id="running-a-generated-file">Running a generated file</h2>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> run triage.py <span class="at">--input</span> <span class="st">&#39;{&quot;ticket_id&quot;: 7}&#39;</span>   <span class="co"># NDJSON node events</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> graph triage.py                            <span class="co"># marked-callable inventory</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> triage.py                                       <span class="co"># or just run it</span></span></code></pre></div>
 
 </main>
 </body>
