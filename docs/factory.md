@@ -91,8 +91,9 @@ body, below under "Naming and the service loop".
   serves openly on loopback only, and refuses a non-loopback bind. For a
   team, per-user logins with roles instead:
   `serve(users={"alice": ("…", "operator"), "bob": ("…", "viewer")})` —
-  viewers read the board, operators change it (see
-  [Safety](safety.md)).
+  viewers read the board, operators change it. Or your identity
+  provider's tokens directly: `serve(oidc={"issuer": "https://…",
+  "audience": "circuitflow-board"})` (see [Safety](safety.md)).
 - **Pipeline** — the station roles in order. Each role has a default title, a
   default brief at `briefs/<role>.md` (editable), default exit operations and a
   default tool surface. Naming the role is enough.

@@ -1971,6 +1971,7 @@ class Factory:
               host: str = "127.0.0.1", port: Optional[int] = None,
               password: Optional[str] = None,
               users: Optional[Dict[str, Any]] = None,
+              oidc: Optional[Dict[str, Any]] = None,
               board_ui: Optional[bool] = None,
               start_paused: bool = False) -> Dict[str, Any]:
         """Run the plant until stopped: watch, claim, allocate, walk, gate.
@@ -1989,7 +1990,7 @@ class Factory:
         served board behind a login.
         """
         serving_password = self._serving(board_ui, host, password,
-                                         has_users=bool(users))
+                                         has_users=bool(users) or bool(oidc))
         watcher_stop = stop_event or threading.Event()
         self._watcher_stop = watcher_stop
         paused = threading.Event()
@@ -2007,7 +2008,7 @@ class Factory:
                         seeded.save({"laneNames": merged})
                 server = BoardServer(self._board,
                                      password=(serving_password or None) if serving_password != "users" else None,
-                                     users=users,
+                                     users=users, oidc=oidc,
                                      config=BoardConfig(self._config_path()),
                                      project_label=str(self._root), queue=self.queue,
                                      on_pause=paused.set, on_resume=paused.clear,

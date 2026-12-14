@@ -34,8 +34,14 @@ and configuration, never code, and never logged.
   and must return truthy; falsy or raising fails closed with 401. The
   verifier itself is your SDK — circuitflow owns the seam, not your
   identity provider. See [In production](enterprise.md#deploying-apis-and-workers).
-- **Planned** — SSO/OIDC in front of the board (the `users=` map is
-  the seam it would replace). No SSO is claimed today.
+- **SSO/OIDC (header tokens)** — `serve(oidc={"issuer": …, "audience":
+  …})` accepts `Authorization: Bearer` tokens from your identity
+  provider, verified RS256 against its JWKS with stdlib only (no JWT
+  dependency; expiry/issuer/audience checked, keys cached per kid).
+  The board role comes from the token's role claim — valid token with
+  no recognized role is a viewer. The browser login dance (redirect
+  flows) still belongs to your IdP proxy in front; this is the
+  verified-token seam it can hand headers to.
 
 ## Guardrails and sandboxing
 

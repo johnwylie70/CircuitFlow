@@ -768,7 +768,8 @@ class BoardServer:
                  username: Optional[str] = None,
                  station_names: Optional[List[str]] = None,
                  on_spec_split: Optional[Any] = None,
-                 users: Optional[Dict[str, Any]] = None) -> None:
+                 users: Optional[Dict[str, Any]] = None,
+                 oidc: Optional[Dict[str, Any]] = None) -> None:
         self.board = board
         self.password = password
         #: Per-user passwords with roles: {username: (password, "operator"|"viewer")}.
@@ -776,6 +777,12 @@ class BoardServer:
         #: config) is operator-only. When set, login is per-user and the
         #: shared `password=` applies to nobody.
         self.users: Dict[str, Any] = dict(users or {})
+        #: SSO: {"issuer", "audience", "jwks_url"?, "role_claim"?} — an
+        #: `Authorization: Bearer <IdP token>` header authenticates beside
+        #: (or instead of) the cookie login; the role comes from the
+        #: verified token's role claim (default least-privilege viewer).
+        self.oidc: Dict[str, Any] = dict(oidc or {})
+        self._jwks_cache: Dict[str, Any] = {"kid": None, "doc": None}
         for _name, _entry in self.users.items():
             _pw, _role = _entry
             if _role not in ("operator", "viewer"):
@@ -798,6 +805,30 @@ class BoardServer:
         self._lock = threading.Lock()
         self._httpd: Optional[ThreadingHTTPServer] = None
         self._thread: Optional[threading.Thread] = None
+
+    def oidc_claims(self, token: str) -> Optional[Dict[str, Any]]:
+        """Verified OIDC claims for a bearer token, or None. JWKS is
+        cached per kid; an unknown kid refetches once (key rotation)."""
+        if not self.oidc or not token:
+            return None
+        from . import oidc as _oidc_mod
+
+        issuer = self.oidc.get("issuer")
+        jwks_url = self.oidc.get("jwks_url") or (
+            str(issuer).rstrip("/") + "/.well-known/jwks.json" if issuer else None)
+        doc = self._jwks_cache.get("doc")
+        claims = _oidc_mod.verify_token(
+            token, issuer=issuer, audience=self.oidc.get("audience"),
+            jwks=doc, jwks_url=jwks_url)
+        if claims is None and jwks_url:
+            try:
+                doc = _oidc_mod.fetch_jwks(jwks_url)
+            except Exception:
+                return None
+            self._jwks_cache["doc"] = doc
+            claims = _oidc_mod.verify_token(
+                token, issuer=issuer, audience=self.oidc.get("audience"), jwks=doc)
+        return claims
 
     def display_name(self) -> str:
         """The wordmark text: board-edited config, else factory(board_name=), else CircuitFlow."""
@@ -1103,8 +1134,16 @@ class BoardServer:
                 merged.update(headers or {})
                 self._send(302, "", headers=merged)
 
+            def _bearer_claims(self):
+                auth = self.headers.get("Authorization") or ""
+                if not auth.lower().startswith("bearer "):
+                    return None
+                return server.oidc_claims(auth[7:].strip())
+
             def _authed(self) -> bool:
-                if not server.password and not server.users:
+                if server.oidc and self._bearer_claims() is not None:
+                    return True
+                if not server.password and not server.users and not server.oidc:
                     return True
                 jar = cookies.SimpleCookie()
                 try:
@@ -1116,6 +1155,12 @@ class BoardServer:
                     return token in server._sessions
 
             def _session_role(self) -> str:
+                claims = self._bearer_claims()
+                if claims is not None:
+                    from circuitflow.oidc import role_from_claims
+
+                    return role_from_claims(
+                        claims, str(server.oidc.get("role_claim") or "role"))
                 jar = cookies.SimpleCookie()
                 try:
                     jar.load(self.headers.get("Cookie") or "")
