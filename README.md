@@ -6,6 +6,10 @@
 
 You can also visuallly design, debug and test workflows and factories in Circuitry Studio if you prefer and it generates the code too.
 
+```bash
+pip install circuitflow
+```
+
 ## The pieces
 
 Eight of them carry the whole design.
@@ -104,8 +108,11 @@ status, and the rest of the API.
 
 ## It runs on its own
 
-```
-python triage.py             # or: circuitflow run triage.py
+```bash
+circuitflow run triage.py --input '{"ticket_id": 7}'   # traced, recorded
+circuitflow runs                                       # list recorded runs
+circuitflow inspect <run-id>                           # one run, every node event
+python triage.py                                       # same flow, no record
 ```
 
 The decorators are real runtime objects. The file names the **role** of each integration, and a CONFIG block at the top names the engine:
@@ -165,6 +172,12 @@ Python 3.9 or newer; the core library is standard-library only:
 pip install circuitflow
 ```
 
+The dialects are the integration surface: CircuitFlow — and Circuitry
+Studio, which generates the code — works with the agent/workflow
+frameworks a team already runs, legacy or preferred. Generate a workflow
+directly in their dialect (two-way with the canvas), run their graphs as
+factory lane bodies, or open their existing files in Studio.
+
 Optional extras, only if you use them: `circuitflow[langgraph]`,
 `circuitflow[adk]`, `circuitflow[maf]`, `circuitflow[openai]`,
 `circuitflow[beeai]`, `circuitflow[crewai]`, `circuitflow[llama]`,
@@ -177,8 +190,10 @@ clone this repository and `pip install -e .`.
 ## Docs
 
 The [docs](docs/) cover models, agents, harness sessions, knowledge, procedures,
-flows, and [node functions](docs/nodes.md) — what every canvas node compiles
-to and the library calls underneath. They live in this repository; Circuitry's user help will carry a
+flows, [node functions](docs/nodes.md) — what every canvas node compiles
+to and the library calls underneath — factories, and running in
+production ([run records](docs/enterprise.md), `circuitflow runs` / `inspect`).
+They live in this repository; Circuitry's user help will carry a
 copy at release, so the two never describe different software.
 
 ## Author
