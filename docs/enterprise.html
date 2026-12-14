@@ -256,11 +256,12 @@ are not server-sent events — and
 <code>lambda_handler(stream=True)</code> says that at build instead of
 pretending. Your flow file is untouched either way: streaming is about
 who is listening, not how the flow is written.</p>
-<p>This streams <em>node events</em>, not model tokens. The
-<code>Model</code> protocol’s <code>complete()</code> returns a finished
-reply, so token-by-token generation is not a seam CircuitFlow adds — if
-a UI needs live tokens, stream from your provider’s own API in a tool
-and surface its frames as tool results.</p>
+<p>Token-level streaming is the other seam: providers implement
+<code>stream_complete()</code> (text deltas, closing with the assembled
+reply — tool calls included), and <code>@agent(on_token=...)</code>
+forwards each delta as it arrives; the serve-dialect SSE above streams
+node events. Budget and fallback wrappers pass streaming through
+unchanged.</p>
 <h3 id="testing-and-evaluating">Testing and evaluating</h3>
 <p>Fake the model by binding, evaluate by cases — no credential, no
 network, nothing hosted:</p>

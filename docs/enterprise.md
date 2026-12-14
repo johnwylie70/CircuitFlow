@@ -216,11 +216,11 @@ that at build instead of pretending. Your flow file is untouched
 either way: streaming is about who is listening, not how the flow is
 written.
 
-This streams *node events*, not model tokens.
-The `Model` protocol's `complete()` returns a finished reply, so
-token-by-token generation is not a seam CircuitFlow adds — if a UI
-needs live tokens, stream from your provider's own API in a tool and
-surface its frames as tool results.
+Token-level streaming is the other seam: providers implement
+`stream_complete()` (text deltas, closing with the assembled reply —
+tool calls included), and `@agent(on_token=...)` forwards each delta
+as it arrives; the serve-dialect SSE above streams node events.
+Budget and fallback wrappers pass streaming through unchanged.
 
 ### Testing and evaluating
 

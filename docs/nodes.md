@@ -47,7 +47,7 @@ Standard library only — `pip install circuitflow` covers all of it.
 | Save | `save.files(dest, items)` — tabular data saves as one CSV |
 | Confirmation / Choice / Form / Message / File Upload | `ui.confirm()`, `ui.choice([...])`, `ui.form([...])`, `ui.message(...)`, `ui.file()` |
 | Vector Store (as a step) | `vectorstore.search(store, query=..., top_k=...)` — `register(name, store)` / `configure(CONFIG)` / `get(name)` |
-| MCP | Consume: `mcp.tools(server_id, filter=[...])` — servers via `register_server(id, command=[...])` or `configure(CONFIG)`, `close_all()` to stop them. Create: `mcp.serve_stdio([fn, ...])` exposes your functions as a server |
+| MCP | Consume: `mcp.tools(server_id, filter=[...])` — local stdio servers via `register_server(id, command=[...])`, remote Streamable-HTTP via `register_server(id, url=…, token_env=…)` or CONFIG, `close_all()` to stop them. Create: `mcp.serve_stdio([fn, ...])` exposes your functions as a server |
 | Trigger (schedule) | `@schedule(cron="30 9 * * *")`, `@schedule(every=60)`, `@schedule(daily="09:30")`; `next_run(spec_or_fn)` says when one fires next |
 | (anywhere) | `env("API_KEY")` |
 

@@ -183,3 +183,30 @@ def test_elevenlabs_wire_over_stub():
         assert "/text-to-speech/voice-9" in seen["path"]
     finally:
         httpd.shutdown()
+
+
+def test_voice_session_as_flow_step_and_route(speech_server):
+    from circuitflow.voice import voice_route
+
+    session = VoiceSession(
+        lambda text: "paged" if "down" in text else "ok",
+        transcriber=OpenAICompatTranscriber(base_url=speech_server),
+        synthesizer=OpenAICompatSynthesizer(base_url=speech_server))
+
+    # As a step inside a flow body:
+    def triage(input: dict) -> dict:
+        result = session(input["audio"])
+        return {"urgent": "down" in result["transcript"], "reply": result["reply"]}
+
+    assert triage({"audio": b"RIFFfake"}) == {"urgent": True, "reply": "paged"}
+
+    # As a serving route:
+    import base64
+
+    route = voice_route(session)
+    out = route({"audio_b64": base64.b64encode(b"RIFFfake").decode()})
+    assert out["transcript"] == "checkout is down"
+    assert base64.b64decode(out["audio_b64"]) == b"FAKE-MP3-AUDIO-BYTES"
+
+    with pytest.raises(CircuitFlowError, match="audio_b64"):
+        route({})

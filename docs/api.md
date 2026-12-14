@@ -21,6 +21,7 @@ covers the top block; the rest live under their modules.
 | `tool` / `Tool` / `define_tool` | A Python function as a model-callable tool | [Agents](agents.md) |
 | `proc` | Mark a function for automatic exposure as a tool | [Procedures](procedures.md) |
 | `stations` | Proxy usable inside a longform lane: `stations.build(work)` | [Factory](factory.md) |
+| `skills` / `load_skills` | SKILL.md packages appended to agent prompts / harness briefs | [Agents](agents.md#skills) |
 
 ## Models — `circuitflow.models`
 
@@ -57,7 +58,7 @@ function is called). Call examples for all of these are on
 | `save` | `files(dest, items)` — tabular rows save as one CSV |
 | `ui` | `confirm(prompt)` · `choice(options, prompt)` · `form(fields, prompt)` · `message(text)` · `file(prompt)` — prompts in a terminal, auto-decide headless, park under `--park` |
 | `vectorstore` | `search(store, query=, top_k=)` · `register(name, store)` · `configure(CONFIG)` · `get(name)` |
-| `mcp` | Consume: `tools(server_id, filter=)` → Tools · `register_server(id, command=)` · `configure(CONFIG)` · `close_all()` · Create: `serve_stdio(tools)` — your functions as an MCP server over stdio |
+| `mcp` | Consume: `tools(server_id, filter=)` → Tools · `register_server(id, command=)` or `register_server(id, url=, token_env=)` · `configure(CONFIG)` · `close_all()` · Create: `serve_stdio(tools)` — your functions as an MCP server over stdio |
 | `env` | `env(name, default=None)` |
 | `schedule` | `@schedule(cron=…)` / `@schedule(every=seconds)` / `@schedule(daily="HH:MM")` · `next_run(spec_or_fn)` |
 | `store` | `@store` — marks a retrieval helper (editor signal, inert at runtime) |

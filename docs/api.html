@@ -159,6 +159,11 @@ href="tutorial.html">Tutorial</a></td>
 <code>stations.build(work)</code></td>
 <td><a href="factory.html">Factory</a></td>
 </tr>
+<tr>
+<td><code>skills</code> / <code>load_skills</code></td>
+<td>SKILL.md packages appended to agent prompts / harness briefs</td>
+<td><a href="agents.html#skills">Agents</a></td>
+</tr>
 </tbody>
 </table>
 <h2 id="models-circuitflow.models">Models —
@@ -295,7 +300,8 @@ park under <code>--park</code></td>
 <tr>
 <td><code>mcp</code></td>
 <td>Consume: <code>tools(server_id, filter=)</code> → Tools ·
-<code>register_server(id, command=)</code> ·
+<code>register_server(id, command=)</code> or
+<code>register_server(id, url=, token_env=)</code> ·
 <code>configure(CONFIG)</code> · <code>close_all()</code> · Create:
 <code>serve_stdio(tools)</code> — your functions as an MCP server over
 stdio</td>

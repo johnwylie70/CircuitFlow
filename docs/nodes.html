@@ -166,11 +166,13 @@ CSV</td>
 </tr>
 <tr>
 <td>MCP</td>
-<td>Consume: <code>mcp.tools(server_id, filter=[...])</code> — servers
-via <code>register_server(id, command=[...])</code> or
-<code>configure(CONFIG)</code>, <code>close_all()</code> to stop them.
-Create: <code>mcp.serve_stdio([fn, ...])</code> exposes your functions
-as a server</td>
+<td>Consume: <code>mcp.tools(server_id, filter=[...])</code> — local
+stdio servers via <code>register_server(id, command=[...])</code>,
+remote Streamable-HTTP via
+<code>register_server(id, url=…, token_env=…)</code> or CONFIG,
+<code>close_all()</code> to stop them. Create:
+<code>mcp.serve_stdio([fn, ...])</code> exposes your functions as a
+server</td>
 </tr>
 <tr>
 <td>Trigger (schedule)</td>

@@ -287,6 +287,17 @@ class VoiceSession:
         self.synthesizer = synthesizer
         self.history = []
 
+    def __call__(self, audio: bytes, mime: str = "audio/wav") -> Dict[str, Any]:
+        """The session as a workflow step: audio in, turn result out.
+
+        Inside a @flow body this reads like the other node functions:
+
+            result = voice_session(wav_bytes)
+            if "down" in result["transcript"]:
+                page_oncall(...)
+        """
+        return self.turn(audio, mime)
+
     def turn(self, audio: bytes, mime: str = "audio/wav",
              synthesize: bool = True) -> Dict[str, Any]:
         """One full turn. Returns {transcript, reply, audio|None} and
@@ -313,6 +324,40 @@ class VoiceSession:
             yield {"type": "audio", "chunk": chunk}
 
 
+def voice_route(session: VoiceSession, *, synthesize: bool = True) -> Callable[[Any], Any]:
+    """A serve-ready flow callable for a voice session.
+
+    Payload in (JSON):  {"audio_b64": …, "mime": "audio/wav"}
+    Result out (JSON):  {"transcript": …, "reply": …, "audio_b64": …|None}
+
+    Drop it into any serve dialect or bundle like any other flow:
+
+        app = build_app({"/voice": voice_route(session)})
+
+    so the workflow host and the voice providers stay independent
+    deployment choices, exactly like sandbox endpoints.
+    """
+    import base64 as _b64
+
+    def route(payload: Any) -> Dict[str, Any]:
+        payload = payload if isinstance(payload, dict) else {}
+        encoded = payload.get("audio_b64") or payload.get("audio")
+        if not encoded:
+            raise CircuitFlowError(
+                "voice route needs payload['audio_b64'] (base64 audio)")
+        audio = _b64.b64decode(str(encoded))
+        result = session.turn(audio, str(payload.get("mime") or "audio/wav"),
+                              synthesize=synthesize)
+        return {
+            "transcript": result["transcript"],
+            "reply": result["reply"],
+            "audio_b64": (_b64.b64encode(result["audio"]).decode("ascii")
+                          if result["audio"] is not None else None),
+        }
+
+    return route
+
+
 def voice_from_config(config: Dict[str, Any], step: Callable[[Any], Any]) -> VoiceSession:
     """A VoiceSession from CONFIG["voice"] = {"stt": {...}, "tts": {...}}.
 
@@ -328,4 +373,4 @@ def voice_from_config(config: Dict[str, Any], step: Callable[[Any], Any]) -> Voi
 __all__ = ["OpenAICompatTranscriber", "OpenAICompatSynthesizer",
            "DeepgramTranscriber", "DeepgramSynthesizer",
            "ElevenLabsTranscriber", "ElevenLabsSynthesizer",
-           "VoiceSession", "voice_from_config"]
+           "VoiceSession", "voice_from_config", "voice_route"]

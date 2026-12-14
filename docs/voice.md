@@ -156,6 +156,36 @@ same pattern — REST in, transcript/audio out, wrapped in the two
 methods. If a provider is async-job shaped (submit, poll, fetch),
 wrap the poll inside `transcribe()`; the session never knows.
 
+## In a workflow
+
+A session is a step like any other node function. Inside a `@flow`
+it reads exactly like one — audio in, turn result out, then ordinary
+Python branches on it:
+
+```python
+from circuitflow import flow
+
+@flow
+def phone_line(input: dict) -> dict:
+    result = voice_session(input["audio"])
+    if "down" in result["transcript"]:
+        return page_oncall({"transcript": result["transcript"]})
+    return {"reply": result["reply"], "audio": result["audio"]}
+```
+
+And as the front door: `voice_route(session)` is an ordinary flow
+callable — payload `{"audio_b64": …, "mime": …}` in,
+`{"transcript", "reply", "audio_b64"}` out — so it drops into any
+serve dialect or bundle target unchanged, while the voice providers
+stay their own deployment choice in `CONFIG["voice"]`:
+
+```python
+from circuitflow.serve import build_app
+from circuitflow.voice import voice_route
+
+app = build_app({"/voice": voice_route(session)})
+```
+
 ## Scope
 
 Turn-based voice: a clip in, an answer out. Duplex realtime agents

@@ -214,6 +214,30 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a hr
 same pattern — REST in, transcript/audio out, wrapped in the two
 methods. If a provider is async-job shaped (submit, poll, fetch), wrap
 the poll inside <code>transcribe()</code>; the session never knows.</p>
+<h2 id="in-a-workflow">In a workflow</h2>
+<p>A session is a step like any other node function. Inside a
+<code>@flow</code> it reads exactly like one — audio in, turn result
+out, then ordinary Python branches on it:</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> flow</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="at">@flow</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> phone_line(<span class="bu">input</span>: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    result <span class="op">=</span> voice_session(<span class="bu">input</span>[<span class="st">&quot;audio&quot;</span>])</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="st">&quot;down&quot;</span> <span class="kw">in</span> result[<span class="st">&quot;transcript&quot;</span>]:</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> page_oncall({<span class="st">&quot;transcript&quot;</span>: result[<span class="st">&quot;transcript&quot;</span>]})</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">&quot;reply&quot;</span>: result[<span class="st">&quot;reply&quot;</span>], <span class="st">&quot;audio&quot;</span>: result[<span class="st">&quot;audio&quot;</span>]}</span></code></pre></div>
+<p>And as the front door: <code>voice_route(session)</code> is an
+ordinary flow callable — payload
+<code>{"audio_b64": …, "mime": …}</code> in,
+<code>{"transcript", "reply", "audio_b64"}</code> out — so it drops into
+any serve dialect or bundle target unchanged, while the voice providers
+stay their own deployment choice in <code>CONFIG["voice"]</code>:</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.serve <span class="im">import</span> build_app</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.voice <span class="im">import</span> voice_route</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>app <span class="op">=</span> build_app({<span class="st">&quot;/voice&quot;</span>: voice_route(session)})</span></code></pre></div>
 <h2 id="scope">Scope</h2>
 <p>Turn-based voice: a clip in, an answer out. Duplex realtime agents
 (live interruption, barge-in, sub-second latency over websockets) are a

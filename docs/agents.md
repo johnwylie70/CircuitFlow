@@ -41,6 +41,40 @@ calls when you really do want raw messages out.
 - A model that returns prose ends the step. A model that asks for tools keeps
   going, up to `max_steps` (default 20).
 
+## Streaming tokens
+
+When a UI needs the reply as it is generated, `@agent(on_token=...)`
+forwards each text delta as the provider streams it — the step still
+returns the finished, coerced result, and tool-calling replies stream
+too (fragments assemble into the final reply):
+
+```python
+@agent(model="fast", on_token=lambda delta: print(delta, end="", flush=True))
+def draft(ticket: dict) -> str:
+    'Draft a reply.'
+```
+
+Providers without `stream_complete()` simply call `complete()` —
+`on_token` then fires once with the full text. Direct model use
+streams the same way: `model.stream_complete(messages)` yields
+`{"type": "text", "delta": …}` events closing with
+`{"type": "reply", "reply": Reply}`.
+
+## Skills
+
+Filesystem packages of standing expertise — a folder with `SKILL.md`
+(frontmatter `name`/`description`, then the instructions) — load into
+the prompt by pointing `skills=` at them. Versioned with the project
+like briefs; editing expertise never touches flow code:
+
+```python
+@agent(model="fast", skills=["skills/billing", "skills/tone"])
+def support(ticket: dict) -> str: ...
+```
+
+`@harness(..., skills=[...])` appends the same sections to the brief.
+Load anywhere with `circuitflow.skills.load_skills(path)`.
+
 ## Guardrails
 
 Validators at the seams, as plain callables — your pydantic schema, a
