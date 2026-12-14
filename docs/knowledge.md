@@ -135,9 +135,11 @@ def answer(ticket: dict) -> str:
 ```
 
 A real deployment swaps that `memory` engine for `http` (your search
-service), `chroma` (`circuitflow[stores]`), or your own engine via
-`register_engine` — the agent and the tool (`search_product_faq`) do not
-change. See [Models](models.md) for bindings and [Node functions](nodes.md)
+service), `chroma` (`circuitflow[stores]`, embeds for you), `qdrant`
+(`circuitflow[qdrant]`) or `pgvector` (`circuitflow[pgvector]`, both
+take pre-vectorized documents or an `embed=` callable), or your own
+engine via `register_engine` — the agent and the tool
+(`search_product_faq`) do not change. See [Models](models.md) for bindings and [Node functions](nodes.md)
 for calling a store as a step (`vectorstore.search(...)`).
 
 ## Pipeline shape

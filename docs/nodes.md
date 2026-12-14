@@ -170,17 +170,26 @@ ticket = api.create_issue(title="…", labels=["auto"])
 Hand the same operations to an agent as tools with `tools=api.tools`.
 Every operation name comes from the manifest's `operationId`s.
 
-### Vector stores with a real backend (`stores`, `circuitflow[stores]`)
+### Vector stores with a real backend (`stores`, extras per engine)
 
 ```python
-from circuitflow.stores import chroma_store, register_engines
+from circuitflow.stores import chroma_store, pgvector_store, qdrant_store, register_engines
 
-store = chroma_store("Product FAQ", documents=[...], path="kb/")   # a ChromaStore
-found = store.search("returns", top_k=3)
+store = chroma_store("Product FAQ", documents=[...], path="kb/")   # a ChromaStore: local, embeds for you
+store = qdrant_store("Product FAQ", url="http://localhost:6333", embed=my_embedder)
+store = pgvector_store("Product FAQ", dsn="postgresql://…/kb", embed=my_embedder)
+found = store.search("returns", top_k=3)     # same Chunk shape from all three
 ```
 
-Or register the engine once and name it in CONFIG like any store:
-`register_engines()`, then `engine="chroma"` in `CONFIG["stores"]`.
+Chroma (`circuitflow[stores]`) is the zero-infra default and embeds
+for you; Qdrant (`circuitflow[qdrant]`, local file or your server) and
+pgvector (`circuitflow[pgvector]`, your Postgres plus the vector
+extension) take pre-vectorized documents or an `embed=` callable —
+they store vectors, they don't make them. Or register all three once
+with `register_engines()` and name the engine in CONFIG
+(`engine="chroma"|"qdrant"|"pgvector"`) like any other store — which
+is what generated code does. Any other vector database plugs in the
+same way via `register_engine` (see [Knowledge](knowledge.md)).
 
 ### Webhook serving (`serve`)
 

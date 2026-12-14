@@ -46,6 +46,8 @@ flask = ["flask"]
 django = ["django"]
 starlette = ["starlette"]
 stores = ["chromadb"]
+qdrant = ["qdrant-client"]
+pgvector = ["psycopg[binary]>=3.1"]
 otel = ["opentelemetry-api", "opentelemetry-sdk"]
 
 [tool.setuptools.packages.find]

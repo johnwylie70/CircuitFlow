@@ -17,11 +17,15 @@ or declaratively through CONFIG, like every other engine:
     CONFIG = {"stores": {"policies": {"engine": "chroma", "path": "./kb",
                                       "documents": ["..."]}}}
 
-Chroma is the zero-infra default (local persistent client, its default
-embedding model downloads once on first use). Embeddings and backends
-stay pluggable through `knowledge.register_engine` — qdrant/pgvector
-are a factory function each, not a fork. The library is a thin layer
-over the industry stores and never a vector database itself (§11).
+Three engines ship: Chroma (zero-infra local default, its embedding
+model downloads once on first use), Qdrant (`circuitflow[qdrant]`,
+local file or your server) and pgvector (`circuitflow[pgvector]`, your
+Postgres plus the vector extension). Chroma embeds for you; the other
+two take pre-vectorized documents or an `embed=` callable — stated in
+their entries below, not hidden. Anything else plugs in through
+`knowledge.register_engine` — a factory function, not a fork. The
+library is a thin layer over the industry stores and never a vector
+database itself (§11).
 
 Scores: Chroma distances become ``1 / (1 + distance)`` so higher is
 always closer, matching the Chunk convention. (onnxruntime — which
@@ -130,16 +134,285 @@ def _chroma_factory(name: str, entry: Mapping[str, Any]) -> ChromaStore:
     )
 
 
+
+# ── shared document/vector handling (qdrant, pgvector) ────────────────────
+
+def _is_vector(value: Any) -> bool:
+    return (isinstance(value, (list, tuple)) and bool(value)
+            and all(isinstance(x, (int, float)) for x in value))
+
+
+def _coerce_documents(documents, embed) -> List[Any]:
+    """[(text, vector|None, source)] from strings, dicts, or (text, vector)."""
+    items = []
+    for doc in documents or ():
+        if isinstance(doc, dict):
+            items.append([str(doc.get("text") or doc.get("content") or ""),
+                          doc.get("vector") or doc.get("embedding"),
+                          doc.get("source")])
+        elif isinstance(doc, (tuple, list)) and len(doc) == 2 and _is_vector(doc[1]):
+            items.append([str(doc[0]), list(doc[1]), None])
+        else:
+            items.append([str(doc), None, None])
+    missing = [i for i, item in enumerate(items) if item[1] is None]
+    if missing:
+        if embed is None:
+            raise CircuitFlowError(
+                "this store engine does not embed for you — pass embed= a "
+                "callable (texts -> vectors), or documents as (text, vector) pairs")
+        vectors = embed([items[i][0] for i in missing])
+        for pos, vec in zip(missing, vectors):
+            items[pos][1] = list(vec)
+    return [(t, list(v), src) for t, v, src in items if t]
+
+
+def _query_vector(query, embed) -> List[float]:
+    if _is_vector(query):
+        return [float(x) for x in query]
+    if embed is None:
+        raise CircuitFlowError(
+            "search needs embed= (a callable texts -> vectors) or a vector query")
+    return [float(x) for x in embed([str(query or "")])[0]]
+
+
+def _dim_of(items, dim):
+    if dim:
+        return int(dim)
+    for _text, vec, _src in items:
+        if vec:
+            return len(vec)
+    raise CircuitFlowError(
+        "vector dimension unknown — pass dim=, an embed= callable, or "
+        "documents carrying vectors")
+
+
+# ── Qdrant ────────────────────────────────────────────────────────────────
+
+def _qdrant_client():
+    try:
+        import qdrant_client
+    except ImportError:
+        raise CircuitFlowError(
+            "the qdrant store engine needs qdrant-client — pip install "
+            "circuitflow[qdrant]")
+    return qdrant_client
+
+
+class QdrantStore:
+    """A Qdrant collection behind the knowledge Store protocol.
+
+    Local by default (file under `.circuitflow/stores/`), or `url=` for
+    your Qdrant server. Documents are (text, vector) pairs/dicts or plain
+    strings with an `embed=` callable — Qdrant does not embed for you.
+    """
+
+    def __init__(self, name: str, *, url: Optional[str] = None,
+                 path: Optional[str] = None, documents=None,
+                 description: str = "", embed=None, dim: Optional[int] = None,
+                 api_key: Optional[str] = None) -> None:
+        qc = _qdrant_client()
+        self.name = name
+        self.description = description
+        self._embed = embed
+        self._collection = slug(name)
+        if url:
+            self._client = qc.QdrantClient(url=url, api_key=api_key)
+        else:
+            self.path = str(path or Path(".circuitflow") / "stores" / (slug(name) + "-qdrant"))
+            self._client = qc.QdrantClient(path=self.path)
+        self._dim = dim
+        items = _coerce_documents(documents, embed)
+        if items or dim:
+            self._ensure_collection(_dim_of(items, dim))
+        if items:
+            self._upsert(items)
+
+    def _ensure_collection(self, dim: int) -> None:
+        qc = _qdrant_client()
+        try:
+            exists = self._client.collection_exists(self._collection)
+        except Exception:
+            exists = False
+        if not exists:
+            self._client.create_collection(
+                collection_name=self._collection,
+                vectors_config=qc.models.VectorParams(
+                    size=int(dim), distance=qc.models.Distance.COSINE))
+
+    def _upsert(self, items) -> int:
+        import uuid as _uuid
+
+        qc = _qdrant_client()
+        points = [
+            qc.models.PointStruct(
+                id=str(_uuid.uuid5(_uuid.NAMESPACE_URL, "%s:%s" % (self.name, text))),
+                vector=[float(x) for x in vec],
+                payload={"text": text, "source": src or self.name})
+            for text, vec, src in items
+        ]
+        self._client.upsert(collection_name=self._collection, points=points)
+        return len(points)
+
+    def add_documents(self, documents, sources=None) -> int:
+        items = _coerce_documents(documents, self._embed)
+        if sources:
+            items = [(t, v, sources[i] if i < len(sources) else s)
+                     for i, (t, v, s) in enumerate(items)]
+        if not items:
+            return 0
+        self._ensure_collection(_dim_of(items, self._dim))
+        return self._upsert(items)
+
+    def search(self, query, top_k: int = 5) -> List[Chunk]:
+        vec = _query_vector(query, self._embed)
+        try:
+            result = self._client.query_points(
+                collection_name=self._collection, query=vec, limit=max(1, top_k))
+            points = result.points
+        except AttributeError:  # older qdrant-client search API
+            points = self._client.search(
+                collection_name=self._collection, query_vector=vec, limit=max(1, top_k))
+        chunks = []
+        for point in points:
+            payload = getattr(point, "payload", None) or {}
+            text = payload.get("text")
+            if not text:
+                continue
+            chunks.append(Chunk(text=text,
+                                source=str(payload.get("source") or self.name),
+                                score=float(getattr(point, "score", 0.0) or 0.0)))
+        return chunks
+
+
+def qdrant_store(name: str, documents=None, *, url: Optional[str] = None,
+                 path: Optional[str] = None, description: str = "",
+                 embed=None, dim: Optional[int] = None) -> QdrantStore:
+    """Construct a Qdrant-backed store directly (hand-written code)."""
+    return QdrantStore(name, url=url, path=path, documents=documents,
+                       description=description, embed=embed, dim=dim)
+
+
+def _qdrant_factory(name: str, entry: Mapping[str, Any]) -> QdrantStore:
+    return QdrantStore(name, url=entry.get("url"), path=entry.get("path"),
+                       documents=entry.get("documents"),
+                       description=str(entry.get("description") or ""),
+                       embed=entry.get("embed"), dim=entry.get("dim"))
+
+
+# ── pgvector ──────────────────────────────────────────────────────────────
+
+def _psycopg():
+    try:
+        import psycopg
+    except ImportError:
+        raise CircuitFlowError(
+            "the pgvector store engine needs psycopg — pip install "
+            "circuitflow[pgvector] (and the pgvector extension in your Postgres)")
+    return psycopg
+
+
+def _vec_literal(vec) -> str:
+    return "[" + ",".join(repr(float(x)) for x in vec) + "]"
+
+
+class PgVectorStore:
+    """A pgvector table in your Postgres behind the Store protocol.
+
+    One table per store (named by slug), cosine distance (`<=>`).
+    Documents are (text, vector) pairs/dicts or plain strings with an
+    `embed=` callable — Postgres stores vectors, it does not make them.
+    """
+
+    def __init__(self, name: str, *, dsn: str, documents=None,
+                 description: str = "", embed=None, dim: Optional[int] = None) -> None:
+        psycopg = _psycopg()
+        self.name = name
+        self.description = description
+        self._embed = embed
+        self._table = '"%s"' % slug(name).replace('"', '""')
+        self._conn = psycopg.connect(dsn)
+        self._dim = dim
+        items = _coerce_documents(documents, embed)
+        if items or dim:
+            self._ensure_table(_dim_of(items, dim))
+        if items:
+            self._insert(items)
+
+    def _ensure_table(self, dim: int) -> None:
+        with self._conn.cursor() as cur:
+            cur.execute("CREATE EXTENSION IF NOT EXISTS vector")
+            cur.execute(
+                "CREATE TABLE IF NOT EXISTS %s (id TEXT PRIMARY KEY, text TEXT NOT NULL,"
+                " source TEXT, embedding vector(%d) NOT NULL)" % (self._table, int(dim)))
+        self._conn.commit()
+
+    def _insert(self, items) -> int:
+        import hashlib
+
+        with self._conn.cursor() as cur:
+            cur.executemany(
+                "INSERT INTO %s (id, text, source, embedding) VALUES (%%s, %%s, %%s, %%s::vector)"
+                " ON CONFLICT (id) DO UPDATE SET text = EXCLUDED.text,"
+                " source = EXCLUDED.source, embedding = EXCLUDED.embedding" % self._table,
+                [(hashlib.sha256(t.encode("utf-8")).hexdigest()[:32], t, s or self.name,
+                  _vec_literal(v)) for t, v, s in items])
+        self._conn.commit()
+        return len(items)
+
+    def add_documents(self, documents, sources=None) -> int:
+        items = _coerce_documents(documents, self._embed)
+        if sources:
+            items = [(t, v, sources[i] if i < len(sources) else s)
+                     for i, (t, v, s) in enumerate(items)]
+        if not items:
+            return 0
+        self._ensure_table(_dim_of(items, self._dim))
+        return self._insert(items)
+
+    def search(self, query, top_k: int = 5) -> List[Chunk]:
+        vec = _vec_literal(_query_vector(query, self._embed))
+        with self._conn.cursor() as cur:
+            cur.execute(
+                "SELECT text, source, 1 - (embedding <=> %s::vector) AS score"
+                " FROM " + self._table + " ORDER BY embedding <=> %s::vector LIMIT %s",
+                (vec, vec, max(1, int(top_k))))
+            rows = cur.fetchall()
+        return [Chunk(text=t, source=str(s or self.name), score=float(score))
+                for t, s, score in rows]
+
+    def close(self) -> None:
+        self._conn.close()
+
+
+def pgvector_store(name: str, documents=None, *, dsn: str,
+                   description: str = "", embed=None,
+                   dim: Optional[int] = None) -> PgVectorStore:
+    """Construct a pgvector-backed store directly (hand-written code)."""
+    return PgVectorStore(name, dsn=dsn, documents=documents,
+                         description=description, embed=embed, dim=dim)
+
+
+def _pgvector_factory(name: str, entry: Mapping[str, Any]) -> PgVectorStore:
+    return PgVectorStore(name, dsn=str(entry.get("dsn") or ""),
+                         documents=entry.get("documents"),
+                         description=str(entry.get("description") or ""),
+                         embed=entry.get("embed"), dim=entry.get("dim"))
+
+
 def register_engines() -> List[str]:
-    """Register the vector engines with the knowledge runtime.
+    """Register the vector engines (chroma, qdrant, pgvector) with the
+    knowledge runtime, for CONFIG ``engine=`` resolution.
 
     Idempotent. Returns the engine names now available (core + these).
-    Importing this module does not register anything — registration is
-    the deliberate act that pulls chromadb in.
+    Registration itself imports no backend — each engine pulls its own
+    client (and names its pip extra) only when a store is constructed.
     """
     register_engine("chroma", _chroma_factory)
+    register_engine("qdrant", _qdrant_factory)
+    register_engine("pgvector", _pgvector_factory)
     from .knowledge import engines
     return engines()
 
 
-__all__ = ["ChromaStore", "chroma_store", "register_engines"]
+__all__ = ["ChromaStore", "chroma_store", "QdrantStore", "qdrant_store",
+           "PgVectorStore", "pgvector_store", "register_engines"]

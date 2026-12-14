@@ -198,7 +198,10 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a hr
 <span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>    <span class="co">&#39;Answer from the shop knowledge. Quote policies exactly.&#39;</span></span></code></pre></div>
 <p>A real deployment swaps that <code>memory</code> engine for
 <code>http</code> (your search service), <code>chroma</code>
-(<code>circuitflow[stores]</code>), or your own engine via
+(<code>circuitflow[stores]</code>, embeds for you), <code>qdrant</code>
+(<code>circuitflow[qdrant]</code>) or <code>pgvector</code>
+(<code>circuitflow[pgvector]</code>, both take pre-vectorized documents
+or an <code>embed=</code> callable), or your own engine via
 <code>register_engine</code> — the agent and the tool
 (<code>search_product_faq</code>) do not change. See <a
 href="models.html">Models</a> for bindings and <a href="nodes.html">Node

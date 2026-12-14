@@ -288,17 +288,25 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a hr
 <code>tools=api.tools</code>. Every operation name comes from the
 manifest’s <code>operationId</code>s.</p>
 <h3
-id="vector-stores-with-a-real-backend-stores-circuitflowstores">Vector
-stores with a real backend (<code>stores</code>,
-<code>circuitflow[stores]</code>)</h3>
+id="vector-stores-with-a-real-backend-stores-extras-per-engine">Vector
+stores with a real backend (<code>stores</code>, extras per engine)</h3>
 <div class="sourceCode" id="cb9"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.stores <span class="im">import</span> chroma_store, register_engines</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.stores <span class="im">import</span> chroma_store, pgvector_store, qdrant_store, register_engines</span>
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>store <span class="op">=</span> chroma_store(<span class="st">&quot;Product FAQ&quot;</span>, documents<span class="op">=</span>[...], path<span class="op">=</span><span class="st">&quot;kb/&quot;</span>)   <span class="co"># a ChromaStore</span></span>
-<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>found <span class="op">=</span> store.search(<span class="st">&quot;returns&quot;</span>, top_k<span class="op">=</span><span class="dv">3</span>)</span></code></pre></div>
-<p>Or register the engine once and name it in CONFIG like any store:
-<code>register_engines()</code>, then <code>engine="chroma"</code> in
-<code>CONFIG["stores"]</code>.</p>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>store <span class="op">=</span> chroma_store(<span class="st">&quot;Product FAQ&quot;</span>, documents<span class="op">=</span>[...], path<span class="op">=</span><span class="st">&quot;kb/&quot;</span>)   <span class="co"># a ChromaStore: local, embeds for you</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>store <span class="op">=</span> qdrant_store(<span class="st">&quot;Product FAQ&quot;</span>, url<span class="op">=</span><span class="st">&quot;http://localhost:6333&quot;</span>, embed<span class="op">=</span>my_embedder)</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>store <span class="op">=</span> pgvector_store(<span class="st">&quot;Product FAQ&quot;</span>, dsn<span class="op">=</span><span class="st">&quot;postgresql://…/kb&quot;</span>, embed<span class="op">=</span>my_embedder)</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>found <span class="op">=</span> store.search(<span class="st">&quot;returns&quot;</span>, top_k<span class="op">=</span><span class="dv">3</span>)     <span class="co"># same Chunk shape from all three</span></span></code></pre></div>
+<p>Chroma (<code>circuitflow[stores]</code>) is the zero-infra default
+and embeds for you; Qdrant (<code>circuitflow[qdrant]</code>, local file
+or your server) and pgvector (<code>circuitflow[pgvector]</code>, your
+Postgres plus the vector extension) take pre-vectorized documents or an
+<code>embed=</code> callable — they store vectors, they don’t make them.
+Or register all three once with <code>register_engines()</code> and name
+the engine in CONFIG (<code>engine="chroma"|"qdrant"|"pgvector"</code>)
+like any other store — which is what generated code does. Any other
+vector database plugs in the same way via <code>register_engine</code>
+(see <a href="knowledge.html">Knowledge</a>).</p>
 <h3 id="webhook-serving-serve">Webhook serving (<code>serve</code>)</h3>
 <div class="sourceCode" id="cb10"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.serve <span class="im">import</span> build_app        <span class="co"># FastAPI (circuitflow[serve])</span></span>

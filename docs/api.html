@@ -353,10 +353,14 @@ out</td>
 document + <code>outputExt</code>/mime hints</td>
 </tr>
 <tr>
-<td><code>stores</code> <code>[stores]</code></td>
-<td><code>chroma_store(name, documents=, path=, description=)</code> ·
-<code>register_engines()</code> (knowledge
-<code>engine="chroma"</code>)</td>
+<td><code>stores</code></td>
+<td><code>chroma_store(name, documents=, path=, description=)</code>
+(<code>[stores]</code>) ·
+<code>qdrant_store(name, documents=, *, url=/path=, embed=, dim=)</code>
+(<code>[qdrant]</code>) ·
+<code>pgvector_store(name, documents=, *, dsn, embed=, dim=)</code>
+(<code>[pgvector]</code>) · <code>register_engines()</code> (knowledge
+<code>engine="chroma"\|"qdrant"\|"pgvector"</code>)</td>
 </tr>
 <tr>
 <td><code>plugin</code></td>
