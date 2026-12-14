@@ -288,17 +288,33 @@ container required.</li>
 Job Objects cap processes/memory and kill the tree on close; they do not
 confine the filesystem, and say so).</li>
 <li><strong>Your sandbox service</strong> —
-<code>sandbox={"backend": "service", "endpoint": "https://sandboxes.internal/run", "token_env": "SANDBOX_TOKEN"}</code>
-for hosted infrastructure: the project snapshot (skipping .git/caches,
-size-capped) is uploaded, the command runs in <em>their</em> isolation,
-and changed files come back and are written into the project (paths
-escaping the project are rejected). This is the shape for managed
-ephemeral environments and your own sandbox fleet alike; the tiny JSON
-contract is documented on <code>ServiceSandbox</code>.</li>
-<li><strong>Your object</strong> — anything else with
-<code>run(command, cwd, timeout)</code>; that is the seam a microVM or
-remote executor plugs into.</li>
+<code>sandbox="service"</code> for hosted infrastructure: the project
+snapshot (skipping .git/caches, size-capped) is uploaded, the command
+runs in <em>their</em> isolation, and changed files come back and are
+written into the project (paths escaping the project are rejected). This
+is the shape for managed ephemeral environments and your own sandbox
+fleet alike; the tiny JSON contract is documented on
+<code>ServiceSandbox</code>.</li>
 </ul>
+<p>Where the workflow runs and where sandboxes execute are
+<strong>separate deployment choices, configured separately</strong>. The
+endpoint is configuration, not code — <code>CONFIG["sandbox"]</code>
+first, then <code>$CIRCUITFLOW_SANDBOX_ENDPOINT</code>:</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>CONFIG <span class="op">=</span> {<span class="st">&quot;sandbox&quot;</span>: {<span class="st">&quot;endpoint&quot;</span>: <span class="st">&quot;https://sandboxes.internal/run&quot;</span>,</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>                      <span class="st">&quot;token_env&quot;</span>: <span class="st">&quot;SANDBOX_TOKEN&quot;</span>}}</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="at">@harness</span>(brief<span class="op">=</span><span class="st">&quot;…&quot;</span>, tools<span class="op">=</span>[<span class="st">&quot;files&quot;</span>, <span class="st">&quot;shell&quot;</span>], sandbox<span class="op">=</span><span class="st">&quot;service&quot;</span>)</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> build(ticket: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>: ...</span></code></pre></div>
+<p>So a flow bundled to Lambda
+(<code>circuitflow bundle --target lambda</code>) can execute its shell
+work in a Fargate/ECS sandbox service; a Vercel-hosted API can drive
+sandboxes next door; a Supabase-hosted endpoint works too, subject to
+that host’s request timeouts (keep commands short or queue them).
+Changing sandbox home is an endpoint change — the flow file, its bundle
+target, and its harness code do not move. - <strong>Your object</strong>
+— anything else with <code>run(command, cwd, timeout)</code>; that is
+the seam a microVM or remote executor plugs into.</p>
 <p>Naming a backend the host cannot run fails with a named error the
 model sees as the tool’s stderr, not a crashed session. Default remains
 the local host shell, named as such: see <a href="safety.html">Safety and

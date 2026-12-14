@@ -258,3 +258,31 @@ def test_service_sandbox_rejects_escaping_paths(tmp_path, monkeypatch):
     with pytest.raises(CircuitFlowError, match="outside the project"):
         ServiceSandbox("http://sandbox.invalid/run").run("true", tmp_path, 5)
     assert not (tmp_path.parent / "escape.txt").exists()
+
+
+def test_service_sandbox_endpoint_from_config_and_env(tmp_path, monkeypatch):
+    from circuitflow.sandbox import ServiceSandbox
+    from circuitflow.harness.tools import build_tools, Workspace
+
+    seen = {}
+
+    def fake_run(self, command, cwd, timeout=120.0):
+        seen["endpoint"] = self.endpoint
+        seen["token_env"] = self.token_env
+        return {"exitCode": 0, "timedOut": False, "stdout": "via service", "stderr": ""}
+
+    monkeypatch.setattr(ServiceSandbox, "run", fake_run)
+    tools = build_tools(
+        Workspace(tmp_path), ["shell"], sandbox="service",
+        config={"sandbox": {"endpoint": "https://sandboxes.internal/run",
+                            "token_env": "SANDBOX_TOKEN"}})
+    out = tools["shell"]("echo hi", 5)
+    assert out["stdout"] == "via service"
+    assert seen == {"endpoint": "https://sandboxes.internal/run",
+                    "token_env": "SANDBOX_TOKEN"}
+
+    monkeypatch.delenv("CIRCUITFLOW_SANDBOX_ENDPOINT", raising=False)
+    monkeypatch.setenv("CIRCUITFLOW_SANDBOX_ENDPOINT", "https://env.internal/run")
+    tools = build_tools(Workspace(tmp_path), ["shell"], sandbox="service", config={})
+    tools["shell"]("echo hi", 5)
+    assert seen["endpoint"] == "https://env.internal/run"

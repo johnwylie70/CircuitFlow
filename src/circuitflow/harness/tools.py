@@ -180,6 +180,36 @@ def run_shell(workspace: Workspace, command: str, timeout: float = 120.0,
 
 
 #: The tool set a harness can be granted, by name.
+def _sandbox_with_config(sandbox: Any, config: Optional[Dict[str, Any]]) -> Any:
+    """Fill a service sandbox's endpoint from deployment config.
+
+    Where the *workflow* runs and where *sandboxes* execute are
+    separate deployment choices (Lambda workflow, Fargate sandboxes;
+    Vercel API, sandbox service next door), so the endpoint is
+    configuration, not code: `CONFIG["sandbox"]["endpoint"]` first,
+    then `$CIRCUITFLOW_SANDBOX_ENDPOINT`. A decorator-given endpoint
+    always wins.
+    """
+    import os as _os
+
+    def _configured() -> Dict[str, Any]:
+        from_config = dict((config or {}).get("sandbox") or {})
+        endpoint = from_config.get("endpoint") or _os.environ.get(
+            "CIRCUITFLOW_SANDBOX_ENDPOINT")
+        merged = dict(from_config)
+        if endpoint:
+            merged["endpoint"] = endpoint
+        return merged
+
+    if sandbox in ("service", "remote"):
+        configured = _configured()
+        return {"backend": "service", **configured} if configured else sandbox
+    if isinstance(sandbox, dict) and sandbox.get("backend") in ("service", "remote"):
+        if "endpoint" not in sandbox:
+            return {**_configured(), **sandbox}
+    return sandbox
+
+
 def build_tools(workspace: Workspace, granted: Iterable[str],
                 config: Optional[Dict[str, Any]] = None,
                 sandbox: Any = None, tool_guards: Any = None) -> Dict[str, Callable[..., Any]]:
@@ -271,6 +301,7 @@ def build_tools(workspace: Workspace, granted: Iterable[str],
         raise ValueError(
             "unknown harness tool %r (available: %s)" % (unknown[0], ", ".join(sorted(available)))
         )
+    sandbox = _sandbox_with_config(sandbox, config)
     chosen = {name: available[name] for name in granted}
     if tool_guards:
         from circuitflow.guardrails import normalise_guards, run_guards

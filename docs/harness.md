@@ -181,14 +181,34 @@ Backends, by where your code runs:
 - **`"seatbelt"` / `"bwrap"` / `"windows-job"`** — one explicit OS
   backend (Windows Job Objects cap processes/memory and kill the tree
   on close; they do not confine the filesystem, and say so).
-- **Your sandbox service** — `sandbox={"backend": "service",
-  "endpoint": "https://sandboxes.internal/run", "token_env":
-  "SANDBOX_TOKEN"}` for hosted infrastructure: the project snapshot
-  (skipping .git/caches, size-capped) is uploaded, the command runs in
-  *their* isolation, and changed files come back and are written into
-  the project (paths escaping the project are rejected). This is the
-  shape for managed ephemeral environments and your own sandbox fleet
-  alike; the tiny JSON contract is documented on `ServiceSandbox`.
+- **Your sandbox service** — `sandbox="service"` for hosted
+  infrastructure: the project snapshot (skipping .git/caches,
+  size-capped) is uploaded, the command runs in *their* isolation,
+  and changed files come back and are written into the project
+  (paths escaping the project are rejected). This is the shape for
+  managed ephemeral environments and your own sandbox fleet alike;
+  the tiny JSON contract is documented on `ServiceSandbox`.
+
+Where the workflow runs and where sandboxes execute are **separate
+deployment choices, configured separately**. The endpoint is
+configuration, not code — `CONFIG["sandbox"]` first, then
+`$CIRCUITFLOW_SANDBOX_ENDPOINT`:
+
+```python
+CONFIG = {"sandbox": {"endpoint": "https://sandboxes.internal/run",
+                      "token_env": "SANDBOX_TOKEN"}}
+
+@harness(brief="…", tools=["files", "shell"], sandbox="service")
+def build(ticket: dict) -> dict: ...
+```
+
+So a flow bundled to Lambda (`circuitflow bundle --target lambda`)
+can execute its shell work in a Fargate/ECS sandbox service; a
+Vercel-hosted API can drive sandboxes next door; a Supabase-hosted
+endpoint works too, subject to that host's request timeouts (keep
+commands short or queue them). Changing sandbox home is an endpoint
+change — the flow file, its bundle target, and its harness code do
+not move.
 - **Your object** — anything else with `run(command, cwd, timeout)`;
   that is the seam a microVM or remote executor plugs into.
 
