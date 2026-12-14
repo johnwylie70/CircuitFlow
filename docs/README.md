@@ -4,6 +4,47 @@
 
 You can also visuallly design, debug and test workflows and factories in Circuitry Studio if you prefer and it generates the code too.
 
+## A workflow is plain Python
+
+No builder, no state schema, no `compile()` step: `@flow` marks the entry
+function and the body *is* the execution — calls are steps, `if` is a
+branch, `return` ends it. (Graph-builder frameworks like LangGraph make
+you assemble a `StateGraph` object first; Circuitry generates that file
+for you when you choose that dialect — the native file never pays for
+the ceremony.)
+
+```python
+from circuitflow import flow
+
+
+def load_ticket(ticket_id: int) -> dict:
+    return {"id": ticket_id, "title": "Checkout is down", "priority": 3}
+
+
+def page_oncall(ticket: dict) -> dict:
+    return {**ticket, "action": "paged-oncall", "severity": "urgent"}
+
+
+def queue(ticket: dict) -> dict:
+    return {**ticket, "action": "queued", "severity": "normal"}
+
+
+@flow
+def triage(input: dict) -> dict:
+    ticket = load_ticket(input["ticket_id"])
+    if ticket["priority"] >= 3:
+        return page_oncall(ticket)
+    return queue(ticket)
+```
+
+Run it traced and recorded — `circuitflow run triage.py --input '{"ticket_id": 7}'`
+— then inspect any run with `circuitflow runs` / `circuitflow inspect <id>`
+([In production](enterprise.md)). Open the same file in Circuitry Studio and
+it appears as a diagram beside the code; canvas edits patch the code, never
+rewrite it.
+
+## The factory, designed visually, running as code
+
 ![The release factory designed in Circuitry Studio](assets/release-factory.png)
 
 ```python
