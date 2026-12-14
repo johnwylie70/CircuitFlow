@@ -183,3 +183,46 @@ def test_a_files_own_config_resolves_its_binding():
         namespace = {"__name__": "flow_module"}
         exec(source % server.url, namespace)
         assert namespace["classify"]({"id": 1}) == "urgent"
+
+
+def test_agent_prompt_file(tmp_path):
+    from circuitflow import models
+
+    (tmp_path / "classify.md").write_text("PROMPT FROM FILE", encoding="utf-8")
+    calls = []
+
+    class RecordingModel(ScriptedModel):
+        def complete(self, messages, tools=None, **kwargs):
+            calls.append(messages)
+            return super().complete(messages, tools, **kwargs)
+
+    # Write a tiny module so prompt_file resolves beside it.
+    module_file = tmp_path / "steps.py"
+    module_file.write_text(
+        "from circuitflow import agent\n\n\n"
+        "@agent(model='fast', prompt_file='classify.md')\n"
+        "def classify(ticket: str) -> str:\n"
+        "    'docstring prompt'\n",
+        encoding="utf-8",
+    )
+    import importlib.util
+    import sys
+
+    spec = importlib.util.spec_from_file_location("steps_mod", module_file)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["steps_mod"] = module
+    spec.loader.exec_module(module)
+
+    seen = []
+
+    def reply(msgs):
+        seen.extend(m.get("content", "") for m in msgs)
+        return "urgent"
+
+    models.configure({"models": {"fast": {"provider": "fake", "reply": reply}}})
+    try:
+        assert module.classify("checkout is down") == "urgent"
+    finally:
+        models.configure({})
+    assert any("PROMPT FROM FILE" in str(c) for c in seen)
+    assert not any("docstring prompt" in str(c) for c in seen)

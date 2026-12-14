@@ -50,6 +50,21 @@ cron jobs missed while the runner was down (once each).
 `--record-db` control run recording as in `run`. See
 [In production](enterprise.md#schedule-runner).
 
+## `circuitflow enqueue FILE` · `circuitflow worker`
+
+Queue one run for a worker, and the worker loop that processes the
+queue (`.circuitflow/jobs.db`, `--queue-db` overrides):
+
+```bash
+circuitflow enqueue triage.py --input '{"ticket_id": 7}'   # {"jobId": …}
+circuitflow worker                    # claim + run + stamp, forever
+circuitflow worker --once             # one job then exit
+```
+
+`--entry`/`--input-file` as in `run`; worker runs are recorded like
+`run` (same `--record-db`/`--no-record` flags). Claims are atomic, so
+several workers can share one queue file.
+
 ## `circuitflow graph FILE`
 
 Inventory of the marked callables a module defines

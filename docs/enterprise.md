@@ -248,8 +248,20 @@ app = build_app({"/triage": triage}, auth=auth)          # FastAPI dialect
 handler = lambda_handler(routes, auth=auth)              # same hook, Lambda dialect
 ```
 
-The worker queue process and deploy bundles remain planned. All
-opt-in; none adds a line to a flow file.
+Deploy bundles remain planned. The worker queue is shipped — producers
+enqueue `(file, entry, input)` triples into one sqlite queue, workers
+claim atomically (many workers, one file), each job runs through the
+trace runner and is stamped done/failed:
+
+```bash
+circuitflow enqueue triage.py --input '{"ticket_id": 7}'   # {"jobId": …}
+circuitflow worker            # loop chewing the queue (.circuitflow/jobs.db)
+circuitflow worker --once     # one job, then exit (CI/cron)
+```
+
+In library code: `circuitflow.jobs.SqliteJobQueue` (`enqueue`/`claim`/
+`complete`/`fail`) and `process_one(queue, loader, run_store=store)`.
+All opt-in; none adds a line to a flow file.
 
 Two integrations, a schedule, one board — the shape a small ops bot
 takes, whole:

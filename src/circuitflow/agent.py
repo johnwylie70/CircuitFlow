@@ -179,6 +179,7 @@ def agent(
     max_steps: int = 20,
     output_type: Any = None,
     system: Optional[str] = None,
+    prompt_file: Optional[str] = None,
 ) -> Any:
     """Decorator: a function that is one model step.
 
@@ -187,10 +188,26 @@ def agent(
     CONFIG; each becomes a `search_<store>` tool and a note in the prompt, and
     models that cannot call tools get the top passages pre-fetched. `@proc`
     functions in the same module are exposed automatically as `proc_<name>`.
+    `prompt_file=` reads the prompt from a file beside the function
+    (e.g. a versioned `prompts/classify.md`); precedence is prompt_file,
+    then `system=`, then the docstring.
     """
 
     def decorate(fn: F) -> F:
-        prompt = system if system is not None else (inspect.getdoc(fn) or "")
+        if prompt_file is not None:
+            import os
+
+            base = os.path.dirname(os.path.abspath(fn.__globals__.get("__file__") or "."))
+            path = prompt_file if os.path.isabs(prompt_file) else os.path.join(base, prompt_file)
+            try:
+                with open(path, encoding="utf-8") as fh:
+                    prompt = fh.read()
+            except OSError as exc:
+                raise CircuitFlowError(
+                    "@agent %r prompt_file %r is not readable: %s"
+                    % (fn.__name__, path, exc))
+        else:
+            prompt = system if system is not None else (inspect.getdoc(fn) or "")
         if not prompt.strip():
             raise CircuitFlowError(
                 "@agent %r needs a prompt: put it in the docstring" % fn.__name__

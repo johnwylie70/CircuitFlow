@@ -21,7 +21,10 @@ severity = classify({"subject": "Server down", "body": "Everything is offline"})
 including CLI agents and `models.probe()` for the exact model/effort names
 each CLI accepts).
 
-- The **docstring is the prompt**.
+- The **docstring is the prompt** — or keep prompts as versioned files
+  beside the step: `@agent(model="fast", prompt_file="prompts/classify.md")`
+  (resolved relative to the function's file; precedence prompt_file >
+  `system=` > docstring).
 - The **arguments are the material**: a single value is sent as JSON, several
   are sent as `{"args": [...], "kwargs": {...}}`.
 - The **return annotation decides the result**: `str` is the text, `dict` and

@@ -99,7 +99,11 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a hr
 <code>models.probe()</code> for the exact model/effort names each CLI
 accepts).</p>
 <ul>
-<li>The <strong>docstring is the prompt</strong>.</li>
+<li>The <strong>docstring is the prompt</strong> — or keep prompts as
+versioned files beside the step:
+<code>@agent(model="fast", prompt_file="prompts/classify.md")</code>
+(resolved relative to the function’s file; precedence prompt_file &gt;
+<code>system=</code> &gt; docstring).</li>
 <li>The <strong>arguments are the material</strong>: a single value is
 sent as JSON, several are sent as
 <code>{"args": [...], "kwargs": {...}}</code>.</li>

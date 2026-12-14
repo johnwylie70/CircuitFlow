@@ -289,32 +289,43 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb13-1"><a h
 <span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>app <span class="op">=</span> build_app({<span class="st">&quot;/triage&quot;</span>: triage}, auth<span class="op">=</span>auth)          <span class="co"># FastAPI dialect</span></span>
 <span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>handler <span class="op">=</span> lambda_handler(routes, auth<span class="op">=</span>auth)              <span class="co"># same hook, Lambda dialect</span></span></code></pre></div>
-<p>The worker queue process and deploy bundles remain planned. All
-opt-in; none adds a line to a flow file.</p>
+<p>Deploy bundles remain planned. The worker queue is shipped —
+producers enqueue <code>(file, entry, input)</code> triples into one
+sqlite queue, workers claim atomically (many workers, one file), each
+job runs through the trace runner and is stamped done/failed:</p>
+<div class="sourceCode" id="cb14"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> enqueue triage.py <span class="at">--input</span> <span class="st">&#39;{&quot;ticket_id&quot;: 7}&#39;</span>   <span class="co"># {&quot;jobId&quot;: …}</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> worker            <span class="co"># loop chewing the queue (.circuitflow/jobs.db)</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> worker <span class="at">--once</span>     <span class="co"># one job, then exit (CI/cron)</span></span></code></pre></div>
+<p>In library code: <code>circuitflow.jobs.SqliteJobQueue</code>
+(<code>enqueue</code>/<code>claim</code>/
+<code>complete</code>/<code>fail</code>) and
+<code>process_one(queue, loader, run_store=store)</code>. All opt-in;
+none adds a line to a flow file.</p>
 <p>Two integrations, a schedule, one board — the shape a small ops bot
 takes, whole:</p>
-<div class="sourceCode" id="cb14"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> notify, schedule</span>
-<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.board <span class="im">import</span> SqliteBoard, create_ticket, list_tickets</span>
-<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>board <span class="op">=</span> SqliteBoard(<span class="st">&quot;ops.db&quot;</span>)                     <span class="co"># the factory db you already run</span></span>
-<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a><span class="at">@schedule</span>(every<span class="op">=</span><span class="dv">300</span>)</span>
-<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> slack_to_board():</span>
-<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>    <span class="co">&quot;&quot;&quot;Mirror new Slack alerts onto the board&#39;s Triage lane.&quot;&quot;&quot;</span></span>
-<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>    alerts <span class="op">=</span> fetch_alerts()                       <span class="co"># your own code, your API</span></span>
-<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>    known <span class="op">=</span> {t[<span class="st">&quot;title&quot;</span>] <span class="cf">for</span> t <span class="kw">in</span> list_tickets(board)}</span>
-<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a>    created <span class="op">=</span> <span class="dv">0</span></span>
-<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> alert <span class="kw">in</span> alerts:</span>
-<span id="cb14-14"><a href="#cb14-14" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> alert[<span class="st">&quot;title&quot;</span>] <span class="kw">not</span> <span class="kw">in</span> known:           <span class="co"># dedupe against the board</span></span>
-<span id="cb14-15"><a href="#cb14-15" aria-hidden="true" tabindex="-1"></a>            create_ticket(board, {<span class="st">&quot;id&quot;</span>: alert[<span class="st">&quot;id&quot;</span>], <span class="st">&quot;title&quot;</span>: alert[<span class="st">&quot;title&quot;</span>], <span class="st">&quot;list&quot;</span>: <span class="st">&quot;Triage&quot;</span>})</span>
-<span id="cb14-16"><a href="#cb14-16" aria-hidden="true" tabindex="-1"></a>            created <span class="op">+=</span> <span class="dv">1</span></span>
-<span id="cb14-17"><a href="#cb14-17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> created:</span>
-<span id="cb14-18"><a href="#cb14-18" aria-hidden="true" tabindex="-1"></a>        notify.send(<span class="st">&quot;</span><span class="sc">%d</span><span class="st"> new alerts on the board&quot;</span> <span class="op">%</span> created, channel<span class="op">=</span><span class="st">&quot;slack&quot;</span>)</span>
-<span id="cb14-19"><a href="#cb14-19" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">&quot;created&quot;</span>: created}</span></code></pre></div>
 <div class="sourceCode" id="cb15"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> schedule ops.py     <span class="co"># fires every 5 minutes, recorded</span></span></code></pre></div>
+class="sourceCode python"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> notify, schedule</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.board <span class="im">import</span> SqliteBoard, create_ticket, list_tickets</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>board <span class="op">=</span> SqliteBoard(<span class="st">&quot;ops.db&quot;</span>)                     <span class="co"># the factory db you already run</span></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a><span class="at">@schedule</span>(every<span class="op">=</span><span class="dv">300</span>)</span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> slack_to_board():</span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>    <span class="co">&quot;&quot;&quot;Mirror new Slack alerts onto the board&#39;s Triage lane.&quot;&quot;&quot;</span></span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a>    alerts <span class="op">=</span> fetch_alerts()                       <span class="co"># your own code, your API</span></span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a>    known <span class="op">=</span> {t[<span class="st">&quot;title&quot;</span>] <span class="cf">for</span> t <span class="kw">in</span> list_tickets(board)}</span>
+<span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a>    created <span class="op">=</span> <span class="dv">0</span></span>
+<span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> alert <span class="kw">in</span> alerts:</span>
+<span id="cb15-14"><a href="#cb15-14" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> alert[<span class="st">&quot;title&quot;</span>] <span class="kw">not</span> <span class="kw">in</span> known:           <span class="co"># dedupe against the board</span></span>
+<span id="cb15-15"><a href="#cb15-15" aria-hidden="true" tabindex="-1"></a>            create_ticket(board, {<span class="st">&quot;id&quot;</span>: alert[<span class="st">&quot;id&quot;</span>], <span class="st">&quot;title&quot;</span>: alert[<span class="st">&quot;title&quot;</span>], <span class="st">&quot;list&quot;</span>: <span class="st">&quot;Triage&quot;</span>})</span>
+<span id="cb15-16"><a href="#cb15-16" aria-hidden="true" tabindex="-1"></a>            created <span class="op">+=</span> <span class="dv">1</span></span>
+<span id="cb15-17"><a href="#cb15-17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> created:</span>
+<span id="cb15-18"><a href="#cb15-18" aria-hidden="true" tabindex="-1"></a>        notify.send(<span class="st">&quot;</span><span class="sc">%d</span><span class="st"> new alerts on the board&quot;</span> <span class="op">%</span> created, channel<span class="op">=</span><span class="st">&quot;slack&quot;</span>)</span>
+<span id="cb15-19"><a href="#cb15-19" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">&quot;created&quot;</span>: created}</span></code></pre></div>
+<div class="sourceCode" id="cb16"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> schedule ops.py     <span class="co"># fires every 5 minutes, recorded</span></span></code></pre></div>
 
 </main>
 </body>

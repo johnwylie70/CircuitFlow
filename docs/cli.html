@@ -152,6 +152,20 @@ down (once each). <code>--schedule-db PATH</code> overrides the state
 file; <code>--no-record</code> / <code>--record-db</code> control run
 recording as in <code>run</code>. See <a
 href="enterprise.html#schedule-runner">In production</a>.</p>
+<h2
+id="circuitflow-enqueue-file-circuitflow-worker"><code>circuitflow enqueue FILE</code>
+· <code>circuitflow worker</code></h2>
+<p>Queue one run for a worker, and the worker loop that processes the
+queue (<code>.circuitflow/jobs.db</code>, <code>--queue-db</code>
+overrides):</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> enqueue triage.py <span class="at">--input</span> <span class="st">&#39;{&quot;ticket_id&quot;: 7}&#39;</span>   <span class="co"># {&quot;jobId&quot;: …}</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> worker                    <span class="co"># claim + run + stamp, forever</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> worker <span class="at">--once</span>             <span class="co"># one job then exit</span></span></code></pre></div>
+<p><code>--entry</code>/<code>--input-file</code> as in
+<code>run</code>; worker runs are recorded like <code>run</code> (same
+<code>--record-db</code>/<code>--no-record</code> flags). Claims are
+atomic, so several workers can share one queue file.</p>
 <h2 id="circuitflow-graph-file"><code>circuitflow graph FILE</code></h2>
 <p>Inventory of the marked callables a module defines
 (<code>@flow</code>/<code>@agent</code>/<code>@station</code>/<code>@tool</code>/<code>@proc</code>/<code>@schedule</code>/<code>@store</code>,

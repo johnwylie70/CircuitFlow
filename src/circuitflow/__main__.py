@@ -281,6 +281,64 @@ def _cmd_schedule(args) -> int:
             store.close()
 
 
+def _cmd_enqueue(args) -> int:
+    from .jobs import SqliteJobQueue
+
+    try:
+        module = _load(args.file)
+    except Exception as exc:
+        print(json.dumps({"error": "load: %s: %s" % (type(exc).__name__, exc)}))
+        return 1
+    entry = args.entry or _flow_entry(module)
+    if entry is None:
+        print(json.dumps({"error": "no @flow function (or main) in %s" % args.file}))
+        return 1
+    flow_input = json.loads(args.input) if args.input else {}
+    if args.input_file:
+        with open(args.input_file, encoding="utf-8") as fh:
+            flow_input = json.load(fh)
+    queue = SqliteJobQueue(args.queue_db or ".circuitflow/jobs.db")
+    try:
+        job_id = queue.enqueue(args.file, entry, flow_input)
+    finally:
+        queue.close()
+    print(json.dumps({"jobId": job_id, "file": args.file, "entry": entry}))
+    return 0
+
+
+def _cmd_worker(args) -> int:
+    import time as _time
+
+    from .jobs import SqliteJobQueue, process_one
+
+    queue = SqliteJobQueue(args.queue_db or ".circuitflow/jobs.db")
+    db_path = _record_db_path(args)
+    store = _open_store(db_path) if db_path else None
+
+    def on_event(event: dict) -> None:
+        print(json.dumps(event, default=str), flush=True)
+
+    try:
+        while True:
+            done = process_one(queue, _load, run_store=store, on_event=on_event)
+            if done is None:
+                if args.once:
+                    return 0
+                _time.sleep(max(0.05, float(args.interval)))
+                continue
+            print(json.dumps({"job": done["jobId"], "entry": done["entry"],
+                              "status": done["status"], "error": done["error"]},
+                             default=str), flush=True)
+            if args.once:
+                return 0
+    except KeyboardInterrupt:
+        return 0
+    finally:
+        queue.close()
+        if store is not None:
+            store.close()
+
+
 def _cmd_graph(args) -> int:
     try:
         module = _load(args.file)
@@ -424,6 +482,23 @@ def main(argv: Optional[List[str]] = None) -> int:
     schedule_parser.add_argument("--record-db", default=None,
                                    help="run-record sqlite path (same default as run)")
 
+    enqueue_parser = sub.add_parser("enqueue", help="queue one flow run for a worker")
+    enqueue_parser.add_argument("file")
+    enqueue_parser.add_argument("--input", default=None, help="JSON input (default {})")
+    enqueue_parser.add_argument("--input-file", default=None, help="path to a JSON input file")
+    enqueue_parser.add_argument("--entry", default=None, help="entry function (default: the @flow, else main)")
+    enqueue_parser.add_argument("--queue-db", default=None,
+                                  help="job queue sqlite path (default: .circuitflow/jobs.db)")
+
+    worker_parser = sub.add_parser("worker", help="process queued jobs (loop; --once for one job)")
+    worker_parser.add_argument("--once", action="store_true", help="process one job then exit")
+    worker_parser.add_argument("--interval", type=float, default=1.0, help="poll interval seconds (loop mode)")
+    worker_parser.add_argument("--queue-db", default=None,
+                                 help="job queue sqlite path (default: .circuitflow/jobs.db)")
+    worker_parser.add_argument("--no-record", action="store_true", help="do not record worker runs")
+    worker_parser.add_argument("--record-db", default=None,
+                                 help="run-record sqlite path (same default as run)")
+
     inspect_parser = sub.add_parser("inspect", help="show one recorded run with its events")
     inspect_parser.add_argument("run_id")
     inspect_parser.add_argument("--record-db", default=None,
@@ -442,6 +517,10 @@ def main(argv: Optional[List[str]] = None) -> int:
         return _cmd_resume(args)
     if args.command == "schedule":
         return _cmd_schedule(args)
+    if args.command == "enqueue":
+        return _cmd_enqueue(args)
+    if args.command == "worker":
+        return _cmd_worker(args)
     return _cmd_graph(args)
 
 
