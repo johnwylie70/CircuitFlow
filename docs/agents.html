@@ -98,6 +98,15 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a hr
 (see <a href="models.html">Models</a> — including CLI agents and
 <code>models.probe()</code> for the exact model/effort names each CLI
 accepts).</p>
+<p>There are exactly two ways a workflow talks to a model here, and this
+page is one of them: <code>@agent</code> for a single step with a
+disposable context, and <code>@harness</code> (next page) for a working
+session — a standing brief, granted tools, several rounds of work.
+Everything conversational is one or the other, with whatever history you
+choose to hold. There is no third, chat-shaped link to learn.
+Underneath, both resolve the same bindings through
+<code>circuitflow.models</code>, which stays available for direct calls
+when you really do want raw messages out.</p>
 <ul>
 <li>The <strong>docstring is the prompt</strong> — or keep prompts as
 versioned files beside the step:

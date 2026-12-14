@@ -21,6 +21,15 @@ severity = classify({"subject": "Server down", "body": "Everything is offline"})
 including CLI agents and `models.probe()` for the exact model/effort names
 each CLI accepts).
 
+There are exactly two ways a workflow talks to a model here, and this
+page is one of them: `@agent` for a single step with a disposable
+context, and `@harness` (next page) for a working session — a standing
+brief, granted tools, several rounds of work. Everything conversational
+is one or the other, with whatever history you choose to hold. There is
+no third, chat-shaped link to learn. Underneath, both resolve the same
+bindings through `circuitflow.models`, which stays available for direct
+calls when you really do want raw messages out.
+
 - The **docstring is the prompt** — or keep prompts as versioned files
   beside the step: `@agent(model="fast", prompt_file="prompts/classify.md")`
   (resolved relative to the function's file; precedence prompt_file >
