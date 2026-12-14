@@ -126,14 +126,11 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a hr
 <code>synthesize(text) -&gt; Iterator[bytes]</code> plugs into
 <code>VoiceSession</code> unchanged — a local whisper process, a cloud
 speech service, a test double.</p>
-<h2 id="the-honest-boundary">The honest boundary</h2>
-<p>This is <strong>turn-based</strong> voice: a clip in, an answer out.
-It is not a duplex realtime websocket agent (live interruption,
-barge-in, sub-second latency) — no transport of that kind is hidden
-inside a transcription call. If a provider’s realtime API is the point,
-wrap it as a tool inside a flow and drive it from there; the lib will
-not pretend otherwise. See <a href="migration.html">Migration</a> for the
-recorded line.</p>
+<h2 id="scope">Scope</h2>
+<p>Turn-based voice: a clip in, an answer out. Duplex realtime agents
+(live interruption, barge-in, sub-second latency over websockets) are a
+different transport — wrap a provider’s realtime API as a tool inside a
+flow when you need one. See <a href="migration.html">Migration</a>.</p>
 <h2 id="reference">Reference</h2>
 <table>
 <colgroup>

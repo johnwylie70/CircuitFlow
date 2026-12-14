@@ -172,11 +172,11 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a hr
 <span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>    <span class="co"># ... a person answers ...</span></span>
 <span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>run(module, <span class="st">&quot;triage&quot;</span>, ({<span class="st">&quot;ticket_id&quot;</span>: <span class="dv">7</span>},), run_store<span class="op">=</span>store,</span>
 <span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>    run_id<span class="op">=</span>run_id, park_answers<span class="op">=</span>[<span class="va">True</span>])   <span class="co"># positional, ui.* call order</span></span></code></pre></div>
-<p>One honest caveat: resuming re-runs the flow from the top, feeding
-the stored answers back in as it reaches each <code>ui.*</code> call. So
-anything before a pause should be a read, or safe to do twice — there is
-no half-finished stack to resume from, and we would rather say so here
-than have you discover it in production. Without
+<p>Note on resume: it re-runs the flow from the top, feeding the stored
+answers back in as it reaches each <code>ui.*</code> call. So anything
+before a pause should be a read, or safe to do twice — there is no
+half-finished stack to resume from, and we would rather say so here than
+have you discover it in production. Without
 <code>--park</code>/<code>park_at_ui=</code>, <code>ui.*</code> keeps
 its terminal prompt / headless auto-decide behaviour. The factory’s own
 <code>gate="human"</code> is the same mechanism at plant scale: a
@@ -256,11 +256,11 @@ are not server-sent events — and
 <code>lambda_handler(stream=True)</code> says that at build instead of
 pretending. Your flow file is untouched either way: streaming is about
 who is listening, not how the flow is written.</p>
-<p>One honest boundary: this streams <em>node events</em>, not model
-tokens. The <code>Model</code> protocol’s <code>complete()</code>
-returns a finished reply, so token-by-token generation is not a seam
-CircuitFlow adds — if a UI needs live tokens, stream from your
-provider’s own API in a tool and surface its frames as tool results.</p>
+<p>This streams <em>node events</em>, not model tokens. The
+<code>Model</code> protocol’s <code>complete()</code> returns a finished
+reply, so token-by-token generation is not a seam CircuitFlow adds — if
+a UI needs live tokens, stream from your provider’s own API in a tool
+and surface its frames as tool results.</p>
 <h3 id="testing-and-evaluating">Testing and evaluating</h3>
 <p>Fake the model by binding, evaluate by cases — no credential, no
 network, nothing hosted:</p>

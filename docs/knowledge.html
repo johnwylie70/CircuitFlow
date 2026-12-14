@@ -124,8 +124,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a hr
 <p>Built in (core, no extra):</p>
 <ul>
 <li><strong><code>MemoryStore</code></strong> — documents in memory,
-keyword scored. Zero dependencies, honest about not being a vector
-index; good for a handful of policies, examples and tests.</li>
+keyword scored. Zero dependencies, a keyword index, not a vector index;
+good for a handful of policies, examples and tests.</li>
 <li><strong><code>HttpStore</code></strong> — POST
 <code>{"query": ..., "top_k": ...}</code> to a URL and read back
 <code>[{"text", "source", "score"}]</code> (or

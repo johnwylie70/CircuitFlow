@@ -116,7 +116,7 @@ run(module, "triage", ({"ticket_id": 7},), run_store=store,
     run_id=run_id, park_answers=[True])   # positional, ui.* call order
 ```
 
-One honest caveat: resuming re-runs the flow from the top, feeding the
+Note on resume: it re-runs the flow from the top, feeding the
 stored answers back in as it reaches each `ui.*` call. So anything
 before a pause should be a read, or safe to do twice — there is no
 half-finished stack to resume from, and we would rather say so here
@@ -216,7 +216,7 @@ that at build instead of pretending. Your flow file is untouched
 either way: streaming is about who is listening, not how the flow is
 written.
 
-One honest boundary: this streams *node events*, not model tokens.
+This streams *node events*, not model tokens.
 The `Model` protocol's `complete()` returns a finished reply, so
 token-by-token generation is not a seam CircuitFlow adds — if a UI
 needs live tokens, stream from your provider's own API in a tool and

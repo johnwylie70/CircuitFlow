@@ -57,15 +57,12 @@ and `synthesize(text) -> Iterator[bytes]` plugs into `VoiceSession`
 unchanged — a local whisper process, a cloud speech service, a test
 double.
 
-## The honest boundary
+## Scope
 
-This is **turn-based** voice: a clip in, an answer out. It is not a
-duplex realtime websocket agent (live interruption, barge-in,
-sub-second latency) — no transport of that kind is hidden inside a
-transcription call. If a provider's realtime API is the point, wrap
-it as a tool inside a flow and drive it from there; the lib will not
-pretend otherwise. See [Migration](migration.md) for the recorded
-line.
+Turn-based voice: a clip in, an answer out. Duplex realtime agents
+(live interruption, barge-in, sub-second latency over websockets)
+are a different transport — wrap a provider's realtime API as a tool
+inside a flow when you need one. See [Migration](migration.md).
 
 ## Reference
 

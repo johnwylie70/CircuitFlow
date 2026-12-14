@@ -49,7 +49,7 @@ class Store:
 Built in (core, no extra):
 
 - **`MemoryStore`** — documents in memory, keyword scored. Zero dependencies,
-  honest about not being a vector index; good for a handful of policies,
+  a keyword index, not a vector index; good for a handful of policies,
   examples and tests.
 - **`HttpStore`** — POST `{"query": ..., "top_k": ...}` to a URL and read back
   `[{"text", "source", "score"}]` (or `{"results": [...]}`). This is the bridge

@@ -40,7 +40,7 @@ There is no second language to learn and no graph builder to keep in sync.
 
 Nothing is hidden: a statement that is not a call to a decorated function is
 still a step the reader can see (a function call, an assignment, a piece of
-code). In the editor it is shown as opaque code, which is the honest rendering
+code). In the editor it is shown as opaque code, which is the faithful rendering
 — the file is the source of truth, and the diagram is a view of it.
 
 ## Reuse
