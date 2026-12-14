@@ -66,6 +66,7 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <a href="debugging.html">Debugging</a>
 <h3>Safety and governance</h3>
 <a href="safety.html">Safety and governance</a>
+<a href="sandbox.html">Sandboxing</a>
 <h3>Reference</h3>
 <a href="cli.html">CLI reference</a>
 <a href="migration.html">Coming from other frameworks</a>
@@ -257,68 +258,17 @@ the binding’s <code>model</code>/<code>effort</code> —
 <code>context_share</code> (default 0.55) is how much of the window the
 conversation may use.</p>
 <h2 id="sandboxing">Sandboxing</h2>
-<p>Two boundaries, stated plainly. The file tools are project-scoped by
-construction: every path a harness touches resolves inside its
-<code>project</code> folder and nowhere else, only granted tools exist
-(see <a href="#tools">Tools</a> above), and factory lanes run in
-separate worktrees so parallel stations cannot collide. The
-<code>shell</code> tool is the host’s own shell unless you give it a
-sandbox backend:</p>
-<div class="sourceCode" id="cb5"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="at">@harness</span>(brief<span class="op">=</span><span class="st">&quot;…&quot;</span>, tools<span class="op">=</span>[<span class="st">&quot;files&quot;</span>, <span class="st">&quot;shell&quot;</span>], sandbox<span class="op">=</span><span class="st">&quot;docker&quot;</span>)   <span class="co"># any platform with Docker</span></span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="at">@harness</span>(brief<span class="op">=</span><span class="st">&quot;…&quot;</span>, tools<span class="op">=</span>[<span class="st">&quot;files&quot;</span>, <span class="st">&quot;shell&quot;</span>], sandbox<span class="op">=</span><span class="st">&quot;auto&quot;</span>)     <span class="co"># this host&#39;s OS sandbox</span></span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="at">@harness</span>(brief<span class="op">=</span><span class="st">&quot;…&quot;</span>, tools<span class="op">=</span>[<span class="st">&quot;files&quot;</span>, <span class="st">&quot;shell&quot;</span>],</span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>         sandbox<span class="op">=</span>{<span class="st">&quot;backend&quot;</span>: <span class="st">&quot;systemd&quot;</span>, <span class="st">&quot;memory&quot;</span>: <span class="st">&quot;512M&quot;</span>})        <span class="co"># Linux server, no container</span></span></code></pre></div>
-<p>Backends, by where your code runs:</p>
-<ul>
-<li><strong><code>"docker"</code></strong> — a throwaway container per
-command, project mounted at <code>/workspace</code>, network off unless
-you allow it. Works anywhere Docker does: laptop, CI, server.</li>
-<li><strong><code>"auto"</code></strong> — the host’s own OS sandbox,
-falling through whatever the machine actually has: Seatbelt on macOS
-(writes confined to the project, network off), bubblewrap then
-systemd-run then docker on Linux, Job Objects on Windows. Landing on the
-unsandboxed local shell logs a warning — it never happens silently.</li>
-<li><strong><code>"systemd"</code></strong> — <code>systemd-run</code>
-user scope on a Linux server or VM: private tmp, read-only system with
-only the project writable, private network, memory/cpu caps. No
-container required.</li>
-<li><strong><code>"seatbelt"</code> / <code>"bwrap"</code> /
-<code>"windows-job"</code></strong> — one explicit OS backend (Windows
-Job Objects cap processes/memory and kill the tree on close; they do not
-confine the filesystem, and say so).</li>
-<li><strong>Your sandbox service</strong> —
-<code>sandbox="service"</code> for hosted infrastructure: the project
-snapshot (skipping .git/caches, size-capped) is uploaded, the command
-runs in <em>their</em> isolation, and changed files come back and are
-written into the project (paths escaping the project are rejected). This
-is the shape for managed ephemeral environments and your own sandbox
-fleet alike; the tiny JSON contract is documented on
-<code>ServiceSandbox</code>.</li>
-</ul>
-<p>Where the workflow runs and where sandboxes execute are
-<strong>separate deployment choices, configured separately</strong>. The
-endpoint is configuration, not code — <code>CONFIG["sandbox"]</code>
-first, then <code>$CIRCUITFLOW_SANDBOX_ENDPOINT</code>:</p>
-<div class="sourceCode" id="cb6"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>CONFIG <span class="op">=</span> {<span class="st">&quot;sandbox&quot;</span>: {<span class="st">&quot;endpoint&quot;</span>: <span class="st">&quot;https://sandboxes.internal/run&quot;</span>,</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>                      <span class="st">&quot;token_env&quot;</span>: <span class="st">&quot;SANDBOX_TOKEN&quot;</span>}}</span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="at">@harness</span>(brief<span class="op">=</span><span class="st">&quot;…&quot;</span>, tools<span class="op">=</span>[<span class="st">&quot;files&quot;</span>, <span class="st">&quot;shell&quot;</span>], sandbox<span class="op">=</span><span class="st">&quot;service&quot;</span>)</span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> build(ticket: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>: ...</span></code></pre></div>
-<p>So a flow bundled to Lambda
-(<code>circuitflow bundle --target lambda</code>) can execute its shell
-work in a Fargate/ECS sandbox service; a Vercel-hosted API can drive
-sandboxes next door; a Supabase-hosted endpoint works too, subject to
-that host’s request timeouts (keep commands short or queue them).
-Changing sandbox home is an endpoint change — the flow file, its bundle
-target, and its harness code do not move. - <strong>Your object</strong>
-— anything else with <code>run(command, cwd, timeout)</code>; that is
-the seam a microVM or remote executor plugs into.</p>
-<p>Naming a backend the host cannot run fails with a named error the
-model sees as the tool’s stderr, not a crashed session. Default remains
-the local host shell, named as such: see <a href="safety.html">Safety and
-governance</a>.</p>
+<p>The file tools are project-scoped by construction (every path
+resolves inside <code>project</code>, only granted tools exist, factory
+lanes run in separate worktrees). The <code>shell</code> tool runs on
+the host unless you give it a sandbox backend —
+<code>sandbox="auto"</code> (this host’s OS sandbox),
+<code>"docker"</code>,
+<code>"seatbelt"</code>/<code>"bwrap"</code>/<code>"systemd"</code>/<code>"windows-job"</code>,
+your sandbox <em>service</em>, or your own object. Full treatment,
+including where each backend runs and how the service endpoint is
+configured independently of where the workflow itself runs: <a
+href="sandbox.html">Sandboxing</a>.</p>
 
 </main>
 </body>

@@ -174,7 +174,9 @@ reuse as tools, and what every canvas node compiles to.
 ## Safety and governance
 
 - [Safety and governance](safety.md) — secrets, access and approvals,
-  guardrails and sandboxing, audit — what exists today, planned labelled
+  guardrails, audit — what exists today, planned labelled
+- [Sandboxing](sandbox.md) — containing the harness shell: docker,
+  OS-native backends per platform, sandbox services
 
 ## Reference
 

@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sandboxing — CircuitFlow docs</title>
+<link rel="icon" href="assets/logo-white.png">
+<style>
+*{box-sizing:border-box} html,body{height:100%}
+body{margin:0;font-family:system-ui,sans-serif;background:#0c0c0e;color:#d4d4d8}
+aside{width:264px;border-right:1px solid #27272a;background:#101012;position:fixed;left:0;top:0;bottom:0;overflow-y:auto;padding:1rem .75rem;z-index:10}
+.brand{display:flex;align-items:center;gap:6px;margin:.25rem .5rem 1rem;text-decoration:none}
+.brand img{border-radius:4px}
+.wordmark{font-weight:700;font-size:18px;line-height:28px;background:linear-gradient(90deg,#06b6d4,#c084fc);-webkit-background-clip:text;background-clip:text;color:transparent}
+nav h3{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#71717a;margin:1rem .5rem .35rem}
+nav a{display:block;padding:.35rem .5rem;border-radius:6px;color:#a1a1aa;text-decoration:none;font-size:13px}
+nav a:hover{background:#27272a;color:#e4e4e7}
+nav a.on{background:rgba(144,170,228,.15);color:#90AAE4;font-weight:500}
+main{margin-left:264px;padding:2rem 2.5rem;max-width:1164px}
+main h1{font-size:1.7rem;color:#f4f4f5} main h2{color:#f4f4f5;border-bottom:1px solid #27272a;padding-bottom:.35rem;margin-top:2.2rem}
+main h3{color:#e4e4e7} main a{color:#90AAE4} main p,main li{line-height:1.65;color:#c8c8cc}
+main code{background:#27272a;border-radius:4px;padding:.1rem .35rem;font-size:.86em;color:#e4e4e7}
+main pre{background:#141416;border:1px solid #27272a;border-radius:8px;padding:1rem;overflow-x:auto}
+main pre code{background:none;padding:0;color:#e6edf3}
+.sourceCode .kw,.sourceCode .cf,.sourceCode .im{color:#ff7b72;font-weight:600}
+.sourceCode .st{color:#a5d6ff}
+.sourceCode .co{color:#8b949e;font-style:italic}
+.sourceCode .dv,.sourceCode .op,.sourceCode .on{color:#79c0ff}
+.sourceCode .at,.sourceCode .bu{color:#ffa657}
+.sourceCode .fu{color:#d2a8ff}
+.sourceCode .va{color:#e6edf3}
+.sourceCode .cn{color:#ffa657}
+.sourceCode .er{color:#ff7b72}
+main table{border-collapse:collapse;width:100%;margin:1rem 0}
+main th,main td{border:1px solid #27272a;padding:.45rem .7rem;text-align:left;font-size:.92em}
+main th{background:#18181b;color:#f4f4f5}
+main img{max-width:100%;border-radius:8px;border:1px solid #27272a}
+main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;color:#a1a1aa}
+@media (max-width:760px){aside{display:none} main{margin-left:0;padding:1.25rem}}
+</style>
+</head>
+<body>
+<aside>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<nav>
+<a href="index.html">Docs home</a>
+<h3>Getting started</h3>
+<a href="tutorial.html">Tutorial: your first factory</a>
+<a href="examples.html">Examples</a>
+<h3>Software factory</h3>
+<a href="factory.html">Factory</a>
+<a href="board.html">The board</a>
+<a href="issues.html">Jira and GitHub issues</a>
+<h3>Agents and workflows</h3>
+<a href="agents.html">Agents</a>
+<a href="harness.html">Harness</a>
+<a href="flows.html">Flows</a>
+<a href="procedures.html">Procedures</a>
+<a href="nodes.html">Node functions</a>
+<h3>Models and knowledge</h3>
+<a href="models.html">Models</a>
+<a href="knowledge.html">Knowledge</a>
+<h3>In production</h3>
+<a href="enterprise.html">In production</a>
+<a href="logging.html">Logging</a>
+<a href="debugging.html">Debugging</a>
+<h3>Safety and governance</h3>
+<a href="safety.html">Safety and governance</a>
+<a href="sandbox.html" class="on" aria-current="page">Sandboxing</a>
+<h3>Reference</h3>
+<a href="cli.html">CLI reference</a>
+<a href="migration.html">Coming from other frameworks</a>
+<a href="api.html">API at a glance</a>
+</nav>
+</aside>
+<main>
+<h1 id="sandboxing">Sandboxing</h1>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="at">@harness</span>(brief<span class="op">=</span><span class="st">&quot;…&quot;</span>, tools<span class="op">=</span>[<span class="st">&quot;files&quot;</span>, <span class="st">&quot;shell&quot;</span>], sandbox<span class="op">=</span><span class="st">&quot;auto&quot;</span>)     <span class="co"># this host&#39;s OS sandbox</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="at">@harness</span>(brief<span class="op">=</span><span class="st">&quot;…&quot;</span>, tools<span class="op">=</span>[<span class="st">&quot;files&quot;</span>, <span class="st">&quot;shell&quot;</span>], sandbox<span class="op">=</span><span class="st">&quot;docker&quot;</span>)   <span class="co"># anywhere Docker runs</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="at">@harness</span>(brief<span class="op">=</span><span class="st">&quot;…&quot;</span>, tools<span class="op">=</span>[<span class="st">&quot;files&quot;</span>, <span class="st">&quot;shell&quot;</span>], sandbox<span class="op">=</span><span class="st">&quot;service&quot;</span>)  <span class="co"># your sandbox service</span></span></code></pre></div>
+<p>A harness’s file tools are project-scoped by construction — every
+path resolves inside its <code>project</code> folder and nowhere else,
+only granted tools exist, and factory lanes run in separate worktrees.
+The <code>shell</code> tool is the one place a model can reach the
+machine itself, and that is what a sandbox backend contains: where shell
+commands run, and under what limits. Pick one with <code>sandbox=</code>
+on <code>@harness</code> (or pass a backend to
+<code>build_tools</code>/<code>run_shell</code> directly); the tool’s
+shape — <code>{exitCode, timedOut, stdout, stderr}</code> — is the same
+either way, so the model never knows or cares which backend ran it.</p>
+<h2 id="backends-by-where-your-code-runs">Backends, by where your code
+runs</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th><code>sandbox=</code></th>
+<th>Runs on</th>
+<th>Contains</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><em>(default)</em> local host shell</td>
+<td>everywhere</td>
+<td>Nothing beyond the project cwd — named as such</td>
+</tr>
+<tr>
+<td><code>"docker"</code></td>
+<td>anywhere Docker runs: laptop, CI, server</td>
+<td>Throwaway container per command, project mounted at
+<code>/workspace</code>, network off unless allowed, memory/cpu caps
+available</td>
+</tr>
+<tr>
+<td><code>"auto"</code></td>
+<td>everywhere</td>
+<td>The host’s OS sandbox, falling through whatever the machine has
+(below); landing on the local shell logs a warning — never silent</td>
+</tr>
+<tr>
+<td><code>"seatbelt"</code> / <code>"macos"</code></td>
+<td>macOS</td>
+<td>Writes confined to the project folder and network denied (unless
+allowed); reads are not confined — said plainly</td>
+</tr>
+<tr>
+<td><code>"bwrap"</code> / <code>"linux"</code></td>
+<td>Linux</td>
+<td>bubblewrap: read-only root, project bind-mounted read-write, private
+<code>/tmp</code>, network unshared unless allowed</td>
+</tr>
+<tr>
+<td><code>"systemd"</code></td>
+<td>Linux servers/VMs</td>
+<td><code>systemd-run</code> user scope: private tmp,
+<code>ProtectSystem=strict</code> with only the project writable,
+private network, <code>MemoryMax</code>/<code>CPUQuota</code> — no
+container required</td>
+</tr>
+<tr>
+<td><code>"windows-job"</code></td>
+<td>Windows</td>
+<td>Job Objects: active-process and memory caps, kill-on-close for the
+tree. Process containment only — no filesystem/network isolation, and it
+says so</td>
+</tr>
+<tr>
+<td><code>"service"</code> / <code>"remote"</code></td>
+<td>anywhere with HTTPS</td>
+<td>Your sandbox service or a managed ephemeral-environment provider
+(contract below)</td>
+</tr>
+<tr>
+<td>your object</td>
+<td>anywhere</td>
+<td>Anything with <code>run(command, cwd, timeout)</code> — the
+microVM/remote-executor seam</td>
+</tr>
+</tbody>
+</table>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="at">@harness</span>(brief<span class="op">=</span><span class="st">&quot;…&quot;</span>, tools<span class="op">=</span>[<span class="st">&quot;files&quot;</span>, <span class="st">&quot;shell&quot;</span>],</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>         sandbox<span class="op">=</span>{<span class="st">&quot;backend&quot;</span>: <span class="st">&quot;systemd&quot;</span>, <span class="st">&quot;memory&quot;</span>: <span class="st">&quot;512M&quot;</span>, <span class="st">&quot;cpus&quot;</span>: <span class="dv">2</span>})</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="at">@harness</span>(brief<span class="op">=</span><span class="st">&quot;…&quot;</span>, tools<span class="op">=</span>[<span class="st">&quot;files&quot;</span>, <span class="st">&quot;shell&quot;</span>],</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>         sandbox<span class="op">=</span>{<span class="st">&quot;image&quot;</span>: <span class="st">&quot;python:3.12-slim&quot;</span>, <span class="st">&quot;network&quot;</span>: <span class="va">False</span>, <span class="st">&quot;memory&quot;</span>: <span class="st">&quot;512m&quot;</span>})  <span class="co"># docker options</span></span></code></pre></div>
+<p>Naming a backend the host cannot run (no Docker, no bubblewrap, wrong
+OS) fails with a named error the model sees as the tool’s stderr — never
+a crashed session, never a silent downgrade. Only <code>"auto"</code>
+falls through, and it warns when it lands on the local shell.</p>
+<h2 id="a-sandbox-service-configured-separately">A sandbox service,
+configured separately</h2>
+<p>Where the workflow runs and where sandboxes execute are
+<strong>separate deployment choices</strong>. The workflow can be
+bundled to Lambda while its shell work runs in a Fargate sandbox
+service; a Vercel-hosted API can drive sandboxes next door; a
+Supabase-hosted endpoint works subject to that host’s request timeouts.
+The endpoint is configuration, not code — <code>CONFIG["sandbox"]</code>
+first, then <code>$CIRCUITFLOW_SANDBOX_ENDPOINT</code>; a
+decorator-given endpoint always wins:</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>CONFIG <span class="op">=</span> {<span class="st">&quot;sandbox&quot;</span>: {<span class="st">&quot;endpoint&quot;</span>: <span class="st">&quot;https://sandboxes.internal/run&quot;</span>,</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>                      <span class="st">&quot;token_env&quot;</span>: <span class="st">&quot;SANDBOX_TOKEN&quot;</span>}}</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="at">@harness</span>(brief<span class="op">=</span><span class="st">&quot;…&quot;</span>, tools<span class="op">=</span>[<span class="st">&quot;files&quot;</span>, <span class="st">&quot;shell&quot;</span>], sandbox<span class="op">=</span><span class="st">&quot;service&quot;</span>)</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> build(ticket: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>: ...</span></code></pre></div>
+<p>The wire contract is one POST (documented on
+<code>ServiceSandbox</code>, since there is no industry standard to
+match): the project snapshot (skipping <code>.git</code>/caches,
+size-capped by <code>max_bytes</code>) goes up as base64 files; the
+service executes in its isolation; resulting files come back and are
+written into the project — paths escaping the project are rejected, and
+deletions are never inferred from absence.</p>
+<h2 id="what-sandboxing-is-not">What sandboxing is not</h2>
+<ul>
+<li>The default shell is the host’s. Saying <code>sandbox=</code> is
+absent is saying containment is absent; the docs never blur that.</li>
+<li>Worktree isolation (factory lanes) keeps parallel stations from
+colliding; it is not an OS sandbox and is not described as one.</li>
+<li>Seatbelt confines writes and network, not reads. Windows Job Objects
+confine processes, not files or network. Each backend’s row above states
+its actual boundary.</li>
+</ul>
+
+</main>
+</body>
+</html>

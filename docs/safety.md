@@ -62,7 +62,7 @@ and configuration, never code, and never logged.
   synced back with escaping paths rejected).
   The default shell is still the host's, and worktree isolation is
   still not an OS sandbox — neither is described as stronger than
-  it is.
+  it is. Full treatment: [Sandboxing](sandbox.md).
 - **Guardrail hooks** — your validators at the seams: `@agent(...,
   input_guards=[...], output_guards=[...])` runs callables on the
   material going in and the result coming out; `@harness(...,

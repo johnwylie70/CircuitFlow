@@ -151,68 +151,12 @@ conversation may use.
 
 ## Sandboxing
 
-Two boundaries, stated plainly. The file tools are project-scoped by
-construction: every path a harness touches resolves inside its
-`project` folder and nowhere else, only granted tools exist (see
-[Tools](#tools) above), and factory lanes run in separate worktrees so
-parallel stations cannot collide. The `shell` tool is the host's own
-shell unless you give it a sandbox backend:
-
-```python
-@harness(brief="…", tools=["files", "shell"], sandbox="docker")   # any platform with Docker
-@harness(brief="…", tools=["files", "shell"], sandbox="auto")     # this host's OS sandbox
-@harness(brief="…", tools=["files", "shell"],
-         sandbox={"backend": "systemd", "memory": "512M"})        # Linux server, no container
-```
-
-Backends, by where your code runs:
-
-- **`"docker"`** — a throwaway container per command, project mounted
-  at `/workspace`, network off unless you allow it. Works anywhere
-  Docker does: laptop, CI, server.
-- **`"auto"`** — the host's own OS sandbox, falling through whatever
-  the machine actually has: Seatbelt on macOS (writes confined to the
-  project, network off), bubblewrap then systemd-run then docker on
-  Linux, Job Objects on Windows. Landing on the unsandboxed local
-  shell logs a warning — it never happens silently.
-- **`"systemd"`** — `systemd-run` user scope on a Linux server or VM:
-  private tmp, read-only system with only the project writable,
-  private network, memory/cpu caps. No container required.
-- **`"seatbelt"` / `"bwrap"` / `"windows-job"`** — one explicit OS
-  backend (Windows Job Objects cap processes/memory and kill the tree
-  on close; they do not confine the filesystem, and say so).
-- **Your sandbox service** — `sandbox="service"` for hosted
-  infrastructure: the project snapshot (skipping .git/caches,
-  size-capped) is uploaded, the command runs in *their* isolation,
-  and changed files come back and are written into the project
-  (paths escaping the project are rejected). This is the shape for
-  managed ephemeral environments and your own sandbox fleet alike;
-  the tiny JSON contract is documented on `ServiceSandbox`.
-
-Where the workflow runs and where sandboxes execute are **separate
-deployment choices, configured separately**. The endpoint is
-configuration, not code — `CONFIG["sandbox"]` first, then
-`$CIRCUITFLOW_SANDBOX_ENDPOINT`:
-
-```python
-CONFIG = {"sandbox": {"endpoint": "https://sandboxes.internal/run",
-                      "token_env": "SANDBOX_TOKEN"}}
-
-@harness(brief="…", tools=["files", "shell"], sandbox="service")
-def build(ticket: dict) -> dict: ...
-```
-
-So a flow bundled to Lambda (`circuitflow bundle --target lambda`)
-can execute its shell work in a Fargate/ECS sandbox service; a
-Vercel-hosted API can drive sandboxes next door; a Supabase-hosted
-endpoint works too, subject to that host's request timeouts (keep
-commands short or queue them). Changing sandbox home is an endpoint
-change — the flow file, its bundle target, and its harness code do
-not move.
-- **Your object** — anything else with `run(command, cwd, timeout)`;
-  that is the seam a microVM or remote executor plugs into.
-
-Naming a backend the host cannot run fails with a named error the
-model sees as the tool's stderr, not a crashed session. Default
-remains the local host shell, named as such: see
-[Safety and governance](safety.md).
+The file tools are project-scoped by construction (every path resolves
+inside `project`, only granted tools exist, factory lanes run in
+separate worktrees). The `shell` tool runs on the host unless you give
+it a sandbox backend — `sandbox="auto"` (this host's OS sandbox),
+`"docker"`, `"seatbelt"`/`"bwrap"`/`"systemd"`/`"windows-job"`, your
+sandbox *service*, or your own object. Full treatment, including where
+each backend runs and how the service endpoint is configured
+independently of where the workflow itself runs:
+[Sandboxing](sandbox.md).
