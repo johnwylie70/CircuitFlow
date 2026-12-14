@@ -145,24 +145,27 @@ Build the agents and workflows the factory — and everything else — is
 made of: model steps, coding-agent steps, plain-Python flows you can
 reuse as tools, and what every canvas node compiles to.
 
-- [Agents](agents.md) — `@agent`, prompts, tools, knowledge, procedures
+- [Agents](agents.md) — `@agent`, prompts, tools, guardrails, sessions
+  and memory, knowledge, procedures
 - [Harness](harness.md) — `@harness`, briefs, project tools, exit operations,
-  sessions and compaction
+  sessions and compaction, sandbox backends
 - [Flows](flows.md) — `@flow`, control, branches, loops and the retry edge
 - [Procedures](procedures.md) — `@proc`, schemas, when an agent should call one
-- [Node functions](nodes.md) — what canvas nodes compile to, the family
-  surface, heavier backends and their extras, where each piece runs
+- [Node functions](nodes.md) — every processing function behind an
+  exported workflow (HTTP, files, pauses, OCR, images, documents,
+  integrations), how to call each, and its pip extra
 
 ## Models and knowledge
 
-- [Models](models.md) — bindings, providers, credentials, CLI agents,
-  probing exact model/effort names, windows
+- [Models](models.md) — bindings, providers, credentials from the
+  environment, CLI agents, costs/budgets/fallbacks, windows
 - [Knowledge](knowledge.md) — stores, engines, RAG gateways, wiring rules
 
 ## In production
 
-- [In production](enterprise.md) — run records (`circuitflow runs` /
-  `inspect`) and the enterprise roadmap behind the runner seam
+- [In production](enterprise.md) — run records, parked human approvals,
+  scheduling, retries, streaming, testing/evaluating, telemetry,
+  APIs/workers/bundles
 - [Logging](logging.md) — opt-in lib logging, examples-first: console,
   file, JSON, your database, event APIs, cloud sinks
 - [Debugging](debugging.md) — Studio breakpoint debugging, the run log,

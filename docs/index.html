@@ -217,29 +217,30 @@ made of: model steps, coding-agent steps, plain-Python flows you can
 reuse as tools, and what every canvas node compiles to.</p>
 <ul>
 <li><a href="agents.html">Agents</a> — <code>@agent</code>, prompts,
-tools, knowledge, procedures</li>
+tools, guardrails, sessions and memory, knowledge, procedures</li>
 <li><a href="harness.html">Harness</a> — <code>@harness</code>, briefs,
-project tools, exit operations, sessions and compaction</li>
+project tools, exit operations, sessions and compaction, sandbox
+backends</li>
 <li><a href="flows.html">Flows</a> — <code>@flow</code>, control,
 branches, loops and the retry edge</li>
 <li><a href="procedures.html">Procedures</a> — <code>@proc</code>,
 schemas, when an agent should call one</li>
-<li><a href="nodes.html">Node functions</a> — what canvas nodes compile
-to, the family surface, heavier backends and their extras, where each
-piece runs</li>
+<li><a href="nodes.html">Node functions</a> — every processing function
+behind an exported workflow (HTTP, files, pauses, OCR, images,
+documents, integrations), how to call each, and its pip extra</li>
 </ul>
 <h2 id="models-and-knowledge">Models and knowledge</h2>
 <ul>
-<li><a href="models.html">Models</a> — bindings, providers, credentials,
-CLI agents, probing exact model/effort names, windows</li>
+<li><a href="models.html">Models</a> — bindings, providers, credentials
+from the environment, CLI agents, costs/budgets/fallbacks, windows</li>
 <li><a href="knowledge.html">Knowledge</a> — stores, engines, RAG
 gateways, wiring rules</li>
 </ul>
 <h2 id="in-production">In production</h2>
 <ul>
-<li><a href="enterprise.html">In production</a> — run records
-(<code>circuitflow runs</code> / <code>inspect</code>) and the
-enterprise roadmap behind the runner seam</li>
+<li><a href="enterprise.html">In production</a> — run records, parked
+human approvals, scheduling, retries, streaming, testing/evaluating,
+telemetry, APIs/workers/bundles</li>
 <li><a href="logging.html">Logging</a> — opt-in lib logging,
 examples-first: console, file, JSON, your database, event APIs, cloud
 sinks</li>
