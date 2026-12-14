@@ -32,7 +32,7 @@ from .adk import build_lane_workflow, run_lane_workflow, station_event
 from .openai_agents import build_lane_agents, run_lane_agents, set_default_model, stash_result, station_agent, station_tool
 from .nodefns import (env, file, files, gather, http, mcp, next_run, save,
                       schedule, store, ui, vectorstore, wait)
-from . import board, chat, database, imgops, knowledge, models, notify, parks, pdf, plugin, report, runstore, scheduler, serve, stores, tovec, vision
+from . import board, chat, database, imgops, knowledge, models, notify, parks, pdf, plugin, report, runstore, scheduler, serve, telemetry, stores, tovec, vision
 
 __all__ = [
     "flow", "agent", "harness", "factory", "station", "manager", "stations", "merge_station_result",
@@ -45,5 +45,5 @@ __all__ = [
     "build_lane_agents", "run_lane_agents", "set_default_model", "stash_result", "station_agent", "station_tool",
     "http", "gather", "wait", "file", "files", "save", "ui", "vectorstore", "mcp",
     "env", "schedule", "next_run", "store",
-    "board", "knowledge", "models", "imgops", "database", "notify", "vision", "tovec", "pdf", "serve", "report", "stores", "chat", "plugin", "runstore", "parks", "scheduler", "__version__",
+    "board", "knowledge", "models", "imgops", "database", "notify", "vision", "tovec", "pdf", "serve", "report", "stores", "chat", "plugin", "runstore", "parks", "scheduler", "telemetry", "__version__",
 ]

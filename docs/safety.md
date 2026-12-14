@@ -27,9 +27,13 @@ and configuration, never code, and never logged.
 - **Webhook token** — serve dialects accept a shared-token gate
   (`token=` or `CIRCUITFLOW_WEBHOOK_TOKEN`, header
   `X-CircuitFlow-Token`); mismatch is a 401 before the flow runs.
-- **Planned** — OIDC/JWT verifier hooks for serve dialects and the
-  board (an `auth=` callable, framework-native in generated API code),
-  then role-based access if teams need it. No SSO/RBAC is claimed today.
+- **Auth hook** — every serve dialect accepts `auth=`: your callable
+  (your JWT/OIDC verifier, API-key lookup) receives the request info
+  and must return truthy; falsy or raising fails closed with 401. The
+  verifier itself is your SDK — circuitflow owns the seam, not your
+  identity provider. See [In production](enterprise.md#deploying-apis-and-workers).
+- **Planned** — role-based access on the board if teams need it. No
+  SSO/RBAC is claimed today.
 
 ## Guardrails and sandboxing
 

@@ -175,10 +175,12 @@ Defaults for a whole program go in CONFIG once, call sites win:
 http.configure(CONFIG)   # CONFIG["http"] = {"retries": 2, "timeout": 10, "retry_backoff": 0.5}
 ```
 
-### Streaming — planned
+### Streaming — planned (library events shipped)
 
-Runner events streamed live (SSE in the serve dialects); the flow file
-is untouched.
+Runner events already stream live to any `on_event` callable — the CLI
+prints them as NDJSON as the flow runs, and the telemetry sink above is
+the same seam. SSE framing inside the serve dialects is the remaining
+piece; the flow file is untouched either way.
 
 ### Testing and evaluating — planned
 
@@ -186,14 +188,38 @@ A test/eval kit using the CONFIG model binding for fakes, plus a small
 eval runner (cases as data, judge model) — the OSS-scale counterpart to
 hosted eval platforms, nothing gated.
 
-### Telemetry — planned
+### Telemetry
 
-Optional OpenTelemetry extra; spans derived from the same runner
-events, redaction on by default.
+Runner events become OpenTelemetry spans through an `on_event` sink —
+one span per node execution, in whatever trace backend you already run:
 
-### Deploying: APIs and workers — planned
+```python
+from circuitflow.core.runner import run
+from circuitflow.telemetry import otel_sink
+
+run(module, "triage", (input,), on_event=otel_sink())   # pip install circuitflow[otel]
+```
+
+Redaction is on by default: spans carry node id, status and timing,
+never outputs (`include_output=True` opts in). `inject_events(events, sink)`
+replays a recorded run's events after the fact — spans for a run that
+already happened, from the run store, no re-execution. A custom tracer
+with OTel's `start_as_current_span` protocol plugs in via `tracer=`.
+
+### Deploying: APIs and workers
 
 API-style serving is shipped in the library (`circuitflow.serve` — see
-[Node functions](nodes.md)); the worker queue process and deploy
-bundles follow once the spine above lands. All opt-in; none adds a
-line to a flow file.
+[Node functions](nodes.md)), now with an `auth=` hook on every dialect:
+your callable receives `{"method", "path", "headers", "body"}` and
+returns truthy to allow — falsy or raising fails closed with 401:
+
+```python
+def auth(info):
+    return verify_jwt(info["headers"].get("authorization", ""))  # your IdP, your SDK
+
+app = build_app({"/triage": triage}, auth=auth)          # FastAPI dialect
+handler = lambda_handler(routes, auth=auth)              # same hook, Lambda dialect
+```
+
+The worker queue process and deploy bundles remain planned. All
+opt-in; none adds a line to a flow file.

@@ -46,6 +46,7 @@ flask = ["flask"]
 django = ["django"]
 starlette = ["starlette"]
 stores = ["chromadb"]
+otel = ["opentelemetry-api", "opentelemetry-sdk"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

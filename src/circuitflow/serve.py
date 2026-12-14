@@ -19,6 +19,9 @@ anything else wraps as ``{"result": …}``. A flow exception is a 500
 Optional shared-token verification: `token=` (or the
 CIRCUITFLOW_WEBHOOK_TOKEN environment variable) requires the
 ``X-CircuitFlow-Token`` header; mismatch is a 401 before the flow runs.
+An `auth=` callable (your JWT/OIDC verifier, API-key lookup, …) receives
+``{"method", "path", "headers", "body"}`` headers-lowercased and must
+return truthy; falsy or raising fails closed with 401. Both may be set.
 
 Every dialect shares one contract — POST JSON in, flow result out,
 response-node shape honoured, optional shared-token gate (§22.11's
@@ -86,12 +89,27 @@ def _expected_token(token: Optional[str]) -> Optional[str]:
     return token if token is not None else os.environ.get("CIRCUITFLOW_WEBHOOK_TOKEN")
 
 
+def _authorised(auth: Optional[Callable[[Dict[str, Any]], Any]], info: Dict[str, Any]) -> bool:
+    """The `auth=` hook: your callable sees {method, path, headers, body}
+    (headers lower-cased) and returns truthy to allow. Raising or lying
+    falsy both fail closed (401) — your identity provider's errors must
+    never become an open door. Both token= and auth= may be set; both
+    must pass."""
+    if auth is None:
+        return True
+    try:
+        return bool(auth(info))
+    except Exception as exc:
+        _log.warning("auth hook raised (%s); denying request", exc)
+        return False
+
+
 def _endpoints(routes: Routes, path: str) -> Dict[str, Callable[..., Any]]:
     return {path: routes} if callable(routes) else dict(routes)  # type: ignore[arg-type]
 
 
 def build_app(routes: Routes, *, path: str = "/webhook", title: str = "CircuitFlow",
-              token: Optional[str] = None) -> Any:
+              token: Optional[str] = None, auth: Optional[Callable[[Dict[str, Any]], Any]] = None) -> Any:
     """A FastAPI app exposing each route path as a POST webhook endpoint.
 
     `routes` is either one flow function (mounted at `path`) or a
@@ -117,6 +135,10 @@ def build_app(routes: Routes, *, path: str = "/webhook", title: str = "CircuitFl
                     payload = {}
                 if not isinstance(payload, dict):
                     payload = {"value": payload}
+                if not _authorised(auth, {"method": "POST", "path": route_path,
+                                          "headers": {k.lower(): v for k, v in request.headers.items()},
+                                          "body": payload}):
+                    return JSONResponse({"error": "unauthorized"}, status_code=401)
                 try:
                     result = flow_fn(payload)
                 except Exception as exc:
@@ -162,7 +184,7 @@ def _flask():
 
 
 def flask_app(routes: Routes, *, path: str = "/webhook",
-              token: Optional[str] = None) -> Any:
+              token: Optional[str] = None, auth: Optional[Callable[[Dict[str, Any]], Any]] = None) -> Any:
     """A Flask (WSGI) app exposing each route as a POST webhook endpoint.
 
     The dialect gunicorn/other WSGI servers run directly, e.g.
@@ -187,6 +209,10 @@ def flask_app(routes: Routes, *, path: str = "/webhook",
                 payload = flask.request.get_json(silent=True) or {}
                 if not isinstance(payload, dict):
                     payload = {"value": payload}
+                if not _authorised(auth, {"method": "POST", "path": route_path,
+                                          "headers": {k.lower(): v for k, v in flask.request.headers.items()},
+                                          "body": payload}):
+                    return flask.jsonify({"error": "unauthorized"}), 401
                 try:
                     result = flow_fn(payload)
                 except Exception as exc:
@@ -210,7 +236,7 @@ def serve_flask(routes: Routes, *, path: str = "/webhook", host: str = "127.0.0.
 
 
 def lambda_handler(routes: Routes, *, path: str = "/webhook",
-                   token: Optional[str] = None) -> Callable[..., Dict[str, Any]]:
+                   token: Optional[str] = None, auth: Optional[Callable[[Dict[str, Any]], Any]] = None) -> Callable[..., Dict[str, Any]]:
     """An AWS Lambda handler (API Gateway proxy format) for the flows.
 
     Stdlib only — no Mangum needed for the proxy contract:
@@ -259,6 +285,9 @@ def lambda_handler(routes: Routes, *, path: str = "/webhook",
             payload = {}
         if not isinstance(payload, dict):
             payload = {"value": payload}
+        if not _authorised(auth, {"method": str(event.get("httpMethod") or "POST"),
+                                  "path": route, "headers": headers, "body": payload}):
+            return respond(401, {"error": "unauthorized"})
         try:
             result = fn(payload)
         except Exception as exc:
@@ -282,7 +311,8 @@ def _django():
     return django, JsonResponse, django_path, csrf_exempt
 
 
-def django_view(flow_fn: Callable[..., Any], *, token: Optional[str] = None) -> Any:
+def django_view(flow_fn: Callable[..., Any], *, token: Optional[str] = None,
+                auth: Optional[Callable[[Dict[str, Any]], Any]] = None) -> Any:
     """One flow function as a Django view (POST JSON in, JSON out).
 
     Wire it into the project's urlconf directly or via `django_urls`;
@@ -306,6 +336,10 @@ def django_view(flow_fn: Callable[..., Any], *, token: Optional[str] = None) -> 
             payload = {}
         if not isinstance(payload, dict):
             payload = {"value": payload}
+        if not _authorised(auth, {"method": "POST", "path": getattr(request, "path", ""),
+                                  "headers": {k.lower(): v for k, v in request.headers.items()},
+                                  "body": payload}):
+            return JsonResponse({"error": "unauthorized"}, status=401)
         try:
             result = flow_fn(payload)
         except Exception as exc:
@@ -319,7 +353,7 @@ def django_view(flow_fn: Callable[..., Any], *, token: Optional[str] = None) -> 
 
 
 def django_urls(routes: Routes, *, path: str = "/webhook",
-                token: Optional[str] = None) -> list:
+                token: Optional[str] = None, auth: Optional[Callable[[Dict[str, Any]], Any]] = None) -> list:
     """URLconf entries for the routes — include in the project urls.py.
 
         # urls.py
@@ -331,7 +365,7 @@ def django_urls(routes: Routes, *, path: str = "/webhook",
     """
     _django_module, _JsonResponse, django_path, _csrf = _django()
     return [
-        django_path(route_path.lstrip("/"), django_view(fn, token=token),
+        django_path(route_path.lstrip("/"), django_view(fn, token=token, auth=auth),
                     name="circuitflow_" + route_path.strip("/").replace("/", "_"))
         for route_path, fn in _endpoints(routes, path).items()
     ]
@@ -350,7 +384,7 @@ def _starlette():
 
 
 def starlette_app(routes: Routes, *, path: str = "/webhook",
-                  token: Optional[str] = None) -> Any:
+                  token: Optional[str] = None, auth: Optional[Callable[[Dict[str, Any]], Any]] = None) -> Any:
     """A Starlette (ASGI) app — FastAPI's engine without its layer.
 
     Same contract as `build_app`; run under uvicorn/gunicorn ASGI
@@ -374,6 +408,10 @@ def starlette_app(routes: Routes, *, path: str = "/webhook",
                     payload = {}
                 if not isinstance(payload, dict):
                     payload = {"value": payload}
+                if not _authorised(auth, {"method": "POST", "path": route_path,
+                                          "headers": {k.lower(): v for k, v in request.headers.items()},
+                                          "body": payload}):
+                    return JSONResponse({"error": "unauthorized"}, status_code=401)
                 try:
                     result = flow_fn(payload)
                 except Exception as exc:
@@ -389,7 +427,7 @@ def starlette_app(routes: Routes, *, path: str = "/webhook",
 
 
 def stdlib_handler(routes: Routes, *, path: str = "/webhook",
-                   token: Optional[str] = None) -> Any:
+                   token: Optional[str] = None, auth: Optional[Callable[[Dict[str, Any]], Any]] = None) -> Any:
     """A zero-dependency `http.server` handler class for the routes.
 
     For local testing and tiny hosts — no extra installed. Pair with
@@ -436,6 +474,11 @@ def stdlib_handler(routes: Routes, *, path: str = "/webhook",
                 payload = {}
             if not isinstance(payload, dict):
                 payload = {"value": payload}
+            if not _authorised(auth, {"method": "POST", "path": route_path,
+                                      "headers": {k.lower(): v for k, v in self.headers.items()},
+                                      "body": payload}):
+                self._reply(401, {"error": "unauthorized"})
+                return
             try:
                 result = fn(payload)
             except Exception as exc:
@@ -449,12 +492,13 @@ def stdlib_handler(routes: Routes, *, path: str = "/webhook",
 
 
 def serve_stdlib(routes: Routes, *, path: str = "/webhook", host: str = "127.0.0.1",
-                 port: int = 8000, token: Optional[str] = None) -> None:
+                 port: int = 8000, token: Optional[str] = None,
+                 auth: Optional[Callable[[Dict[str, Any]], Any]] = None) -> None:
     """Serve the routes on stdlib http.server, blocking. Local testing."""
     from http.server import ThreadingHTTPServer
 
     server = ThreadingHTTPServer((host, int(port)),
-                                 stdlib_handler(routes, path=path, token=token))
+                                 stdlib_handler(routes, path=path, token=token, auth=auth))
     _log.info("circuitflow stdlib server on http://%s:%d", host, port)
     try:
         server.serve_forever()

@@ -222,23 +222,49 @@ propagate on the first attempt.</p>
 <p>Defaults for a whole program go in CONFIG once, call sites win:</p>
 <div class="sourceCode" id="cb10"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>http.configure(CONFIG)   <span class="co"># CONFIG[&quot;http&quot;] = {&quot;retries&quot;: 2, &quot;timeout&quot;: 10, &quot;retry_backoff&quot;: 0.5}</span></span></code></pre></div>
-<h3 id="streaming-planned">Streaming — planned</h3>
-<p>Runner events streamed live (SSE in the serve dialects); the flow
-file is untouched.</p>
+<h3 id="streaming-planned-library-events-shipped">Streaming — planned
+(library events shipped)</h3>
+<p>Runner events already stream live to any <code>on_event</code>
+callable — the CLI prints them as NDJSON as the flow runs, and the
+telemetry sink above is the same seam. SSE framing inside the serve
+dialects is the remaining piece; the flow file is untouched either
+way.</p>
 <h3 id="testing-and-evaluating-planned">Testing and evaluating —
 planned</h3>
 <p>A test/eval kit using the CONFIG model binding for fakes, plus a
 small eval runner (cases as data, judge model) — the OSS-scale
 counterpart to hosted eval platforms, nothing gated.</p>
-<h3 id="telemetry-planned">Telemetry — planned</h3>
-<p>Optional OpenTelemetry extra; spans derived from the same runner
-events, redaction on by default.</p>
-<h3 id="deploying-apis-and-workers-planned">Deploying: APIs and workers
-— planned</h3>
+<h3 id="telemetry">Telemetry</h3>
+<p>Runner events become OpenTelemetry spans through an
+<code>on_event</code> sink — one span per node execution, in whatever
+trace backend you already run:</p>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.core.runner <span class="im">import</span> run</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.telemetry <span class="im">import</span> otel_sink</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>run(module, <span class="st">&quot;triage&quot;</span>, (<span class="bu">input</span>,), on_event<span class="op">=</span>otel_sink())   <span class="co"># pip install circuitflow[otel]</span></span></code></pre></div>
+<p>Redaction is on by default: spans carry node id, status and timing,
+never outputs (<code>include_output=True</code> opts in).
+<code>inject_events(events, sink)</code> replays a recorded run’s events
+after the fact — spans for a run that already happened, from the run
+store, no re-execution. A custom tracer with OTel’s
+<code>start_as_current_span</code> protocol plugs in via
+<code>tracer=</code>.</p>
+<h3 id="deploying-apis-and-workers">Deploying: APIs and workers</h3>
 <p>API-style serving is shipped in the library
 (<code>circuitflow.serve</code> — see <a href="nodes.html">Node
-functions</a>); the worker queue process and deploy bundles follow once
-the spine above lands. All opt-in; none adds a line to a flow file.</p>
+functions</a>), now with an <code>auth=</code> hook on every dialect:
+your callable receives
+<code>{"method", "path", "headers", "body"}</code> and returns truthy to
+allow — falsy or raising fails closed with 401:</p>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> auth(info):</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> verify_jwt(info[<span class="st">&quot;headers&quot;</span>].get(<span class="st">&quot;authorization&quot;</span>, <span class="st">&quot;&quot;</span>))  <span class="co"># your IdP, your SDK</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>app <span class="op">=</span> build_app({<span class="st">&quot;/triage&quot;</span>: triage}, auth<span class="op">=</span>auth)          <span class="co"># FastAPI dialect</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>handler <span class="op">=</span> lambda_handler(routes, auth<span class="op">=</span>auth)              <span class="co"># same hook, Lambda dialect</span></span></code></pre></div>
+<p>The worker queue process and deploy bundles remain planned. All
+opt-in; none adds a line to a flow file.</p>
 
 </main>
 </body>

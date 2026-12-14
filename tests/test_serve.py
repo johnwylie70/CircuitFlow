@@ -259,3 +259,50 @@ def test_missing_fastapi_names_the_extra(monkeypatch):
     monkeypatch.setitem(sys.modules, "fastapi.responses", None)
     with pytest.raises(CircuitFlowError, match=r"circuitflow\[serve\]"):
         serve.build_app({"/x": lambda p: p})
+
+
+def test_auth_hook_lambda_allow_and_deny():
+    from circuitflow.serve import lambda_handler
+
+    seen = {}
+
+    def auth(info):
+        seen.update(info)
+        return info["headers"].get("authorization") == "Bearer good"
+
+    handler = lambda_handler({"/triage": lambda payload: {"ok": True}}, auth=auth)
+    denied = handler({"path": "/triage", "headers": {},
+                      "body": '{"x": 1}'})
+    assert denied["statusCode"] == 401
+    allowed = handler({"path": "/triage",
+                       "headers": {"Authorization": "Bearer good"},
+                       "body": '{"x": 1}'})
+    assert allowed["statusCode"] == 200
+    assert seen["body"] == {"x": 1}
+    assert seen["path"] == "/triage"
+
+
+def test_auth_hook_lambda_raising_fails_closed():
+    from circuitflow.serve import lambda_handler
+
+    def auth(info):
+        raise RuntimeError("idp unreachable")
+
+    handler = lambda_handler({"/triage": lambda payload: {"ok": True}}, auth=auth)
+    out = handler({"path": "/triage", "headers": {}, "body": "{}"})
+    assert out["statusCode"] == 401
+
+
+def test_auth_hook_fastapi():
+    pytest = __import__("pytest")
+    pytest.importorskip("fastapi")
+    pytest.importorskip("httpx")
+    from fastapi.testclient import TestClient
+
+    from circuitflow.serve import build_app
+
+    app = build_app({"/triage": lambda payload: {"ok": True}},
+                    auth=lambda info: info["headers"].get("x-role") == "ops")
+    client = TestClient(app, raise_server_exceptions=False)
+    assert client.post("/triage", json={}).status_code == 401
+    assert client.post("/triage", json={}, headers={"x-role": "ops"}).status_code == 200
