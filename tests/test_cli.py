@@ -259,3 +259,21 @@ def test_probe_reports_a_missing_cli_honestly():
     info = probe("ghost-cli-xyz-probe")
     assert info["executable"] is None
     assert "not installed" in info["notes"]
+
+
+def test_graph_mermaid(tmp_path, capsys):
+    from circuitflow.__main__ import main
+
+    flow_file = tmp_path / "flow.py"
+    flow_file.write_text(
+        "def load(x):\n    return x\n\n\n"
+        "def enrich(x):\n    return load(x)\n\n\n"
+        "def triage(x):\n    if enrich(x):\n        return load(x)\n    return x\n",
+        encoding="utf-8",
+    )
+    assert main(["graph", str(flow_file), "--format", "mermaid"]) == 0
+    out = capsys.readouterr().out
+    assert out.startswith("flowchart TD")
+    assert "triage --> enrich" in out
+    assert "enrich --> load" in out
+    assert "load[" in out

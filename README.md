@@ -98,19 +98,19 @@ Standalone, `serve()` serves the ticket board itself in the browser — the same
 
 ## It runs on its own
 
-The decorators are real runtime objects, and the core is standard-library only — a generated file runs anywhere Python does: servers, laptops, Pyodide in the browser, phones. The file names the *role* of each integration; a `CONFIG` block at the top names the engine:
+The decorators are real runtime objects, and the core is standard-library only — a generated file runs anywhere Python does: your laptop, a server, a container. The file names the *role* of each integration; a `CONFIG` block at the top names the engine underneath it:
 
 ```python
 CONFIG = {
-    "db":    {"engine": "sqlite", "path": "tickets.db"},
-    "store": {"engine": "chroma", "path": ".index"},
-    "llm":   {"provider": "openai", "model": "gpt-4o-mini"},
+    "models": {"llm": {"provider": "openai", "model": "gpt-4o-mini", "key": "OPENAI_API_KEY"}},
+    "stores": {"kb":  {"engine": "chroma", "path": ".index"}},
+    "db":     {"engine": "sqlite", "file": "tickets.db"},
 }
 ```
 
 so the same code binds sqlite or Postgres, a local index or a hosted one — a binding change, not a code edit. Credentials come from the environment, UI steps fall back to terminal prompts, and extras are lazy: using a family drags in only its backend, otherwise the error names the exact `pip install circuitflow[extra]`.
 
-Enterprise machinery lives behind the runner, never as ceremony in the file: runs are recorded and inspectable (`circuitflow runs` / `inspect`, above), and the roadmap — parked human approvals, scheduling, retries, telemetry — lands the same way, in small slices with docs ([In production](docs/enterprise.md)).
+Enterprise machinery lives behind the runner, never as ceremony in the file: runs are recorded and inspectable (`circuitflow runs` / `inspect`, above), human approvals park and resume, `@schedule` functions fire from a runner loop, retries/timeouts/idempotency keys sit on the calls that need them, telemetry exports as OpenTelemetry spans, and webhook flows serve in six dialects behind a token or your own auth hook — each switched on where you launch, none of it a line in the flow file ([In production](docs/enterprise.md)).
 
 ## Existing frameworks
 
@@ -139,7 +139,7 @@ Python 3.9 or newer. The core install above is the whole library — flows, agen
 
 - **Frameworks** — `[langgraph]` `[adk]` `[maf]` `[openai]` `[beeai]` (Python ≥3.11,<3.14) `[crewai]` (≥3.10,<3.14) `[llama]` `[strands]`
 - **Serving** — `[serve]` (FastAPI) `[flask]` `[django]` `[starlette]` (Lambda and stdlib need none)
-- **Backends and families** — `[postgres]` `[images]` `[db]` `[docs]` `[vision]` `[tovec]` `[stores]`
+- **Backends and families** — `[postgres]` `[images]` `[db]` `[docs]` `[vision]` `[tovec]` `[stores]` `[qdrant]` `[pgvector]` `[otel]`
 
 From source: clone this repository and `pip install -e .` (extras the same way).
 
@@ -151,8 +151,9 @@ Feature-first, in the order you'd reach for them:
 - **Software factory** — [Factory](docs/factory.md) · [Board](docs/board.md) · [Issues](docs/issues.md)
 - **Agents and workflows** — [Agents](docs/agents.md) · [Harness](docs/harness.md) · [Flows](docs/flows.md) · [Procedures](docs/procedures.md) · [Node functions](docs/nodes.md)
 - **Models and knowledge** — [Models](docs/models.md) · [Knowledge](docs/knowledge.md)
-- **In production** — [run records](docs/enterprise.md) · [Debugging](docs/debugging.md)
-- **Reference** — [API at a glance](docs/api.md)
+- **In production** — [run records and enterprise features](docs/enterprise.md) · [Logging](docs/logging.md) · [Debugging](docs/debugging.md)
+- **Safety and governance** — [Safety](docs/safety.md)
+- **Reference** — [API at a glance](docs/api.md) · [CLI reference](docs/cli.md) · [Coming from other frameworks](docs/migration.md) · [Examples](docs/examples.md)
 
 These pages live in this repository; Circuitry's user help carries the same pages at <https://www.circuitry.dev/docs/circuitflow>, so the two never describe different software.
 
