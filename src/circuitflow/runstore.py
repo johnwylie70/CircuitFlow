@@ -1,4 +1,4 @@
-"""Run records — the durable memory of what a flow run did (DESIGN §75 P0).
+"""Run records — what a flow run did, kept (DESIGN §75 P0).
 
 A `RunStore` is the seam between the trace runner and persistence: the
 runner already emits one event per node boundary, and a store keeps them
@@ -156,7 +156,7 @@ CREATE INDEX IF NOT EXISTS run_events_run ON run_events(run_id, seq);
 
 
 class SqliteRunStore:
-    """The default durable store: one sqlite file, stdlib only.
+    """The default store: one sqlite file, stdlib only.
 
     `path=":memory:"` works for tests; the CLI uses `.circuitflow/runs.db`.
     Safe to share across threads (one lock, one connection).

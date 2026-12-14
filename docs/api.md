@@ -65,9 +65,9 @@ canvas-node → Python table and the per-runtime matrix.
 
 | Name | What it is |
 |---|---|
-| `RunStore` | Protocol: `start_run` / `record_event` / `finish_run` / `get_run` / `list_runs` — the durable record behind `circuitflow run` |
+| `RunStore` | Protocol: `start_run` / `record_event` / `finish_run` / `get_run` / `list_runs` — the run record behind `circuitflow run` |
 | `MemoryRunStore` | In-process store (tests, embedding) |
-| `SqliteRunStore` | The default durable store (`.circuitflow/runs.db`); custom backends implement the protocol |
+| `SqliteRunStore` | The default store (`.circuitflow/runs.db`); custom backends implement the protocol |
 
 See [In production](enterprise.md).
 
