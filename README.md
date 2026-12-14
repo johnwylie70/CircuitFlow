@@ -110,23 +110,22 @@ CONFIG = {
 
 so the same code binds sqlite or Postgres, a local index or a hosted one — a binding change, not a code edit. Credentials come from the environment, UI steps fall back to terminal prompts, and extras are lazy: using a family drags in only its backend, otherwise the error names the exact `pip install circuitflow[extra]`.
 
-Enterprise machinery lives behind the runner, never as ceremony in the file: runs are recorded and inspectable (`circuitflow runs` / `inspect`, above), and the roadmap — durable human-approval pauses, scheduling, retries, telemetry — lands the same way, in small slices with docs ([In production](docs/enterprise.md)).
+Enterprise machinery lives behind the runner, never as ceremony in the file: runs are recorded and inspectable (`circuitflow runs` / `inspect`, above), and the roadmap — parked human approvals, scheduling, retries, telemetry — lands the same way, in small slices with docs ([In production](docs/enterprise.md)).
 
-## Works with the frameworks you already use
+## Legacy and existing frameworks
 
-Generate a workflow directly in the dialect your team runs — LangGraph, ADK, Microsoft Agent Framework, OpenAI Agents, BeeAI, CrewAI, LlamaIndex Workflows, Strands — each two-way with the canvas, with circuitflow calls where the framework has no construct; run their graphs as factory lane bodies; or turn a webhook-start flow into an API endpoint (FastAPI, Flask, Django, Starlette, Lambda, stdlib) via `circuitflow.serve`. Already have framework code? Open it and the graph displays — nodes are recognised by what they do and re-typed on read, your builder calls stay yours, and the graph is read-only until you choose to co-edit:
+Already have LangGraph (or ADK, CrewAI, LlamaIndex…) code in place? Open the file in Studio and the graph displays beside it — two-way editing is Studio's, for every file it opens; your builder calls stay yours, nodes are re-typed on read, and the graph is read-only until you choose to co-edit. From the canvas, generate the same workflow back into that framework's dialect, or run a graph as a factory lane body with the bridge for your framework (`build_lane_graph` shown; ADK, MAF, OpenAI Agents, BeeAI, CrewAI, LlamaIndex and Strands bridges are the same shape):
 
 ```python
-from langgraph.graph import StateGraph
+from circuitflow import build_lane_graph, run_lane_graph
 
-g = StateGraph(TicketState)
-g.add_node("fetch", fetch)
-g.add_node("classify", classify)
-g.add_edge("fetch", "classify")
-g.add_conditional_edges("classify", route, ["notify", "archive"])
+lane = build_lane_graph(["plan", "build", "validate"],
+                        loopbacks={"validate": "build"})
+
+result = run_lane_graph(lane, ticket)
 ```
 
-Decorator names shared across the ecosystem never collide: the reader checks which import each decorator came from (Prefect's `@flow`, LangChain's `@tool`), and mixed files can namespace ours — `import circuitflow as cf`.
+A webhook-start flow likewise becomes an API endpoint in your framework's idiom — FastAPI, Flask, Django, Starlette, Lambda or stdlib — via `circuitflow.serve`. Decorator names shared across the ecosystem never collide (the reader checks which import each came from — Prefect's `@flow`, LangChain's `@tool`); mixed files can namespace ours: `import circuitflow as cf`.
 
 ## Inside Circuitry Studio
 
