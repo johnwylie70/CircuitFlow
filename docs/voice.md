@@ -432,6 +432,15 @@ session = VoiceSession(agent, transcriber=LocalWhisperTranscriber("base"),
 turns = listen_local(session)   # blocks; Ctrl-C stops; turns are the dicts
 ```
 
+`on_turn(result)` fires the moment each reply completes — play it
+while still listening, so the conversation stays live — and
+`on_event({...})` streams diagnostics (`listening`, `level`,
+`speech_start`/`speech_end`, `pending`, turn/nudge, `finished`) for
+watching endpointing happen. Voice activity is RMS against an
+adaptive noise floor, not a fixed level, so quiet speech in a noisy
+room still registers. Ending flushes any pending utterance into a
+final turn (`session.finish()`) instead of dropping it.
+
 Both halves fail with a named error naming the extra when their
 library is absent — never a silent no-op.
 

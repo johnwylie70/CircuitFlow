@@ -457,6 +457,16 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb18-1"><a h
 <span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>session <span class="op">=</span> VoiceSession(agent, transcriber<span class="op">=</span>LocalWhisperTranscriber(<span class="st">&quot;base&quot;</span>),</span>
 <span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>                       synthesizer<span class="op">=</span>piper)</span>
 <span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>turns <span class="op">=</span> listen_local(session)   <span class="co"># blocks; Ctrl-C stops; turns are the dicts</span></span></code></pre></div>
+<p><code>on_turn(result)</code> fires the moment each reply completes —
+play it while still listening, so the conversation stays live — and
+<code>on_event({...})</code> streams diagnostics
+(<code>listening</code>, <code>level</code>,
+<code>speech_start</code>/<code>speech_end</code>, <code>pending</code>,
+turn/nudge, <code>finished</code>) for watching endpointing happen.
+Voice activity is RMS against an adaptive noise floor, not a fixed
+level, so quiet speech in a noisy room still registers. Ending flushes
+any pending utterance into a final turn (<code>session.finish()</code>)
+instead of dropping it.</p>
 <p>Both halves fail with a named error naming the extra when their
 library is absent — never a silent no-op.</p>
 <h2 id="voices-by-provider">Voices by provider</h2>

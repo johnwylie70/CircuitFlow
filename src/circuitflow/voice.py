@@ -568,6 +568,19 @@ class VoiceSession:
         self._nudged_for = None
         return self._turn_text(utterance, synthesize=synthesize)
 
+    def finish(self, *, synthesize: bool = True) -> Optional[Dict[str, Any]]:
+        """End the session gracefully: force out any pending utterance.
+
+        Call when the caller hangs up or the listening window ends —
+        a half-finished thought the caller already spoke should still
+        get its turn (through the step, nudges and all), not vanish.
+        """
+        pending = self.assembler.flush()
+        if not pending:
+            return None
+        self._nudged_for = None
+        return self._turn_text(pending, synthesize=synthesize)
+
     def _turn_text(self, transcript: str, *, synthesize: bool = True) -> Dict[str, Any]:
         reply = self.step(transcript)
         reply_text = reply if isinstance(reply, str) else str(reply)
@@ -763,15 +776,35 @@ class LocalWhisperTranscriber:
             _Path(path).unlink(missing_ok=True)
 
 
+def _rms_int16(data: bytes) -> float:
+    """RMS level of little-endian int16 PCM (0.0 for empty/odd input)."""
+    import array as _array
+    import math as _math
+
+    usable = len(data) - (len(data) % 2)
+    if usable < 2:
+        return 0.0
+    samples = _array.array("h")
+    samples.frombytes(data[:usable])
+    if not samples:
+        return 0.0
+    return _math.sqrt(sum(int(x) * int(x) for x in samples) / len(samples))
+
+
 def listen_local(session: VoiceSession, *, device: Optional[Any] = None,
                  samplerate: int = 16000, pause_ms: int = 700,
-                 max_seconds: Optional[float] = None) -> None:
+                 max_seconds: Optional[float] = None, on_turn=None,
+                 on_event=None) -> None:
     """Listen on the local microphone and drive the session (blocking).
 
     Energy-based endpointing: audio records until `pause_ms` of
     quiet, then the clip becomes one utterance through the session's
     assembler (so mid-thought pauses still hold, nudges included).
-    Returns every completed turn dict; Ctrl-C or `max_seconds` stops.
+    Returns every completed turn dict; Ctrl-C or `max_seconds` stops
+    (a pending half-finished utterance is flushed into a final turn,
+    never dropped). `on_turn(result)` fires the moment each turn —
+    reply or nudge — completes, so callers can play audio back while
+    the conversation is still live.
     Playing replies back is the caller's speakers — iterate the
     returned turns' `audio`, or run `listen_local` on a thread and
     drain `session.history`. Needs
@@ -794,6 +827,14 @@ def listen_local(session: VoiceSession, *, device: Optional[Any] = None,
     silent_frames = 0
     recording = bytearray()
     heard = False
+    noise_floor = 40.0  # adaptive: quiet room tone tracked while silent
+    last_diag = 0.0
+
+    def _diag(event: Dict[str, Any]) -> None:
+        if on_event is not None:
+            on_event(event)
+
+    _diag({"type": "listening", "samplerate": samplerate, "pause_ms": pause_ms})
 
     def _flush() -> None:
         nonlocal recording, silent_frames, heard
@@ -808,9 +849,17 @@ def listen_local(session: VoiceSession, *, device: Optional[Any] = None,
             wav.setsampwidth(2)
             wav.setframerate(samplerate)
             wav.writeframes(bytes(recording))
+        _diag({"type": "speech_end", "clip_ms": len(recording) * 1000 // (samplerate * 2)})
         result = session.feed(buf.getvalue(), pause_after_ms=pause_ms + frame_ms)
         if result is not None:
             turns.append(result)
+            _diag({"type": result.get("type", "turn"),
+                   "transcript": result.get("transcript", ""),
+                   "reply": result.get("reply", "")})
+            if on_turn is not None:
+                on_turn(result)  # live: play the reply while still listening
+        elif session.assembler.pending:
+            _diag({"type": "pending", "text": session.assembler.pending})
         recording = bytearray()
         silent_frames = 0
         heard = False
@@ -821,20 +870,36 @@ def listen_local(session: VoiceSession, *, device: Optional[Any] = None,
                              blocksize=frames_per) as stream:
             while max_seconds is None or _time.time() - started < max_seconds:
                 data, _overflowed = stream.read(frames_per)
-                level = max(abs(int.from_bytes(data[i:i + 2], "little", signed=True))
-                            for i in range(0, len(data) - 1, 2)) if len(data) >= 2 else 0
-                if level > 500:
+                raw = data.tobytes() if hasattr(data, "tobytes") else bytes(data)
+                level = _rms_int16(raw)
+                threshold = max(150.0, noise_floor * 6.0)
+                if level > threshold:
+                    if not heard:
+                        _diag({"type": "speech_start", "rms": round(level)})
                     heard = True
                     silent_frames = 0
-                    recording += data.tobytes() if hasattr(data, "tobytes") else bytes(data)
+                    recording += raw
                 elif heard:
-                    recording += data.tobytes() if hasattr(data, "tobytes") else bytes(data)
+                    recording += raw
                     silent_frames += frame_ms
                     if silent_frames >= pause_ms:
                         _flush()
+                else:
+                    noise_floor = min(noise_floor * 0.9 + level * 0.1,
+                                      max(level, noise_floor)) if level else noise_floor
+                    if _time.time() - last_diag > 3:
+                        last_diag = _time.time()
+                        _diag({"type": "level", "rms": round(level),
+                               "threshold": round(threshold)})
     except KeyboardInterrupt:
         pass
     _flush()
+    _diag({"type": "finished", "turns": len(turns)})
+    finished = session.finish()
+    if finished is not None:
+        turns.append(finished)
+        if on_turn is not None:
+            on_turn(finished)
     return turns
 
 

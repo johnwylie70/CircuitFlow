@@ -532,3 +532,79 @@ def test_session_greeting_and_route():
 
     plain = VoiceSession(lambda t: "ok", transcriber=None, synthesizer=StubSynth())
     assert plain.greet() is None
+
+
+def test_session_finish_flushes_pending_utterance():
+    from circuitflow.voice import VoiceSession
+
+    class StubSynth:
+        def synthesize(self, text):
+            yield b"AUDIO"
+
+    seen = []
+    session = VoiceSession(lambda t: seen.append(t) or "done",
+                           transcriber=None, synthesizer=StubSynth())
+    assert session.feed(transcript="restart the", pause_after_ms=100) is None
+    out = session.finish()
+    assert out["transcript"] == "restart the"
+    assert seen == ["restart the"]
+    assert session.finish() is None  # nothing left pending
+
+
+def test_listen_local_diagnostics_and_live_turn(monkeypatch):
+    import array as _array
+    import sys as _sys
+    import types as _types
+
+    from circuitflow.voice import VoiceSession, listen_local
+
+    def tone(amplitude, frames):
+        return bytes(_array.array("h", [amplitude] * frames))
+
+    script = (
+        [tone(0, 1600)] * 3          # silence (noise floor settles)
+        + [tone(9000, 1600)] * 8     # "speech"
+        + [tone(0, 1600)] * 10       # pause -> flush at 700ms
+        + [tone(0, 1600)] * 40       # trailing silence until max_seconds via reads exhausted
+    )
+    reads = iter(script)
+
+    class FakeStream:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def read(self, n):
+            try:
+                return next(reads), False
+            except StopIteration:
+                return tone(0, 1600), False
+
+    fake_sd = _types.ModuleType("sounddevice")
+    fake_sd.InputStream = lambda **kw: FakeStream()
+    monkeypatch.setitem(_sys.modules, "sounddevice", fake_sd)
+
+    seen_transcribed = []
+
+    class StubTranscriber:
+        def transcribe(self, audio, mime="audio/wav"):
+            seen_transcribed.append(len(audio))
+            return "restart the worker please"
+
+    class StubSynth:
+        def synthesize(self, text):
+            yield b"AUDIO"
+
+    session = VoiceSession(lambda t: "restarted", transcriber=StubTranscriber(),
+                           synthesizer=StubSynth())
+    events = []
+    live = []
+    turns = listen_local(session, max_seconds=0.1, on_turn=live.append,
+                         on_event=events.append)
+    assert seen_transcribed and seen_transcribed[0] > 0
+    assert any(e["type"] == "speech_start" for e in events)
+    assert any(e["type"] == "speech_end" for e in events)
+    assert live and live[0]["transcript"] == "restart the worker please"
+    assert turns == live
