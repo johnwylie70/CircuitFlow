@@ -277,6 +277,107 @@ class ElevenLabsSynthesizer:
                 yield chunk
 
 
+class VoiceAgent:
+    """An @agent built for voice: callable as a step, streamable by sentence.
+
+    `voice_agent(..., tools=[...])` is the whole point of connecting
+    voice to a workflow: the transcript goes to a real agent — with
+    its tools and procs — and the *answer it computed by calling them*
+    is what gets spoken:
+
+        agent = voice_agent("fast", tools=[lookup_order], procs=[restart_worker])
+        session = VoiceSession(agent, transcriber=…, synthesizer=…)
+        session.turn(wav)        # speaks "Order 42 shipped Tuesday."
+        session.stream(wav)      # …sentence by sentence, as computed
+
+    `stream(text)` runs the agent in a thread and yields sentences as
+    tokens accumulate (`@agent(on_token=…)`), so TTS starts on the
+    first sentence instead of waiting for the full reply.
+    """
+
+    def __init__(self, agent_fn, queue):
+        self._agent = agent_fn
+        self._queue = queue
+
+    def _drain(self) -> None:
+        while True:
+            try:
+                self._queue.get_nowait()
+            except Exception:
+                return
+
+    def __call__(self, text: str) -> str:
+        try:
+            result = self._agent(text)
+            return result if isinstance(result, str) else str(result)
+        finally:
+            self._drain()  # on_token deltas from a synchronous call go nowhere
+
+    def stream(self, text: str):
+        import queue as _queue
+        import re as _re
+        import threading as _threading
+
+        self._drain()
+        errors = []
+
+        def target():
+            try:
+                self._agent(text)
+            except Exception as exc:  # surfaced after draining deltas
+                errors.append(exc)
+            finally:
+                self._queue.put(None)
+
+        thread = _threading.Thread(target=target, daemon=True)
+        thread.start()
+        buffer = ""
+        sentence_end = _re.compile(r"(?<=[.!?])\s+")
+        while True:
+            delta = self._queue.get()
+            if delta is None:
+                break
+            buffer += delta
+            while True:
+                match = sentence_end.search(buffer)
+                if not match:
+                    break
+                sentence = buffer[:match.start() + 1].strip()
+                buffer = buffer[match.end():]
+                if sentence:
+                    yield sentence
+        thread.join()
+        if errors:
+            raise errors[0]
+        if buffer.strip():
+            yield buffer.strip()
+
+
+def voice_agent(model: Any = "fast", *, prompt: str = "Answer the caller "
+                "briefly, in speech. Use your tools when they have the answer.",
+                tools=None, skills=None,
+                input_guards=None, output_guards=None) -> VoiceAgent:
+    """Build a VoiceAgent: `@agent(model=…, on_token=…)` with tools/skills.
+
+    `tools` takes plain functions, `Tool` specs or `@proc` functions —
+    the caller's own, passed by reference. (Proc auto-discovery looks
+    in the defining module's globals, which here is this file, so pass
+    procs explicitly through `tools=`.)
+    """
+    import queue as _queue
+
+    from .agent import agent as _agent
+
+    deltas: "_queue.Queue" = _queue.Queue()
+
+    @_agent(model=model, tools=list(tools or []), skills=skills,
+            procs=False, system=prompt, input_guards=input_guards,
+            output_guards=output_guards, on_token=deltas.put)
+    def _answer(text: str) -> str:
+        """Answer."""
+
+    return VoiceAgent(_answer, deltas)
+
 class VoiceSession:
     """One voice conversation shape: transcribe → step → synthesize."""
 
@@ -311,10 +412,21 @@ class VoiceSession:
         return {"transcript": transcript, "reply": reply_text, "audio": spoken}
 
     def stream(self, audio: bytes, mime: str = "audio/wav") -> Iterator[Dict[str, Any]]:
-        """The same turn as frames: transcript, then audio chunks as they
-        arrive from the synthesizer, closing with the full reply."""
+        """The same turn as frames. With a streaming step (VoiceAgent):
+        transcript, then per-sentence speak+audio frames as the reply
+        is computed. Otherwise: transcript, reply, then audio chunks."""
         transcript = self.transcriber.transcribe(audio, mime)
         yield {"type": "transcript", "text": transcript}
+        if hasattr(self.step, "stream"):
+            reply_text = ""
+            for sentence in self.step.stream(transcript):
+                reply_text += sentence
+                yield {"type": "speak", "text": sentence}
+                for chunk in self.synthesizer.synthesize(sentence):
+                    yield {"type": "audio", "chunk": chunk}
+            self.history.append({"role": "user", "content": transcript})
+            self.history.append({"role": "assistant", "content": reply_text})
+            return
         reply = self.step(transcript)
         reply_text = reply if isinstance(reply, str) else str(reply)
         self.history.append({"role": "user", "content": transcript})
@@ -415,4 +527,4 @@ __all__ = ["OpenAICompatTranscriber", "OpenAICompatSynthesizer",
            "DeepgramTranscriber", "DeepgramSynthesizer",
            "ElevenLabsTranscriber", "ElevenLabsSynthesizer",
            "VoiceSession", "voice_from_config", "voice_route",
-           "make_intent_step"]
+           "make_intent_step", "VoiceAgent", "voice_agent"]

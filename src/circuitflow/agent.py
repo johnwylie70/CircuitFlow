@@ -285,6 +285,8 @@ def agent(
                             "%s stream ended without a reply" % fn.__name__)
                 else:
                     reply = provider.complete(messages, tools=schemas or None)
+                    if on_token is not None and not reply.tool_calls and reply.text:
+                        on_token(reply.text)
                 if not reply.tool_calls:
                     result = _coerce(reply.text, annotation)
                     if out_guards:

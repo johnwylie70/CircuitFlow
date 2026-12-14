@@ -186,6 +186,42 @@ from circuitflow.voice import voice_route
 app = build_app({"/voice": voice_route(session)})
 ```
 
+## Agents with tools: the voice is a front-end, not a brain
+
+The step behind the voice is a real `@agent` — tools, procs, skills,
+guardrails and all. `voice_agent(model, tools=[...])` builds one
+configured for speech and sentence-streaming; pass your tools by
+reference (plain functions, `Tool` specs, or `@proc` functions) and
+the transcript goes to an agent that can *act*, then speaks what it
+computed:
+
+```python
+from circuitflow import proc
+from circuitflow.voice import voice_agent
+
+def lookup_order(orderId: str) -> dict:
+    """Look up an order by ID."""
+    return {"orderId": orderId, "status": "shipped Tuesday"}
+
+@proc
+def restart_worker(name: str) -> str:
+    """Restart a named worker. Confirmation required by the prompt."""
+    ...
+
+agent = voice_agent("fast", tools=[lookup_order, restart_worker])
+session = VoiceSession(agent, transcriber=stt, synthesizer=tts)
+
+session.turn(wav)     # "where is order 42?" -> tool called -> speaks the answer
+for frame in session.stream(wav):   # streamed: speak frames arrive per sentence
+    ...
+```
+
+Streaming runs the agent while it talks: tokens accumulate in a
+thread, complete sentences go to the synthesizer immediately, so the
+caller hears the first sentence while the second is still being
+computed. `turn()` is the same agent without the threading — a plain
+call returning the finished reply.
+
 ## Utterances: questions, statements, commands
 
 Transcription only turns sound into text — deciding what an
@@ -237,5 +273,6 @@ inside a flow when you need one. See [Migration](migration.md).
 | `OpenAICompatSynthesizer(model="tts-1", voice="alloy", *, base_url, api_key, key_env, response_format, timeout)` | `synthesize(text)` → audio chunk iterator |
 | `voice_from_config(CONFIG, step)` | `CONFIG["voice"]["stt"/"tts"]` → ready session |
 | `make_intent_step(model)` | `@agent` step: transcript → `{intent, topic, answer}` JSON |
+| `voice_agent(model, *, tools, skills, input_guards, output_guards)` | `@agent` built for voice: callable step + `.stream(text)` sentence iterator |
 | `DeepgramTranscriber` / `DeepgramSynthesizer` | Deepgram prerecorded STT / Aura TTS (`key_env=`/`api_key=`, none assumed) |
 | `ElevenLabsTranscriber` / `ElevenLabsSynthesizer(voice_id)` | ElevenLabs Scribe STT / TTS |

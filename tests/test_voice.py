@@ -262,3 +262,55 @@ def test_intent_step_and_flow_branching():
     assert cmd == {"action": "executed", "topic": "restart"}
     assert ask == {"action": "speak", "text": "9 to 5"}
     assert actions == [("execute", "restart"), ("answer", "9 to 5")]
+
+
+def test_voice_agent_calls_tools_and_speaks_result():
+    from circuitflow import models
+    from circuitflow.models.base import Reply, ToolCall
+    from circuitflow.voice import VoiceAgent, voice_agent
+
+    calls = []
+
+    def lookup_order(orderId: str) -> dict:
+        """Look up an order by ID."""
+        calls.append(orderId)
+        return {"orderId": orderId, "status": "shipped Tuesday"}
+
+    replies = [
+        Reply(text="", tool_calls=[ToolCall(id="c1", name="lookup_order",
+                                            arguments={"orderId": "42"})]),
+        Reply(text="Order 42 shipped Tuesday. Anything else?"),
+    ]
+    models.configure({"models": {"fast": {"provider": "fake", "replies": replies}}})
+    try:
+        agent = voice_agent("fast", tools=[lookup_order])
+        assert isinstance(agent, VoiceAgent)
+        assert agent("where is order 42?") == "Order 42 shipped Tuesday. Anything else?"
+        assert calls == ["42"]
+
+        spoken = []
+
+        class CountingSynth:
+            def synthesize(self, text):
+                spoken.append(text)
+                yield b"AUDIO:" + text.encode()
+
+        class StubTranscriber:
+            def transcribe(self, audio, mime="audio/wav"):
+                return "where is order 42?"
+
+        session = VoiceSession(agent, transcriber=StubTranscriber(),
+                               synthesizer=CountingSynth())
+        # Re-arm the fake replies for the streaming pass.
+        models.configure({"models": {"fast": {"provider": "fake", "replies": [
+            Reply(text="", tool_calls=[ToolCall(id="c1", name="lookup_order",
+                                                arguments={"orderId": "42"})]),
+            Reply(text="Order 42 shipped Tuesday. Anything else?"),
+        ]}}})
+        frames = list(session.stream(b"wav"))
+        speak_frames = [f["text"] for f in frames if f["type"] == "speak"]
+        assert speak_frames == ["Order 42 shipped Tuesday.", "Anything else?"]
+        assert spoken == speak_frames  # TTS ran per sentence, not once at the end
+        assert calls == ["42", "42"]
+    finally:
+        models.configure({})

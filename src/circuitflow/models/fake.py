@@ -23,13 +23,15 @@ from .base import ModelReplyError, Reply
 class FakeModel:
     name = "fake"
     window: Optional[int] = 128000
-    supports_tools = False
+    supports_tools = True
 
     def __init__(self, replies: Any = (), *, reply: Any = None,
                  name: str = "fake") -> None:
         self.name = name
         self.window = 128000
-        self.supports_tools = False
+        # A fake simulates a capable model: replies may carry tool calls,
+        # and the loop must be allowed to ask for them.
+        self.supports_tools = True
         self.calls: List[List[Dict[str, Any]]] = []
         if reply is not None:
             self._reply_source: Any = reply

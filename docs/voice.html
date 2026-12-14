@@ -238,6 +238,39 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a hr
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.voice <span class="im">import</span> voice_route</span>
 <span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>app <span class="op">=</span> build_app({<span class="st">&quot;/voice&quot;</span>: voice_route(session)})</span></code></pre></div>
+<h2 id="agents-with-tools-the-voice-is-a-front-end-not-a-brain">Agents
+with tools: the voice is a front-end, not a brain</h2>
+<p>The step behind the voice is a real <code>@agent</code> — tools,
+procs, skills, guardrails and all.
+<code>voice_agent(model, tools=[...])</code> builds one configured for
+speech and sentence-streaming; pass your tools by reference (plain
+functions, <code>Tool</code> specs, or <code>@proc</code> functions) and
+the transcript goes to an agent that can <em>act</em>, then speaks what
+it computed:</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> proc</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.voice <span class="im">import</span> voice_agent</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> lookup_order(orderId: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>    <span class="co">&quot;&quot;&quot;Look up an order by ID.&quot;&quot;&quot;</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">&quot;orderId&quot;</span>: orderId, <span class="st">&quot;status&quot;</span>: <span class="st">&quot;shipped Tuesday&quot;</span>}</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a><span class="at">@proc</span></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> restart_worker(name: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>    <span class="co">&quot;&quot;&quot;Restart a named worker. Confirmation required by the prompt.&quot;&quot;&quot;</span></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>    ...</span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>agent <span class="op">=</span> voice_agent(<span class="st">&quot;fast&quot;</span>, tools<span class="op">=</span>[lookup_order, restart_worker])</span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>session <span class="op">=</span> VoiceSession(agent, transcriber<span class="op">=</span>stt, synthesizer<span class="op">=</span>tts)</span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>session.turn(wav)     <span class="co"># &quot;where is order 42?&quot; -&gt; tool called -&gt; speaks the answer</span></span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> frame <span class="kw">in</span> session.stream(wav):   <span class="co"># streamed: speak frames arrive per sentence</span></span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>    ...</span></code></pre></div>
+<p>Streaming runs the agent while it talks: tokens accumulate in a
+thread, complete sentences go to the synthesizer immediately, so the
+caller hears the first sentence while the second is still being
+computed. <code>turn()</code> is the same agent without the threading —
+a plain call returning the finished reply.</p>
 <h2 id="utterances-questions-statements-commands">Utterances: questions,
 statements, commands</h2>
 <p>Transcription only turns sound into text — deciding what an utterance
@@ -247,23 +280,23 @@ classification in a flow. <code>make_intent_step(model)</code> builds
 that step: an <code>@agent</code> forced through JSON to
 <code>{"intent": "question" | "statement" | "command", "topic", "answer"}</code>.
 The flow branches on the label:</p>
-<div class="sourceCode" id="cb9"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> flow, ui</span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.voice <span class="im">import</span> make_intent_step</span>
-<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>understand <span class="op">=</span> make_intent_step(<span class="st">&quot;fast&quot;</span>)</span>
-<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="at">@flow</span></span>
-<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> phone_line(<span class="bu">input</span>: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
-<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>    turn <span class="op">=</span> voice_session(<span class="bu">input</span>[<span class="st">&quot;audio&quot;</span>])</span>
-<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>    said <span class="op">=</span> understand(turn[<span class="st">&quot;transcript&quot;</span>])</span>
-<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> said[<span class="st">&quot;intent&quot;</span>] <span class="op">==</span> <span class="st">&quot;command&quot;</span>:</span>
-<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> ui.confirm(<span class="st">&quot;Execute: </span><span class="sc">%s</span><span class="st">?&quot;</span> <span class="op">%</span> said[<span class="st">&quot;topic&quot;</span>]):   <span class="co"># park it: see In production</span></span>
-<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> execute(said)</span>
-<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> {<span class="st">&quot;action&quot;</span>: <span class="st">&quot;declined&quot;</span>}</span>
-<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> said[<span class="st">&quot;intent&quot;</span>] <span class="op">==</span> <span class="st">&quot;question&quot;</span>:</span>
-<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> speak(said[<span class="st">&quot;answer&quot;</span>])</span>
-<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> log_statement(said)                            <span class="co"># statements page, ticket, note</span></span></code></pre></div>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> flow, ui</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.voice <span class="im">import</span> make_intent_step</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>understand <span class="op">=</span> make_intent_step(<span class="st">&quot;fast&quot;</span>)</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a><span class="at">@flow</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> phone_line(<span class="bu">input</span>: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>    turn <span class="op">=</span> voice_session(<span class="bu">input</span>[<span class="st">&quot;audio&quot;</span>])</span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>    said <span class="op">=</span> understand(turn[<span class="st">&quot;transcript&quot;</span>])</span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> said[<span class="st">&quot;intent&quot;</span>] <span class="op">==</span> <span class="st">&quot;command&quot;</span>:</span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> ui.confirm(<span class="st">&quot;Execute: </span><span class="sc">%s</span><span class="st">?&quot;</span> <span class="op">%</span> said[<span class="st">&quot;topic&quot;</span>]):   <span class="co"># park it: see In production</span></span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> execute(said)</span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> {<span class="st">&quot;action&quot;</span>: <span class="st">&quot;declined&quot;</span>}</span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> said[<span class="st">&quot;intent&quot;</span>] <span class="op">==</span> <span class="st">&quot;question&quot;</span>:</span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> speak(said[<span class="st">&quot;answer&quot;</span>])</span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> log_statement(said)                            <span class="co"># statements page, ticket, note</span></span></code></pre></div>
 <p>Utterance boundaries come from the audio: one clip, one push-to-talk
 segment, or one final segment from a streaming transcriber (wrap the
 provider’s finals as your transcriber’s return and each becomes a turn).
@@ -309,6 +342,11 @@ transcript/reply/audio frames; <code>.history</code></td>
 <td><code>make_intent_step(model)</code></td>
 <td><code>@agent</code> step: transcript →
 <code>{intent, topic, answer}</code> JSON</td>
+</tr>
+<tr>
+<td><code>voice_agent(model, *, tools, skills, input_guards, output_guards)</code></td>
+<td><code>@agent</code> built for voice: callable step +
+<code>.stream(text)</code> sentence iterator</td>
 </tr>
 <tr>
 <td><code>DeepgramTranscriber</code> /
