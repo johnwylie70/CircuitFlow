@@ -114,7 +114,18 @@ Enterprise machinery lives behind the runner, never as ceremony in the file: run
 
 ## Legacy and existing frameworks
 
-Already have LangGraph (or ADK, CrewAI, LlamaIndex…) code in place? Open the file in Studio and the graph displays beside it — two-way editing is Studio's, for every file it opens; your builder calls stay yours, nodes are re-typed on read, and the graph is read-only until you choose to co-edit. From the canvas, generate the same workflow back into that framework's dialect, or run a graph as a factory lane body with the bridge for your framework (`build_lane_graph` shown; ADK, MAF, OpenAI Agents, BeeAI, CrewAI, LlamaIndex and Strands bridges are the same shape):
+Already have framework code in place?
+
+- LangGraph
+- ADK (Google)
+- Microsoft Agent Framework
+- OpenAI Agents
+- BeeAI
+- CrewAI
+- LlamaIndex Workflows
+- Strands
+
+Open the file in Studio and the graph displays beside it — two-way editing is Studio's, for every file it opens; your builder calls stay yours, nodes are re-typed on read, and the graph is read-only until you choose to co-edit. From the canvas, generate the same workflow back into that framework's dialect, or run a graph as a factory lane body with the bridge for your framework (`build_lane_graph` shown for LangGraph; the other seven bridges are the same shape):
 
 ```python
 from circuitflow import build_lane_graph, run_lane_graph
@@ -133,7 +144,13 @@ Studio is the visual half: draw the workflow and it generates working Python for
 
 ## Install
 
-Python 3.9 or newer. The core install above is the whole library — flows, agents, harness, factories. Extras only for the frameworks and backends you use: `circuitflow[langgraph]`, `[adk]`, `[maf]`, `[openai]`, `[beeai]` (Python ≥3.11,<3.14), `[crewai]` (≥3.10,<3.14), `[llama]`, `[strands]`, `[postgres]`, plus `[serve]`/`[flask]`/`[django]`/`[starlette]`, `[images]`, `[db]`, `[docs]`, `[vision]`, `[stores]`. From source: clone this repository and `pip install -e .` (extras the same way).
+Python 3.9 or newer. The core install above is the whole library — flows, agents, harness, factories. Extras only for what you use:
+
+- **Frameworks** — `[langgraph]` `[adk]` `[maf]` `[openai]` `[beeai]` (Python ≥3.11,<3.14) `[crewai]` (≥3.10,<3.14) `[llama]` `[strands]`
+- **Serving** — `[serve]` (FastAPI) `[flask]` `[django]` `[starlette]` (Lambda and stdlib need none)
+- **Backends and families** — `[postgres]` `[images]` `[db]` `[docs]` `[vision]` `[tovec]` `[stores]`
+
+From source: clone this repository and `pip install -e .` (extras the same way).
 
 ## Docs
 
