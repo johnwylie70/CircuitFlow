@@ -112,9 +112,9 @@ so the same code binds sqlite or Postgres, a local index or a hosted one — a b
 
 Enterprise machinery lives behind the runner, never as ceremony in the file: runs are recorded and inspectable (`circuitflow runs` / `inspect`, above), and the roadmap — parked human approvals, scheduling, retries, telemetry — lands the same way, in small slices with docs ([In production](docs/enterprise.md)).
 
-## Legacy and existing frameworks
+## Existing frameworks
 
-Already have framework code in place?
+CircuitFlow stands on its own — it needs no other framework — but it integrates with the ones already in place:
 
 - LangGraph
 - ADK (Google)
@@ -125,18 +125,9 @@ Already have framework code in place?
 - LlamaIndex Workflows
 - Strands
 
-Open the file in Studio and the graph displays beside it — two-way editing is Studio's, for every file it opens; your builder calls stay yours, nodes are re-typed on read, and the graph is read-only until you choose to co-edit. From the canvas, generate the same workflow back into that framework's dialect, or run a graph as a factory lane body with the bridge for your framework (`build_lane_graph` shown for LangGraph; the other seven bridges are the same shape):
+Use their workflow as one step inside a CircuitFlow flow or factory, add CircuitFlow's board, harness and node functions around it, or generate the same workflow back into that framework's code. A webhook-start flow likewise becomes an API endpoint in your framework's idiom — FastAPI, Flask, Django, Starlette, Lambda or stdlib — via `circuitflow.serve`.
 
-```python
-from circuitflow import build_lane_graph, run_lane_graph
-
-lane = build_lane_graph(["plan", "build", "validate"],
-                        loopbacks={"validate": "build"})
-
-result = run_lane_graph(lane, ticket)
-```
-
-A webhook-start flow likewise becomes an API endpoint in your framework's idiom — FastAPI, Flask, Django, Starlette, Lambda or stdlib — via `circuitflow.serve`. Decorator names shared across the ecosystem never collide (the reader checks which import each came from — Prefect's `@flow`, LangChain's `@tool`); mixed files can namespace ours: `import circuitflow as cf`.
+[Circuitry Studio](https://www.circuitry.dev) is useful for working with CircuitFlow or with any of these frameworks: open the file (CircuitFlow or theirs) and its graph displays beside the code, two-way editable, your builder calls unchanged.
 
 ## Inside Circuitry Studio
 
