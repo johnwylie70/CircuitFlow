@@ -92,16 +92,46 @@ def _run(sql: str, params: Sequence[Any], engine: str, file: Optional[str],
         db.dispose()
 
 
+def _retryable(exc: Exception) -> bool:
+    message = str(exc).lower()
+    return ("locked" in message or "timeout" in message
+            or "deadlock" in message or "temporarily" in message)
+
+
+def _with_retries(retries: int, retry_backoff: float, fn) -> Any:
+    """Retry transient lock/timeout failures (the sqlite-shared-file case);
+    everything else propagates on the first attempt."""
+    import time
+
+    attempt = 0
+    while True:
+        try:
+            return fn()
+        except Exception as exc:
+            if attempt >= retries or not _retryable(exc):
+                raise
+            attempt += 1
+            delay = min(30.0, float(retry_backoff) * (2 ** (attempt - 1))) if retry_backoff else 0.0
+            if delay > 0:
+                time.sleep(delay)
+            _log.warning("database retry %d/%d after %s", attempt, retries, exc)
+
+
 def query(sql: str, params: Sequence[Any] = (), *, engine: str = "sqlite",
-          file: Optional[str] = None, dsn: Optional[str] = None) -> List[Dict[str, Any]]:
-    """Run a parameterized SELECT; return rows as dicts."""
-    return _run(sql, params, engine, file, dsn, write=False)
+          file: Optional[str] = None, dsn: Optional[str] = None,
+          retries: int = 0, retry_backoff: float = 0.1) -> List[Dict[str, Any]]:
+    """Run a parameterized SELECT; return rows as dicts. `retries=` re-runs
+    lock/timeout failures with exponential backoff (`retry_backoff` seconds)."""
+    return _with_retries(retries, retry_backoff,
+                          lambda: _run(sql, params, engine, file, dsn, write=False))
 
 
 def execute(sql: str, params: Sequence[Any] = (), *, engine: str = "sqlite",
-            file: Optional[str] = None, dsn: Optional[str] = None) -> Dict[str, Any]:
-    """Run a parameterized write; return ``{"rowcount": n}``."""
-    return _run(sql, params, engine, file, dsn, write=True)
+            file: Optional[str] = None, dsn: Optional[str] = None,
+            retries: int = 0, retry_backoff: float = 0.1) -> Dict[str, Any]:
+    """Run a parameterized write; return ``{"rowcount": n}``. `retries=` as query."""
+    return _with_retries(retries, retry_backoff,
+                          lambda: _run(sql, params, engine, file, dsn, write=True))
 
 
 __all__ = ["query", "execute"]

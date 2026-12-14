@@ -44,7 +44,7 @@ library, so a generated flow runs anywhere Python does:
 
 | Canvas node | Python |
 |---|---|
-| HTTP / Action | `http.post(url, method="POST", body=...)` — JSON responses parse; HTTP errors return `{"error", "status", "data"}` instead of raising |
+| HTTP / Action | `http.post(url, method="POST", body=...)` — JSON responses parse; HTTP errors return `{"error", "status", "data"}` instead of raising; `retries=`/`timeout=`/`idempotency_key=` for production call sites (see [In production](enterprise.md#reliability-kwargs)) |
 | Fork / Join | `gather(branch_a(input), branch_b(input))` — collects branch results, in order |
 | Wait | `wait.seconds(n)` / `wait.until(iso)` |
 | File | `file.read(path)` / `file.write(path, data)` — write passes data through |

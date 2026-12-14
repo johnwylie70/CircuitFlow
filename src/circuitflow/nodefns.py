@@ -75,6 +75,12 @@ def env(name: str, default: Optional[str] = None) -> Optional[str]:
 
 # ── http — the action node ──────────────────────────────────────────────────
 
+def _sleep_backoff(base: float, attempt: int) -> None:
+    delay = min(30.0, float(base) * (2 ** (attempt - 1))) if base else 0.0
+    if delay > 0:
+        time.sleep(delay)
+
+
 class _Http:
     """`http.post(url, method=..., body=...)` and friends, over urllib.
 
@@ -83,11 +89,29 @@ class _Http:
     ``{"error": ..., "status": ..., "data": ...}`` and decides.
     """
 
+    def __init__(self) -> None:
+        self._defaults: Dict[str, Any] = {}
+
+    def configure(self, config: Mapping[str, Any]) -> None:
+        """CONFIG defaults: configure({"http": {"retries": 2, "timeout": 10,
+        "retry_backoff": 0.5}}) — call-site kwargs always win."""
+        http_cfg = (config or {}).get("http") or {}
+        self._defaults = {k: http_cfg[k] for k in ("retries", "timeout", "retry_backoff")
+                          if k in http_cfg}
+
     def request(self, method: str, url: str, body: Any = None,
                 headers: Optional[Mapping[str, str]] = None,
-                timeout: float = 30) -> Any:
+                timeout: Optional[float] = None, *,
+                retries: Optional[int] = None, retry_backoff: Optional[float] = None,
+                idempotency_key: Optional[str] = None) -> Any:
+        timeout = self._defaults.get("timeout", 30) if timeout is None else timeout
+        retries = self._defaults.get("retries", 0) if retries is None else retries
+        retry_backoff = (self._defaults.get("retry_backoff", 0.5)
+                         if retry_backoff is None else retry_backoff)
         data: Optional[bytes] = None
         hdrs = dict(headers or {})
+        if idempotency_key:
+            hdrs.setdefault("Idempotency-Key", idempotency_key)
         if body is not None:
             if isinstance(body, (dict, list)):
                 data = json.dumps(body).encode("utf-8")
@@ -98,18 +122,29 @@ class _Http:
                 data = bytes(body)
             else:
                 data = str(body).encode("utf-8")
-        req = urllib.request.Request(url, data=data, method=method.upper(), headers=hdrs)
-        try:
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
-                raw = resp.read()
-                ctype = resp.headers.get("Content-Type", "")
-        except urllib.error.HTTPError as exc:
-            text = exc.read().decode("utf-8", "replace") if exc.fp else ""
-            _log.warning("http %s %s -> HTTP %s", method.upper(), url, exc.code)
-            return {"error": "HTTP %s" % exc.code, "status": exc.code, "data": text}
-        except urllib.error.URLError as exc:
-            _log.warning("http %s %s failed: %s", method.upper(), url, exc)
-            return {"error": str(exc), "status": None, "data": ""}
+        attempt = 0
+        while True:
+            req = urllib.request.Request(url, data=data, method=method.upper(), headers=hdrs)
+            try:
+                with urllib.request.urlopen(req, timeout=timeout) as resp:
+                    raw = resp.read()
+                    ctype = resp.headers.get("Content-Type", "")
+                break
+            except urllib.error.HTTPError as exc:
+                text = exc.read().decode("utf-8", "replace") if exc.fp else ""
+                _log.warning("http %s %s -> HTTP %s", method.upper(), url, exc.code)
+                if attempt < retries and (exc.code == 429 or exc.code >= 500):
+                    attempt += 1
+                    _sleep_backoff(retry_backoff, attempt)
+                    continue
+                return {"error": "HTTP %s" % exc.code, "status": exc.code, "data": text}
+            except urllib.error.URLError as exc:
+                _log.warning("http %s %s failed: %s", method.upper(), url, exc)
+                if attempt < retries:
+                    attempt += 1
+                    _sleep_backoff(retry_backoff, attempt)
+                    continue
+                return {"error": str(exc), "status": None, "data": ""}
         text = raw.decode("utf-8", "replace")
         if "json" in ctype or text.strip()[:1] in ("{", "["):
             try:

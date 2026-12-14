@@ -148,10 +148,32 @@ in library code it is `circuitflow.scheduler.SqliteScheduleState` (or
 Scheduled functions take no arguments, or one `{}` input if they
 declare a required parameter.
 
-### Reliability kwargs — planned
+### Reliability kwargs
 
-Retries/timeouts/idempotency keys at the call sites that need them
-(`http.post(..., retries=3)`), CONFIG defaults elsewhere.
+Retries, timeouts and idempotency keys live at the call site that needs
+them — keyword-only, defaults unchanged, so existing files behave
+exactly as before:
+
+```python
+out = http.post(url, method="POST", body=payload,
+                retries=3, retry_backoff=0.5, timeout=10,
+                idempotency_key="ticket-7-notify")
+rows = database.query(sql, params, engine="postgres", dsn=dsn, retries=2)
+```
+
+`http` retries on connection errors and on 429/5xx responses (a normal
+4xx returns its `{"error", "status", "data"}` shape immediately, as
+always); backoff doubles from `retry_backoff` seconds, capped at 30.
+`idempotency_key=` sends an `Idempotency-Key` header so a retried POST
+can be deduped by the receiver. `database` retries lock/timeout/
+deadlock failures — the shared-sqlite-file case — with the same backoff
+shape; other errors propagate on the first attempt.
+
+Defaults for a whole program go in CONFIG once, call sites win:
+
+```python
+http.configure(CONFIG)   # CONFIG["http"] = {"retries": 2, "timeout": 10, "retry_backoff": 0.5}
+```
 
 ### Streaming — planned
 

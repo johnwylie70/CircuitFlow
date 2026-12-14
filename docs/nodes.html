@@ -128,7 +128,10 @@ Python does:</p>
 <td>HTTP / Action</td>
 <td><code>http.post(url, method="POST", body=...)</code> — JSON
 responses parse; HTTP errors return
-<code>{"error", "status", "data"}</code> instead of raising</td>
+<code>{"error", "status", "data"}</code> instead of raising;
+<code>retries=</code>/<code>timeout=</code>/<code>idempotency_key=</code>
+for production call sites (see <a
+href="enterprise.html#reliability-kwargs">In production</a>)</td>
 </tr>
 <tr>
 <td>Fork / Join</td>

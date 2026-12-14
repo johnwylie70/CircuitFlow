@@ -25,6 +25,7 @@ from circuitflow.models.base import CircuitFlowError
 # ── http ────────────────────────────────────────────────────────────────────
 
 class _Handler(BaseHTTPRequestHandler):
+    flaky_hits = 0
     def log_message(self, *args):  # keep the test output clean
         pass
 
@@ -35,6 +36,20 @@ class _Handler(BaseHTTPRequestHandler):
             self.send_response(404)
             self.end_headers()
             self.wfile.write(b"nope")
+            return
+        if self.path == "/flaky":
+            type(self).flaky_hits += 1
+            if type(self).flaky_hits < 3:
+                self.send_response(503)
+                self.end_headers()
+                self.wfile.write(b"try again")
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(json.dumps(
+                {"attempts": type(self).flaky_hits,
+                 "idempotency_key": self.headers.get("Idempotency-Key")}).encode())
             return
         if self.path == "/json":
             self.send_response(200)
@@ -71,6 +86,30 @@ def test_http_body_text_and_404_shape(server):
     assert out["got"] == "hello"
     missing = http.get(server + "/missing")
     assert missing["status"] == 404 and "404" in missing["error"]
+
+
+def test_http_retries_on_5xx_with_idempotency_key(server):
+    _Handler.flaky_hits = 0
+    out = http.post(server + "/flaky", method="POST", body={"x": 1},
+                    retries=3, retry_backoff=0, idempotency_key="key-7")
+    assert out == {"attempts": 3, "idempotency_key": "key-7"}
+
+
+def test_http_no_retry_by_default(server):
+    _Handler.flaky_hits = 0
+    out = http.get(server + "/flaky")
+    assert out["status"] == 503
+    assert _Handler.flaky_hits == 1
+
+
+def test_http_configure_defaults(server):
+    _Handler.flaky_hits = 0
+    try:
+        http.configure({"http": {"retries": 3, "retry_backoff": 0}})
+        out = http.get(server + "/flaky")
+        assert out["attempts"] == 3
+    finally:
+        http.configure({})
 
 
 def test_http_plain_text(server):

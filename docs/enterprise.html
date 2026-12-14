@@ -201,9 +201,27 @@ job cannot spin the loop.</p>
 <code>run_due(module, state=..., run_store=store)</code>. Scheduled
 functions take no arguments, or one <code>{}</code> input if they
 declare a required parameter.</p>
-<h3 id="reliability-kwargs-planned">Reliability kwargs — planned</h3>
-<p>Retries/timeouts/idempotency keys at the call sites that need them
-(<code>http.post(..., retries=3)</code>), CONFIG defaults elsewhere.</p>
+<h3 id="reliability-kwargs">Reliability kwargs</h3>
+<p>Retries, timeouts and idempotency keys live at the call site that
+needs them — keyword-only, defaults unchanged, so existing files behave
+exactly as before:</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>out <span class="op">=</span> http.post(url, method<span class="op">=</span><span class="st">&quot;POST&quot;</span>, body<span class="op">=</span>payload,</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>                retries<span class="op">=</span><span class="dv">3</span>, retry_backoff<span class="op">=</span><span class="fl">0.5</span>, timeout<span class="op">=</span><span class="dv">10</span>,</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>                idempotency_key<span class="op">=</span><span class="st">&quot;ticket-7-notify&quot;</span>)</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>rows <span class="op">=</span> database.query(sql, params, engine<span class="op">=</span><span class="st">&quot;postgres&quot;</span>, dsn<span class="op">=</span>dsn, retries<span class="op">=</span><span class="dv">2</span>)</span></code></pre></div>
+<p><code>http</code> retries on connection errors and on 429/5xx
+responses (a normal 4xx returns its
+<code>{"error", "status", "data"}</code> shape immediately, as always);
+backoff doubles from <code>retry_backoff</code> seconds, capped at 30.
+<code>idempotency_key=</code> sends an <code>Idempotency-Key</code>
+header so a retried POST can be deduped by the receiver.
+<code>database</code> retries lock/timeout/ deadlock failures — the
+shared-sqlite-file case — with the same backoff shape; other errors
+propagate on the first attempt.</p>
+<p>Defaults for a whole program go in CONFIG once, call sites win:</p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>http.configure(CONFIG)   <span class="co"># CONFIG[&quot;http&quot;] = {&quot;retries&quot;: 2, &quot;timeout&quot;: 10, &quot;retry_backoff&quot;: 0.5}</span></span></code></pre></div>
 <h3 id="streaming-planned">Streaming — planned</h3>
 <p>Runner events streamed live (SSE in the serve dialects); the flow
 file is untouched.</p>
