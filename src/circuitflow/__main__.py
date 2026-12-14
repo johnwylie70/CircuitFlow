@@ -1,8 +1,16 @@
-"""`circuitflow run|graph|new` — the standalone CLI (§20 outside modes).
+"""`circuitflow run|graph|new|runs|inspect` — the standalone CLI (§20 outside modes).
 
     circuitflow run triage.py [--input JSON]     run the @flow, NDJSON events
     circuitflow graph triage.py                   inventory of marked callables
     circuitflow new myflow [--dir DIR]            scaffold a runnable flow
+    circuitflow runs [--limit N]                  recorded runs, newest first
+    circuitflow inspect RUN_ID                    one recorded run, with events
+
+`run` records the run by default (.circuitflow/runs.db, or
+$CIRCUITFLOW_RUN_DB, or --record-db PATH; --no-record opts out) and
+prints its runId on the closing line; `runs`/`inspect` read that store
+back (DESIGN §75 P0, the first enterprise slice: durability of the
+*record*, behind the runner seam — the flow file never changes).
 
 `run` executes the file's REAL code under the trace runner and prints
 one NDJSON event per node boundary to stdout, ending with a flow_done
@@ -83,6 +91,21 @@ def _inventory(module: Any) -> dict:
     return {"flow": _flow_entry(module), "nodes": nodes, "factories": factories}
 
 
+def _record_db_path(args) -> Optional[str]:
+    import os
+
+    if getattr(args, "no_record", False):
+        return None
+    return (getattr(args, "record_db", None) or os.environ.get("CIRCUITFLOW_RUN_DB")
+            or ".circuitflow/runs.db")
+
+
+def _open_store(db_path: str):
+    from .runstore import SqliteRunStore
+
+    return SqliteRunStore(db_path)
+
+
 def _cmd_run(args) -> int:
     try:
         module = _load(args.file)
@@ -103,19 +126,49 @@ def _cmd_run(args) -> int:
     def on_event(event: dict) -> None:
         print(json.dumps(event, default=str), flush=True)
 
+    db_path = _record_db_path(args)
+    store = _open_store(db_path) if db_path else None
+    run_id = store.start_run("%s:%s" % (args.file, entry), (flow_input,)) if store else None
+    run_tag = {"runId": run_id} if run_id else {}
     try:
-        result = traced_run(module, entry, (flow_input,), on_event=on_event)
+        result = traced_run(module, entry, (flow_input,), on_event=on_event,
+                            run_store=store, run_id=run_id)
     except FlowCancelled:
-        print(json.dumps({"status": "flow_error", "error": "cancelled"}))
+        print(json.dumps({"status": "flow_error", "error": "cancelled", **run_tag}))
         return 1
     except Exception as exc:
         print(json.dumps({"status": "flow_error",
-                          "error": "%s: %s" % (type(exc).__name__, exc)}))
+                          "error": "%s: %s" % (type(exc).__name__, exc), **run_tag}))
         return 1
+    finally:
+        if store is not None:
+            store.close()
     short = repr(result)
     if len(short) > 300:
         short = short[:300] + "…"
-    print(json.dumps({"status": "flow_done", "result": short}))
+    print(json.dumps({"status": "flow_done", "result": short, **run_tag}))
+    return 0
+
+
+def _cmd_runs(args) -> int:
+    store = _open_store(_record_db_path(args) or ".circuitflow/runs.db")
+    try:
+        print(json.dumps(store.list_runs(limit=args.limit), indent=2, default=str))
+    finally:
+        store.close()
+    return 0
+
+
+def _cmd_inspect(args) -> int:
+    store = _open_store(_record_db_path(args) or ".circuitflow/runs.db")
+    try:
+        record = store.get_run(args.run_id)
+    finally:
+        store.close()
+    if record is None:
+        print(json.dumps({"error": "no run %s" % args.run_id}))
+        return 1
+    print(json.dumps(record, indent=2, default=str))
     return 0
 
 
@@ -222,6 +275,10 @@ def main(argv: Optional[List[str]] = None) -> int:
                             help="path to a JSON file with the flow input")
     run_parser.add_argument("--entry", default=None,
                             help="entry function name (default: the @flow, else main)")
+    run_parser.add_argument("--no-record", action="store_true",
+                            help="do not record the run (default: record to .circuitflow/runs.db)")
+    run_parser.add_argument("--record-db", default=None,
+                            help="run-record sqlite path (default: $CIRCUITFLOW_RUN_DB or .circuitflow/runs.db)")
 
     graph_parser = sub.add_parser("graph", help="inventory marked callables as JSON")
     graph_parser.add_argument("file")
@@ -230,11 +287,25 @@ def main(argv: Optional[List[str]] = None) -> int:
     new_parser.add_argument("name")
     new_parser.add_argument("--dir", default=".", help="parent directory (default: .)")
 
+    runs_parser = sub.add_parser("runs", help="list recorded runs, newest first")
+    runs_parser.add_argument("--record-db", default=None,
+                             help="run-record sqlite path (same default as run)")
+    runs_parser.add_argument("--limit", type=int, default=20)
+
+    inspect_parser = sub.add_parser("inspect", help="show one recorded run with its events")
+    inspect_parser.add_argument("run_id")
+    inspect_parser.add_argument("--record-db", default=None,
+                                help="run-record sqlite path (same default as run)")
+
     args = parser.parse_args(argv)
     if args.command == "run":
         return _cmd_run(args)
     if args.command == "new":
         return _cmd_new(args)
+    if args.command == "runs":
+        return _cmd_runs(args)
+    if args.command == "inspect":
+        return _cmd_inspect(args)
     return _cmd_graph(args)
 
 

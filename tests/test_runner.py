@@ -105,7 +105,8 @@ def test_cli_run_and_graph(tmp_path, capsys):
     target.write_text(FLOW_SOURCE)
     assert main(["run", str(target), "--input", "20"]) == 0
     lines = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
-    assert lines[-1] == {"status": "flow_done", "result": "41"}
+    assert lines[-1]["status"] == "flow_done" and lines[-1]["result"] == "41"
+    assert lines[-1]["runId"]  # CLI records by default (DESIGN §75 P0)
     assert any(e.get("nodeId") == "classify" and e.get("status") == "done" for e in lines)
 
     assert main(["graph", str(target)]) == 0

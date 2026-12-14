@@ -34,6 +34,7 @@ PAGES = [
     ("factory", "factory.md", "Factory", "Factories"),
     ("board", "board.md", "The board", "Factories"),
     ("issues", "issues.md", "Jira and GitHub issues", "Factories"),
+    ("enterprise", "enterprise.md", "In production", "Reference"),
     ("api", "api.md", "API at a glance", "Reference"),
     ("debugging", "debugging.md", "Debugging", "Reference"),
 ]

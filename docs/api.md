@@ -61,6 +61,16 @@ canvas-node → Python table and the per-runtime matrix.
 | `chat` / `ChatSession` | Chat node: one call, or a held conversation (`response`/`fullHistory` modes) |
 | `plugin` | Plugin node: OpenAPI operations as callables and agent Tools (stdlib) |
 
+## Run records — `circuitflow.runstore`
+
+| Name | What it is |
+|---|---|
+| `RunStore` | Protocol: `start_run` / `record_event` / `finish_run` / `get_run` / `list_runs` — the durable record behind `circuitflow run` |
+| `MemoryRunStore` | In-process store (tests, embedding) |
+| `SqliteRunStore` | The default durable store (`.circuitflow/runs.db`); custom backends implement the protocol |
+
+See [In production](enterprise.md).
+
 ## Knowledge — `circuitflow.knowledge`
 
 | Name | What it is |
@@ -145,6 +155,9 @@ visually in Circuitry Studio: run them on the canvas, follow the Run Log
 and the station monitor, and set breakpoints in the Python editor — the
 Studio IDE breakpoint-debugs Python (pause, step, inspect variables)
 while the workflow runs. Standalone, the lib's part of that story is
-this logging plus the board's trails and banners; a `circuitflow run`
-tracing/breakpoint runner for plain-terminal use is still pending (see
-[Flows](flows.md) and [Debugging](debugging.md)).
+this logging plus the board's trails and banners, and the trace runner:
+`circuitflow run <file>` executes the real code emitting per-node
+events and records the run (`circuitflow runs` / `inspect` read it
+back — see [In production](enterprise.md)); breakpoints and
+step-through remain Studio-side (see [Flows](flows.md) and
+[Debugging](debugging.md)).

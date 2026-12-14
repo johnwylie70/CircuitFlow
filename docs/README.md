@@ -95,6 +95,8 @@ From source instead: clone this repository and run
 
 ## Reference
 
+- [In production](enterprise.md) — run records (`circuitflow runs` /
+  `inspect`) and the enterprise roadmap behind the runner seam
 - [API](api.md) — every public name, one line each
 - [Debugging](debugging.md) — Studio breakpoint debugging, the run log,
   and the opt-in lib logging

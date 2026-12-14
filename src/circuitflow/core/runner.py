@@ -27,6 +27,10 @@ import threading
 import time
 from typing import Any, Callable, Optional
 
+from ..debuglog import get_logger
+
+_log = get_logger("runner")
+
 EVENT_STATUSES = ("running", "done", "error", "skipped")
 
 
@@ -35,7 +39,8 @@ class FlowCancelled(Exception):
 
 
 def run(flow_module: Any, entry: str, args: tuple = (), on_event: Optional[Callable[[dict], None]] = None,
-        should_stop: Optional[Callable[[], bool]] = None) -> Any:
+        should_stop: Optional[Callable[[], bool]] = None, run_store: Any = None,
+        run_id: Optional[str] = None) -> Any:
     """Run one @flow function with tracing; return its result.
 
     `on_event(event_dict)` receives one dict per node boundary:
@@ -44,8 +49,27 @@ def run(flow_module: Any, entry: str, args: tuple = (), on_event: Optional[Calla
     `should_stop()` polled at line boundaries (only when given, so the
     common path pays no line-tracing cost) raises FlowCancelled.
     Exceptions from the flow propagate after their error event.
+
+    `run_store` (a `circuitflow.runstore.RunStore`) additionally records
+    the run durably: pass its `start_run` id as `run_id`, or leave it
+    None and one is opened here. Recording never changes the flow's
+    behaviour — a store failure is logged and swallowed, not raised into
+    user code (DESIGN §75: enterprise machinery lives behind the seam).
     """
-    emit = on_event or (lambda event: None)
+    user_emit = on_event or (lambda event: None)
+    active_run_id: Optional[str] = None
+    if run_store is not None:
+        active_run_id = run_id or run_store.start_run(entry, args)
+
+    def emit(event: dict) -> None:
+        nonlocal active_run_id
+        user_emit(event)
+        if active_run_id is not None:
+            try:
+                run_store.record_event(active_run_id, event)
+            except Exception as exc:  # recording must not break the flow
+                _log.warning("run record failed for %s: %s", active_run_id, exc)
+                active_run_id = None  # one failure turns recording off, quietly
     target_file = getattr(flow_module, "__file__", None)
     entry_fn = getattr(flow_module, entry)
     depth: dict = {}
@@ -97,9 +121,25 @@ def run(flow_module: Any, entry: str, args: tuple = (), on_event: Optional[Calla
             return tracer
         return tracer
 
+    def _finish(status: str, *, result: Any = None, error: Optional[str] = None) -> None:
+        if active_run_id is not None:
+            try:
+                run_store.finish_run(active_run_id, status, result=result, error=error)
+            except Exception as exc:  # same rule as emit: never break the flow
+                _log.warning("run finish failed for %s: %s", active_run_id, exc)
+
     previous = sys.gettrace()
     sys.settrace(tracer)
     try:
-        return entry_fn(*args)
+        result = entry_fn(*args)
+    except FlowCancelled:
+        _finish("cancelled", error="cancelled")
+        raise
+    except BaseException as exc:
+        _finish("error", error="%s: %s" % (type(exc).__name__, exc))
+        raise
+    else:
+        _finish("done", result=result)
+        return result
     finally:
         sys.settrace(previous)
