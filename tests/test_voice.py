@@ -210,3 +210,55 @@ def test_voice_session_as_flow_step_and_route(speech_server):
 
     with pytest.raises(CircuitFlowError, match="audio_b64"):
         route({})
+
+
+def test_intent_step_and_flow_branching():
+    from circuitflow import flow, models
+    from circuitflow.voice import VoiceSession, make_intent_step
+
+    replies = iter([
+        '{"intent": "command", "topic": "restart", "answer": null}',
+        '{"intent": "question", "topic": "hours", "answer": "9 to 5"}',
+    ])
+    models.configure({"models": {"fast": {"provider": "fake",
+                                          "reply": lambda msgs: next(replies)}}})
+    understand = make_intent_step("fast")
+
+    class StubTranscriber:
+        def __init__(self, text):
+            self.text = text
+
+        def transcribe(self, audio, mime="audio/wav"):
+            return self.text
+
+    class StubSynth:
+        def synthesize(self, text):
+            yield b"AUDIO"
+
+    actions = []
+
+    @flow
+    def phone_line(input: dict) -> dict:
+        session = VoiceSession(lambda text: "spoken reply",
+                               transcriber=input["stt"], synthesizer=StubSynth())
+        turn = session(input["audio"])            # transcribe + default reply
+        said = understand(turn["transcript"])     # classify the utterance
+        if said["intent"] == "command":
+            actions.append(("execute", said["topic"]))
+            return {"action": "executed", "topic": said["topic"]}
+        if said["intent"] == "question":
+            actions.append(("answer", said["answer"]))
+            return {"action": "speak", "text": said["answer"]}
+        actions.append(("note", said["topic"]))
+        return {"action": "logged"}
+
+    try:
+        cmd = phone_line({"audio": b"x",
+                          "stt": StubTranscriber("restart the worker please")})
+        ask = phone_line({"audio": b"x",
+                          "stt": StubTranscriber("when are you open?")})
+    finally:
+        models.configure({})
+    assert cmd == {"action": "executed", "topic": "restart"}
+    assert ask == {"action": "speak", "text": "9 to 5"}
+    assert actions == [("execute", "restart"), ("answer", "9 to 5")]

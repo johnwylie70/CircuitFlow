@@ -186,6 +186,41 @@ from circuitflow.voice import voice_route
 app = build_app({"/voice": voice_route(session)})
 ```
 
+## Utterances: questions, statements, commands
+
+Transcription only turns sound into text — deciding what an
+utterance *is* (a question to answer, a statement to note or page
+on, a command to execute) is a model judgement, made by a step like
+any other classification in a flow. `make_intent_step(model)` builds
+that step: an `@agent` forced through JSON to
+`{"intent": "question" | "statement" | "command", "topic", "answer"}`.
+The flow branches on the label:
+
+```python
+from circuitflow import flow, ui
+from circuitflow.voice import make_intent_step
+
+understand = make_intent_step("fast")
+
+@flow
+def phone_line(input: dict) -> dict:
+    turn = voice_session(input["audio"])
+    said = understand(turn["transcript"])
+    if said["intent"] == "command":
+        if ui.confirm("Execute: %s?" % said["topic"]):   # park it: see In production
+            return execute(said)
+        return {"action": "declined"}
+    if said["intent"] == "question":
+        return speak(said["answer"])
+    return log_statement(said)                            # statements page, ticket, note
+```
+
+Utterance boundaries come from the audio: one clip, one push-to-talk
+segment, or one final segment from a streaming transcriber (wrap the
+provider's finals as your transcriber's return and each becomes a
+turn). Commands deserve the confirm — a misheard command that parks
+for a person is a feature, not friction.
+
 ## Scope
 
 Turn-based voice: a clip in, an answer out. Duplex realtime agents
@@ -201,5 +236,6 @@ inside a flow when you need one. See [Migration](migration.md).
 | `OpenAICompatTranscriber(model="whisper-1", *, base_url, api_key, key_env, timeout)` | `transcribe(audio, mime)` → text |
 | `OpenAICompatSynthesizer(model="tts-1", voice="alloy", *, base_url, api_key, key_env, response_format, timeout)` | `synthesize(text)` → audio chunk iterator |
 | `voice_from_config(CONFIG, step)` | `CONFIG["voice"]["stt"/"tts"]` → ready session |
+| `make_intent_step(model)` | `@agent` step: transcript → `{intent, topic, answer}` JSON |
 | `DeepgramTranscriber` / `DeepgramSynthesizer` | Deepgram prerecorded STT / Aura TTS (`key_env=`/`api_key=`, none assumed) |
 | `ElevenLabsTranscriber` / `ElevenLabsSynthesizer(voice_id)` | ElevenLabs Scribe STT / TTS |

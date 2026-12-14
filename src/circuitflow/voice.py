@@ -358,6 +358,47 @@ def voice_route(session: VoiceSession, *, synthesize: bool = True) -> Callable[[
     return route
 
 
+def make_intent_step(model: Any = "fast"):
+    """A step that reads a transcript and returns structured intent.
+
+    The voice layer deliberately does not decide what an utterance
+    *is* — that is a model judgement, like any other classification in
+    a flow. This builds the step for it: an `@agent` whose reply is
+    forced through JSON to ``{"intent", "topic", "answer"}`` where
+    intent is one of "question" | "statement" | "command". The flow
+    then branches actions on the label (answer it, log/page it, or —
+    for commands — confirm before executing):
+
+        understand = make_intent_step("fast")
+
+        @flow
+        def phone_line(input):
+            turn = voice_session(input["audio"])
+            said = understand(turn["transcript"])
+            if said["intent"] == "command":
+                ...  # act, ideally behind ui.confirm()/a park
+            elif said["intent"] == "question":
+                ...
+            return {"intent": said["intent"], ...}
+
+    Utterance boundaries come from the audio itself: one clip / one
+    push-to-talk segment / one provider-final segment is one
+    utterance — wrap a streaming provider's finals as your
+    transcriber's return value and each final arrives here as a turn.
+    """
+    from .agent import agent as _agent
+
+    @_agent(model=model)
+    def _understand(text: str) -> dict:
+        """Classify this utterance. Reply with JSON only:
+        {"intent": "question" | "statement" | "command",
+         "topic": "<short topic>", "answer": "<draft answer for a question, else null>"}
+        A question asks for information. A command asks the system to
+        do something. A statement informs or reports."""
+
+    return _understand
+
+
 def voice_from_config(config: Dict[str, Any], step: Callable[[Any], Any]) -> VoiceSession:
     """A VoiceSession from CONFIG["voice"] = {"stt": {...}, "tts": {...}}.
 
@@ -373,4 +414,5 @@ def voice_from_config(config: Dict[str, Any], step: Callable[[Any], Any]) -> Voi
 __all__ = ["OpenAICompatTranscriber", "OpenAICompatSynthesizer",
            "DeepgramTranscriber", "DeepgramSynthesizer",
            "ElevenLabsTranscriber", "ElevenLabsSynthesizer",
-           "VoiceSession", "voice_from_config", "voice_route"]
+           "VoiceSession", "voice_from_config", "voice_route",
+           "make_intent_step"]

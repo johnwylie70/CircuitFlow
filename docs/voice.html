@@ -238,6 +238,37 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a hr
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.voice <span class="im">import</span> voice_route</span>
 <span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>app <span class="op">=</span> build_app({<span class="st">&quot;/voice&quot;</span>: voice_route(session)})</span></code></pre></div>
+<h2 id="utterances-questions-statements-commands">Utterances: questions,
+statements, commands</h2>
+<p>Transcription only turns sound into text — deciding what an utterance
+<em>is</em> (a question to answer, a statement to note or page on, a
+command to execute) is a model judgement, made by a step like any other
+classification in a flow. <code>make_intent_step(model)</code> builds
+that step: an <code>@agent</code> forced through JSON to
+<code>{"intent": "question" | "statement" | "command", "topic", "answer"}</code>.
+The flow branches on the label:</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> flow, ui</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.voice <span class="im">import</span> make_intent_step</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>understand <span class="op">=</span> make_intent_step(<span class="st">&quot;fast&quot;</span>)</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="at">@flow</span></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> phone_line(<span class="bu">input</span>: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>    turn <span class="op">=</span> voice_session(<span class="bu">input</span>[<span class="st">&quot;audio&quot;</span>])</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>    said <span class="op">=</span> understand(turn[<span class="st">&quot;transcript&quot;</span>])</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> said[<span class="st">&quot;intent&quot;</span>] <span class="op">==</span> <span class="st">&quot;command&quot;</span>:</span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> ui.confirm(<span class="st">&quot;Execute: </span><span class="sc">%s</span><span class="st">?&quot;</span> <span class="op">%</span> said[<span class="st">&quot;topic&quot;</span>]):   <span class="co"># park it: see In production</span></span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> execute(said)</span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> {<span class="st">&quot;action&quot;</span>: <span class="st">&quot;declined&quot;</span>}</span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> said[<span class="st">&quot;intent&quot;</span>] <span class="op">==</span> <span class="st">&quot;question&quot;</span>:</span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> speak(said[<span class="st">&quot;answer&quot;</span>])</span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> log_statement(said)                            <span class="co"># statements page, ticket, note</span></span></code></pre></div>
+<p>Utterance boundaries come from the audio: one clip, one push-to-talk
+segment, or one final segment from a streaming transcriber (wrap the
+provider’s finals as your transcriber’s return and each becomes a turn).
+Commands deserve the confirm — a misheard command that parks for a
+person is a feature, not friction.</p>
 <h2 id="scope">Scope</h2>
 <p>Turn-based voice: a clip in, an answer out. Duplex realtime agents
 (live interruption, barge-in, sub-second latency over websockets) are a
@@ -273,6 +304,11 @@ transcript/reply/audio frames; <code>.history</code></td>
 <tr>
 <td><code>voice_from_config(CONFIG, step)</code></td>
 <td><code>CONFIG["voice"]["stt"/"tts"]</code> → ready session</td>
+</tr>
+<tr>
+<td><code>make_intent_step(model)</code></td>
+<td><code>@agent</code> step: transcript →
+<code>{intent, topic, answer}</code> JSON</td>
 </tr>
 <tr>
 <td><code>DeepgramTranscriber</code> /
