@@ -1,25 +1,39 @@
 # Voice
 
+Adding voice to an agent you already have is one session object:
+
 ```python
-from circuitflow import agent
-from circuitflow.voice import VoiceSession, OpenAICompatTranscriber, OpenAICompatSynthesizer
+from circuitflow.voice import (
+    OpenAICompatSynthesizer, OpenAICompatTranscriber, VoiceSession, voice_agent,
+)
 
-@agent(model="fast")
-def answer(text: str) -> str:
-    'Answer the caller briefly.'
-
+agent = voice_agent("fast", brief="You are the shop phone assistant.")
 session = VoiceSession(
-    answer,
+    agent,
     transcriber=OpenAICompatTranscriber(key_env="OPENAI_API_KEY"),
     synthesizer=OpenAICompatSynthesizer(key_env="OPENAI_API_KEY"),
+    greeting="Hello, thanks for calling the shop.",
 )
-result = session.turn(wav_bytes)                # {"transcript", "reply", "audio"}
+reply_turn = session.turn(wav_bytes)   # {"transcript", "reply", "audio"}
 ```
 
-A voice turn decomposes the same way everywhere: speech to text, your
-step answers, text back to speech. `VoiceSession` is that shape with
-history kept for you — `session.history` accumulates text turns
-across calls, so the step sees context if you pass it in.
+That's it — speech to text, your step answers, text back to speech,
+with history kept for you (`session.history` accumulates text turns
+across calls). Tools, briefs, turn-taking and providers are below;
+none of them change this shape.
+
+The full runnable version — greeting through the speakers, live
+microphone, tool calls, spoken confirmations — is in the repository
+demos folder:
+
+```bash
+pip install circuitflow[voice-local]   # microphone capture
+export OPENAI_API_KEY=sk-...
+python examples/voice_demo.py --debug  # diagnostics on; drop --debug to hide them
+```
+
+Try: *"where is order forty two?"* then *"restart worker w1"* — the
+agent calls the functions and confirms out loud.
 
 ## Streaming a turn
 

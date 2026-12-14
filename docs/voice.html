@@ -76,30 +76,38 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 </aside>
 <main>
 <h1 id="voice">Voice</h1>
+<p>Adding voice to an agent you already have is one session object:</p>
 <div class="sourceCode" id="cb1"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> agent</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.voice <span class="im">import</span> VoiceSession, OpenAICompatTranscriber, OpenAICompatSynthesizer</span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="at">@agent</span>(model<span class="op">=</span><span class="st">&quot;fast&quot;</span>)</span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> answer(text: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="co">&#39;Answer the caller briefly.&#39;</span></span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>session <span class="op">=</span> VoiceSession(</span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    answer,</span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    transcriber<span class="op">=</span>OpenAICompatTranscriber(key_env<span class="op">=</span><span class="st">&quot;OPENAI_API_KEY&quot;</span>),</span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    synthesizer<span class="op">=</span>OpenAICompatSynthesizer(key_env<span class="op">=</span><span class="st">&quot;OPENAI_API_KEY&quot;</span>),</span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>result <span class="op">=</span> session.turn(wav_bytes)                <span class="co"># {&quot;transcript&quot;, &quot;reply&quot;, &quot;audio&quot;}</span></span></code></pre></div>
-<p>A voice turn decomposes the same way everywhere: speech to text, your
-step answers, text back to speech. <code>VoiceSession</code> is that
-shape with history kept for you — <code>session.history</code>
-accumulates text turns across calls, so the step sees context if you
-pass it in.</p>
-<h2 id="streaming-a-turn">Streaming a turn</h2>
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.voice <span class="im">import</span> (</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    OpenAICompatSynthesizer, OpenAICompatTranscriber, VoiceSession, voice_agent,</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>agent <span class="op">=</span> voice_agent(<span class="st">&quot;fast&quot;</span>, brief<span class="op">=</span><span class="st">&quot;You are the shop phone assistant.&quot;</span>)</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>session <span class="op">=</span> VoiceSession(</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    agent,</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    transcriber<span class="op">=</span>OpenAICompatTranscriber(key_env<span class="op">=</span><span class="st">&quot;OPENAI_API_KEY&quot;</span>),</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    synthesizer<span class="op">=</span>OpenAICompatSynthesizer(key_env<span class="op">=</span><span class="st">&quot;OPENAI_API_KEY&quot;</span>),</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    greeting<span class="op">=</span><span class="st">&quot;Hello, thanks for calling the shop.&quot;</span>,</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>reply_turn <span class="op">=</span> session.turn(wav_bytes)   <span class="co"># {&quot;transcript&quot;, &quot;reply&quot;, &quot;audio&quot;}</span></span></code></pre></div>
+<p>That’s it — speech to text, your step answers, text back to speech,
+with history kept for you (<code>session.history</code> accumulates text
+turns across calls). Tools, briefs, turn-taking and providers are below;
+none of them change this shape.</p>
+<p>The full runnable version — greeting through the speakers, live
+microphone, tool calls, spoken confirmations — is in the repository
+demos folder:</p>
 <div class="sourceCode" id="cb2"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> frame <span class="kw">in</span> session.stream(wav_bytes):</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> frame[<span class="st">&quot;type&quot;</span>] <span class="op">==</span> <span class="st">&quot;audio&quot;</span>:</span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>        send_to_speaker(frame[<span class="st">&quot;chunk&quot;</span>])        <span class="co"># chunks as they arrive</span></span></code></pre></div>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow<span class="pp">[</span><span class="ss">voice</span><span class="pp">-</span><span class="ss">local</span><span class="pp">]</span>   <span class="co"># microphone capture</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">OPENAI_API_KEY</span><span class="op">=</span>sk-...</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> examples/voice_demo.py <span class="at">--debug</span>  <span class="co"># diagnostics on; drop --debug to hide them</span></span></code></pre></div>
+<p>Try: <em>“where is order forty two?”</em> then <em>“restart worker
+w1”</em> — the agent calls the functions and confirms out loud.</p>
+<h2 id="streaming-a-turn">Streaming a turn</h2>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> frame <span class="kw">in</span> session.stream(wav_bytes):</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> frame[<span class="st">&quot;type&quot;</span>] <span class="op">==</span> <span class="st">&quot;audio&quot;</span>:</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>        send_to_speaker(frame[<span class="st">&quot;chunk&quot;</span>])        <span class="co"># chunks as they arrive</span></span></code></pre></div>
 <p>Frames arrive in order: <code>transcript</code>, <code>reply</code>,
 then <code>audio</code> chunks. Useful for push-to-talk and voice-note
 flows where the caller should hear the answer start as soon as speech
@@ -111,16 +119,16 @@ is assumed — name the env var explicitly with <code>key_env=</code> (or
 pass <code>api_key=</code>), and point <code>base_url=</code> at OpenAI
 itself or any compatible gateway. A keyless local server needs neither.
 Keys never live in the file:</p>
-<div class="sourceCode" id="cb3"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.voice <span class="im">import</span> voice_from_config</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>CONFIG <span class="op">=</span> {<span class="st">&quot;voice&quot;</span>: {</span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;stt&quot;</span>: {<span class="st">&quot;model&quot;</span>: <span class="st">&quot;whisper-1&quot;</span>, <span class="st">&quot;key_env&quot;</span>: <span class="st">&quot;VOICE_KEY&quot;</span>},</span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;tts&quot;</span>: {<span class="st">&quot;model&quot;</span>: <span class="st">&quot;tts-1&quot;</span>, <span class="st">&quot;voice&quot;</span>: <span class="st">&quot;onyx&quot;</span>,</span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;base_url&quot;</span>: <span class="st">&quot;https://voice.internal/v1&quot;</span>, <span class="st">&quot;key_env&quot;</span>: <span class="st">&quot;VOICE_KEY&quot;</span>},</span>
-<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>}}</span>
-<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>session <span class="op">=</span> voice_from_config(CONFIG, answer_step)</span></code></pre></div>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.voice <span class="im">import</span> voice_from_config</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>CONFIG <span class="op">=</span> {<span class="st">&quot;voice&quot;</span>: {</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;stt&quot;</span>: {<span class="st">&quot;model&quot;</span>: <span class="st">&quot;whisper-1&quot;</span>, <span class="st">&quot;key_env&quot;</span>: <span class="st">&quot;VOICE_KEY&quot;</span>},</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;tts&quot;</span>: {<span class="st">&quot;model&quot;</span>: <span class="st">&quot;tts-1&quot;</span>, <span class="st">&quot;voice&quot;</span>: <span class="st">&quot;onyx&quot;</span>,</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;base_url&quot;</span>: <span class="st">&quot;https://voice.internal/v1&quot;</span>, <span class="st">&quot;key_env&quot;</span>: <span class="st">&quot;VOICE_KEY&quot;</span>},</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>}}</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>session <span class="op">=</span> voice_from_config(CONFIG, answer_step)</span></code></pre></div>
 <p>Own stack instead? Anything with
 <code>transcribe(audio, mime) -&gt; str</code> and
 <code>synthesize(text) -&gt; Iterator[bytes]</code> plugs into
@@ -133,86 +141,86 @@ wire (OpenAI itself plus any compatible gateway). Deepgram and
 ElevenLabs below are <strong>native</strong> provider APIs shipped as
 adapters — same two-method protocols, their own endpoints and auth (keys
 named explicitly, none assumed):</p>
-<div class="sourceCode" id="cb4"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.voice <span class="im">import</span> DeepgramTranscriber, DeepgramSynthesizer, ElevenLabsTranscriber, ElevenLabsSynthesizer</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>stt <span class="op">=</span> DeepgramTranscriber(key_env<span class="op">=</span><span class="st">&quot;DEEPGRAM_API_KEY&quot;</span>)</span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>tts <span class="op">=</span> ElevenLabsSynthesizer(<span class="st">&quot;voice_123&quot;</span>, key_env<span class="op">=</span><span class="st">&quot;ELEVENLABS_API_KEY&quot;</span>)</span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>session <span class="op">=</span> VoiceSession(answer, transcriber<span class="op">=</span>stt, synthesizer<span class="op">=</span>tts)</span></code></pre></div>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.voice <span class="im">import</span> DeepgramTranscriber, DeepgramSynthesizer, ElevenLabsTranscriber, ElevenLabsSynthesizer</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>stt <span class="op">=</span> DeepgramTranscriber(key_env<span class="op">=</span><span class="st">&quot;DEEPGRAM_API_KEY&quot;</span>)</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>tts <span class="op">=</span> ElevenLabsSynthesizer(<span class="st">&quot;voice_123&quot;</span>, key_env<span class="op">=</span><span class="st">&quot;ELEVENLABS_API_KEY&quot;</span>)</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>session <span class="op">=</span> VoiceSession(answer, transcriber<span class="op">=</span>stt, synthesizer<span class="op">=</span>tts)</span></code></pre></div>
 <p>Everything else is a small custom class — the protocol is two
 methods. Google Cloud Speech-to-Text + Text-to-Speech, for example:</p>
-<div class="sourceCode" id="cb5"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> base64, os, urllib.request, json</span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> GoogleTranscriber:</span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> transcribe(<span class="va">self</span>, audio: <span class="bu">bytes</span>, mime: <span class="bu">str</span> <span class="op">=</span> <span class="st">&quot;audio/wav&quot;</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>        body <span class="op">=</span> json.dumps({</span>
-<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;config&quot;</span>: {<span class="st">&quot;encoding&quot;</span>: <span class="st">&quot;LINEAR16&quot;</span>, <span class="st">&quot;sampleRateHertz&quot;</span>: <span class="dv">16000</span>,</span>
-<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>                       <span class="st">&quot;languageCode&quot;</span>: <span class="st">&quot;en-US&quot;</span>},</span>
-<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;audio&quot;</span>: {<span class="st">&quot;content&quot;</span>: base64.b64encode(audio).decode()},</span>
-<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>        }).encode()</span>
-<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>        req <span class="op">=</span> urllib.request.Request(</span>
-<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;https://speech.googleapis.com/v1p1beta1/speech:recognize&quot;</span>,</span>
-<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>            data<span class="op">=</span>body, method<span class="op">=</span><span class="st">&quot;POST&quot;</span>,</span>
-<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>            headers<span class="op">=</span>{<span class="st">&quot;Content-Type&quot;</span>: <span class="st">&quot;application/json&quot;</span>,</span>
-<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>                     <span class="st">&quot;x-goog-api-key&quot;</span>: os.environ[<span class="st">&quot;GOOGLE_API_KEY&quot;</span>]})</span>
-<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>        <span class="cf">with</span> urllib.request.urlopen(req) <span class="im">as</span> resp:</span>
-<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>            data <span class="op">=</span> json.loads(resp.read())</span>
-<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> data[<span class="st">&quot;results&quot;</span>][<span class="dv">0</span>][<span class="st">&quot;alternatives&quot;</span>][<span class="dv">0</span>][<span class="st">&quot;transcript&quot;</span>]</span>
-<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> GoogleSynthesizer:</span>
-<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> synthesize(<span class="va">self</span>, text: <span class="bu">str</span>):</span>
-<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a>        body <span class="op">=</span> json.dumps({</span>
-<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;input&quot;</span>: {<span class="st">&quot;text&quot;</span>: text},</span>
-<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;voice&quot;</span>: {<span class="st">&quot;languageCode&quot;</span>: <span class="st">&quot;en-US&quot;</span>},</span>
-<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;audioConfig&quot;</span>: {<span class="st">&quot;audioEncoding&quot;</span>: <span class="st">&quot;MP3&quot;</span>},</span>
-<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a>        }).encode()</span>
-<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a>        req <span class="op">=</span> urllib.request.Request(</span>
-<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;https://texttospeech.googleapis.com/v1/text:synthesize&quot;</span>,</span>
-<span id="cb5-28"><a href="#cb5-28" aria-hidden="true" tabindex="-1"></a>            data<span class="op">=</span>body, method<span class="op">=</span><span class="st">&quot;POST&quot;</span>,</span>
-<span id="cb5-29"><a href="#cb5-29" aria-hidden="true" tabindex="-1"></a>            headers<span class="op">=</span>{<span class="st">&quot;Content-Type&quot;</span>: <span class="st">&quot;application/json&quot;</span>,</span>
-<span id="cb5-30"><a href="#cb5-30" aria-hidden="true" tabindex="-1"></a>                     <span class="st">&quot;x-goog-api-key&quot;</span>: os.environ[<span class="st">&quot;GOOGLE_API_KEY&quot;</span>]})</span>
-<span id="cb5-31"><a href="#cb5-31" aria-hidden="true" tabindex="-1"></a>        <span class="cf">with</span> urllib.request.urlopen(req) <span class="im">as</span> resp:</span>
-<span id="cb5-32"><a href="#cb5-32" aria-hidden="true" tabindex="-1"></a>            data <span class="op">=</span> json.loads(resp.read())</span>
-<span id="cb5-33"><a href="#cb5-33" aria-hidden="true" tabindex="-1"></a>        <span class="cf">yield</span> base64.b64decode(data[<span class="st">&quot;audioContent&quot;</span>])</span></code></pre></div>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> base64, os, urllib.request, json</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> GoogleTranscriber:</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> transcribe(<span class="va">self</span>, audio: <span class="bu">bytes</span>, mime: <span class="bu">str</span> <span class="op">=</span> <span class="st">&quot;audio/wav&quot;</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>        body <span class="op">=</span> json.dumps({</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;config&quot;</span>: {<span class="st">&quot;encoding&quot;</span>: <span class="st">&quot;LINEAR16&quot;</span>, <span class="st">&quot;sampleRateHertz&quot;</span>: <span class="dv">16000</span>,</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>                       <span class="st">&quot;languageCode&quot;</span>: <span class="st">&quot;en-US&quot;</span>},</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;audio&quot;</span>: {<span class="st">&quot;content&quot;</span>: base64.b64encode(audio).decode()},</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>        }).encode()</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>        req <span class="op">=</span> urllib.request.Request(</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;https://speech.googleapis.com/v1p1beta1/speech:recognize&quot;</span>,</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>            data<span class="op">=</span>body, method<span class="op">=</span><span class="st">&quot;POST&quot;</span>,</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>            headers<span class="op">=</span>{<span class="st">&quot;Content-Type&quot;</span>: <span class="st">&quot;application/json&quot;</span>,</span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>                     <span class="st">&quot;x-goog-api-key&quot;</span>: os.environ[<span class="st">&quot;GOOGLE_API_KEY&quot;</span>]})</span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>        <span class="cf">with</span> urllib.request.urlopen(req) <span class="im">as</span> resp:</span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>            data <span class="op">=</span> json.loads(resp.read())</span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> data[<span class="st">&quot;results&quot;</span>][<span class="dv">0</span>][<span class="st">&quot;alternatives&quot;</span>][<span class="dv">0</span>][<span class="st">&quot;transcript&quot;</span>]</span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> GoogleSynthesizer:</span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> synthesize(<span class="va">self</span>, text: <span class="bu">str</span>):</span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a>        body <span class="op">=</span> json.dumps({</span>
+<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;input&quot;</span>: {<span class="st">&quot;text&quot;</span>: text},</span>
+<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;voice&quot;</span>: {<span class="st">&quot;languageCode&quot;</span>: <span class="st">&quot;en-US&quot;</span>},</span>
+<span id="cb6-24"><a href="#cb6-24" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;audioConfig&quot;</span>: {<span class="st">&quot;audioEncoding&quot;</span>: <span class="st">&quot;MP3&quot;</span>},</span>
+<span id="cb6-25"><a href="#cb6-25" aria-hidden="true" tabindex="-1"></a>        }).encode()</span>
+<span id="cb6-26"><a href="#cb6-26" aria-hidden="true" tabindex="-1"></a>        req <span class="op">=</span> urllib.request.Request(</span>
+<span id="cb6-27"><a href="#cb6-27" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;https://texttospeech.googleapis.com/v1/text:synthesize&quot;</span>,</span>
+<span id="cb6-28"><a href="#cb6-28" aria-hidden="true" tabindex="-1"></a>            data<span class="op">=</span>body, method<span class="op">=</span><span class="st">&quot;POST&quot;</span>,</span>
+<span id="cb6-29"><a href="#cb6-29" aria-hidden="true" tabindex="-1"></a>            headers<span class="op">=</span>{<span class="st">&quot;Content-Type&quot;</span>: <span class="st">&quot;application/json&quot;</span>,</span>
+<span id="cb6-30"><a href="#cb6-30" aria-hidden="true" tabindex="-1"></a>                     <span class="st">&quot;x-goog-api-key&quot;</span>: os.environ[<span class="st">&quot;GOOGLE_API_KEY&quot;</span>]})</span>
+<span id="cb6-31"><a href="#cb6-31" aria-hidden="true" tabindex="-1"></a>        <span class="cf">with</span> urllib.request.urlopen(req) <span class="im">as</span> resp:</span>
+<span id="cb6-32"><a href="#cb6-32" aria-hidden="true" tabindex="-1"></a>            data <span class="op">=</span> json.loads(resp.read())</span>
+<span id="cb6-33"><a href="#cb6-33" aria-hidden="true" tabindex="-1"></a>        <span class="cf">yield</span> base64.b64decode(data[<span class="st">&quot;audioContent&quot;</span>])</span></code></pre></div>
 <p>Azure speech synthesis (SSML over the REST endpoint; Azure
 transcription is an async-job API, so for STT there use the SDK or a
 gateway) and fully local stacks are the same shape:</p>
-<div class="sourceCode" id="cb6"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> html, os, subprocess, tempfile</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> AzureSynthesizer:</span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> synthesize(<span class="va">self</span>, text: <span class="bu">str</span>):</span>
-<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>        ssml <span class="op">=</span> (<span class="st">&#39;&lt;speak version=&quot;1.0&quot; xmlns=&quot;http://www.w3.org/2001/10/synthesis&quot; &#39;</span></span>
-<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>                <span class="st">&#39;xml:lang=&quot;en-US&quot;&gt;&lt;voice name=&quot;en-US-JennyNeural&quot;&gt;&#39;</span></span>
-<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>                <span class="op">+</span> html.escape(text) <span class="op">+</span> <span class="st">&quot;&lt;/voice&gt;&lt;/speak&gt;&quot;</span>).encode()</span>
-<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>        req <span class="op">=</span> urllib.request.Request(</span>
-<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;https://eastus.tts.speech.microsoft.com/cognitiveservices/v1&quot;</span>,</span>
-<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>            data<span class="op">=</span>ssml, method<span class="op">=</span><span class="st">&quot;POST&quot;</span>,</span>
-<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>            headers<span class="op">=</span>{<span class="st">&quot;Content-Type&quot;</span>: <span class="st">&quot;application/ssml+xml&quot;</span>,</span>
-<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>                     <span class="st">&quot;Ocp-Apim-Subscription-Key&quot;</span>: os.environ[<span class="st">&quot;AZURE_SPEECH_KEY&quot;</span>],</span>
-<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>                     <span class="st">&quot;X-Microsoft-OutputFormat&quot;</span>: <span class="st">&quot;audio-16khz-32kbitrate-mono-mp3&quot;</span>})</span>
-<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>        <span class="cf">with</span> urllib.request.urlopen(req) <span class="im">as</span> resp:</span>
-<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>            <span class="cf">yield</span> resp.read()</span>
-<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> LocalWhisperTranscriber:            <span class="co"># faster-whisper, no network at all</span></span>
-<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>, model<span class="op">=</span><span class="st">&quot;base&quot;</span>):</span>
-<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>        <span class="im">from</span> faster_whisper <span class="im">import</span> WhisperModel</span>
-<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>._model <span class="op">=</span> WhisperModel(model)</span>
-<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> transcribe(<span class="va">self</span>, audio: <span class="bu">bytes</span>, mime: <span class="bu">str</span> <span class="op">=</span> <span class="st">&quot;audio/wav&quot;</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
-<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a>        <span class="cf">with</span> tempfile.NamedTemporaryFile(suffix<span class="op">=</span><span class="st">&quot;.wav&quot;</span>, delete<span class="op">=</span><span class="va">False</span>) <span class="im">as</span> fh:</span>
-<span id="cb6-24"><a href="#cb6-24" aria-hidden="true" tabindex="-1"></a>            fh.write(audio)<span class="op">;</span> path <span class="op">=</span> fh.name</span>
-<span id="cb6-25"><a href="#cb6-25" aria-hidden="true" tabindex="-1"></a>        segments, _info <span class="op">=</span> <span class="va">self</span>._model.transcribe(path)</span>
-<span id="cb6-26"><a href="#cb6-26" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="st">&quot; &quot;</span>.join(s.text <span class="cf">for</span> s <span class="kw">in</span> segments).strip()</span>
-<span id="cb6-27"><a href="#cb6-27" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-28"><a href="#cb6-28" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> PiperSynthesizer:                   <span class="co"># piper TTS binary, text in on stdin</span></span>
-<span id="cb6-29"><a href="#cb6-29" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>, voice_model: <span class="bu">str</span>):</span>
-<span id="cb6-30"><a href="#cb6-30" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.voice_model <span class="op">=</span> voice_model</span>
-<span id="cb6-31"><a href="#cb6-31" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> synthesize(<span class="va">self</span>, text: <span class="bu">str</span>):</span>
-<span id="cb6-32"><a href="#cb6-32" aria-hidden="true" tabindex="-1"></a>        proc <span class="op">=</span> subprocess.run([<span class="st">&quot;piper&quot;</span>, <span class="st">&quot;--model&quot;</span>, <span class="va">self</span>.voice_model],</span>
-<span id="cb6-33"><a href="#cb6-33" aria-hidden="true" tabindex="-1"></a>                              <span class="bu">input</span><span class="op">=</span>text.encode(), capture_output<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb6-34"><a href="#cb6-34" aria-hidden="true" tabindex="-1"></a>        <span class="cf">yield</span> proc.stdout</span></code></pre></div>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> html, os, subprocess, tempfile</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> AzureSynthesizer:</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> synthesize(<span class="va">self</span>, text: <span class="bu">str</span>):</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>        ssml <span class="op">=</span> (<span class="st">&#39;&lt;speak version=&quot;1.0&quot; xmlns=&quot;http://www.w3.org/2001/10/synthesis&quot; &#39;</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>                <span class="st">&#39;xml:lang=&quot;en-US&quot;&gt;&lt;voice name=&quot;en-US-JennyNeural&quot;&gt;&#39;</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>                <span class="op">+</span> html.escape(text) <span class="op">+</span> <span class="st">&quot;&lt;/voice&gt;&lt;/speak&gt;&quot;</span>).encode()</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>        req <span class="op">=</span> urllib.request.Request(</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;https://eastus.tts.speech.microsoft.com/cognitiveservices/v1&quot;</span>,</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>            data<span class="op">=</span>ssml, method<span class="op">=</span><span class="st">&quot;POST&quot;</span>,</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>            headers<span class="op">=</span>{<span class="st">&quot;Content-Type&quot;</span>: <span class="st">&quot;application/ssml+xml&quot;</span>,</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>                     <span class="st">&quot;Ocp-Apim-Subscription-Key&quot;</span>: os.environ[<span class="st">&quot;AZURE_SPEECH_KEY&quot;</span>],</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>                     <span class="st">&quot;X-Microsoft-OutputFormat&quot;</span>: <span class="st">&quot;audio-16khz-32kbitrate-mono-mp3&quot;</span>})</span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>        <span class="cf">with</span> urllib.request.urlopen(req) <span class="im">as</span> resp:</span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>            <span class="cf">yield</span> resp.read()</span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> LocalWhisperTranscriber:            <span class="co"># faster-whisper, no network at all</span></span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>, model<span class="op">=</span><span class="st">&quot;base&quot;</span>):</span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a>        <span class="im">from</span> faster_whisper <span class="im">import</span> WhisperModel</span>
+<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>._model <span class="op">=</span> WhisperModel(model)</span>
+<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> transcribe(<span class="va">self</span>, audio: <span class="bu">bytes</span>, mime: <span class="bu">str</span> <span class="op">=</span> <span class="st">&quot;audio/wav&quot;</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
+<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a>        <span class="cf">with</span> tempfile.NamedTemporaryFile(suffix<span class="op">=</span><span class="st">&quot;.wav&quot;</span>, delete<span class="op">=</span><span class="va">False</span>) <span class="im">as</span> fh:</span>
+<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a>            fh.write(audio)<span class="op">;</span> path <span class="op">=</span> fh.name</span>
+<span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a>        segments, _info <span class="op">=</span> <span class="va">self</span>._model.transcribe(path)</span>
+<span id="cb7-26"><a href="#cb7-26" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="st">&quot; &quot;</span>.join(s.text <span class="cf">for</span> s <span class="kw">in</span> segments).strip()</span>
+<span id="cb7-27"><a href="#cb7-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-28"><a href="#cb7-28" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> PiperSynthesizer:                   <span class="co"># piper TTS binary, text in on stdin</span></span>
+<span id="cb7-29"><a href="#cb7-29" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>, voice_model: <span class="bu">str</span>):</span>
+<span id="cb7-30"><a href="#cb7-30" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.voice_model <span class="op">=</span> voice_model</span>
+<span id="cb7-31"><a href="#cb7-31" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> synthesize(<span class="va">self</span>, text: <span class="bu">str</span>):</span>
+<span id="cb7-32"><a href="#cb7-32" aria-hidden="true" tabindex="-1"></a>        proc <span class="op">=</span> subprocess.run([<span class="st">&quot;piper&quot;</span>, <span class="st">&quot;--model&quot;</span>, <span class="va">self</span>.voice_model],</span>
+<span id="cb7-33"><a href="#cb7-33" aria-hidden="true" tabindex="-1"></a>                              <span class="bu">input</span><span class="op">=</span>text.encode(), capture_output<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb7-34"><a href="#cb7-34" aria-hidden="true" tabindex="-1"></a>        <span class="cf">yield</span> proc.stdout</span></code></pre></div>
 <p>Amazon Polly/Transcribe, DashScope, AssemblyAI and friends follow the
 same pattern — REST in, transcript/audio out, wrapped in the two
 methods. If a provider is async-job shaped (submit, poll, fetch), wrap
@@ -221,26 +229,26 @@ the poll inside <code>transcribe()</code>; the session never knows.</p>
 <p>A session is a step like any other node function. Inside a
 <code>@flow</code> it reads exactly like one — audio in, turn result
 out, then ordinary Python branches on it:</p>
-<div class="sourceCode" id="cb7"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> flow</span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="at">@flow</span></span>
-<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> phone_line(<span class="bu">input</span>: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
-<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    result <span class="op">=</span> voice_session(<span class="bu">input</span>[<span class="st">&quot;audio&quot;</span>])</span>
-<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="st">&quot;down&quot;</span> <span class="kw">in</span> result[<span class="st">&quot;transcript&quot;</span>]:</span>
-<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> page_oncall({<span class="st">&quot;transcript&quot;</span>: result[<span class="st">&quot;transcript&quot;</span>]})</span>
-<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">&quot;reply&quot;</span>: result[<span class="st">&quot;reply&quot;</span>], <span class="st">&quot;audio&quot;</span>: result[<span class="st">&quot;audio&quot;</span>]}</span></code></pre></div>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> flow</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="at">@flow</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> phone_line(<span class="bu">input</span>: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>    result <span class="op">=</span> voice_session(<span class="bu">input</span>[<span class="st">&quot;audio&quot;</span>])</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="st">&quot;down&quot;</span> <span class="kw">in</span> result[<span class="st">&quot;transcript&quot;</span>]:</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> page_oncall({<span class="st">&quot;transcript&quot;</span>: result[<span class="st">&quot;transcript&quot;</span>]})</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">&quot;reply&quot;</span>: result[<span class="st">&quot;reply&quot;</span>], <span class="st">&quot;audio&quot;</span>: result[<span class="st">&quot;audio&quot;</span>]}</span></code></pre></div>
 <p>And as the front door: <code>voice_route(session)</code> is an
 ordinary flow callable — payload
 <code>{"audio_b64": …, "mime": …}</code> in,
 <code>{"transcript", "reply", "audio_b64"}</code> out — so it drops into
 any serve dialect or bundle target unchanged, while the voice providers
 stay their own deployment choice in <code>CONFIG["voice"]</code>:</p>
-<div class="sourceCode" id="cb8"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.serve <span class="im">import</span> build_app</span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.voice <span class="im">import</span> voice_route</span>
-<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>app <span class="op">=</span> build_app({<span class="st">&quot;/voice&quot;</span>: voice_route(session)})</span></code></pre></div>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.serve <span class="im">import</span> build_app</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.voice <span class="im">import</span> voice_route</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>app <span class="op">=</span> build_app({<span class="st">&quot;/voice&quot;</span>: voice_route(session)})</span></code></pre></div>
 <h2 id="agents-with-tools-the-voice-is-a-front-end-not-a-brain">Agents
 with tools: the voice is a front-end, not a brain</h2>
 <p>The step behind the voice is a real <code>@agent</code> — tools,
@@ -250,25 +258,25 @@ speech and sentence-streaming; pass your tools by reference (plain
 functions, <code>Tool</code> specs, or <code>@proc</code> functions) and
 the transcript goes to an agent that can <em>act</em>, then speaks what
 it computed:</p>
-<div class="sourceCode" id="cb9"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> proc</span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.voice <span class="im">import</span> voice_agent</span>
-<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> lookup_order(orderId: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
-<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>    <span class="co">&quot;&quot;&quot;Look up an order by ID.&quot;&quot;&quot;</span></span>
-<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">&quot;orderId&quot;</span>: orderId, <span class="st">&quot;status&quot;</span>: <span class="st">&quot;shipped Tuesday&quot;</span>}</span>
-<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a><span class="at">@proc</span></span>
-<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> restart_worker(name: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
-<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>    <span class="co">&quot;&quot;&quot;Restart a named worker. Confirmation required by the prompt.&quot;&quot;&quot;</span></span>
-<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>    ...</span>
-<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>agent <span class="op">=</span> voice_agent(<span class="st">&quot;fast&quot;</span>, tools<span class="op">=</span>[lookup_order, restart_worker])</span>
-<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>session <span class="op">=</span> VoiceSession(agent, transcriber<span class="op">=</span>stt, synthesizer<span class="op">=</span>tts)</span>
-<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>session.turn(wav)     <span class="co"># &quot;where is order 42?&quot; -&gt; tool called -&gt; speaks the answer</span></span>
-<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> frame <span class="kw">in</span> session.stream(wav):   <span class="co"># streamed: speak frames arrive per sentence</span></span>
-<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>    ...</span></code></pre></div>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> proc</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.voice <span class="im">import</span> voice_agent</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> lookup_order(orderId: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>    <span class="co">&quot;&quot;&quot;Look up an order by ID.&quot;&quot;&quot;</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">&quot;orderId&quot;</span>: orderId, <span class="st">&quot;status&quot;</span>: <span class="st">&quot;shipped Tuesday&quot;</span>}</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a><span class="at">@proc</span></span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> restart_worker(name: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>    <span class="co">&quot;&quot;&quot;Restart a named worker. Confirmation required by the prompt.&quot;&quot;&quot;</span></span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>    ...</span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>agent <span class="op">=</span> voice_agent(<span class="st">&quot;fast&quot;</span>, tools<span class="op">=</span>[lookup_order, restart_worker])</span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>session <span class="op">=</span> VoiceSession(agent, transcriber<span class="op">=</span>stt, synthesizer<span class="op">=</span>tts)</span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>session.turn(wav)     <span class="co"># &quot;where is order 42?&quot; -&gt; tool called -&gt; speaks the answer</span></span>
+<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> frame <span class="kw">in</span> session.stream(wav):   <span class="co"># streamed: speak frames arrive per sentence</span></span>
+<span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a>    ...</span></code></pre></div>
 <p>Streaming runs the agent while it talks: tokens accumulate in a
 thread, complete sentences go to the synthesizer immediately, so the
 caller hears the first sentence while the second is still being
@@ -277,16 +285,16 @@ a plain call returning the finished reply.</p>
 <h2 id="brief-context-and-abilities">Brief, context and abilities</h2>
 <p>A voice agent needs to know who it is, what it may do, and what is
 true right now — the same three things a harness brief carries:</p>
-<div class="sourceCode" id="cb10"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>agent <span class="op">=</span> voice_agent(</span>
-<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;fast&quot;</span>,</span>
-<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>    brief<span class="op">=</span><span class="st">&quot;You are the shop phone assistant. You may look up orders &quot;</span></span>
-<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>          <span class="st">&quot;and restart named workers after confirming. You may not &quot;</span></span>
-<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>          <span class="st">&quot;quote prices you did not look up.&quot;</span>,</span>
-<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>    context<span class="op">=</span><span class="kw">lambda</span>: <span class="st">&quot;caller&#39;s open ticket: refund for order 42&quot;</span>,</span>
-<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>    abilities<span class="op">=</span>[<span class="st">&quot;web&quot;</span>, <span class="st">&quot;files&quot;</span>],          <span class="co"># granted tool groups, harness-style</span></span>
-<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>    tools<span class="op">=</span>[lookup_order, restart_worker_flow],   <span class="co"># @proc and @flow functions are tools too</span></span>
-<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>agent <span class="op">=</span> voice_agent(</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;fast&quot;</span>,</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>    brief<span class="op">=</span><span class="st">&quot;You are the shop phone assistant. You may look up orders &quot;</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>          <span class="st">&quot;and restart named workers after confirming. You may not &quot;</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>          <span class="st">&quot;quote prices you did not look up.&quot;</span>,</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>    context<span class="op">=</span><span class="kw">lambda</span>: <span class="st">&quot;caller&#39;s open ticket: refund for order 42&quot;</span>,</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>    abilities<span class="op">=</span>[<span class="st">&quot;web&quot;</span>, <span class="st">&quot;files&quot;</span>],          <span class="co"># granted tool groups, harness-style</span></span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>    tools<span class="op">=</span>[lookup_order, restart_worker_flow],   <span class="co"># @proc and @flow functions are tools too</span></span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
 <ul>
 <li><code>brief=</code> — the standing role (system prompt;
 <code>prompt=</code> alias).</li>
@@ -314,10 +322,10 @@ an <code>UtteranceAssembler</code> first and only speaks when the
 utterance is complete — terminal punctuation, or a pause of at least
 <code>pause_ms</code> (default 700) after a final segment that does not
 end on a continuation word (“and”, “to”, “the”, …):</p>
-<div class="sourceCode" id="cb11"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>session.feed(transcript<span class="op">=</span><span class="st">&quot;I want to restart&quot;</span>, pause_after_ms<span class="op">=</span><span class="dv">120</span>)   <span class="co"># None — still thinking</span></span>
-<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>session.feed(transcript<span class="op">=</span><span class="st">&quot;the worker&quot;</span>, pause_after_ms<span class="op">=</span><span class="dv">900</span>)          <span class="co"># the completed turn</span></span>
-<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>session.assembler.flush()                                          <span class="co"># caller hung up: force it out</span></span></code></pre></div>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>session.feed(transcript<span class="op">=</span><span class="st">&quot;I want to restart&quot;</span>, pause_after_ms<span class="op">=</span><span class="dv">120</span>)   <span class="co"># None — still thinking</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>session.feed(transcript<span class="op">=</span><span class="st">&quot;the worker&quot;</span>, pause_after_ms<span class="op">=</span><span class="dv">900</span>)          <span class="co"># the completed turn</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>session.assembler.flush()                                          <span class="co"># caller hung up: force it out</span></span></code></pre></div>
 <p>Partials (<code>final=False</code>) never emit; they replace the
 pending partial until a final lands. Feed audio bytes instead of
 transcripts and transcription happens inside <code>feed()</code> the
@@ -341,23 +349,23 @@ classification in a flow. <code>make_intent_step(model)</code> builds
 that step: an <code>@agent</code> forced through JSON to
 <code>{"intent": "question" | "statement" | "command", "topic", "answer"}</code>.
 The flow branches on the label:</p>
-<div class="sourceCode" id="cb12"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> flow, ui</span>
-<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.voice <span class="im">import</span> make_intent_step</span>
-<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>understand <span class="op">=</span> make_intent_step(<span class="st">&quot;fast&quot;</span>)</span>
-<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a><span class="at">@flow</span></span>
-<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> phone_line(<span class="bu">input</span>: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
-<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>    turn <span class="op">=</span> voice_session(<span class="bu">input</span>[<span class="st">&quot;audio&quot;</span>])</span>
-<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>    said <span class="op">=</span> understand(turn[<span class="st">&quot;transcript&quot;</span>])</span>
-<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> said[<span class="st">&quot;intent&quot;</span>] <span class="op">==</span> <span class="st">&quot;command&quot;</span>:</span>
-<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> ui.confirm(<span class="st">&quot;Execute: </span><span class="sc">%s</span><span class="st">?&quot;</span> <span class="op">%</span> said[<span class="st">&quot;topic&quot;</span>]):   <span class="co"># park it: see In production</span></span>
-<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> execute(said)</span>
-<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> {<span class="st">&quot;action&quot;</span>: <span class="st">&quot;declined&quot;</span>}</span>
-<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> said[<span class="st">&quot;intent&quot;</span>] <span class="op">==</span> <span class="st">&quot;question&quot;</span>:</span>
-<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> speak(said[<span class="st">&quot;answer&quot;</span>])</span>
-<span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> log_statement(said)                            <span class="co"># statements page, ticket, note</span></span></code></pre></div>
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> flow, ui</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.voice <span class="im">import</span> make_intent_step</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>understand <span class="op">=</span> make_intent_step(<span class="st">&quot;fast&quot;</span>)</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a><span class="at">@flow</span></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> phone_line(<span class="bu">input</span>: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>    turn <span class="op">=</span> voice_session(<span class="bu">input</span>[<span class="st">&quot;audio&quot;</span>])</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>    said <span class="op">=</span> understand(turn[<span class="st">&quot;transcript&quot;</span>])</span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> said[<span class="st">&quot;intent&quot;</span>] <span class="op">==</span> <span class="st">&quot;command&quot;</span>:</span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> ui.confirm(<span class="st">&quot;Execute: </span><span class="sc">%s</span><span class="st">?&quot;</span> <span class="op">%</span> said[<span class="st">&quot;topic&quot;</span>]):   <span class="co"># park it: see In production</span></span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> execute(said)</span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> {<span class="st">&quot;action&quot;</span>: <span class="st">&quot;declined&quot;</span>}</span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> said[<span class="st">&quot;intent&quot;</span>] <span class="op">==</span> <span class="st">&quot;question&quot;</span>:</span>
+<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> speak(said[<span class="st">&quot;answer&quot;</span>])</span>
+<span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> log_statement(said)                            <span class="co"># statements page, ticket, note</span></span></code></pre></div>
 <p>Utterance boundaries come from the audio: one clip, one push-to-talk
 segment, or one final segment from a streaming transcriber (wrap the
 provider’s finals as your transcriber’s return and each becomes a turn).
@@ -370,16 +378,16 @@ never touch their microphone. You receive <em>events</em>: partial and
 final transcripts (browser speech recognition, a streaming STT provider
 on their side), pauses, hangups. <code>voice_event_route(session)</code>
 is the receiving end, shaped for any serve dialect:</p>
-<div class="sourceCode" id="cb13"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.serve <span class="im">import</span> build_app</span>
-<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.voice <span class="im">import</span> voice_event_route</span>
-<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>app <span class="op">=</span> build_app({<span class="st">&quot;/voice&quot;</span>: voice_event_route(session)})</span></code></pre></div>
 <div class="sourceCode" id="cb14"><pre
-class="sourceCode json"><code class="sourceCode json"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="er">POST</span> <span class="er">/voice</span>  <span class="fu">{</span><span class="dt">&quot;type&quot;</span><span class="fu">:</span> <span class="st">&quot;partial&quot;</span><span class="fu">,</span> <span class="dt">&quot;text&quot;</span><span class="fu">:</span> <span class="st">&quot;I want to restart…&quot;</span><span class="fu">}</span></span>
-<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="er">→</span> <span class="fu">{</span><span class="dt">&quot;type&quot;</span><span class="fu">:</span> <span class="st">&quot;pending&quot;</span><span class="fu">}</span></span>
-<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="er">POST</span> <span class="er">/voice</span>  <span class="fu">{</span><span class="dt">&quot;type&quot;</span><span class="fu">:</span> <span class="st">&quot;final&quot;</span><span class="fu">,</span> <span class="dt">&quot;text&quot;</span><span class="fu">:</span> <span class="st">&quot;the worker&quot;</span><span class="fu">,</span> <span class="dt">&quot;pause_after_ms&quot;</span><span class="fu">:</span> <span class="dv">900</span><span class="fu">}</span></span>
-<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a><span class="er">→</span> <span class="fu">{</span><span class="dt">&quot;type&quot;</span><span class="fu">:</span> <span class="st">&quot;turn&quot;</span><span class="fu">,</span> <span class="dt">&quot;transcript&quot;</span><span class="fu">:</span> <span class="st">&quot;…&quot;</span><span class="fu">,</span> <span class="dt">&quot;reply&quot;</span><span class="fu">:</span> <span class="st">&quot;…&quot;</span><span class="fu">,</span> <span class="dt">&quot;audio_b64&quot;</span><span class="fu">:</span> <span class="st">&quot;…&quot;</span><span class="fu">}</span></span></code></pre></div>
+class="sourceCode python"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.serve <span class="im">import</span> build_app</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.voice <span class="im">import</span> voice_event_route</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>app <span class="op">=</span> build_app({<span class="st">&quot;/voice&quot;</span>: voice_event_route(session)})</span></code></pre></div>
+<div class="sourceCode" id="cb15"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="er">POST</span> <span class="er">/voice</span>  <span class="fu">{</span><span class="dt">&quot;type&quot;</span><span class="fu">:</span> <span class="st">&quot;partial&quot;</span><span class="fu">,</span> <span class="dt">&quot;text&quot;</span><span class="fu">:</span> <span class="st">&quot;I want to restart…&quot;</span><span class="fu">}</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="er">→</span> <span class="fu">{</span><span class="dt">&quot;type&quot;</span><span class="fu">:</span> <span class="st">&quot;pending&quot;</span><span class="fu">}</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="er">POST</span> <span class="er">/voice</span>  <span class="fu">{</span><span class="dt">&quot;type&quot;</span><span class="fu">:</span> <span class="st">&quot;final&quot;</span><span class="fu">,</span> <span class="dt">&quot;text&quot;</span><span class="fu">:</span> <span class="st">&quot;the worker&quot;</span><span class="fu">,</span> <span class="dt">&quot;pause_after_ms&quot;</span><span class="fu">:</span> <span class="dv">900</span><span class="fu">}</span></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a><span class="er">→</span> <span class="fu">{</span><span class="dt">&quot;type&quot;</span><span class="fu">:</span> <span class="st">&quot;turn&quot;</span><span class="fu">,</span> <span class="dt">&quot;transcript&quot;</span><span class="fu">:</span> <span class="st">&quot;…&quot;</span><span class="fu">,</span> <span class="dt">&quot;reply&quot;</span><span class="fu">:</span> <span class="st">&quot;…&quot;</span><span class="fu">,</span> <span class="dt">&quot;audio_b64&quot;</span><span class="fu">:</span> <span class="st">&quot;…&quot;</span><span class="fu">}</span></span></code></pre></div>
 <p>For a live feel, <code>voice_websocket(session)</code> is a FastAPI
 websocket handler for the same events (register:
 <code>app.websocket("/voice")(handler)</code>).</p>
@@ -387,55 +395,55 @@ websocket handler for the same events (register:
 up, plays the agent’s spoken reply back (server audio if the turn
 carries it, browser <code>speechSynthesis</code> otherwise, so the reply
 voice can be a platform voice when you configure none server-side):</p>
-<div class="sourceCode" id="cb15"><pre
-class="sourceCode html"><code class="sourceCode html"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;</span><span class="kw">button</span><span class="ot"> id</span><span class="op">=</span><span class="st">&quot;talk&quot;</span><span class="dt">&gt;</span>🎙 Talk<span class="dt">&lt;/</span><span class="kw">button</span><span class="dt">&gt;</span></span>
-<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;</span><span class="kw">script</span><span class="dt">&gt;</span></span>
-<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> talk <span class="op">=</span> <span class="bu">document</span><span class="op">.</span><span class="fu">getElementById</span>(<span class="st">&quot;talk&quot;</span>)<span class="op">;</span></span>
-<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a><span class="kw">async</span> <span class="kw">function</span> <span class="fu">postEvent</span>(payload) {</span>
-<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> res <span class="op">=</span> <span class="cf">await</span> <span class="fu">fetch</span>(<span class="st">&quot;/voice&quot;</span><span class="op">,</span> {</span>
-<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>    <span class="dt">method</span><span class="op">:</span> <span class="st">&quot;POST&quot;</span><span class="op">,</span> <span class="dt">headers</span><span class="op">:</span> {<span class="st">&quot;Content-Type&quot;</span><span class="op">:</span> <span class="st">&quot;application/json&quot;</span>}<span class="op">,</span></span>
-<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>    <span class="dt">body</span><span class="op">:</span> <span class="bu">JSON</span><span class="op">.</span><span class="fu">stringify</span>(payload)<span class="op">,</span></span>
-<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>  })<span class="op">;</span></span>
-<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> res<span class="op">.</span><span class="fu">json</span>()<span class="op">;</span></span>
-<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> <span class="fu">playReply</span>(turn) {</span>
-<span id="cb15-14"><a href="#cb15-14" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (turn<span class="op">.</span><span class="at">audio_b64</span>) {</span>
-<span id="cb15-15"><a href="#cb15-15" aria-hidden="true" tabindex="-1"></a>    <span class="kw">const</span> bytes <span class="op">=</span> <span class="bu">Uint8Array</span><span class="op">.</span><span class="fu">from</span>(<span class="fu">atob</span>(turn<span class="op">.</span><span class="at">audio_b64</span>)<span class="op">,</span> (c) <span class="kw">=&gt;</span> c<span class="op">.</span><span class="fu">charCodeAt</span>(<span class="dv">0</span>))<span class="op">;</span></span>
-<span id="cb15-16"><a href="#cb15-16" aria-hidden="true" tabindex="-1"></a>    <span class="kw">const</span> url <span class="op">=</span> URL<span class="op">.</span><span class="fu">createObjectURL</span>(<span class="kw">new</span> <span class="bu">Blob</span>([bytes]<span class="op">,</span> {<span class="dt">type</span><span class="op">:</span> <span class="st">&quot;audio/mpeg&quot;</span>}))<span class="op">;</span></span>
-<span id="cb15-17"><a href="#cb15-17" aria-hidden="true" tabindex="-1"></a>    <span class="kw">new</span> <span class="fu">Audio</span>(url)<span class="op">.</span><span class="fu">play</span>()<span class="op">;</span></span>
-<span id="cb15-18"><a href="#cb15-18" aria-hidden="true" tabindex="-1"></a>  } <span class="cf">else</span> <span class="cf">if</span> (turn<span class="op">.</span><span class="at">reply</span>) {</span>
-<span id="cb15-19"><a href="#cb15-19" aria-hidden="true" tabindex="-1"></a>    speechSynthesis<span class="op">.</span><span class="fu">speak</span>(<span class="kw">new</span> <span class="fu">SpeechSynthesisUtterance</span>(turn<span class="op">.</span><span class="at">reply</span>))<span class="op">;</span></span>
-<span id="cb15-20"><a href="#cb15-20" aria-hidden="true" tabindex="-1"></a>  }</span>
-<span id="cb15-21"><a href="#cb15-21" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb15-22"><a href="#cb15-22" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb15-23"><a href="#cb15-23" aria-hidden="true" tabindex="-1"></a>talk<span class="op">.</span><span class="at">onclick</span> <span class="op">=</span> () <span class="kw">=&gt;</span> {</span>
-<span id="cb15-24"><a href="#cb15-24" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> recog <span class="op">=</span> <span class="kw">new</span> (<span class="bu">window</span><span class="op">.</span><span class="at">SpeechRecognition</span> <span class="op">||</span> <span class="bu">window</span><span class="op">.</span><span class="at">webkitSpeechRecognition</span>)()<span class="op">;</span></span>
-<span id="cb15-25"><a href="#cb15-25" aria-hidden="true" tabindex="-1"></a>  recog<span class="op">.</span><span class="at">interimResults</span> <span class="op">=</span> <span class="kw">true</span><span class="op">;</span></span>
-<span id="cb15-26"><a href="#cb15-26" aria-hidden="true" tabindex="-1"></a>  recog<span class="op">.</span><span class="at">onresult</span> <span class="op">=</span> <span class="kw">async</span> (e) <span class="kw">=&gt;</span> {</span>
-<span id="cb15-27"><a href="#cb15-27" aria-hidden="true" tabindex="-1"></a>    <span class="kw">const</span> r <span class="op">=</span> e<span class="op">.</span><span class="at">results</span>[e<span class="op">.</span><span class="at">results</span><span class="op">.</span><span class="at">length</span> <span class="op">-</span> <span class="dv">1</span>]<span class="op">;</span></span>
-<span id="cb15-28"><a href="#cb15-28" aria-hidden="true" tabindex="-1"></a>    <span class="kw">const</span> turn <span class="op">=</span> <span class="cf">await</span> <span class="fu">postEvent</span>({</span>
-<span id="cb15-29"><a href="#cb15-29" aria-hidden="true" tabindex="-1"></a>      <span class="dt">type</span><span class="op">:</span> r<span class="op">.</span><span class="at">isFinal</span> <span class="op">?</span> <span class="st">&quot;final&quot;</span> <span class="op">:</span> <span class="st">&quot;partial&quot;</span><span class="op">,</span></span>
-<span id="cb15-30"><a href="#cb15-30" aria-hidden="true" tabindex="-1"></a>      <span class="dt">text</span><span class="op">:</span> r[<span class="dv">0</span>]<span class="op">.</span><span class="at">transcript</span><span class="op">,</span></span>
-<span id="cb15-31"><a href="#cb15-31" aria-hidden="true" tabindex="-1"></a>      <span class="dt">pause_after_ms</span><span class="op">:</span> r<span class="op">.</span><span class="at">isFinal</span> <span class="op">?</span> <span class="dv">900</span> <span class="op">:</span> <span class="dv">0</span><span class="op">,</span></span>
-<span id="cb15-32"><a href="#cb15-32" aria-hidden="true" tabindex="-1"></a>    })<span class="op">;</span></span>
-<span id="cb15-33"><a href="#cb15-33" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (turn<span class="op">.</span><span class="at">type</span> <span class="op">===</span> <span class="st">&quot;turn&quot;</span> <span class="op">||</span> turn<span class="op">.</span><span class="at">type</span> <span class="op">===</span> <span class="st">&quot;nudge&quot;</span>) <span class="fu">playReply</span>(turn)<span class="op">;</span></span>
-<span id="cb15-34"><a href="#cb15-34" aria-hidden="true" tabindex="-1"></a>  }<span class="op">;</span></span>
-<span id="cb15-35"><a href="#cb15-35" aria-hidden="true" tabindex="-1"></a>  recog<span class="op">.</span><span class="fu">start</span>()<span class="op">;</span></span>
-<span id="cb15-36"><a href="#cb15-36" aria-hidden="true" tabindex="-1"></a>}<span class="op">;</span></span>
-<span id="cb15-37"><a href="#cb15-37" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;/</span><span class="kw">script</span><span class="dt">&gt;</span></span></code></pre></div>
+<div class="sourceCode" id="cb16"><pre
+class="sourceCode html"><code class="sourceCode html"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;</span><span class="kw">button</span><span class="ot"> id</span><span class="op">=</span><span class="st">&quot;talk&quot;</span><span class="dt">&gt;</span>🎙 Talk<span class="dt">&lt;/</span><span class="kw">button</span><span class="dt">&gt;</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;</span><span class="kw">script</span><span class="dt">&gt;</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> talk <span class="op">=</span> <span class="bu">document</span><span class="op">.</span><span class="fu">getElementById</span>(<span class="st">&quot;talk&quot;</span>)<span class="op">;</span></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a><span class="kw">async</span> <span class="kw">function</span> <span class="fu">postEvent</span>(payload) {</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> res <span class="op">=</span> <span class="cf">await</span> <span class="fu">fetch</span>(<span class="st">&quot;/voice&quot;</span><span class="op">,</span> {</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>    <span class="dt">method</span><span class="op">:</span> <span class="st">&quot;POST&quot;</span><span class="op">,</span> <span class="dt">headers</span><span class="op">:</span> {<span class="st">&quot;Content-Type&quot;</span><span class="op">:</span> <span class="st">&quot;application/json&quot;</span>}<span class="op">,</span></span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>    <span class="dt">body</span><span class="op">:</span> <span class="bu">JSON</span><span class="op">.</span><span class="fu">stringify</span>(payload)<span class="op">,</span></span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>  })<span class="op">;</span></span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> res<span class="op">.</span><span class="fu">json</span>()<span class="op">;</span></span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-13"><a href="#cb16-13" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> <span class="fu">playReply</span>(turn) {</span>
+<span id="cb16-14"><a href="#cb16-14" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (turn<span class="op">.</span><span class="at">audio_b64</span>) {</span>
+<span id="cb16-15"><a href="#cb16-15" aria-hidden="true" tabindex="-1"></a>    <span class="kw">const</span> bytes <span class="op">=</span> <span class="bu">Uint8Array</span><span class="op">.</span><span class="fu">from</span>(<span class="fu">atob</span>(turn<span class="op">.</span><span class="at">audio_b64</span>)<span class="op">,</span> (c) <span class="kw">=&gt;</span> c<span class="op">.</span><span class="fu">charCodeAt</span>(<span class="dv">0</span>))<span class="op">;</span></span>
+<span id="cb16-16"><a href="#cb16-16" aria-hidden="true" tabindex="-1"></a>    <span class="kw">const</span> url <span class="op">=</span> URL<span class="op">.</span><span class="fu">createObjectURL</span>(<span class="kw">new</span> <span class="bu">Blob</span>([bytes]<span class="op">,</span> {<span class="dt">type</span><span class="op">:</span> <span class="st">&quot;audio/mpeg&quot;</span>}))<span class="op">;</span></span>
+<span id="cb16-17"><a href="#cb16-17" aria-hidden="true" tabindex="-1"></a>    <span class="kw">new</span> <span class="fu">Audio</span>(url)<span class="op">.</span><span class="fu">play</span>()<span class="op">;</span></span>
+<span id="cb16-18"><a href="#cb16-18" aria-hidden="true" tabindex="-1"></a>  } <span class="cf">else</span> <span class="cf">if</span> (turn<span class="op">.</span><span class="at">reply</span>) {</span>
+<span id="cb16-19"><a href="#cb16-19" aria-hidden="true" tabindex="-1"></a>    speechSynthesis<span class="op">.</span><span class="fu">speak</span>(<span class="kw">new</span> <span class="fu">SpeechSynthesisUtterance</span>(turn<span class="op">.</span><span class="at">reply</span>))<span class="op">;</span></span>
+<span id="cb16-20"><a href="#cb16-20" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb16-21"><a href="#cb16-21" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb16-22"><a href="#cb16-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-23"><a href="#cb16-23" aria-hidden="true" tabindex="-1"></a>talk<span class="op">.</span><span class="at">onclick</span> <span class="op">=</span> () <span class="kw">=&gt;</span> {</span>
+<span id="cb16-24"><a href="#cb16-24" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> recog <span class="op">=</span> <span class="kw">new</span> (<span class="bu">window</span><span class="op">.</span><span class="at">SpeechRecognition</span> <span class="op">||</span> <span class="bu">window</span><span class="op">.</span><span class="at">webkitSpeechRecognition</span>)()<span class="op">;</span></span>
+<span id="cb16-25"><a href="#cb16-25" aria-hidden="true" tabindex="-1"></a>  recog<span class="op">.</span><span class="at">interimResults</span> <span class="op">=</span> <span class="kw">true</span><span class="op">;</span></span>
+<span id="cb16-26"><a href="#cb16-26" aria-hidden="true" tabindex="-1"></a>  recog<span class="op">.</span><span class="at">onresult</span> <span class="op">=</span> <span class="kw">async</span> (e) <span class="kw">=&gt;</span> {</span>
+<span id="cb16-27"><a href="#cb16-27" aria-hidden="true" tabindex="-1"></a>    <span class="kw">const</span> r <span class="op">=</span> e<span class="op">.</span><span class="at">results</span>[e<span class="op">.</span><span class="at">results</span><span class="op">.</span><span class="at">length</span> <span class="op">-</span> <span class="dv">1</span>]<span class="op">;</span></span>
+<span id="cb16-28"><a href="#cb16-28" aria-hidden="true" tabindex="-1"></a>    <span class="kw">const</span> turn <span class="op">=</span> <span class="cf">await</span> <span class="fu">postEvent</span>({</span>
+<span id="cb16-29"><a href="#cb16-29" aria-hidden="true" tabindex="-1"></a>      <span class="dt">type</span><span class="op">:</span> r<span class="op">.</span><span class="at">isFinal</span> <span class="op">?</span> <span class="st">&quot;final&quot;</span> <span class="op">:</span> <span class="st">&quot;partial&quot;</span><span class="op">,</span></span>
+<span id="cb16-30"><a href="#cb16-30" aria-hidden="true" tabindex="-1"></a>      <span class="dt">text</span><span class="op">:</span> r[<span class="dv">0</span>]<span class="op">.</span><span class="at">transcript</span><span class="op">,</span></span>
+<span id="cb16-31"><a href="#cb16-31" aria-hidden="true" tabindex="-1"></a>      <span class="dt">pause_after_ms</span><span class="op">:</span> r<span class="op">.</span><span class="at">isFinal</span> <span class="op">?</span> <span class="dv">900</span> <span class="op">:</span> <span class="dv">0</span><span class="op">,</span></span>
+<span id="cb16-32"><a href="#cb16-32" aria-hidden="true" tabindex="-1"></a>    })<span class="op">;</span></span>
+<span id="cb16-33"><a href="#cb16-33" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (turn<span class="op">.</span><span class="at">type</span> <span class="op">===</span> <span class="st">&quot;turn&quot;</span> <span class="op">||</span> turn<span class="op">.</span><span class="at">type</span> <span class="op">===</span> <span class="st">&quot;nudge&quot;</span>) <span class="fu">playReply</span>(turn)<span class="op">;</span></span>
+<span id="cb16-34"><a href="#cb16-34" aria-hidden="true" tabindex="-1"></a>  }<span class="op">;</span></span>
+<span id="cb16-35"><a href="#cb16-35" aria-hidden="true" tabindex="-1"></a>  recog<span class="op">.</span><span class="fu">start</span>()<span class="op">;</span></span>
+<span id="cb16-36"><a href="#cb16-36" aria-hidden="true" tabindex="-1"></a>}<span class="op">;</span></span>
+<span id="cb16-37"><a href="#cb16-37" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;/</span><span class="kw">script</span><span class="dt">&gt;</span></span></code></pre></div>
 <p>That client logic ships as a dependency-free browser library,
 <code>clients/voice-client.js</code> in the repository — served with
 this docs site as <code>/voice-client.js</code>, or from a CDN once a
 release is tagged:</p>
-<div class="sourceCode" id="cb16"><pre
-class="sourceCode html"><code class="sourceCode html"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;</span><span class="kw">script</span><span class="ot"> src</span><span class="op">=</span><span class="st">&quot;https://cdn.jsdelivr.net/gh/johnwylie70/CircuitFlow@v1.0.0/clients/voice-client.js&quot;</span><span class="dt">&gt;&lt;/</span><span class="kw">script</span><span class="dt">&gt;</span></span>
-<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;</span><span class="kw">script</span><span class="dt">&gt;</span></span>
-<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> voice <span class="op">=</span> <span class="kw">new</span> <span class="fu">CircuitFlowVoice</span>({<span class="dt">url</span><span class="op">:</span> <span class="st">&quot;/voice&quot;</span><span class="op">,</span> <span class="dt">transport</span><span class="op">:</span> <span class="st">&quot;ws&quot;</span>})<span class="op">;</span></span>
-<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>  voice<span class="op">.</span><span class="fu">greet</span>()<span class="op">;</span>  <span class="co">// plays the configured greeting (below) on connect</span></span>
-<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>  talkBtn<span class="op">.</span><span class="at">onclick</span> <span class="op">=</span> () <span class="kw">=&gt;</span> voice<span class="op">.</span><span class="fu">startRecognition</span>()<span class="op">;</span></span>
-<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;/</span><span class="kw">script</span><span class="dt">&gt;</span></span></code></pre></div>
+<div class="sourceCode" id="cb17"><pre
+class="sourceCode html"><code class="sourceCode html"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;</span><span class="kw">script</span><span class="ot"> src</span><span class="op">=</span><span class="st">&quot;https://cdn.jsdelivr.net/gh/johnwylie70/CircuitFlow@v1.0.0/clients/voice-client.js&quot;</span><span class="dt">&gt;&lt;/</span><span class="kw">script</span><span class="dt">&gt;</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;</span><span class="kw">script</span><span class="dt">&gt;</span></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> voice <span class="op">=</span> <span class="kw">new</span> <span class="fu">CircuitFlowVoice</span>({<span class="dt">url</span><span class="op">:</span> <span class="st">&quot;/voice&quot;</span><span class="op">,</span> <span class="dt">transport</span><span class="op">:</span> <span class="st">&quot;ws&quot;</span>})<span class="op">;</span></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>  voice<span class="op">.</span><span class="fu">greet</span>()<span class="op">;</span>  <span class="co">// plays the configured greeting (below) on connect</span></span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>  talkBtn<span class="op">.</span><span class="at">onclick</span> <span class="op">=</span> () <span class="kw">=&gt;</span> voice<span class="op">.</span><span class="fu">startRecognition</span>()<span class="op">;</span></span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;/</span><span class="kw">script</span><span class="dt">&gt;</span></span></code></pre></div>
 <p>The library covers both transports (POST events or websocket),
 push-to-talk raw clips (<code>startClip()</code> on press, release to
 finish the turn), greeting playback, and reply playback (server audio or
@@ -456,14 +464,14 @@ entirely: <code>listen_local(session)</code> captures the microphone
 (sounddevice), endpoints on energy pauses, and drives the same session —
 paired with <code>LocalWhisperTranscriber</code> (faster-whisper, model
 on disk) it is a fully offline voice agent:</p>
-<div class="sourceCode" id="cb17"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow<span class="pp">[</span><span class="ss">voice</span><span class="pp">-</span><span class="ss">local</span><span class="pp">]</span></span></code></pre></div>
 <div class="sourceCode" id="cb18"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.voice <span class="im">import</span> LocalWhisperTranscriber, VoiceSession, listen_local</span>
-<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>session <span class="op">=</span> VoiceSession(agent, transcriber<span class="op">=</span>LocalWhisperTranscriber(<span class="st">&quot;base&quot;</span>),</span>
-<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>                       synthesizer<span class="op">=</span>piper)</span>
-<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>turns <span class="op">=</span> listen_local(session)   <span class="co"># blocks; Ctrl-C stops; turns are the dicts</span></span></code></pre></div>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow<span class="pp">[</span><span class="ss">voice</span><span class="pp">-</span><span class="ss">local</span><span class="pp">]</span></span></code></pre></div>
+<div class="sourceCode" id="cb19"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.voice <span class="im">import</span> LocalWhisperTranscriber, VoiceSession, listen_local</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>session <span class="op">=</span> VoiceSession(agent, transcriber<span class="op">=</span>LocalWhisperTranscriber(<span class="st">&quot;base&quot;</span>),</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>                       synthesizer<span class="op">=</span>piper)</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>turns <span class="op">=</span> listen_local(session)   <span class="co"># blocks; Ctrl-C stops; turns are the dicts</span></span></code></pre></div>
 <p><code>on_turn(result)</code> fires the moment each reply completes —
 play it while still listening, so the conversation stays live — and
 <code>on_event({...})</code> streams diagnostics
