@@ -37,35 +37,45 @@ covers the top block; the rest live under their modules.
 
 See [Models](models.md).
 
-## Node functions — the canvas node's Python surface
+## Node functions — every processing function, one line each
 
-What canvas nodes compile to, and the library calls underneath them.
-`from circuitflow import ...` covers the first block; the rest live
-under their modules and import lazily (nothing pulls a backend until
-its function is called). See [Node functions](nodes.md) for the full
-canvas-node → Python table and the per-runtime matrix.
+What a workflow node compiles to, and the library call underneath it.
+`from circuitflow import ...` covers the first group; the rest live
+in their modules and import lazily (nothing pulls a backend until its
+function is called). Call examples for all of these are on
+[Node functions](nodes.md) and [In production](enterprise.md).
 
-| Name | What it is |
+| Family | Functions |
 |---|---|
-| `http`, `gather`, `wait`, `file`, `files`, `save`, `ui`, `vectorstore`, `mcp` | Tier-1 families (stdlib): HTTP/Action, Fork/Join, Wait, File, Files, Save, Confirmation/Choice/Form/Message/Upload, Vector Store as a step, MCP tools |
-| `env`, `schedule` / `next_run`, `store` | `{{env.X}}` as a call; `@schedule(cron=…)` on the flow; `@store` marking a retrieval helper |
-| `imgops` | Image Ops: Pillow ops + OpenCV/numpy detect ops (`[images]`) |
-| `database` | Non-sqlite Database node via SQLAlchemy (`[db]`); sqlite stays inline stdlib |
-| `notify` | Send Message: Slack/Discord/Teams/Telegram/email (stdlib) |
-| `vision` | OCR + remove-background: RapidOCR + snipbg (`[vision]`) |
-| `tovec` | To Vector: raster → SVG via vtracer (`[tovec]`) |
-| `pdf` | `pdf.render(html)` → PDF bytes via weasyprint (`[docs]`) |
-| `serve` | Webhook flows as an API, one contract per dialect: FastAPI `build_app` (`[serve]`), Flask `flask_app` (`[flask]`), Django `django_view`/`django_urls` (`[django]`), Starlette `starlette_app` (`[starlette]`), Lambda `lambda_handler` and stdlib `serve_stdlib` (no extra) |
-| `report` | Report node: one model call → document + `outputExt`/mime hints |
-| `stores` | Chroma engine behind the knowledge Store protocol (`[stores]`) |
-| `chat` / `ChatSession` | Chat node: one call, or a held conversation (`response`/`fullHistory` modes) |
-| `plugin` | Integration node: connect an API endpoint by its OpenAPI description — operations as callables and agent Tools (stdlib) |
+| `http` | `post(url, method="POST", body=…, retries=/timeout=/idempotency_key=)` · `get/put/patch/delete(url, …)` · `request(method, url, …)` · `configure(CONFIG)` — JSON in/out; HTTP errors return `{error, status, data}` |
+| `gather` | `gather(*branch_results)` → list, in branch order |
+| `wait` | `seconds(n[, value])` · `until(iso[, value])` |
+| `file` | `read(path)` · `write(path, data)` (passes data through) |
+| `files` | `iterate(dir)` → descriptors · `collect(dir, items)` |
+| `save` | `files(dest, items)` — tabular rows save as one CSV |
+| `ui` | `confirm(prompt)` · `choice(options, prompt)` · `form(fields, prompt)` · `message(text)` · `file(prompt)` — prompts in a terminal, auto-decide headless, park under `--park` |
+| `vectorstore` | `search(store, query=, top_k=)` · `register(name, store)` · `configure(CONFIG)` · `get(name)` |
+| `mcp` | `tools(server_id, filter=)` → Tools · `register_server(id, command=)` · `configure(CONFIG)` · `close_all()` |
+| `env` | `env(name, default=None)` |
+| `schedule` | `@schedule(cron=…)` / `@schedule(every=seconds)` / `@schedule(daily="HH:MM")` · `next_run(spec_or_fn)` |
+| `store` | `@store` — marks a retrieval helper (editor signal, inert at runtime) |
+| `imgops` `[images]` | `resize` · `rotate` · `flip` · `crop` · `convert` · `strip_metadata` · `watermark` · `layers` · `favicon_set` · `app_icon_set` · `canny` · `edge_detect` · `threshold` · `find_contours` · `detect_shapes` (returns `{type, imageData/outputExt/…}` shapes) |
+| `database` `[db]` | `query(sql, params, *, engine, file, dsn, retries=, retry_backoff=)` → rows · `execute(…)` → `{rowcount}` (sqlite works stdlib-only) |
+| `notify` | `send(text, channel="slack", *, webhook_url=, …)` — slack/discord/teams/telegram/email, credentials from env |
+| `vision` `[vision]` | `ocr(image)` → `{text, lines}` · `remove_background(image)` → PNG result |
+| `tovec` `[tovec]` | `to_svg(image)` → SVG result |
+| `pdf` `[docs]` | `render(html, base_url=)` → PDF bytes |
+| `serve` | `build_app`/`webhook_app`/`serve` (`[serve]`) · `flask_app`/`serve_flask` (`[flask]`) · `django_view`/`django_urls` (`[django]`) · `starlette_app` (`[starlette]`) · `lambda_handler` · `stdlib_handler`/`serve_stdlib` (no extra) — all: `token=`/`auth=` gate, POST JSON in, flow result out |
+| `report` | `report(data, *, model=, template=, format=, config=)` → document + `outputExt`/mime hints |
+| `stores` `[stores]` | `chroma_store(name, documents=, path=, description=)` · `register_engines()` (knowledge `engine="chroma"`) |
+| `chat` | `chat(message, *, history=, model=, system=, output="response"\|"fullHistory", …)` · `ChatSession(...)` held conversation |
+| `plugin` | `load_plugin(manifest, *, base_url=, token_env=)` → operations as callables (`api.get_issue(…)`) and `.tools`; `Plugin` class; manifest as dict/JSON/path/URL |
 
 ## Run records — `circuitflow.runstore`
 
 | Name | What it is |
 |---|---|
-| `RunStore` | Protocol: `start_run` / `record_event` / `finish_run` / `get_run` / `list_runs` — the run record behind `circuitflow run` |
+| `RunStore` | Protocol: `start_run` / `record_event` / `finish_run` / `get_run` / `list_runs`, plus `park_run` / `resume_run` for human approval pauses |
 | `MemoryRunStore` | In-process store (tests, embedding) |
 | `SqliteRunStore` | The default store (`.circuitflow/runs.db`); custom backends implement the protocol |
 

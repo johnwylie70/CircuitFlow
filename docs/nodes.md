@@ -132,6 +132,36 @@ def support(ticket: dict) -> str:
     'Use the Acme operations to look the issue up and answer.'
 ```
 
+```python
+from circuitflow import chat, database, report, schedule, tovec, wait
+from circuitflow.stores import chroma_store
+
+# Wait for a timer or a moment (pass the value through, canvas-style):
+wait.seconds(300, ticket)
+wait.until("2026-12-14T09:30:00Z", ticket)
+
+# On a timer (the schedule runner fires these — see In production):
+@schedule(cron="30 9 * * *")
+def morning_digest():
+    ...
+
+# A non-sqlite database, parameterized, rows back as dicts:
+rows = database.query("SELECT id, title FROM tickets WHERE status = :s",
+                      {"s": "open"}, engine="postgres", dsn=dsn, retries=2)
+database.execute("UPDATE tickets SET title = :t WHERE id = :i", {"t": t, "i": i},
+                 engine="postgres", dsn=dsn)
+
+# Raster drawing to SVG, a report from data, one chat turn:
+svg = tovec.to_svg(png_bytes)
+doc = report(rows, model="fast", template="executive-summary")
+answer = chat("Summarise these tickets", history=[...], model="fast", output="response")
+
+# A real vector backend, attached like any other store:
+store = chroma_store("Product FAQ", documents=[...], path="kb/")
+from circuitflow.serve import build_app   # or flask_app / django_view / lambda_handler / …
+app = build_app({"/triage": triage_flow})  # POST JSON in, flow result out
+```
+
 ```bash
 pip install circuitflow[images]    # imgops
 pip install circuitflow[vision]    # OCR + background removal
