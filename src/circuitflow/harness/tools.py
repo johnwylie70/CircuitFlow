@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import os
 import re
-import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional
@@ -162,32 +161,28 @@ def search_files(
     return {"hits": hits, "truncated": False}
 
 
-def run_shell(workspace: Workspace, command: str, timeout: float = 120.0) -> Dict[str, Any]:
-    """Run a shell command in the project folder and keep both streams."""
+def run_shell(workspace: Workspace, command: str, timeout: float = 120.0,
+              sandbox: Any = None) -> Dict[str, Any]:
+    """Run a shell command in the project folder and keep both streams.
+
+    `sandbox` is a backend from `circuitflow.sandbox` (or a spec it
+    resolves: "local", "docker", {...}); None is the local host shell,
+    the historical behaviour.
+    """
+    from circuitflow.models.base import CircuitFlowError
+    from circuitflow.sandbox import resolve_sandbox
+
+    backend = resolve_sandbox(sandbox)
     try:
-        result = subprocess.run(
-            command,
-            shell=True,
-            cwd=str(workspace.root),
-            capture_output=True,
-            text=True,
-            timeout=timeout,
-        )
-    except subprocess.TimeoutExpired:
-        return {"exitCode": None, "timedOut": True, "stdout": "", "stderr": "timed out after %ss" % timeout}
-    except OSError as exc:
+        return backend.run(command, workspace.root, timeout)
+    except CircuitFlowError as exc:  # e.g. Docker not installed: the model sees why
         return {"exitCode": None, "timedOut": False, "stdout": "", "stderr": str(exc)}
-    return {
-        "exitCode": result.returncode,
-        "timedOut": False,
-        "stdout": (result.stdout or "")[:MAX_OUTPUT_CHARS],
-        "stderr": (result.stderr or "")[:MAX_OUTPUT_CHARS],
-    }
 
 
 #: The tool set a harness can be granted, by name.
 def build_tools(workspace: Workspace, granted: Iterable[str],
-                config: Optional[Dict[str, Any]] = None) -> Dict[str, Callable[..., Any]]:
+                config: Optional[Dict[str, Any]] = None,
+                sandbox: Any = None) -> Dict[str, Callable[..., Any]]:
     """Named grants (group or tool) -> callables bound to this project.
 
     The tool's NAME and DOCSTRING are what the model sees, so each one is a
@@ -235,7 +230,7 @@ def build_tools(workspace: Workspace, granted: Iterable[str],
         command: the command line, run with the project root as its directory
         timeout: seconds before the command is abandoned
         """
-        return run_shell(workspace, command, timeout)
+        return run_shell(workspace, command, timeout, sandbox=sandbox)
 
     def tool_web_search(query: str, limit: int = 6) -> Dict[str, Any]:
         """Search the web for pages.

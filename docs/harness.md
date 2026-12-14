@@ -128,11 +128,23 @@ conversation may use.
 
 ## Sandboxing
 
-The shipped boundary is project scope, not an OS sandbox: every path a
-harness touches resolves inside its `project` folder and nowhere else,
-only granted tools exist (see [Tools](#tools) above), and factory lanes
-run in separate worktrees so parallel stations cannot collide. That is
-isolation by construction of the grants — described as exactly that,
-no stronger claim. Sandbox runtimes (container/microVM execution
-backends) are planned behind the same seam; see
-[Safety and governance](safety.md).
+Two boundaries, stated plainly. The file tools are project-scoped by
+construction: every path a harness touches resolves inside its
+`project` folder and nowhere else, only granted tools exist (see
+[Tools](#tools) above), and factory lanes run in separate worktrees so
+parallel stations cannot collide. The `shell` tool is the host's own
+shell unless you give it a sandbox backend:
+
+```python
+@harness(brief="…", tools=["files", "shell"], sandbox="docker")
+@harness(brief="…", tools=["files", "shell"],
+         sandbox={"image": "python:3.12-slim", "network": False, "memory": "512m"})
+```
+
+`"docker"` runs each command in a throwaway container with the project
+mounted at `/workspace`, network off unless you allow it, memory/cpu
+caps if you set them (needs Docker on PATH; without it the tool
+reports why instead of crashing the session). `sandbox=` also accepts
+any object with `run(command, cwd, timeout)` — that is the seam a
+microVM or remote executor plugs into. Default remains the local host
+shell, named as such: see [Safety and governance](safety.md).

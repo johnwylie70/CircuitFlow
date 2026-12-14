@@ -45,10 +45,13 @@ and configuration, never code, and never logged.
   worktrees. See [Harness](harness.md).
 - **Exit validation** — harness exit operations are validated by the
   lib; a session that ends without a valid exit fails loudly.
-- **Planned** — input/output guardrail hooks at agent/tool seams, and
-  sandbox runtimes (container/microVM) as a pluggable execution
-  backend for harnesses. Worktree isolation is the shipped boundary;
-  it is not an OS sandbox and is not described as one.
+- **Shell sandbox (opt-in)** — `sandbox="docker"` on a harness runs
+  shell commands in a throwaway container (project mounted,
+  network off by default, memory/cpu caps available); a custom object
+  with `run(command, cwd, timeout)` is the microVM/remote seam. The
+  default shell is still the host's, and worktree isolation is still
+  not an OS sandbox — neither is described as stronger than it is.
+- **Planned** — input/output guardrail hooks at agent/tool seams.
 
 ## Audit
 

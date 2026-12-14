@@ -237,14 +237,25 @@ effort, is the binding’s <code>model</code>/<code>effort</code> —
 <code>context_share</code> (default 0.55) is how much of the window the
 conversation may use.</p>
 <h2 id="sandboxing">Sandboxing</h2>
-<p>The shipped boundary is project scope, not an OS sandbox: every path
-a harness touches resolves inside its <code>project</code> folder and
-nowhere else, only granted tools exist (see <a href="#tools">Tools</a>
-above), and factory lanes run in separate worktrees so parallel stations
-cannot collide. That is isolation by construction of the grants —
-described as exactly that, no stronger claim. Sandbox runtimes
-(container/microVM execution backends) are planned behind the same seam;
-see <a href="safety.html">Safety and governance</a>.</p>
+<p>Two boundaries, stated plainly. The file tools are project-scoped by
+construction: every path a harness touches resolves inside its
+<code>project</code> folder and nowhere else, only granted tools exist
+(see <a href="#tools">Tools</a> above), and factory lanes run in
+separate worktrees so parallel stations cannot collide. The
+<code>shell</code> tool is the host’s own shell unless you give it a
+sandbox backend:</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="at">@harness</span>(brief<span class="op">=</span><span class="st">&quot;…&quot;</span>, tools<span class="op">=</span>[<span class="st">&quot;files&quot;</span>, <span class="st">&quot;shell&quot;</span>], sandbox<span class="op">=</span><span class="st">&quot;docker&quot;</span>)</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="at">@harness</span>(brief<span class="op">=</span><span class="st">&quot;…&quot;</span>, tools<span class="op">=</span>[<span class="st">&quot;files&quot;</span>, <span class="st">&quot;shell&quot;</span>],</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>         sandbox<span class="op">=</span>{<span class="st">&quot;image&quot;</span>: <span class="st">&quot;python:3.12-slim&quot;</span>, <span class="st">&quot;network&quot;</span>: <span class="va">False</span>, <span class="st">&quot;memory&quot;</span>: <span class="st">&quot;512m&quot;</span>})</span></code></pre></div>
+<p><code>"docker"</code> runs each command in a throwaway container with
+the project mounted at <code>/workspace</code>, network off unless you
+allow it, memory/cpu caps if you set them (needs Docker on PATH; without
+it the tool reports why instead of crashing the session).
+<code>sandbox=</code> also accepts any object with
+<code>run(command, cwd, timeout)</code> — that is the seam a microVM or
+remote executor plugs into. Default remains the local host shell, named
+as such: see <a href="safety.html">Safety and governance</a>.</p>
 
 </main>
 </body>
