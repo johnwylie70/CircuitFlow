@@ -40,6 +40,10 @@ from circuitflow.voice import (  # noqa: E402
 )
 
 
+CONFIG = {"models": {"fast": {"provider": "openai", "model": "gpt-4o-mini",
+                              "key": "OPENAI_API_KEY"}}}
+models.configure(CONFIG)
+
 DEBUG = False
 
 
@@ -130,9 +134,6 @@ def main(argv=None) -> int:
     global DEBUG
     DEBUG = args.debug
 
-    models.configure({"models": {"fast": {"provider": "openai",
-                                          "model": "gpt-4o-mini",
-                                          "key": "OPENAI_API_KEY"}}})
     session = build_session()
 
     def on_event(event):
