@@ -25,6 +25,7 @@ from .base import (
     Usage,
 )
 from .cli import CliModel
+from .fake import FakeModel
 from .discovery import clear_cache, find_executable, user_bin_dirs
 from .ollama import OllamaModel
 from .openai_compat import BASE_URLS, OpenAICompatModel
@@ -37,6 +38,7 @@ __all__ = [
     "CONVENTIONAL_KEYS",
     "CircuitFlowError",
     "CliModel",
+    "FakeModel",
     "ContextOverflow",
     "Model",
     "ModelNotFound",

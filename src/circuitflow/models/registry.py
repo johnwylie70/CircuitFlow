@@ -48,7 +48,7 @@ CLOUD_PROVIDERS = set(CONVENTIONAL_KEYS)
 LOCAL_PROVIDERS = {"ollama", "local", "lmstudio", "vllm", "llamacpp", "cli"}
 
 #: Built in this build.
-BUILT = {"openai", "ollama", "cli", "local", "lmstudio", "vllm", "llamacpp"}
+BUILT = {"openai", "ollama", "cli", "local", "lmstudio", "vllm", "llamacpp", "fake"}
 BUILT |= CLOUD_PROVIDERS - {"anthropic", "google", "gemini"}
 
 _default_config: Dict[str, Any] = {}
@@ -118,6 +118,11 @@ def make(
         provider = "cli"  # model="claude-code" / "opencode" / "codex" / "gemini" names the CLI itself
     base_url = str(entry.get("base_url") or "")
     timeout = float(entry.get("timeout") or (900.0 if provider == "cli" else 120.0))
+
+    if provider == "fake":
+        from .fake import FakeModel
+
+        return FakeModel.from_binding(dict(entry))
 
     if provider not in BUILT:
         raise UnsupportedProvider(
