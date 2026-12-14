@@ -166,15 +166,18 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a hr
 <span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> support(ticket: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">str</span>: ...</span></code></pre></div>
 <p>Any object with a <code>.tools()</code> method also works, which is
 how an MCP server or a tool registry plugs in.</p>
-<h3 id="external-tools-mcp-servers-and-plugins">External tools: MCP
-servers and plugins</h3>
+<h3 id="external-tools-mcp-servers-and-integrations">External tools: MCP
+servers and integrations</h3>
 <p>Tools from an external MCP server are one call —
 <code>mcp.tools(server_id)</code> over stdio JSON-RPC (stdlib),
-registered by CONFIG or <code>mcp.register_server(...)</code>; OpenAPI
-operations become callables and Tools via
-<code>circuitflow.plugin.load_plugin(manifest)</code>. Both return
-ordinary <code>Tool</code>s, so they drop into <code>tools=[...]</code>
-unchanged. See <a href="nodes.html">Node functions</a> for the registered
+registered by CONFIG or <code>mcp.register_server(...)</code>. And an
+API endpoint described by its OpenAPI manifest becomes callables and
+Tools through one integration call —
+<code>load_plugin(manifest, token_env="…")</code> from
+<code>circuitflow.plugin</code> (the module keeps the short internal
+name; what you are connecting is an integration). Both return ordinary
+<code>Tool</code>s, so they drop into <code>tools=[...]</code>
+unchanged. See <a href="nodes.html">Node functions</a> for the call
 shapes.</p>
 <h2 id="knowledge">Knowledge</h2>
 <p>Attach stores and the agent can look things up:</p>

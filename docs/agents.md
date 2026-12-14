@@ -94,14 +94,17 @@ def support(ticket: dict) -> str: ...
 Any object with a `.tools()` method also works, which is how an MCP server or a
 tool registry plugs in.
 
-### External tools: MCP servers and plugins
+### External tools: MCP servers and integrations
 
 Tools from an external MCP server are one call — `mcp.tools(server_id)`
 over stdio JSON-RPC (stdlib), registered by CONFIG or
-`mcp.register_server(...)`; OpenAPI operations become callables and
-Tools via `circuitflow.plugin.load_plugin(manifest)`. Both return
-ordinary `Tool`s, so they drop into `tools=[...]` unchanged. See
-[Node functions](nodes.md) for the registered shapes.
+`mcp.register_server(...)`. And an API endpoint described by its
+OpenAPI manifest becomes callables and Tools through one integration
+call — `load_plugin(manifest, token_env="…")` from
+`circuitflow.plugin` (the module keeps the short internal name; what
+you are connecting is an integration). Both return ordinary `Tool`s,
+so they drop into `tools=[...]` unchanged. See
+[Node functions](nodes.md) for the call shapes.
 
 ## Knowledge
 

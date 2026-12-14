@@ -74,18 +74,17 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 </aside>
 <main>
 <h1 id="node-functions">Node functions</h1>
-<p>Circuitry Studio is a visual editor for workflows: you draw the steps
-on a canvas, and Studio writes the Python for you. That Python is plain,
-readable Python — that is the point — and it is also the program: you
-can run it, test it and deploy it without ever opening the editor again.
-(You can write the same file by hand, too, and open it in Studio to see
-the diagram. The file is the meeting point.)</p>
-<p>Studio can generate the same workflow in a few shapes — plain
-CircuitFlow Python (the default, shown here), or as LangGraph, CrewAI,
-ADK and similar framework code when a project wants one of those
-runtimes underneath. Whatever the shape, the canvas nodes have to turn
-into something that runs. Most become ordinary Python, as a Python
-developer would write them:</p>
+<p>A workflow drawn in Circuitry Studio exports to working Python, and
+the processing nodes on that canvas — call an API, read a folder, pause
+for a person, OCR a scan, resize an image — need real functions behind
+them in the exported code. Those functions live in this library, one
+family per kind of node. This page is the list, with how to call each
+one. (How to run a flow afterwards is the <a href="cli.html">CLI</a>; what
+the editor does with the same file is Studio’s business.)</p>
+<p>Most nodes need no library at all — a code node is a function, a
+branch is an <code>if</code>, a loop is a <code>for</code>, a sqlite
+database is inline <code>sqlite3</code> — and the exported file reads
+like Python written by hand:</p>
 <div class="sourceCode" id="cb1"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="at">@flow</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> triage(<span class="bu">input</span>):</span>
@@ -101,25 +100,12 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a hr
 <span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    <span class="co"># node: Approved? -&gt;</span></span>
 <span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    approved <span class="op">=</span> ui.confirm()</span>
 <span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> fan_out</span></code></pre></div>
-<p>A code node is a function, a branch is an <code>if</code>, a loop is
-a <code>for</code>, a Set Variable is just a local, a Database node on
-sqlite is inline <code>sqlite3</code>, a Text or Sheet node is a
-literal. No library needed for any of that.</p>
-<p>The nodes that <em>do</em> something to the outside world — call an
-API, read files, pause for a person, run OCR over a scan — cannot be
-invented by generated code. They need a real function to call, and that
-is what this library provides: the <strong>node functions</strong>, one
-family per kind of canvas node. A generated file imports them by name —
-<code>from circuitflow import flow, agent, http, gather, wait, file, files, save, ui, vectorstore, mcp</code>
-— and because they are all standard library, the file runs anywhere
-Python does.</p>
-<p>Each <code># node:</code> comment marks one canvas node. It is there
-so the code and the diagram stay tied together: edit the canvas and
-Studio rewrites the code below the comment; edit the code and Studio
-re-reads it. If you never open Studio, the comments are just comments —
-Studio can hide them for a clean read, and the file runs the same with
-or without them.</p>
-<p>The everyday families:</p>
+<p>The <code># node:</code> comments tie each block of code back to its
+canvas node, so the diagram and the file stay in step when either is
+edited. Without Studio they are just comments.</p>
+<h2 id="everyday-processing">Everyday processing</h2>
+<p>Standard library only — <code>pip install circuitflow</code> covers
+all of it.</p>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -127,7 +113,7 @@ or without them.</p>
 </colgroup>
 <thead>
 <tr>
-<th>Canvas node</th>
+<th>Node</th>
 <th>Python</th>
 </tr>
 </thead>
@@ -136,10 +122,7 @@ or without them.</p>
 <td>HTTP / Action</td>
 <td><code>http.post(url, method="POST", body=...)</code> — JSON
 responses parse; HTTP errors return
-<code>{"error", "status", "data"}</code> instead of raising;
-<code>retries=</code>/<code>timeout=</code>/<code>idempotency_key=</code>
-for production call sites (see <a
-href="enterprise.html#reliability-kwargs">In production</a>)</td>
+<code>{"error", "status", "data"}</code> instead of raising</td>
 </tr>
 <tr>
 <td>Fork / Join</td>
@@ -152,36 +135,32 @@ branch results, in order</td>
 </tr>
 <tr>
 <td>File</td>
-<td><code>file.read(path)</code> / <code>file.write(path, data)</code> —
-write passes data through</td>
+<td><code>file.read(path)</code> /
+<code>file.write(path, data)</code></td>
 </tr>
 <tr>
 <td>Files</td>
-<td><code>files.iterate(dir)</code> (descriptors) /
+<td><code>files.iterate(dir)</code> /
 <code>files.collect(dir, items)</code></td>
 </tr>
 <tr>
 <td>Save</td>
-<td><code>save.files(dest, items)</code> — mirrors source names; tabular
-data saves as one CSV</td>
+<td><code>save.files(dest, items)</code> — tabular data saves as one
+CSV</td>
 </tr>
 <tr>
 <td>Confirmation / Choice / Form / Message / File Upload</td>
 <td><code>ui.confirm()</code>, <code>ui.choice([...])</code>,
-<code>ui.form([...])</code>, <code>ui.message(...), ui.file()</code> —
-terminal prompts; headless runs auto-decide</td>
+<code>ui.form([...])</code>, <code>ui.message(...)</code>,
+<code>ui.file()</code></td>
 </tr>
 <tr>
 <td>Vector Store (as a step)</td>
-<td><code>vectorstore.search(store, query=..., top_k=...)</code> —
-stores register with <code>vectorstore.register(name, store)</code> or
-come from <code>CONFIG["stores"]</code></td>
+<td><code>vectorstore.search(store, query=..., top_k=...)</code></td>
 </tr>
 <tr>
 <td>MCP</td>
-<td><code>mcp.tools(server_id, filter=[...])</code> — real stdio MCP
-client; servers register with
-<code>mcp.register_server(id, command=[...])</code></td>
+<td><code>mcp.tools(server_id, filter=[...])</code></td>
 </tr>
 <tr>
 <td>Trigger (schedule)</td>
@@ -191,33 +170,41 @@ client; servers register with
 </tr>
 <tr>
 <td>(anywhere)</td>
-<td><code>env("API_KEY")</code> — an environment variable, the Python
-spelling of <code>{{env.API_KEY}}</code></td>
+<td><code>env("API_KEY")</code></td>
 </tr>
 </tbody>
 </table>
-<p>Two things worth knowing before you rely on them:
-<code>wait.seconds(n)</code> cannot pass the canvas input through (the
-emitted call carries no value), so it returns the seconds slept — pass
-<code>wait.seconds(n, value)</code> to get the canvas behaviour. And
-<code>gather(...)</code> collects already-evaluated branch results, so
-it cannot parallelise after the fact; the join’s output is the list, in
-branch order.</p>
-<h2 id="special-nodes-ocr-images-and-other-heavy-lifting">Special nodes:
-OCR, images and other heavy lifting</h2>
-<p>Some canvas nodes do work a plain Python statement cannot: OCR over a
-scanned document, resizing and detecting shapes in images, turning a
-raster drawing into SVG, rendering a PDF. Studio can draw all of those,
-and for the generated code to run on its own, the library supplies the
-node function behind each one — in its own module, with its own optional
-extra:</p>
-<p>Nothing below is imported until its function is called. Using one
-without its extra installed fails with an error naming the exact
-<code>pip install circuitflow[...]</code> — the library never drags a
-backend in for code paths you don’t take, and
-<code>import circuitflow</code> stays standard-library-only, so
-<code>pip install circuitflow</code> alone is enough for everyday
-flows.</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># HTTP, with production call-site behaviour (see In production):</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>reply <span class="op">=</span> http.post(url, method<span class="op">=</span><span class="st">&quot;POST&quot;</span>, body<span class="op">=</span>payload,</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>                  retries<span class="op">=</span><span class="dv">3</span>, timeout<span class="op">=</span><span class="dv">10</span>, idempotency_key<span class="op">=</span><span class="st">&quot;ticket-7-notify&quot;</span>)</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Pauses for a person (headless runs auto-decide instead of blocking):</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>approved <span class="op">=</span> ui.confirm(<span class="st">&quot;Page the on-call?&quot;</span>)</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>level <span class="op">=</span> ui.choice([<span class="st">&quot;Escalate&quot;</span>, <span class="st">&quot;Archive&quot;</span>], <span class="st">&quot;Next step&quot;</span>)</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Files in, files out:</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>docs <span class="op">=</span> files.iterate(<span class="st">&quot;inbox&quot;</span>)                    <span class="co"># [{path, name, size, ...}]</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>rows <span class="op">=</span> [summarise(d) <span class="cf">for</span> d <span class="kw">in</span> docs]</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>saved <span class="op">=</span> save.files(<span class="st">&quot;out&quot;</span>, rows)                  <span class="co"># -&gt; out/dataset.csv</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a><span class="co"># A named store, called as a step:</span></span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>found <span class="op">=</span> vectorstore.search(<span class="st">&quot;kb-store-1&quot;</span>, query<span class="op">=</span>ticket[<span class="st">&quot;title&quot;</span>], top_k<span class="op">=</span><span class="dv">3</span>)</span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a><span class="co"># Tools from an MCP server, straight into an agent&#39;s tool list:</span></span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>tools <span class="op">=</span> mcp.tools(<span class="st">&quot;support-tools&quot;</span>, <span class="bu">filter</span><span class="op">=</span>[<span class="st">&quot;create_issue&quot;</span>, <span class="st">&quot;search_docs&quot;</span>])</span></code></pre></div>
+<p>Two things worth knowing. <code>wait.seconds(n)</code> returns the
+seconds slept unless you pass a value to pass through:
+<code>wait.seconds(n, value)</code>. And <code>gather(...)</code>
+collects results that were already computed — it is the join, not a
+scheduler.</p>
+<h2 id="special-processing-ocr-images-documents-integrations">Special
+processing: OCR, images, documents, integrations</h2>
+<p>Heavier work lives in its own module behind one pip extra each.
+Nothing is imported until its function is called, and calling one
+without its extra fails naming the exact
+<code>pip install circuitflow[...]</code> —
+<code>import circuitflow</code> itself stays standard-library-only.</p>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -227,7 +214,7 @@ flows.</p>
 </colgroup>
 <thead>
 <tr>
-<th>Canvas node</th>
+<th>Node</th>
 <th>Module</th>
 <th>Extra</th>
 <th>What it does</th>
@@ -239,8 +226,8 @@ flows.</p>
 <td><code>imgops</code></td>
 <td><code>[images]</code></td>
 <td>resize/rotate/flip/crop/convert/strip-metadata/watermark/layers/icon
-sets (Pillow); canny/threshold/find-contours/detect-shapes (OpenCV, with
-a numpy fallback where OpenCV is absent)</td>
+sets (Pillow); canny/threshold/find-contours/detect-shapes (OpenCV,
+numpy fallback)</td>
 </tr>
 <tr>
 <td>Database (non-sqlite)</td>
@@ -260,8 +247,8 @@ credentials from the environment</td>
 <td>Vision (OCR, remove-background)</td>
 <td><code>vision</code></td>
 <td><code>[vision]</code></td>
-<td>RapidOCR + snipbg (onnxruntime, pip-only); pytesseract/rembg fall
-back when present</td>
+<td>RapidOCR + snipbg (pip-only); pytesseract/rembg fall back when
+present</td>
 </tr>
 <tr>
 <td>To Vector</td>
@@ -276,17 +263,20 @@ back when present</td>
 <td><code>pdf.render(html)</code> → PDF bytes via weasyprint</td>
 </tr>
 <tr>
+<td>Integration (API endpoint)</td>
+<td><code>plugin</code></td>
+<td>— (stdlib)</td>
+<td>Connect a service by its OpenAPI description; its operations become
+callables and agent Tools (below)</td>
+</tr>
+<tr>
 <td>Webhook serve</td>
 <td><code>serve</code></td>
 <td><code>[serve]</code> FastAPI, <code>[flask]</code>,
 <code>[django]</code>, <code>[starlette]</code> (Lambda/stdlib:
 none)</td>
-<td>Every dialect, one contract — POST JSON in, flow result out: FastAPI
-<code>build_app(...)</code>, Flask <code>flask_app(...)</code>, Django
-<code>django_view(...)</code> + <code>django_urls(...)</code> for your
-project’s urlconf, Starlette <code>starlette_app(...)</code>, Lambda
-<code>lambda_handler(routes)</code>, zero-dep
-<code>serve_stdlib(...)</code></td>
+<td>Every dialect, one contract — POST JSON in, flow result out (see <a
+href="enterprise.html#deploying-apis-and-workers">In production</a>)</td>
 </tr>
 <tr>
 <td>Report</td>
@@ -311,50 +301,56 @@ hints so <code>save.files</code> names it</td>
 <td>— (core)</td>
 <td><code>chat(msg, history=[...], model=..., system=...)</code> — the
 canvas output modes (<code>response</code> / <code>fullHistory</code>);
-<code>ChatSession</code> holds the conversation for you</td>
-</tr>
-<tr>
-<td>Plugin</td>
-<td><code>plugin</code></td>
-<td>— (stdlib)</td>
-<td><code>load_plugin(manifest, base_url=..., token_env="...")</code> —
-OpenAPI operations as callables (<code>plugin.get_issue(...)</code>) and
-agent Tools (<code>plugin.tools</code>); manifest as dict, JSON string,
-path or URL</td>
+<code>ChatSession</code> holds the conversation</td>
 </tr>
 </tbody>
 </table>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> imgops, notify, pdf, vision</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="co"># OCR a scanned page: text plus per-line confidence and boxes.</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>page <span class="op">=</span> vision.ocr(image_bytes)</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>text <span class="op">=</span> page[<span class="st">&quot;text&quot;</span>]</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Cut the subject out of a photo (PNG bytes back).</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>cutout <span class="op">=</span> vision.remove_background(image_bytes)</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a><span class="co"># Everyday image work, and detection:</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>small <span class="op">=</span> imgops.resize(image_bytes, width<span class="op">=</span><span class="dv">800</span>)</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>shapes <span class="op">=</span> imgops.find_contours(image_bytes)      <span class="co"># polygons, areas, kinds</span></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a><span class="co"># A document, and a message:</span></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>pdf_bytes <span class="op">=</span> pdf.render(<span class="st">&quot;&lt;h1&gt;Invoice 7&lt;/h1&gt;&lt;p&gt;…&lt;/p&gt;&quot;</span>)</span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>notify.send(<span class="st">&quot;Import finished: </span><span class="sc">%d</span><span class="st"> rows&quot;</span> <span class="op">%</span> <span class="bu">len</span>(rows), channel<span class="op">=</span><span class="st">&quot;slack&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.plugin <span class="im">import</span> load_plugin</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Integration: describe the API once (its OpenAPI manifest), then call</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="co"># its operations like ordinary functions — in a flow, or as agent tools.</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>api <span class="op">=</span> load_plugin(<span class="st">&quot;acme-openapi.json&quot;</span>, token_env<span class="op">=</span><span class="st">&quot;ACME_API_KEY&quot;</span>)</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>issue <span class="op">=</span> api.get_issue(issue_id<span class="op">=</span><span class="dv">42</span>)</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>ticket <span class="op">=</span> api.create_issue(title<span class="op">=</span><span class="st">&quot;…&quot;</span>, labels<span class="op">=</span>[<span class="st">&quot;auto&quot;</span>])</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a><span class="at">@agent</span>(model<span class="op">=</span><span class="st">&quot;fast&quot;</span>, tools<span class="op">=</span>api.tools)</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> support(ticket: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>    <span class="co">&#39;Use the Acme operations to look the issue up and answer.&#39;</span></span></code></pre></div>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow<span class="pp">[</span><span class="ss">images</span><span class="pp">]</span>    <span class="co"># imgops</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow<span class="pp">[</span><span class="ss">vision</span><span class="pp">]</span>    <span class="co"># OCR + background removal</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow<span class="pp">[</span><span class="ss">db</span><span class="pp">]</span>        <span class="co"># database (SQLAlchemy)</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow<span class="pp">[</span><span class="ss">docs</span><span class="pp">]</span>      <span class="co"># pdf (weasyprint)</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow<span class="pp">[</span><span class="ss">tovec</span><span class="pp">]</span>     <span class="co"># raster -&gt; SVG</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow<span class="pp">[</span><span class="ss">stores</span><span class="pp">]</span>    <span class="co"># Chroma</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow<span class="pp">[</span><span class="ss">serve</span><span class="pp">]</span>     <span class="co"># FastAPI webhook serving</span></span></code></pre></div>
+<p>Two platform notes. The vision extra needs an
+<code>onnxruntime</code> wheel for your Python version — current for the
+common platforms; where there is no wheel yet the call fails naming
+<code>circuitflow[vision]</code>. And <code>imgops</code> detection uses
+OpenCV where installed, with a pure-numpy fallback where it is not.</p>
 <p>A few canvas nodes only <em>show</em> something — a chart, a web
 widget, a 3D view. In the editor they are presentation; there is nothing
-for a standalone program to execute, so they deliberately have no node
-function. Everything that <em>does</em> something has one.</p>
-<h2 id="installing-the-extras">Installing the extras</h2>
-<p><code>pip install circuitflow</code> gives you everything above the
-special nodes, standard library only. Each heavier family is one extra,
-and every extra is a normal wheel for your platform — macOS, Windows and
-Linux all covered:</p>
-<div class="sourceCode" id="cb2"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow<span class="pp">[</span><span class="ss">images</span><span class="pp">]</span>    <span class="co"># Pillow + OpenCV for imgops</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow<span class="pp">[</span><span class="ss">vision</span><span class="pp">]</span>    <span class="co"># OCR + background removal (RapidOCR, snipbg)</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow<span class="pp">[</span><span class="ss">db</span><span class="pp">]</span>        <span class="co"># SQLAlchemy for non-sqlite engines</span></span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow<span class="pp">[</span><span class="ss">docs</span><span class="pp">]</span>      <span class="co"># weasyprint for PDF rendering</span></span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow<span class="pp">[</span><span class="ss">tovec</span><span class="pp">]</span>     <span class="co"># vtracer for raster -&gt; SVG</span></span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow<span class="pp">[</span><span class="ss">stores</span><span class="pp">]</span>    <span class="co"># Chroma vector store</span></span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow<span class="pp">[</span><span class="ss">serve</span><span class="pp">]</span>     <span class="co"># FastAPI + uvicorn webhook serving</span></span></code></pre></div>
-<p>Two honest platform notes. The vision extra needs an
-<code>onnxruntime</code> wheel for your Python version — current ones
-for the common platforms and versions; on a Python with no wheel yet,
-the call fails naming <code>circuitflow[vision]</code> rather than
-pretending. And image <em>detection</em> ops (<code>imgops</code>
-contours/shapes) use OpenCV where it is installed and fall back to a
-pure-numpy implementation where it is not, so they keep working either
-way. Everything else is platform-independent Python.</p>
-<h2 id="running-a-flow-file">Running a flow file</h2>
-<div class="sourceCode" id="cb3"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> run triage.py <span class="at">--input</span> <span class="st">&#39;{&quot;ticket_id&quot;: 7}&#39;</span>   <span class="co"># NDJSON node events</span></span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> graph triage.py                            <span class="co"># marked-callable inventory</span></span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> triage.py                                       <span class="co"># or just run it</span></span></code></pre></div>
+for a standalone program to execute, so they have no node function.
+Everything that <em>does</em> something has one, above.</p>
 
 </main>
 </body>

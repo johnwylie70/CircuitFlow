@@ -1,18 +1,16 @@
 # Node functions
 
-Circuitry Studio is a visual editor for workflows: you draw the steps
-on a canvas, and Studio writes the Python for you. That Python is
-plain, readable Python — that is the point — and it is also the
-program: you can run it, test it and deploy it without ever opening
-the editor again. (You can write the same file by hand, too, and open
-it in Studio to see the diagram. The file is the meeting point.)
+A workflow drawn in Circuitry Studio exports to working Python, and
+the processing nodes on that canvas — call an API, read a folder,
+pause for a person, OCR a scan, resize an image — need real functions
+behind them in the exported code. Those functions live in this
+library, one family per kind of node. This page is the list, with how
+to call each one. (How to run a flow afterwards is the [CLI](cli.md);
+what the editor does with the same file is Studio's business.)
 
-Studio can generate the same workflow in a few shapes — plain
-CircuitFlow Python (the default, shown here), or as LangGraph, CrewAI,
-ADK and similar framework code when a project wants one of those
-runtimes underneath. Whatever the shape, the canvas nodes have to turn
-into something that runs. Most become ordinary Python, as a Python
-developer would write them:
+Most nodes need no library at all — a code node is a function, a
+branch is an `if`, a loop is a `for`, a sqlite database is inline
+`sqlite3` — and the exported file reads like Python written by hand:
 
 ```python
 @flow
@@ -31,115 +29,126 @@ def triage(input):
     return fan_out
 ```
 
-A code node is a function, a branch is an `if`, a loop is a `for`, a
-Set Variable is just a local, a Database node on sqlite is inline
-`sqlite3`, a Text or Sheet node is a literal. No library needed for
-any of that.
+The `# node:` comments tie each block of code back to its canvas
+node, so the diagram and the file stay in step when either is edited.
+Without Studio they are just comments.
 
-The nodes that *do* something to the outside world — call an API,
-read files, pause for a person, run OCR over a scan — cannot be
-invented by generated code. They need a real function to call, and
-that is what this library provides: the **node functions**, one family
-per kind of canvas node. A generated file imports them by name —
-`from circuitflow import flow, agent, http, gather, wait, file, files,
-save, ui, vectorstore, mcp` — and because they are all standard
-library, the file runs anywhere Python does.
+## Everyday processing
 
-Each `# node:` comment marks one canvas node. It is there so the code
-and the diagram stay tied together: edit the canvas and Studio rewrites
-the code below the comment; edit the code and Studio re-reads it. If
-you never open Studio, the comments are just comments — Studio can
-hide them for a clean read, and the file runs the same with or without
-them.
+Standard library only — `pip install circuitflow` covers all of it.
 
-The everyday families:
-
-| Canvas node | Python |
+| Node | Python |
 |---|---|
-| HTTP / Action | `http.post(url, method="POST", body=...)` — JSON responses parse; HTTP errors return `{"error", "status", "data"}` instead of raising; `retries=`/`timeout=`/`idempotency_key=` for production call sites (see [In production](enterprise.md#reliability-kwargs)) |
+| HTTP / Action | `http.post(url, method="POST", body=...)` — JSON responses parse; HTTP errors return `{"error", "status", "data"}` instead of raising |
 | Fork / Join | `gather(branch_a(input), branch_b(input))` — collects branch results, in order |
 | Wait | `wait.seconds(n)` / `wait.until(iso)` |
-| File | `file.read(path)` / `file.write(path, data)` — write passes data through |
-| Files | `files.iterate(dir)` (descriptors) / `files.collect(dir, items)` |
-| Save | `save.files(dest, items)` — mirrors source names; tabular data saves as one CSV |
-| Confirmation / Choice / Form / Message / File Upload | `ui.confirm()`, `ui.choice([...])`, `ui.form([...])`, `ui.message(...), ui.file()` — terminal prompts; headless runs auto-decide |
-| Vector Store (as a step) | `vectorstore.search(store, query=..., top_k=...)` — stores register with `vectorstore.register(name, store)` or come from `CONFIG["stores"]` |
-| MCP | `mcp.tools(server_id, filter=[...])` — real stdio MCP client; servers register with `mcp.register_server(id, command=[...])` |
+| File | `file.read(path)` / `file.write(path, data)` |
+| Files | `files.iterate(dir)` / `files.collect(dir, items)` |
+| Save | `save.files(dest, items)` — tabular data saves as one CSV |
+| Confirmation / Choice / Form / Message / File Upload | `ui.confirm()`, `ui.choice([...])`, `ui.form([...])`, `ui.message(...)`, `ui.file()` |
+| Vector Store (as a step) | `vectorstore.search(store, query=..., top_k=...)` |
+| MCP | `mcp.tools(server_id, filter=[...])` |
 | Trigger (schedule) | `@schedule(cron="30 9 * * *")`, `@schedule(every=60)`, `@schedule(daily="09:30")` |
-| (anywhere) | `env("API_KEY")` — an environment variable, the Python spelling of `{{env.API_KEY}}` |
+| (anywhere) | `env("API_KEY")` |
 
-Two things worth knowing before you rely on them: `wait.seconds(n)` cannot pass
-the canvas input through (the emitted call carries no value), so it
-returns the seconds slept — pass `wait.seconds(n, value)` to get the
-canvas behaviour. And `gather(...)` collects already-evaluated branch
-results, so it cannot parallelise after the fact; the join's output is
-the list, in branch order.
+```python
+# HTTP, with production call-site behaviour (see In production):
+reply = http.post(url, method="POST", body=payload,
+                  retries=3, timeout=10, idempotency_key="ticket-7-notify")
 
-## Special nodes: OCR, images and other heavy lifting
+# Pauses for a person (headless runs auto-decide instead of blocking):
+approved = ui.confirm("Page the on-call?")
+level = ui.choice(["Escalate", "Archive"], "Next step")
 
-Some canvas nodes do work a plain Python statement cannot: OCR over a
-scanned document, resizing and detecting shapes in images, turning a
-raster drawing into SVG, rendering a PDF. Studio can draw all of
-those, and for the generated code to run on its own, the library
-supplies the node function behind each one — in its own module, with
-its own optional extra:
+# Files in, files out:
+docs = files.iterate("inbox")                    # [{path, name, size, ...}]
+rows = [summarise(d) for d in docs]
+saved = save.files("out", rows)                  # -> out/dataset.csv
 
-Nothing below is imported until its function is called. Using one
-without its extra installed fails with an error naming the exact
-`pip install circuitflow[...]` — the library never drags a backend in
-for code paths you don't take, and `import circuitflow` stays
-standard-library-only, so `pip install circuitflow` alone is enough
-for everyday flows.
+# A named store, called as a step:
+found = vectorstore.search("kb-store-1", query=ticket["title"], top_k=3)
 
-| Canvas node | Module | Extra | What it does |
+# Tools from an MCP server, straight into an agent's tool list:
+tools = mcp.tools("support-tools", filter=["create_issue", "search_docs"])
+```
+
+Two things worth knowing. `wait.seconds(n)` returns the seconds slept
+unless you pass a value to pass through: `wait.seconds(n, value)`. And
+`gather(...)` collects results that were already computed — it is the
+join, not a scheduler.
+
+## Special processing: OCR, images, documents, integrations
+
+Heavier work lives in its own module behind one pip extra each.
+Nothing is imported until its function is called, and calling one
+without its extra fails naming the exact
+`pip install circuitflow[...]` — `import circuitflow` itself stays
+standard-library-only.
+
+| Node | Module | Extra | What it does |
 |---|---|---|---|
-| Image Ops | `imgops` | `[images]` | resize/rotate/flip/crop/convert/strip-metadata/watermark/layers/icon sets (Pillow); canny/threshold/find-contours/detect-shapes (OpenCV, with a numpy fallback where OpenCV is absent) |
+| Image Ops | `imgops` | `[images]` | resize/rotate/flip/crop/convert/strip-metadata/watermark/layers/icon sets (Pillow); canny/threshold/find-contours/detect-shapes (OpenCV, numpy fallback) |
 | Database (non-sqlite) | `database` | `[db]` | `database.query(sql, params, engine=..., dsn=...)` / `execute(...)` via SQLAlchemy; sqlite works stdlib-only |
 | Send Message | `notify` | — (stdlib) | `notify.send(text, channel="slack"\|"discord"\|"teams"\|"telegram"\|"email", ...)`; credentials from the environment |
-| Vision (OCR, remove-background) | `vision` | `[vision]` | RapidOCR + snipbg (onnxruntime, pip-only); pytesseract/rembg fall back when present |
+| Vision (OCR, remove-background) | `vision` | `[vision]` | RapidOCR + snipbg (pip-only); pytesseract/rembg fall back when present |
 | To Vector | `tovec` | `[tovec]` | raster → SVG via vtracer |
 | PDF | `pdf` | `[docs]` | `pdf.render(html)` → PDF bytes via weasyprint |
-| Webhook serve | `serve` | `[serve]` FastAPI, `[flask]`, `[django]`, `[starlette]` (Lambda/stdlib: none) | Every dialect, one contract — POST JSON in, flow result out: FastAPI `build_app(...)`, Flask `flask_app(...)`, Django `django_view(...)` + `django_urls(...)` for your project's urlconf, Starlette `starlette_app(...)`, Lambda `lambda_handler(routes)`, zero-dep `serve_stdlib(...)` |
+| Integration (API endpoint) | `plugin` | — (stdlib) | Connect a service by its OpenAPI description; its operations become callables and agent Tools (below) |
+| Webhook serve | `serve` | `[serve]` FastAPI, `[flask]`, `[django]`, `[starlette]` (Lambda/stdlib: none) | Every dialect, one contract — POST JSON in, flow result out (see [In production](enterprise.md#deploying-apis-and-workers)) |
 | Report | `report` | — (core) | `report(data, model=..., template="executive-summary")` — one model call; returns the document plus `outputExt`/mime hints so `save.files` names it |
 | Vector stores (real backend) | `stores` | `[stores]` | Chroma behind the knowledge `search()` protocol: `chroma_store(name, documents, path)` in code, or `register_engines()` + `CONFIG["stores"]` with `engine="chroma"` |
-| Chat | `chat` | — (core) | `chat(msg, history=[...], model=..., system=...)` — the canvas output modes (`response` / `fullHistory`); `ChatSession` holds the conversation for you |
-| Plugin | `plugin` | — (stdlib) | `load_plugin(manifest, base_url=..., token_env="...")` — OpenAPI operations as callables (`plugin.get_issue(...)`) and agent Tools (`plugin.tools`); manifest as dict, JSON string, path or URL |
+| Chat | `chat` | — (core) | `chat(msg, history=[...], model=..., system=...)` — the canvas output modes (`response` / `fullHistory`); `ChatSession` holds the conversation |
+
+```python
+from circuitflow import imgops, notify, pdf, vision
+
+# OCR a scanned page: text plus per-line confidence and boxes.
+page = vision.ocr(image_bytes)
+text = page["text"]
+
+# Cut the subject out of a photo (PNG bytes back).
+cutout = vision.remove_background(image_bytes)
+
+# Everyday image work, and detection:
+small = imgops.resize(image_bytes, width=800)
+shapes = imgops.find_contours(image_bytes)      # polygons, areas, kinds
+
+# A document, and a message:
+pdf_bytes = pdf.render("<h1>Invoice 7</h1><p>…</p>")
+notify.send("Import finished: %d rows" % len(rows), channel="slack")
+```
+
+```python
+from circuitflow.plugin import load_plugin
+
+# Integration: describe the API once (its OpenAPI manifest), then call
+# its operations like ordinary functions — in a flow, or as agent tools.
+api = load_plugin("acme-openapi.json", token_env="ACME_API_KEY")
+issue = api.get_issue(issue_id=42)
+ticket = api.create_issue(title="…", labels=["auto"])
+
+@agent(model="fast", tools=api.tools)
+def support(ticket: dict) -> str:
+    'Use the Acme operations to look the issue up and answer.'
+```
+
+```bash
+pip install circuitflow[images]    # imgops
+pip install circuitflow[vision]    # OCR + background removal
+pip install circuitflow[db]        # database (SQLAlchemy)
+pip install circuitflow[docs]      # pdf (weasyprint)
+pip install circuitflow[tovec]     # raster -> SVG
+pip install circuitflow[stores]    # Chroma
+pip install circuitflow[serve]     # FastAPI webhook serving
+```
+
+Two platform notes. The vision extra needs an `onnxruntime` wheel for
+your Python version — current for the common platforms; where there is
+no wheel yet the call fails naming `circuitflow[vision]`. And
+`imgops` detection uses OpenCV where installed, with a pure-numpy
+fallback where it is not.
 
 A few canvas nodes only *show* something — a chart, a web widget, a
 3D view. In the editor they are presentation; there is nothing for a
-standalone program to execute, so they deliberately have no node
-function. Everything that *does* something has one.
-
-## Installing the extras
-
-`pip install circuitflow` gives you everything above the special
-nodes, standard library only. Each heavier family is one extra, and
-every extra is a normal wheel for your platform — macOS, Windows and
-Linux all covered:
-
-```bash
-pip install circuitflow[images]    # Pillow + OpenCV for imgops
-pip install circuitflow[vision]    # OCR + background removal (RapidOCR, snipbg)
-pip install circuitflow[db]        # SQLAlchemy for non-sqlite engines
-pip install circuitflow[docs]      # weasyprint for PDF rendering
-pip install circuitflow[tovec]     # vtracer for raster -> SVG
-pip install circuitflow[stores]    # Chroma vector store
-pip install circuitflow[serve]     # FastAPI + uvicorn webhook serving
-```
-
-Two honest platform notes. The vision extra needs an `onnxruntime`
-wheel for your Python version — current ones for the common platforms
-and versions; on a Python with no wheel yet, the call fails naming
-`circuitflow[vision]` rather than pretending. And image *detection*
-ops (`imgops` contours/shapes) use OpenCV where it is installed and
-fall back to a pure-numpy implementation where it is not, so they keep
-working either way. Everything else is platform-independent Python.
-
-## Running a flow file
-
-```bash
-pip install circuitflow
-circuitflow run triage.py --input '{"ticket_id": 7}'   # NDJSON node events
-circuitflow graph triage.py                            # marked-callable inventory
-python triage.py                                       # or just run it
-```
+standalone program to execute, so they have no node function.
+Everything that *does* something has one, above.

@@ -59,7 +59,7 @@ canvas-node → Python table and the per-runtime matrix.
 | `report` | Report node: one model call → document + `outputExt`/mime hints |
 | `stores` | Chroma engine behind the knowledge Store protocol (`[stores]`) |
 | `chat` / `ChatSession` | Chat node: one call, or a held conversation (`response`/`fullHistory` modes) |
-| `plugin` | Plugin node: OpenAPI operations as callables and agent Tools (stdlib) |
+| `plugin` | Integration node: connect an API endpoint by its OpenAPI description — operations as callables and agent Tools (stdlib) |
 
 ## Run records — `circuitflow.runstore`
 
