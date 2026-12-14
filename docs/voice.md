@@ -405,7 +405,11 @@ site as `/voice-client.js`, or from a CDN once a release is tagged:
 The library covers both transports (POST events or websocket),
 push-to-talk raw clips (`startClip()` on press, release to finish
 the turn), greeting playback, and reply playback (server audio or
-browser voices).
+browser voices). It also carries the same protections as the local
+mic loop: `onEvent` diagnostics (`debug: true` for console output,
+off by default) and recognition gated while a reply plays
+(`gatePlayback`, default on), so the browser never transcribes the
+agent's own speakers.
 
 No browser recognition (raw audio instead)? Record a clip with
 `MediaRecorder`, base64 it, and post `{"audio_b64": …, "mime": …}` —

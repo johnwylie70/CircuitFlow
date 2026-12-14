@@ -19,6 +19,12 @@
  * with getUserMedia + MediaRecorder and posts it for server-side
  * transcription. Speech out: server `audio_b64` when the turn carries
  * it, browser `speechSynthesis` for the reply text otherwise.
+ *
+ * Diagnostics: pass `onEvent(e)` to watch listening/partial/final/
+ * pending/turn/nudge/playback events live (or `debug: true` for
+ * console output). Recognition is gated while a reply plays
+ * (`gatePlayback`, default on) so the mic never transcribes the
+ * agent's own speakers.
  */
 (function () {
   "use strict";
@@ -39,11 +45,20 @@
       this.transport = opts.transport || "http";
       this.onTurn = opts.onTurn || null;       // (turn) => void
       this.onPending = opts.onPending || null; // (payload) => void
+      this.onEvent = opts.onEvent || null;     // (event) => void diagnostics
+      this.debug = !!opts.debug;
+      this.gatePlayback = opts.gatePlayback !== false;
       this.lang = opts.lang || undefined;
       this._ws = null;
       this._wsWaiters = [];
       this._recognition = null;
+      this._wantRecognition = false;
       this._stream = null;
+    }
+
+    _emit(event) {
+      if (this.onEvent) this.onEvent(event);
+      if (this.debug) console.log("[voice]", event.type, event.text || event.transcript || "");
     }
 
     async _post(payload) {
@@ -88,6 +103,8 @@
       } else {
         turn = await this._post(payload);
       }
+      this._emit({type: turn.type, transcript: turn.transcript || "",
+                  reply: turn.reply || ""});
       if (turn.type === "pending") {
         if (this.onPending) this.onPending(payload);
       } else {
@@ -112,12 +129,35 @@
 
     playTurn(turn) {
       if (!turn) return;
+      const resume = () => {
+        this._playing = false;
+        this._emit({type: "playback_end"});
+        if (this.gatePlayback && this._wantRecognition && !this._recognition) {
+          this.startRecognition();
+        }
+      };
+      const gate = () => {
+        this._playing = true;
+        this._emit({type: "playback_start"});
+        if (this.gatePlayback && this._recognition) {
+          this._wantRecognition = true;
+          this._recognition.stop();  // onend clears _recognition
+        }
+      };
       if (turn.audio_b64) {
+        gate();
         const bytes = Uint8Array.from(atob(turn.audio_b64), (c) => c.charCodeAt(0));
         const url = URL.createObjectURL(new Blob([bytes], {type: "audio/mpeg"}));
-        new Audio(url).play().catch(() => {});
+        const audio = new Audio(url);
+        audio.onended = resume;
+        audio.onerror = resume;
+        audio.play().catch(resume);
       } else if (turn.reply) {
-        speechSynthesis.speak(new SpeechSynthesisUtterance(turn.reply));
+        gate();
+        const utterance = new SpeechSynthesisUtterance(turn.reply);
+        utterance.onend = resume;
+        utterance.onerror = resume;
+        speechSynthesis.speak(utterance);
       }
     }
 
@@ -133,6 +173,8 @@
       if (this.lang) recog.lang = this.lang;
       recog.onresult = (event) => {
         const r = event.results[event.results.length - 1];
+        this._emit({type: r.isFinal ? "final" : "partial",
+                    text: r[0].transcript});
         this.sendEvent({
           type: r.isFinal ? "final" : "partial",
           text: r[0].transcript,
@@ -140,13 +182,19 @@
         }).catch(() => {});
       };
       recog.onerror = () => {};
-      recog.onend = () => { this._recognition = null; };
+      recog.onend = () => {
+        this._recognition = null;
+        if (!this._playing) this._wantRecognition = false;
+      };
       this._recognition = recog;
+      this._wantRecognition = true;
+      this._emit({type: "listening"});
       recog.start();
       return recog;
     }
 
     stopRecognition() {
+      this._wantRecognition = false;
       if (this._recognition) this._recognition.stop();
     }
 

@@ -436,7 +436,11 @@ class="sourceCode html"><code class="sourceCode html"><span id="cb16-1"><a href=
 <p>The library covers both transports (POST events or websocket),
 push-to-talk raw clips (<code>startClip()</code> on press, release to
 finish the turn), greeting playback, and reply playback (server audio or
-browser voices).</p>
+browser voices). It also carries the same protections as the local mic
+loop: <code>onEvent</code> diagnostics (<code>debug: true</code> for
+console output, off by default) and recognition gated while a reply
+plays (<code>gatePlayback</code>, default on), so the browser never
+transcribes the agent’s own speakers.</p>
 <p>No browser recognition (raw audio instead)? Record a clip with
 <code>MediaRecorder</code>, base64 it, and post
 <code>{"audio_b64": …, "mime": …}</code> — transcription happens
