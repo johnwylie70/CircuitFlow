@@ -809,9 +809,11 @@ def listen_local(session: VoiceSession, *, device: Optional[Any] = None,
     assembler (so mid-thought pauses still hold, nudges included).
     Returns every completed turn dict; Ctrl-C or `max_seconds` stops
     (a pending half-finished utterance is flushed into a final turn,
-    never dropped). `on_turn(result)` fires the moment each turn —
-    reply or nudge — completes, so callers can play audio back while
-    the conversation is still live. While a reply is playing the mic
+    never dropped). `on_turn` fires the moment each turn — reply or
+    nudge — completes: pass one callable or a list of handler
+    callables, each optional — playback, logging, analytics, saving
+    clips — and they run on a playback thread so the mic keeps
+    listening while handlers work. While a reply is playing the mic
     is gated off (`gate_playback`, default on): without it the mic
     transcribes the agent's own speakers and the loop talks to itself
     — half-duplex is the safe default for speaker+mic on one device;
@@ -854,6 +856,16 @@ def listen_local(session: VoiceSession, *, device: Optional[Any] = None,
 
     _diag({"type": "listening", "samplerate": samplerate, "pause_ms": pause_ms})
 
+    def _run_handlers(res) -> None:
+        """Every on_turn handler, each isolated: one failing handler
+        must not kill the others (or the loop)."""
+        handlers = on_turn if isinstance(on_turn, (list, tuple)) else [on_turn]
+        for handler in handlers:
+            try:
+                handler(res)
+            except Exception as exc:
+                _log.warning("voice on_turn handler failed: %s", exc)
+
     def _flush() -> None:
         nonlocal recording, silent_frames, heard
         if not heard or not recording:
@@ -875,14 +887,14 @@ def listen_local(session: VoiceSession, *, device: Optional[Any] = None,
                    "transcript": result.get("transcript", ""),
                    "reply": result.get("reply", "")})
             if on_turn is not None:
-                # Playback on its own thread, counted so the read loop
-                # can gate the mic while speakers are playing (echo).
+                # Handlers on their own thread, counted so the read
+                # loop can gate the mic while speakers are playing.
                 import threading as _threading
 
                 def _play(res=result):
                     _playing["count"] += 1
                     try:
-                        on_turn(res)
+                        _run_handlers(res)
                     finally:
                         _playing["count"] -= 1
 
@@ -936,7 +948,7 @@ def listen_local(session: VoiceSession, *, device: Optional[Any] = None,
     if finished is not None:
         turns.append(finished)
         if on_turn is not None:
-            on_turn(finished)
+            _run_handlers(finished)  # synchronous at shutdown: nothing is lost
     return turns
 
 

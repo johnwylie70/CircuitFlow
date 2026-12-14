@@ -109,13 +109,18 @@ def main(argv=None) -> int:
 
     counter = {"n": 0}
 
-    def on_turn(turn):
+    def play_handler(turn):
         counter["n"] += 1
-        log(f"--- live reply {counter['n']} ---")
-        log(" heard: %s" % turn.get("transcript"))
-        log(" said:  %s" % turn.get("reply"))
         if turn.get("audio") and not args.no_play:
             play(turn["audio"], "live%d" % counter["n"])
+
+    def log_handler(turn):
+        log(" heard: %s" % turn.get("transcript"))
+        log(" said:  %s" % turn.get("reply"))
+
+    # Handlers are optional and composable: playback + logging here;
+    # add persistence/analytics the same way (see docs/voice.md).
+    turn_handlers = [play_handler, log_handler]
 
     greeted = session.greet()
     print("=== AGENT GREETING ===", flush=True)
@@ -130,13 +135,14 @@ def main(argv=None) -> int:
         result = session.turn(audio, mime)
         log("heard: %r" % result["transcript"])
         log("said:  %r" % result["reply"])
-        on_turn(result)
+        for handler in turn_handlers:
+            handler(result)
         return 0
 
     print(f"=== LISTENING {args.mic_seconds:g}s — speak a test phrase ===",
           flush=True)
     turns = listen_local(session, max_seconds=args.mic_seconds,
-                           on_turn=on_turn,
+                           on_turn=turn_handlers,
                            on_event=on_event if args.debug else None)
     print(f"demo done: {len(turns)} turn(s)")
     return 0

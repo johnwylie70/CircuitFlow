@@ -734,3 +734,54 @@ def test_voice_demo_script_compiles_and_parses_args():
                          capture_output=True, text=True, timeout=30)
     assert out.returncode == 0
     assert "--debug" in out.stdout and "--no-play" in out.stdout
+
+
+def test_listen_local_on_turn_accepts_handler_list(monkeypatch):
+    import array as _array
+    import sys as _sys
+    import types as _types
+
+    from circuitflow.voice import VoiceSession, listen_local
+
+    def tone(amplitude, frames=1600):
+        return bytes(_array.array("h", [amplitude] * frames))
+
+    script = [tone(9000)] * 4 + [tone(0)] * 12
+    reads = iter(script)
+
+    class FakeStream:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def read(self, n):
+            try:
+                return next(reads), False
+            except StopIteration:
+                return tone(0), False
+
+    fake_sd = _types.ModuleType("sounddevice")
+    fake_sd.InputStream = lambda **kw: FakeStream()
+    monkeypatch.setitem(_sys.modules, "sounddevice", fake_sd)
+
+    class StubTranscriber:
+        def transcribe(self, audio, mime="audio/wav"):
+            return "hello there"
+
+    class StubSynth:
+        def synthesize(self, text):
+            yield b"AUDIO"
+
+    session = VoiceSession(lambda t: "hi", transcriber=StubTranscriber(),
+                           synthesizer=StubSynth())
+    calls = []
+    listen_local(session, max_seconds=0.1,
+                 on_turn=[lambda turn: calls.append("a"),
+                          lambda turn: (_ for _ in ()).throw(RuntimeError("boom")),
+                          lambda turn: calls.append("b")])
+    import time as _time
+
+    _time.sleep(0.3)  # handlers run on the playback thread
+    assert calls == ["a", "b"]  # failing middle handler skipped, others ran
