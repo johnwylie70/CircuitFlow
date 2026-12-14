@@ -68,7 +68,23 @@ From source instead: clone this repository and run
 
 - [Tutorial](tutorial.md) — your first factory, step by step
 
-## Steps
+## Software factory
+
+Ship software with a team of agents: intake from your board, parallel
+stations that plan/build/validate/review, and a human gate before release.
+
+- [Factory](factory.md) — the plant: boards, stations, lanes, gate, the
+  served board, and the code↔panel configuration
+- [Board](board.md) — how a ticket moves: queued → in progress → review →
+  approved/shipped, and triage when it can't be resolved
+- [Issues](issues.md) — Jira and GitHub tracking: connecting, credentials,
+  and the mirror lanes
+
+## Agents and workflows
+
+Build the agents and workflows the factory — and everything else — is
+made of: model steps, coding-agent steps, plain-Python flows you can
+reuse as tools, and what every canvas node compiles to.
 
 - [Agents](agents.md) — `@agent`, prompts, tools, knowledge, procedures
 - [Harness](harness.md) — `@harness`, briefs, project tools, exit operations,
@@ -84,22 +100,16 @@ From source instead: clone this repository and run
   probing exact model/effort names, windows
 - [Knowledge](knowledge.md) — stores, engines, RAG gateways, wiring rules
 
-## Factories
-
-- [Factory](factory.md) — the plant: boards, stations, lanes, gate, the
-  served board, and the code↔panel configuration
-- [Board](board.md) — how a ticket moves: queued → in progress → review →
-  approved/shipped, and triage when it can't be resolved
-- [Issues](issues.md) — Jira and GitHub tracking: connecting, credentials,
-  and the mirror lanes
-
-## Reference
+## In production
 
 - [In production](enterprise.md) — run records (`circuitflow runs` /
   `inspect`) and the enterprise roadmap behind the runner seam
-- [API](api.md) — every public name, one line each
 - [Debugging](debugging.md) — Studio breakpoint debugging, the run log,
   and the opt-in lib logging
+
+## Reference
+
+- [API](api.md) — every public name, one line each
 
 ---
 

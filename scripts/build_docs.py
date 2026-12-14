@@ -21,22 +21,25 @@ ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 
 # (slug, source md, title, group)
+# Sidebar order is feature-first (owner, 2026-12-14): what you can build
+# and run, in the order a team reaches for it — not the lib's internal
+# component layout. Reference stays last.
 PAGES = [
     ("index", "README.md", "Docs home", None),
     ("tutorial", "tutorial.md", "Tutorial: your first factory", "Getting started"),
-    ("agents", "agents.md", "Agents", "Steps"),
-    ("harness", "harness.md", "Harness", "Steps"),
-    ("flows", "flows.md", "Flows", "Steps"),
-    ("procedures", "procedures.md", "Procedures", "Steps"),
-    ("nodes", "nodes.md", "Node functions", "Steps"),
+    ("factory", "factory.md", "Factory", "Software factory"),
+    ("board", "board.md", "The board", "Software factory"),
+    ("issues", "issues.md", "Jira and GitHub issues", "Software factory"),
+    ("agents", "agents.md", "Agents", "Agents and workflows"),
+    ("harness", "harness.md", "Harness", "Agents and workflows"),
+    ("flows", "flows.md", "Flows", "Agents and workflows"),
+    ("procedures", "procedures.md", "Procedures", "Agents and workflows"),
+    ("nodes", "nodes.md", "Node functions", "Agents and workflows"),
     ("models", "models.md", "Models", "Models and knowledge"),
     ("knowledge", "knowledge.md", "Knowledge", "Models and knowledge"),
-    ("factory", "factory.md", "Factory", "Factories"),
-    ("board", "board.md", "The board", "Factories"),
-    ("issues", "issues.md", "Jira and GitHub issues", "Factories"),
-    ("enterprise", "enterprise.md", "In production", "Reference"),
+    ("enterprise", "enterprise.md", "In production", "In production"),
+    ("debugging", "debugging.md", "Debugging", "In production"),
     ("api", "api.md", "API at a glance", "Reference"),
-    ("debugging", "debugging.md", "Debugging", "Reference"),
 ]
 
 TEMPLATE = """<!doctype html>
