@@ -1,4 +1,4 @@
-"""`circuitflow run|graph|new|runs|inspect|resume` — the standalone CLI (§20 outside modes).
+"""`circuitflow run|graph|new|runs|inspect|resume|schedule` — the standalone CLI (§20 outside modes).
 
     circuitflow run triage.py [--input JSON]     run the @flow, NDJSON events
     circuitflow graph triage.py                   inventory of marked callables
@@ -243,6 +243,44 @@ def _cmd_resume(args) -> int:
     return 0
 
 
+def _cmd_schedule(args) -> int:
+    """Poll @schedule functions until interrupted (--once: one poll)."""
+    import time as _time
+
+    from .runstore import SqliteRunStore
+    from .scheduler import SqliteScheduleState, run_due
+
+    try:
+        module = _load(args.file)
+    except Exception as exc:
+        print(json.dumps({"error": "load: %s: %s" % (type(exc).__name__, exc)}))
+        return 1
+    state = SqliteScheduleState(args.schedule_db or ".circuitflow/schedule.db")
+    db_path = _record_db_path(args)
+    store = SqliteRunStore(db_path) if db_path else None
+
+    def on_event(event: dict) -> None:
+        print(json.dumps(event, default=str), flush=True)
+
+    try:
+        while True:
+            fired = run_due(module, state=state, catch_up=bool(args.catch_up),
+                            run_store=store, on_event=on_event)
+            for entry in fired:
+                print(json.dumps({"scheduled": entry.get("name"),
+                                  "result": entry.get("result"),
+                                  "error": entry.get("error")}, default=str), flush=True)
+            if args.once:
+                return 0
+            _time.sleep(max(0.05, float(args.interval)))
+    except KeyboardInterrupt:
+        return 0
+    finally:
+        state.close()
+        if store is not None:
+            store.close()
+
+
 def _cmd_graph(args) -> int:
     try:
         module = _load(args.file)
@@ -374,6 +412,18 @@ def main(argv: Optional[List[str]] = None) -> int:
     resume_parser.add_argument("--record-db", default=None,
                                  help="run-record sqlite path (same default as run)")
 
+    schedule_parser = sub.add_parser("schedule", help="run @schedule functions when due (loop; --once for one poll)")
+    schedule_parser.add_argument("file")
+    schedule_parser.add_argument("--once", action="store_true", help="fire what is due now, then exit")
+    schedule_parser.add_argument("--interval", type=float, default=1.0, help="poll interval seconds (loop mode)")
+    schedule_parser.add_argument("--catch-up", action="store_true",
+                                   help="fire cron jobs missed while the runner was down (once)")
+    schedule_parser.add_argument("--schedule-db", default=None,
+                                   help="last-firing sqlite path (default: .circuitflow/schedule.db)")
+    schedule_parser.add_argument("--no-record", action="store_true", help="do not record firings as runs")
+    schedule_parser.add_argument("--record-db", default=None,
+                                   help="run-record sqlite path (same default as run)")
+
     inspect_parser = sub.add_parser("inspect", help="show one recorded run with its events")
     inspect_parser.add_argument("run_id")
     inspect_parser.add_argument("--record-db", default=None,
@@ -390,6 +440,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         return _cmd_inspect(args)
     if args.command == "resume":
         return _cmd_resume(args)
+    if args.command == "schedule":
+        return _cmd_schedule(args)
     return _cmd_graph(args)
 
 

@@ -114,10 +114,39 @@ own `gate="human"` is the same mechanism at plant scale: a finished
 pass parks at the Review lane until a person approves or sends it back
 (see [Factory](factory.md)).
 
-### Schedule runner — planned
+### Schedule runner
 
-`run_due()` over `@schedule` functions as a CLI/process concern, with
-overlap/catch-up flags.
+`@schedule` marks a function timer-triggered; the runner is the timer.
+One poll — `run_due` — fires what is due, records each firing when
+handed a run store, and stamps last-run state so polls never double-fire:
+
+```python
+from circuitflow import schedule
+
+
+@schedule(every=300)               # seconds; or cron="0 9 * * *", daily="09:30"
+def poll_inbox() -> dict:
+    return {"checked": 3}
+```
+
+```bash
+circuitflow schedule jobs.py                 # poll loop (Ctrl-C stops)
+circuitflow schedule jobs.py --once          # fire what is due now, exit
+circuitflow schedule jobs.py --catch-up      # also fire cron jobs missed while down (once)
+```
+
+Due semantics: `every` fires when never fired, then at last+interval;
+cron fires when its next fire time is at most now. Without `--catch-up`
+a cron job with no history fires only if its fire time fell in the last
+minute; with it, the runner looks back 8 days and fires each missed job
+once on startup. A firing that raises is reported (and visible in the
+run record) and still stamped — a broken job cannot spin the loop.
+
+State lives in `.circuitflow/schedule.db` (`--schedule-db` overrides);
+in library code it is `circuitflow.scheduler.SqliteScheduleState` (or
+`MemoryScheduleState` in tests): `run_due(module, state=..., run_store=store)`.
+Scheduled functions take no arguments, or one `{}` input if they
+declare a required parameter.
 
 ### Reliability kwargs — planned
 

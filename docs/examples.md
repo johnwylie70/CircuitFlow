@@ -42,7 +42,7 @@ circuitflow inspect <run-id>                           # every node event
   (→ [Node functions](nodes.md))
 - **RAG** — an attached store an agent searches (→ [Knowledge](knowledge.md))
 - **Slack to board** — two integrations, a loop, a schedule
-  (→ [In production](enterprise.md))
+  (→ [In production](enterprise.md#schedule-runner))
 - **Parked approval** — a run pauses for a person and resumes
   (→ [In production](enterprise.md#human-approval-pauses))
 - **API from a workflow** — a webhook-start flow served as an endpoint
