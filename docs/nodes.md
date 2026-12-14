@@ -182,18 +182,6 @@ found = store.search("returns", top_k=3)
 Or register the engine once and name it in CONFIG like any store:
 `register_engines()`, then `engine="chroma"` in `CONFIG["stores"]`.
 
-### Chat (`chat`, core)
-
-```python
-from circuitflow import chat
-from circuitflow.chat import ChatSession
-
-reply = chat("Summarise these tickets", history=[...], model="fast",
-             output="response")                    # or output="fullHistory"
-session = ChatSession(model="fast")                # holds the conversation for you
-reply = session.ask("…")
-```
-
 ### Webhook serving (`serve`)
 
 ```python

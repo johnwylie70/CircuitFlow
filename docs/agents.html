@@ -123,10 +123,7 @@ reply:</p>
 class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>history <span class="op">=</span> [{<span class="st">&quot;role&quot;</span>: <span class="st">&quot;user&quot;</span>, <span class="st">&quot;content&quot;</span>: <span class="st">&quot;I moved house.&quot;</span>}]</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>reply <span class="op">=</span> support(history)                 <span class="co"># your step returns the new text</span></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>history.append({<span class="st">&quot;role&quot;</span>: <span class="st">&quot;assistant&quot;</span>, <span class="st">&quot;content&quot;</span>: reply})</span></code></pre></div>
-<p>Multi-turn chat on the canvas output modes is
-<code>circuitflow.chat</code> (<code>chat.msg(history=[...])</code>,
-<code>ChatSession</code>) — see <a href="nodes.html">Node functions</a>.
-The harness owns the longer version of this story: session compaction
+<p>The harness owns the longer version of this story: session compaction
 when the window fills is under <a
 href="harness.html#sessions-and-compaction">Harness</a>.</p>
 <h2 id="tools">Tools</h2>

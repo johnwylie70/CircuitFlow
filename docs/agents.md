@@ -44,11 +44,8 @@ reply = support(history)                 # your step returns the new text
 history.append({"role": "assistant", "content": reply})
 ```
 
-Multi-turn chat on the canvas output modes is `circuitflow.chat`
-(`chat.msg(history=[...])`, `ChatSession`) — see
-[Node functions](nodes.md). The harness owns the longer version of this
-story: session compaction when the window fills is under
-[Harness](harness.md#sessions-and-compaction).
+The harness owns the longer version of this story: session compaction
+when the window fills is under [Harness](harness.md#sessions-and-compaction).
 
 ## Tools
 

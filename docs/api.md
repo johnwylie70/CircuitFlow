@@ -68,7 +68,6 @@ function is called). Call examples for all of these are on
 | `serve` | `build_app`/`webhook_app`/`serve` (`[serve]`) · `flask_app`/`serve_flask` (`[flask]`) · `django_view`/`django_urls` (`[django]`) · `starlette_app` (`[starlette]`) · `lambda_handler` · `stdlib_handler`/`serve_stdlib` (no extra) — all: `token=`/`auth=` gate, POST JSON in, flow result out |
 | `report` | `report(data, *, model=, template=, format=, config=)` → document + `outputExt`/mime hints |
 | `stores` `[stores]` | `chroma_store(name, documents=, path=, description=)` · `register_engines()` (knowledge `engine="chroma"`) |
-| `chat` | `chat(message, *, history=, model=, system=, output="response"\|"fullHistory", …)` · `ChatSession(...)` held conversation |
 | `plugin` | `load_plugin(manifest, *, base_url=, token_env=)` → operations as callables (`api.get_issue(…)`) and `.tools`; `Plugin` class; manifest as dict/JSON/path/URL |
 
 ## Run records — `circuitflow.runstore`

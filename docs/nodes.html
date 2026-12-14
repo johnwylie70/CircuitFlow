@@ -299,23 +299,14 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a hr
 <p>Or register the engine once and name it in CONFIG like any store:
 <code>register_engines()</code>, then <code>engine="chroma"</code> in
 <code>CONFIG["stores"]</code>.</p>
-<h3 id="chat-chat-core">Chat (<code>chat</code>, core)</h3>
-<div class="sourceCode" id="cb10"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> chat</span>
-<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.chat <span class="im">import</span> ChatSession</span>
-<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>reply <span class="op">=</span> chat(<span class="st">&quot;Summarise these tickets&quot;</span>, history<span class="op">=</span>[...], model<span class="op">=</span><span class="st">&quot;fast&quot;</span>,</span>
-<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>             output<span class="op">=</span><span class="st">&quot;response&quot;</span>)                    <span class="co"># or output=&quot;fullHistory&quot;</span></span>
-<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>session <span class="op">=</span> ChatSession(model<span class="op">=</span><span class="st">&quot;fast&quot;</span>)                <span class="co"># holds the conversation for you</span></span>
-<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>reply <span class="op">=</span> session.ask(<span class="st">&quot;…&quot;</span>)</span></code></pre></div>
 <h3 id="webhook-serving-serve">Webhook serving (<code>serve</code>)</h3>
-<div class="sourceCode" id="cb11"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.serve <span class="im">import</span> build_app        <span class="co"># FastAPI (circuitflow[serve])</span></span>
-<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="co"># webhook_app = the one-flow form · serve() runs it under uvicorn</span></span>
-<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Flask: flask_app / serve_flask · Django: django_view / django_urls</span></span>
-<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Starlette: starlette_app · No extra: lambda_handler · stdlib_handler / serve_stdlib</span></span>
-<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>app <span class="op">=</span> build_app({<span class="st">&quot;/triage&quot;</span>: triage_flow}, token<span class="op">=</span><span class="st">&quot;…&quot;</span>)   <span class="co"># or auth= your verifier</span></span></code></pre></div>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.serve <span class="im">import</span> build_app        <span class="co"># FastAPI (circuitflow[serve])</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="co"># webhook_app = the one-flow form · serve() runs it under uvicorn</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Flask: flask_app / serve_flask · Django: django_view / django_urls</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Starlette: starlette_app · No extra: lambda_handler · stdlib_handler / serve_stdlib</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>app <span class="op">=</span> build_app({<span class="st">&quot;/triage&quot;</span>: triage_flow}, token<span class="op">=</span><span class="st">&quot;…&quot;</span>)   <span class="co"># or auth= your verifier</span></span></code></pre></div>
 <p>One contract in every dialect: POST JSON in, flow result out,
 response-node shape honoured, 500 as <code>{"error": …}</code>. Details
 in <a href="enterprise.html#deploying-apis-and-workers">In
