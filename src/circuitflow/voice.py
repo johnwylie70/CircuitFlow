@@ -66,8 +66,10 @@ class OpenAICompatTranscriber:
 
     def __init__(self, model: str = "whisper-1", *,
                  base_url: str = "https://api.openai.com/v1",
-                 api_key: Optional[str] = None, key_env: Optional[str] = "OPENAI_API_KEY",
+                 api_key: Optional[str] = None, key_env: Optional[str] = None,
                  timeout: float = 120.0) -> None:
+        # No key is assumed: pass api_key= or name the env var with key_env=
+        # (e.g. key_env="OPENAI_API_KEY"). Keyless local servers work as-is.
         self.model = model
         self.base_url = base_url.rstrip("/")
         self.api_key = _key(api_key, key_env)
@@ -101,8 +103,9 @@ class OpenAICompatSynthesizer:
 
     def __init__(self, model: str = "tts-1", voice: str = "alloy", *,
                  base_url: str = "https://api.openai.com/v1",
-                 api_key: Optional[str] = None, key_env: Optional[str] = "OPENAI_API_KEY",
+                 api_key: Optional[str] = None, key_env: Optional[str] = None,
                  response_format: str = "mp3", timeout: float = 120.0) -> None:
+        # As the transcriber: no key assumed — api_key= or key_env= names it.
         self.model = model
         self.voice = voice
         self.base_url = base_url.rstrip("/")

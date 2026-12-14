@@ -86,8 +86,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a hr
 <span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>session <span class="op">=</span> VoiceSession(</span>
 <span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    answer,</span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    transcriber<span class="op">=</span>OpenAICompatTranscriber(),      <span class="co"># OPENAI_API_KEY from the env</span></span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    synthesizer<span class="op">=</span>OpenAICompatSynthesizer(),</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    transcriber<span class="op">=</span>OpenAICompatTranscriber(key_env<span class="op">=</span><span class="st">&quot;OPENAI_API_KEY&quot;</span>),</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    synthesizer<span class="op">=</span>OpenAICompatSynthesizer(key_env<span class="op">=</span><span class="st">&quot;OPENAI_API_KEY&quot;</span>),</span>
 <span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>result <span class="op">=</span> session.turn(wav_bytes)                <span class="co"># {&quot;transcript&quot;, &quot;reply&quot;, &quot;audio&quot;}</span></span></code></pre></div>
 <p>A voice turn decomposes the same way everywhere: speech to text, your
@@ -105,12 +105,12 @@ then <code>audio</code> chunks. Useful for push-to-talk and voice-note
 flows where the caller should hear the answer start as soon as speech
 finishes generating.</p>
 <h2 id="your-provider-your-endpoint">Your provider, your endpoint</h2>
-<p>Both adapters speak the OpenAI audio API
-(<code>/audio/transcriptions</code>, <code>/audio/speech</code>), so
-OpenAI itself and every compatible gateway work by changing
-<code>base_url=</code>; keys come from the environment
-(<code>key_env=</code>, defaulting to the provider convention), never
-the file:</p>
+<p>Both adapters speak the OpenAI-compatible audio API
+(<code>/audio/transcriptions</code>, <code>/audio/speech</code>). No key
+is assumed — name the env var explicitly with <code>key_env=</code> (or
+pass <code>api_key=</code>), and point <code>base_url=</code> at OpenAI
+itself or any compatible gateway. A keyless local server needs neither.
+Keys never live in the file:</p>
 <div class="sourceCode" id="cb3"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.voice <span class="im">import</span> voice_from_config</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>

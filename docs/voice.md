@@ -10,8 +10,8 @@ def answer(text: str) -> str:
 
 session = VoiceSession(
     answer,
-    transcriber=OpenAICompatTranscriber(),      # OPENAI_API_KEY from the env
-    synthesizer=OpenAICompatSynthesizer(),
+    transcriber=OpenAICompatTranscriber(key_env="OPENAI_API_KEY"),
+    synthesizer=OpenAICompatSynthesizer(key_env="OPENAI_API_KEY"),
 )
 result = session.turn(wav_bytes)                # {"transcript", "reply", "audio"}
 ```
@@ -35,10 +35,11 @@ hear the answer start as soon as speech finishes generating.
 
 ## Your provider, your endpoint
 
-Both adapters speak the OpenAI audio API (`/audio/transcriptions`,
-`/audio/speech`), so OpenAI itself and every compatible gateway work
-by changing `base_url=`; keys come from the environment (`key_env=`,
-defaulting to the provider convention), never the file:
+Both adapters speak the OpenAI-compatible audio API
+(`/audio/transcriptions`, `/audio/speech`). No key is assumed — name
+the env var explicitly with `key_env=` (or pass `api_key=`), and point
+`base_url=` at OpenAI itself or any compatible gateway. A keyless
+local server needs neither. Keys never live in the file:
 
 ```python
 from circuitflow.voice import voice_from_config
