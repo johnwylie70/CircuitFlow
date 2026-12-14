@@ -171,10 +171,12 @@ reuse as tools, and what every canvas node compiles to.
 
 ---
 
-These pages are the source of the library's documentation, and Circuitry's
-user help carries the same pages at
-<https://www.circuitry.dev/docs/circuitflow>. The docstrings in
-`src/circuitflow/` are the API source of truth; these pages explain the
-same thing at the level of a task, with working examples. The HTML pages
-beside them are generated from these markdown files by
-`scripts/build_docs.py` — edit the `.md`, re-run the script, commit both.
+These pages are the library's documentation and stand on their own: everything here works with the library alone, no Studio required. Circuitry's user help carries its own version at
+<https://www.circuitry.dev/docs/circuitflow> — the same software described
+for a reader who already has Circuitry open, so wording and context there
+may differ slightly (canvas, panels, in-app runs) while the facts agree.
+The docstrings in `src/circuitflow/` are the API source of truth; these
+pages explain the same thing at the level of a task, with working
+examples. The HTML pages beside them are generated from these markdown
+files by `scripts/build_docs.py` — edit the `.md`, re-run the script,
+commit both.
