@@ -153,8 +153,6 @@ These pages live in this repository; Circuitry's user help carries the same page
 
 CircuitFlow and [Circuitry Studio](https://www.circuitry.dev) are created by John Wylie. For commercial discussions, or if you would like help applying them to a project, reach me on [LinkedIn](https://www.linkedin.com/in/jowylie/).
 
-CircuitFlow is a sibling of [Pyctures](https://github.com/johnwylie70/pyctures) and [synths](https://github.com/johnwylie70/synths-py).
-
 ## Licence
 
 MIT.
