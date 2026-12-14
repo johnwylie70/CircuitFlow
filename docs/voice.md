@@ -3,10 +3,13 @@
 Adding voice to an agent you already have is one session object:
 
 ```python
+from circuitflow import models
 from circuitflow.voice import (
     OpenAICompatSynthesizer, OpenAICompatTranscriber, VoiceSession, voice_agent,
 )
 
+models.configure({"models": {"fast": {"provider": "openai", "model": "gpt-4o-mini",
+                                      "key": "OPENAI_API_KEY"}}})
 agent = voice_agent("fast", brief="You are the shop phone assistant.")
 session = VoiceSession(
     agent,
@@ -38,6 +41,19 @@ agent calls the functions and confirms out loud.
 ## Intercepting turns: `on_turn` handlers
 
 `on_turn` is where a voice session meets the rest of your system.
+Every completed turn — reply or nudge — is handed to your handlers
+as a dict (`{type, transcript, reply, audio}`), so you can intercept
+exactly what was heard and said:
+
+```python
+def intercept(turn):
+    print("caller said:", turn["transcript"])
+    print("agent said:  ", turn["reply"])
+    save_call_log(turn)          # your persistence, your format
+
+turns = listen_local(session, on_turn=[intercept, play_reply, log_turn])
+```
+
 Pass one handler or a list — each is optional, each runs isolated
 (a failing handler logs a warning and never kills the others or the
 loop), and during listening they run on a thread so playback never
@@ -62,8 +78,7 @@ decide outcomes, intercept earlier where blocking is the point:
 
 ## A complete program
 
-The minimal example above, grown into the whole thing — tools, a
-flow as a tool, greeting, interception handlers, live mic loop:
+A complete program — tools, a flow as a tool, greeting, handlers and the live mic loop, runnable as-is:
 
 ```python
 import json, shutil, subprocess
