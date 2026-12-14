@@ -177,3 +177,84 @@ def test_resolve_os_backend_names():
     assert isinstance(resolve_sandbox("systemd"), SystemdSandbox)
     assert isinstance(resolve_sandbox("windows-job"), WindowsJobSandbox)
     assert isinstance(resolve_sandbox({"backend": "systemd", "memory": "1G"}), SystemdSandbox)
+
+
+# ── service sandbox (remote execution over HTTP, live stub server) ─────────
+
+def _start_stub_sandbox_service():
+    import base64
+    import json
+    import subprocess as _sp
+    import tempfile
+    import threading
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    from pathlib import Path as _Path
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_POST(self):
+            length = int(self.headers.get("Content-Length") or 0)
+            payload = json.loads(self.rfile.read(length) or b"{}")
+            work = _Path(tempfile.mkdtemp())
+            for rel, encoded in (payload.get("files") or {}).items():
+                target = work / rel
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(base64.b64decode(encoded))
+            result = _sp.run(payload["command"], shell=True, cwd=str(work),
+                             capture_output=True, text=True,
+                             timeout=payload.get("timeout") or 30)
+            files = {}
+            for path in work.rglob("*"):
+                if path.is_file():
+                    files[str(path.relative_to(work))] = base64.b64encode(
+                        path.read_bytes()).decode()
+            body = json.dumps({"exitCode": result.returncode,
+                               "stdout": result.stdout, "stderr": result.stderr,
+                               "files": files}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    return httpd, "http://127.0.0.1:%d/run" % httpd.server_address[1]
+
+
+def test_service_sandbox_roundtrip(tmp_path, monkeypatch):
+    from circuitflow.sandbox import ServiceSandbox
+
+    httpd, endpoint = _start_stub_sandbox_service()
+    (tmp_path / "in.txt").write_text("seed", encoding="utf-8")
+    monkeypatch.setenv("SANDBOX_TOKEN", "sekrit")
+    try:
+        out = ServiceSandbox(endpoint, token_env="SANDBOX_TOKEN").run(
+            "cat in.txt; echo made > out.txt", tmp_path, 10)
+        assert out["exitCode"] == 0
+        assert out["stdout"].strip() == "seed"
+        assert (tmp_path / "out.txt").read_text(encoding="utf-8") == "made\n"
+    finally:
+        httpd.shutdown()
+
+
+def test_service_sandbox_needs_endpoint(tmp_path):
+    from circuitflow.sandbox import ServiceSandbox
+
+    with pytest.raises(CircuitFlowError, match="endpoint="):
+        ServiceSandbox().run("echo hi", tmp_path, 5)
+
+
+def test_service_sandbox_rejects_escaping_paths(tmp_path, monkeypatch):
+    from circuitflow.sandbox import ServiceSandbox
+
+    def fake_request(url, payload=None, headers=None, timeout=0, model=""):
+        return {"exitCode": 0, "stdout": "", "stderr": "",
+                "files": {"../escape.txt": "aGVsbG8="}}
+
+    monkeypatch.setattr("circuitflow.models.transport.request_json", fake_request)
+    with pytest.raises(CircuitFlowError, match="outside the project"):
+        ServiceSandbox("http://sandbox.invalid/run").run("true", tmp_path, 5)
+    assert not (tmp_path.parent / "escape.txt").exists()

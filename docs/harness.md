@@ -181,8 +181,16 @@ Backends, by where your code runs:
 - **`"seatbelt"` / `"bwrap"` / `"windows-job"`** — one explicit OS
   backend (Windows Job Objects cap processes/memory and kill the tree
   on close; they do not confine the filesystem, and say so).
-- **Your object** — anything with `run(command, cwd, timeout)`; that
-  is the seam a microVM or remote executor plugs into.
+- **Your sandbox service** — `sandbox={"backend": "service",
+  "endpoint": "https://sandboxes.internal/run", "token_env":
+  "SANDBOX_TOKEN"}` for hosted infrastructure: the project snapshot
+  (skipping .git/caches, size-capped) is uploaded, the command runs in
+  *their* isolation, and changed files come back and are written into
+  the project (paths escaping the project are rejected). This is the
+  shape for managed ephemeral environments and your own sandbox fleet
+  alike; the tiny JSON contract is documented on `ServiceSandbox`.
+- **Your object** — anything else with `run(command, cwd, timeout)`;
+  that is the seam a microVM or remote executor plugs into.
 
 Naming a backend the host cannot run fails with a named error the
 model sees as the tool's stderr, not a crashed session. Default

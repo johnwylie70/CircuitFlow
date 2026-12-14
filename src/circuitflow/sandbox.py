@@ -387,13 +387,107 @@ def _auto_sandbox() -> Any:
     return LocalSandbox()
 
 
+
+_SKIP_DIRS = {".git", "__pycache__", "node_modules", ".venv", "venv", ".circuitflow"}
+
+
+class ServiceSandbox:
+    """Run shell commands on a sandbox *service* over HTTP.
+
+    For hosted infrastructure — your own sandbox fleet, or a managed
+    ephemeral-environment service behind a small adapter endpoint you
+    control. The contract is deliberately tiny (there is no industry
+    standard to match, so this one is documented here):
+
+        POST {endpoint}   (JSON, Authorization: Bearer <token> if given)
+        {"command": str, "timeout": seconds, "network": bool,
+         "files": {relative_path: base64_content}}
+        -> {"exitCode", "stdout", "stderr",
+            "files": {relative_path: base64_content}}   # files after the run
+
+    Each run uploads a snapshot of the project folder (skipping .git,
+    node_modules, caches; capped by `max_bytes`), the service executes
+    in its isolation, and returned files are written back (additions
+    and changes; deletions are never inferred — the service may simply
+    not echo a file). Paths in responses are validated: absolute or
+    `..` paths are rejected, never written outside the project.
+    """
+
+    def __init__(self, endpoint: Optional[str] = None, *,
+                 token: Optional[str] = None, token_env: Optional[str] = None,
+                 network: bool = False, max_bytes: int = 25_000_000) -> None:
+        self.endpoint = endpoint
+        self.token = token
+        self.token_env = token_env
+        self.network = network
+        self.max_bytes = int(max_bytes)
+
+    def _snapshot(self, cwd: Path) -> Dict[str, bytes]:
+        import base64
+
+        files: Dict[str, bytes] = {}
+        total = 0
+        root = Path(cwd).resolve()
+        for current, dirs, names in __import__("os").walk(root):
+            dirs[:] = [d for d in dirs if d not in _SKIP_DIRS]
+            for name in names:
+                path = Path(current) / name
+                try:
+                    data = path.read_bytes()
+                except OSError:
+                    continue
+                total += len(data)
+                if total > self.max_bytes:
+                    raise CircuitFlowError(
+                        "service sandbox snapshot exceeds max_bytes=%d "
+                        "(project too large to upload)" % self.max_bytes)
+                files[str(path.relative_to(root))] = data
+        return files
+
+    def run(self, command: str, cwd: Path, timeout: float = 120.0) -> Dict[str, Any]:
+        import base64
+        import os
+
+        if not self.endpoint:
+            raise CircuitFlowError(
+                "ServiceSandbox needs an endpoint= URL (your sandbox service)")
+        from .models.transport import request_json as _request_json
+
+        files = self._snapshot(cwd)
+        headers: Dict[str, str] = {}
+        token = self.token or (os.environ.get(self.token_env) if self.token_env else None)
+        if token:
+            headers["Authorization"] = "Bearer " + token
+        data = _request_json(
+            self.endpoint,
+            payload={"command": command, "timeout": timeout,
+                     "network": self.network,
+                     "files": {k: base64.b64encode(v).decode("ascii")
+                               for k, v in files.items()}},
+            headers=headers, timeout=float(timeout) + 30.0, model="sandbox-service")
+        root = Path(cwd).resolve()
+        for rel, encoded in (data.get("files") or {}).items():
+            target = (root / rel).resolve()
+            if root != target and root not in target.parents:
+                raise CircuitFlowError(
+                    "sandbox service returned a path outside the project: %r" % rel)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(base64.b64decode(encoded))
+        return {
+            "exitCode": data.get("exitCode"), "timedOut": bool(data.get("timedOut")),
+            "stdout": str(data.get("stdout") or "")[:MAX_OUTPUT_CHARS],
+            "stderr": str(data.get("stderr") or "")[:MAX_OUTPUT_CHARS],
+        }
+
+
 def _backend_with_options(backend: Any, options: Dict[str, Any]) -> Any:
     classes = {"seatbelt": SeatbeltSandbox, "macos": SeatbeltSandbox,
                "bwrap": BubblewrapSandbox, "bubblewrap": BubblewrapSandbox,
                "linux": BubblewrapSandbox, "systemd": SystemdSandbox,
                "windows-job": WindowsJobSandbox, "windows": WindowsJobSandbox,
                "job": WindowsJobSandbox, "docker": DockerSandbox,
-               "local": LocalSandbox}
+               "local": LocalSandbox, "service": ServiceSandbox,
+               "remote": ServiceSandbox}
     cls = classes.get(str(backend))
     if cls is None:
         raise CircuitFlowError("unknown sandbox backend %r" % (backend,))
@@ -419,6 +513,8 @@ def resolve_sandbox(spec: Any) -> Any:
         return BubblewrapSandbox()
     if spec == "systemd":
         return SystemdSandbox()
+    if spec in ("service", "remote"):
+        return ServiceSandbox()
     if spec in ("windows-job", "windows", "job"):
         return WindowsJobSandbox()
     if isinstance(spec, dict):
@@ -445,4 +541,4 @@ def resolve_sandbox(spec: Any) -> Any:
 
 __all__ = ["LocalSandbox", "DockerSandbox", "SeatbeltSandbox",
            "BubblewrapSandbox", "WindowsJobSandbox", "SystemdSandbox",
-           "resolve_sandbox"]
+           "ServiceSandbox", "resolve_sandbox"]

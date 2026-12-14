@@ -287,7 +287,15 @@ container required.</li>
 <code>"windows-job"</code></strong> — one explicit OS backend (Windows
 Job Objects cap processes/memory and kill the tree on close; they do not
 confine the filesystem, and say so).</li>
-<li><strong>Your object</strong> — anything with
+<li><strong>Your sandbox service</strong> —
+<code>sandbox={"backend": "service", "endpoint": "https://sandboxes.internal/run", "token_env": "SANDBOX_TOKEN"}</code>
+for hosted infrastructure: the project snapshot (skipping .git/caches,
+size-capped) is uploaded, the command runs in <em>their</em> isolation,
+and changed files come back and are written into the project (paths
+escaping the project are rejected). This is the shape for managed
+ephemeral environments and your own sandbox fleet alike; the tiny JSON
+contract is documented on <code>ServiceSandbox</code>.</li>
+<li><strong>Your object</strong> — anything else with
 <code>run(command, cwd, timeout)</code>; that is the seam a microVM or
 remote executor plugs into.</li>
 </ul>

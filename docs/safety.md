@@ -56,7 +56,10 @@ and configuration, never code, and never logged.
   `"auto"` (the host's OS sandbox — Seatbelt/macOS, bubblewrap or
   systemd-run/Linux, Job Objects/Windows — falling through what the
   host has and warning if it lands on the local shell), or your own
-  object with `run(command, cwd, timeout)` — the microVM/remote seam.
+  object with `run(command, cwd, timeout)` — the microVM seam — or a
+  sandbox *service* (`sandbox={"backend": "service", "endpoint": …}`:
+  project uploaded, command run in their isolation, changed files
+  synced back with escaping paths rejected).
   The default shell is still the host's, and worktree isolation is
   still not an OS sandbox — neither is described as stronger than
   it is.
