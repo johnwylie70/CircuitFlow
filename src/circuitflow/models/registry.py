@@ -49,7 +49,7 @@ LOCAL_PROVIDERS = {"ollama", "local", "lmstudio", "vllm", "llamacpp", "cli"}
 
 #: Built in this build.
 BUILT = {"openai", "ollama", "cli", "local", "lmstudio", "vllm", "llamacpp", "fake"}
-BUILT |= CLOUD_PROVIDERS - {"anthropic", "google", "gemini"}
+BUILT |= CLOUD_PROVIDERS
 
 _default_config: Dict[str, Any] = {}
 
@@ -123,6 +123,27 @@ def _make_base(
         from .fake import FakeModel
 
         return FakeModel.from_binding(dict(entry))
+
+    if provider in ("anthropic", "google", "gemini"):
+        key = _env_key(entry, provider if provider != "gemini" else "google", environ)
+        if key is None and not base_url:
+            raise AuthError(
+                "no credential for %r: set %s in the environment, or register the "
+                "model in the editor — the file itself never carries the key"
+                % (name, CONVENTIONAL_KEYS.get(provider, "the provider's API key")))
+        if provider == "anthropic":
+            from .anthropic import AnthropicModel
+
+            return AnthropicModel(
+                model=model_id, base_url=base_url or "https://api.anthropic.com",
+                api_key=key, timeout=timeout, window=entry.get("window"),
+                max_tokens=int(entry.get("max_tokens") or 4096))
+        from .google import GoogleModel
+
+        return GoogleModel(
+            model=model_id,
+            base_url=base_url or "https://generativelanguage.googleapis.com",
+            api_key=key, timeout=timeout, window=entry.get("window"))
 
     if provider not in BUILT:
         raise UnsupportedProvider(

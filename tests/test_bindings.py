@@ -97,11 +97,11 @@ def test_unknown_binding_lists_what_exists():
 
 
 def test_unbuilt_provider_says_so():
-    with pytest.raises(UnsupportedProvider, match="anthropic"):
+    with pytest.raises(UnsupportedProvider, match="cohere"):
         make(
-            "claude",
-            {"models": {"claude": {"provider": "anthropic", "model": "claude-sonnet"}}},
-            environ={"ANTHROPIC_API_KEY": "x"},
+            "co",
+            {"models": {"co": {"provider": "cohere", "model": "command-r"}}},
+            environ={"COHERE_API_KEY": "x"},
         )
 
 
@@ -248,3 +248,107 @@ def test_budget_tokens_cap_instance_spend():
     with pytest.raises(Exception, match="budget exhausted"):
         model.complete([{"role": "user", "content": "c"}])
     assert spent["n"] == 2  # the third call never reached the model
+
+
+# ── native Anthropic / Google wires ─────────────────────────────────────────
+
+def test_anthropic_binding_and_missing_key():
+    from circuitflow.models import AnthropicModel
+
+    model = make("a", {"models": {"a": {"provider": "anthropic",
+                                        "model": "claude-sonnet-4-5"}}},
+                 environ={"ANTHROPIC_API_KEY": "sk-a"})
+    assert isinstance(model, AnthropicModel)
+    assert model.api_key == "sk-a"
+    with pytest.raises(AuthError, match="ANTHROPIC_API_KEY"):
+        make("a", {"models": {"a": {"provider": "anthropic", "model": "x"}}},
+             environ={})
+
+
+def test_anthropic_wire_shapes_and_parses(monkeypatch):
+    import circuitflow.models.anthropic as anthropic_mod
+
+    seen = {}
+
+    def fake_request(url, payload=None, headers=None, timeout=0, model=""):
+        seen["url"], seen["payload"], seen["headers"] = url, payload, headers
+        return {
+            "content": [
+                {"type": "text", "text": "hello "},
+                {"type": "tool_use", "id": "t1", "name": "lookup",
+                 "input": {"orderId": "42"}},
+            ],
+            "stop_reason": "tool_use",
+            "usage": {"input_tokens": 10, "output_tokens": 5},
+        }
+
+    monkeypatch.setattr(anthropic_mod, "request_json", fake_request)
+    model = anthropic_mod.AnthropicModel("claude-x", api_key="sk-a")
+    reply = model.complete(
+        [{"role": "system", "content": "be brief"},
+         {"role": "user", "content": "hi"},
+         {"role": "assistant", "content": "", "tool_calls": [
+             {"id": "t0", "function": {"name": "lookup",
+                                      "arguments": "{\"orderId\": \"1\"}"}}]},
+         {"role": "tool", "tool_call_id": "t0", "content": "found"}],
+        tools=[{"type": "function", "function": {
+            "name": "lookup", "description": "d",
+            "parameters": {"type": "object", "properties": {"orderId": {"type": "string"}}}}}],
+    )
+    assert seen["url"] == "https://api.anthropic.com/v1/messages"
+    assert seen["headers"]["x-api-key"] == "sk-a"
+    assert seen["payload"]["system"] == "be brief"
+    assert seen["payload"]["tools"][0]["input_schema"]["properties"] == {"orderId": {"type": "string"}}
+    kinds = [b.get("type") for m in seen["payload"]["messages"] for b in
+             (m["content"] if isinstance(m["content"], list) else [])]
+    assert "tool_use" in kinds and "tool_result" in kinds
+    assert reply.text == "hello "
+    assert reply.tool_calls[0].name == "lookup"
+    assert reply.tool_calls[0].arguments == {"orderId": "42"}
+    assert reply.usage.total_tokens == 15
+
+
+def test_google_binding_and_missing_key():
+    from circuitflow.models import GoogleModel
+
+    model = make("g", {"models": {"g": {"provider": "gemini",
+                                        "model": "gemini-2.5-flash"}}},
+                 environ={"GEMINI_API_KEY": "sk-g"})
+    assert isinstance(model, GoogleModel)
+    with pytest.raises(AuthError, match="GEMINI_API_KEY"):
+        make("g", {"models": {"g": {"provider": "google", "model": "x"}}},
+             environ={})
+
+
+def test_google_wire_shapes_and_parses(monkeypatch):
+    import circuitflow.models.google as google_mod
+
+    seen = {}
+
+    def fake_request(url, payload=None, headers=None, timeout=0, model=""):
+        seen["url"], seen["payload"], seen["headers"] = url, payload, headers
+        return {
+            "candidates": [{"content": {"parts": [
+                {"text": "hi "},
+                {"functionCall": {"name": "lookup", "args": {"orderId": "9"}}},
+            ]}, "finishReason": "STOP"}],
+            "usageMetadata": {"promptTokenCount": 3, "candidatesTokenCount": 4,
+                              "totalTokenCount": 7},
+        }
+
+    monkeypatch.setattr(google_mod, "request_json", fake_request)
+    model = google_mod.GoogleModel("gemini-x", api_key="sk-g")
+    reply = model.complete(
+        [{"role": "system", "content": "be brief"},
+         {"role": "user", "content": "hi"}],
+        tools=[{"type": "function", "function": {
+            "name": "lookup", "description": "d",
+            "parameters": {"type": "object", "properties": {}}}}],
+    )
+    assert seen["url"].endswith("/v1beta/models/gemini-x:generateContent")
+    assert seen["headers"]["x-goog-api-key"] == "sk-g"
+    assert seen["payload"]["systemInstruction"]["parts"][0]["text"] == "be brief"
+    assert seen["payload"]["tools"][0]["functionDeclarations"][0]["name"] == "lookup"
+    assert reply.text == "hi "
+    assert reply.tool_calls[0].arguments == {"orderId": "9"}
+    assert reply.usage.total_tokens == 7

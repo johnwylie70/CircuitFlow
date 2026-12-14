@@ -42,12 +42,12 @@ or one you name with `key=`. Nothing secret ever appears in code or
 CONFIG, and the same file runs unchanged on a laptop, in CI and on a
 server — only the environment differs.
 
-- **Cloud APIs** — OpenAI-compatible HTTP against your own account at
-  the provider, key from the environment: `openai`, `groq`, `mistral`,
-  `deepseek`, `xai`, `openrouter`, `together`, `fireworks` (variables
-  in [Credentials](#credentials)). The native Anthropic and Google
-  wires are not built yet; reach those models through the Claude/Gemini
-  CLI bindings below, or any OpenAI-compatible gateway.
+- **Cloud APIs** — against your own account at the provider, key from
+  the environment: OpenAI-compatible HTTP for `openai`, `groq`,
+  `mistral`, `deepseek`, `xai`, `openrouter`, `together`, `fireworks`,
+  and native wires for Anthropic (`anthropic`, Messages API) and
+  Google (`google`/`gemini`, Gemini API) (variables in
+  [Credentials](#credentials)).
 - **Local and LAN servers** — no key unless the server asks for one:
   `ollama` on its native wire, and `local`, `lmstudio`, `vllm`, `llamacpp`
   or any bare `base_url` on the OpenAI-compatible wire (Strata, a proxy, an
@@ -104,8 +104,8 @@ name one:
 | Provider | Variable |
 |---|---|
 | `openai` | `OPENAI_API_KEY` |
-| `anthropic`* | `ANTHROPIC_API_KEY` |
-| `google`* | `GEMINI_API_KEY` |
+| `anthropic` | `ANTHROPIC_API_KEY` |
+| `google` / `gemini` | `GEMINI_API_KEY` |
 | `groq` | `GROQ_API_KEY` |
 | `mistral` | `MISTRAL_API_KEY` |
 | `deepseek` | `DEEPSEEK_API_KEY` |
@@ -113,8 +113,6 @@ name one:
 | `openrouter` | `OPENROUTER_API_KEY` |
 | `together` | `TOGETHER_API_KEY` |
 | `fireworks` | `FIREWORKS_API_KEY` |
-
-\* the native Anthropic and Google wires are not built yet.
 
 A non-standard name is named, never carried:
 

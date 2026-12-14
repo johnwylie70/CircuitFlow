@@ -120,14 +120,14 @@ when the run starts, conventional variable name or one you name with
 the same file runs unchanged on a laptop, in CI and on a server — only
 the environment differs.</p>
 <ul>
-<li><strong>Cloud APIs</strong> — OpenAI-compatible HTTP against your
-own account at the provider, key from the environment:
+<li><strong>Cloud APIs</strong> — against your own account at the
+provider, key from the environment: OpenAI-compatible HTTP for
 <code>openai</code>, <code>groq</code>, <code>mistral</code>,
 <code>deepseek</code>, <code>xai</code>, <code>openrouter</code>,
-<code>together</code>, <code>fireworks</code> (variables in <a
-href="#credentials">Credentials</a>). The native Anthropic and Google
-wires are not built yet; reach those models through the Claude/Gemini
-CLI bindings below, or any OpenAI-compatible gateway.</li>
+<code>together</code>, <code>fireworks</code>, and native wires for
+Anthropic (<code>anthropic</code>, Messages API) and Google
+(<code>google</code>/<code>gemini</code>, Gemini API) (variables in <a
+href="#credentials">Credentials</a>).</li>
 <li><strong>Local and LAN servers</strong> — no key unless the server
 asks for one: <code>ollama</code> on its native wire, and
 <code>local</code>, <code>lmstudio</code>, <code>vllm</code>,
@@ -190,11 +190,11 @@ one:</p>
 <td><code>OPENAI_API_KEY</code></td>
 </tr>
 <tr>
-<td><code>anthropic</code>*</td>
+<td><code>anthropic</code></td>
 <td><code>ANTHROPIC_API_KEY</code></td>
 </tr>
 <tr>
-<td><code>google</code>*</td>
+<td><code>google</code> / <code>gemini</code></td>
 <td><code>GEMINI_API_KEY</code></td>
 </tr>
 <tr>
@@ -227,7 +227,6 @@ one:</p>
 </tr>
 </tbody>
 </table>
-<p>* the native Anthropic and Google wires are not built yet.</p>
 <p>A non-standard name is named, never carried:</p>
 <div class="sourceCode" id="cb4"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co">&quot;gateway&quot;</span>: {<span class="st">&quot;base_url&quot;</span>: <span class="st">&quot;llm.internal:443&quot;</span>, <span class="st">&quot;key&quot;</span>: <span class="st">&quot;ACME_LLM_KEY&quot;</span>, <span class="st">&quot;model&quot;</span>: <span class="st">&quot;internal-7b&quot;</span>}</span></code></pre></div>

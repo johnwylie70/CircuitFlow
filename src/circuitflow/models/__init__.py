@@ -24,8 +24,10 @@ from .base import (
     UnsupportedProvider,
     Usage,
 )
+from .anthropic import AnthropicModel
 from .cli import CliModel
 from .fake import FakeModel
+from .google import GoogleModel
 from .discovery import clear_cache, find_executable, user_bin_dirs
 from .ollama import OllamaModel
 from .openai_compat import BASE_URLS, OpenAICompatModel
@@ -33,11 +35,13 @@ from .probe import probe
 from .registry import CONVENTIONAL_KEYS, configure, get, make
 
 __all__ = [
+    "AnthropicModel",
     "AuthError",
     "BASE_URLS",
     "CONVENTIONAL_KEYS",
     "CircuitFlowError",
     "CliModel",
+    "GoogleModel",
     "FakeModel",
     "ContextOverflow",
     "Model",
