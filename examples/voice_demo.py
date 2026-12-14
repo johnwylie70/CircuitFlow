@@ -40,23 +40,32 @@ from circuitflow.voice import (  # noqa: E402
 )
 
 
+DEBUG = False
+
+
+def log(message: str) -> None:
+    """Demo chatter: heard/said/tool lines print only under --debug."""
+    if DEBUG:
+        print(message, flush=True)
+
+
 def lookup_order(orderId: str) -> dict:
     """Look up an order by ID."""
-    print(f"  [TOOL] lookup_order({orderId!r})", flush=True)
+    log(f"  [TOOL] lookup_order({orderId!r})")
     return {"orderId": orderId, "status": "shipped Tuesday"}
 
 
 @flow
 def restart_worker(input: dict) -> dict:
     """Restart a named worker (a whole flow, called as a tool)."""
-    print(f"  [FLOW TOOL] restart_worker({input.get('name')!r}) executed", flush=True)
+    log(f"  [FLOW TOOL] restart_worker({input.get('name')!r}) executed")
     return {"restarted": input.get("name")}
 
 
 def play(mp3: bytes, label: str) -> None:
     path = "/tmp/voice-demo-%s.mp3" % label
     Path(path).write_bytes(mp3)
-    print(f"  [speakers: {label} -> {path}]", flush=True)
+    log(f"  [speakers: {label} -> {path}]")
     subprocess.run(["afplay", path], check=False)
 
 
@@ -73,6 +82,8 @@ def main(argv=None) -> int:
     parser.add_argument("--language", default="en",
                         help="pin transcription language (default: en)")
     args = parser.parse_args(argv)
+    global DEBUG
+    DEBUG = args.debug
 
     models.configure({"models": {"fast": {"provider": "openai",
                                           "model": "gpt-4o-mini"}}})
@@ -93,17 +104,16 @@ def main(argv=None) -> int:
     )
 
     def on_event(event):
-        if not args.debug:
-            return
-        print(f"[diag] {event}", flush=True)
+        if args.debug:
+            print(f"[diag] {event}", flush=True)
 
     counter = {"n": 0}
 
     def on_turn(turn):
         counter["n"] += 1
-        print(f"--- live reply {counter['n']} ---", flush=True)
-        print(" heard:", turn.get("transcript"), flush=True)
-        print(" said: ", turn.get("reply"), flush=True)
+        log(f"--- live reply {counter['n']} ---")
+        log(" heard: %s" % turn.get("transcript"))
+        log(" said:  %s" % turn.get("reply"))
         if turn.get("audio") and not args.no_play:
             play(turn["audio"], "live%d" % counter["n"])
 
@@ -118,8 +128,8 @@ def main(argv=None) -> int:
         audio = Path(args.file).read_bytes()
         mime = "audio/mpeg" if args.file.endswith(".mp3") else "audio/wav"
         result = session.turn(audio, mime)
-        print(f"heard: {result['transcript']!r}")
-        print(f"said:  {result['reply']!r}")
+        log("heard: %r" % result["transcript"])
+        log("said:  %r" % result["reply"])
         on_turn(result)
         return 0
 
