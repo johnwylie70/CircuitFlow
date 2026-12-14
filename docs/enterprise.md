@@ -63,8 +63,9 @@ dialect helpers, LangGraph's `invoke` — converges on.
 Each item below lands the same way (protocol + memory/sqlite
 implementations + docs here + tests, file syntax unchanged):
 
-- **Durable gates** — `ui.*` pauses and the factory gate persist their
-  state, so a run can resume after a restart by token.
+- **Human approval pauses** — `ui.*` pauses persist their state (a
+  durable interrupt), so a run can resume after a restart by token.
+  The factory's own human gate is the same mechanism at plant scale.
 - **Schedule runner** — `run_due()` over `@schedule` functions as a
   CLI/process concern, with overlap/catch-up flags.
 - **Reliability kwargs** — retries/timeouts/idempotency keys at the

@@ -3,7 +3,7 @@
 A `RunStore` is the seam between the trace runner and persistence: the
 runner already emits one event per node boundary, and a store keeps them
 (run header + ordered events + final status) so a run can be inspected,
-audited and — later — resumed after a durable gate pause. Stdlib only:
+audited and — later — resumed after a human-approval pause. Stdlib only:
 sqlite is the default backend (the CLI's `.circuitflow/runs.db`), memory
 is for tests, custom backends (postgres, a warehouse) implement the same
 protocol from outside the package.

@@ -125,9 +125,10 @@ the same seams</h2>
 <p>Each item below lands the same way (protocol + memory/sqlite
 implementations + docs here + tests, file syntax unchanged):</p>
 <ul>
-<li><strong>Durable gates</strong> — <code>ui.*</code> pauses and the
-factory gate persist their state, so a run can resume after a restart by
-token.</li>
+<li><strong>Human approval pauses</strong> — <code>ui.*</code> pauses
+persist their state (a durable interrupt), so a run can resume after a
+restart by token. The factory’s own human gate is the same mechanism at
+plant scale.</li>
 <li><strong>Schedule runner</strong> — <code>run_due()</code> over
 <code>@schedule</code> functions as a CLI/process concern, with
 overlap/catch-up flags.</li>
