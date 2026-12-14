@@ -204,10 +204,15 @@ href="tutorial.html">Tutorial</a></td>
 </tr>
 <tr>
 <td><code>voice</code> module</td>
-<td><code>VoiceSession</code> turn pipeline;
-<code>OpenAICompat</code>/<code>Deepgram</code>/<code>ElevenLabs</code>
-transcribers+synthesizers;
-<code>voice_from_config(CONFIG, step)</code></td>
+<td><code>VoiceSession</code> (turn/stream/feed with utterance
+endpointing + pause nudges);
+<code>voice_agent(model, brief=/context=/abilities=/tools=)</code>
+(<code>VoiceAgent</code>); <code>make_intent_step(model)</code>;
+<code>OpenAICompat</code>/<code>Deepgram</code>/<code>ElevenLabs</code>/<code>LocalWhisper</code>
+transcribers+synthesizers; <code>listen_local(session)</code>
+(<code>[voice-local]</code>);
+<code>voice_route</code>/<code>voice_event_route</code>/<code>voice_websocket</code>
+serve adapters; <code>voice_from_config(CONFIG, step)</code></td>
 </tr>
 <tr>
 <td><code>find_executable</code> / <code>user_bin_dirs</code> /
