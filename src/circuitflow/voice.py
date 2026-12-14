@@ -527,13 +527,15 @@ class VoiceSession:
                  transcriber: Any, synthesizer: Any,
                  assembler: Optional[UtteranceAssembler] = None,
                  nudge_ms: int = 2500,
-                 nudge_text: str = "Take your time — go on.") -> None:
+                 nudge_text: str = "Take your time — go on.",
+                 greeting: Optional[str] = None) -> None:
         self.step = step
         self.transcriber = transcriber
         self.synthesizer = synthesizer
         self.assembler = assembler or UtteranceAssembler()
         self.nudge_ms = int(nudge_ms)
         self.nudge_text = nudge_text
+        self.greeting = greeting
         self._nudged_for: Optional[str] = None
         self.history = []
 
@@ -585,6 +587,21 @@ class VoiceSession:
         """
         return self.turn(audio, mime)
 
+    def greet(self, *, synthesize: bool = True) -> Optional[Dict[str, Any]]:
+        """The configured greeting as a spoken turn (None when unset).
+
+        Call it when a caller connects; the text also lands in history
+        as the assistant's first turn, so the agent knows it already
+        said hello.
+        """
+        if not self.greeting:
+            return None
+        spoken = (b"".join(self.synthesizer.synthesize(self.greeting))
+                  if synthesize else None)
+        self.history.append({"role": "assistant", "content": self.greeting})
+        return {"type": "greeting", "transcript": "", "reply": self.greeting,
+                "audio": spoken}
+
     def turn(self, audio: bytes, mime: str = "audio/wav",
              synthesize: bool = True) -> Dict[str, Any]:
         """One full turn. Returns {transcript, reply, audio|None} and
@@ -635,6 +652,14 @@ def voice_route(session: VoiceSession, *, synthesize: bool = True) -> Callable[[
 
     def route(payload: Any) -> Dict[str, Any]:
         payload = payload if isinstance(payload, dict) else {}
+        if payload.get("type") == "greet":
+            greeted = session.greet(synthesize=synthesize)
+            if greeted is None:
+                return {"type": "none"}
+            return {**greeted,
+                    "audio_b64": (_b64.b64encode(greeted["audio"]).decode("ascii")
+                                  if greeted.get("audio") is not None else None),
+                    "audio": None}
         encoded = payload.get("audio_b64") or payload.get("audio")
         if not encoded:
             raise CircuitFlowError(
@@ -834,6 +859,14 @@ def voice_event_route(session: VoiceSession, *, synthesize: bool = True):
     def route(payload: Any) -> Dict[str, Any]:
         payload = payload if isinstance(payload, dict) else {}
         kind = payload.get("type")
+        if kind == "greet":
+            greeted = session.greet(synthesize=synthesize)
+            if greeted is None:
+                return {"type": "none"}
+            return {**greeted,
+                    "audio_b64": (_b64.b64encode(greeted["audio"]).decode("ascii")
+                                  if greeted.get("audio") is not None else None),
+                    "audio": None}
         if kind in ("partial", "final", "transcript") or "text" in payload:
             result = session.feed(
                 transcript=str(payload.get("text") or ""),

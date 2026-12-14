@@ -507,3 +507,28 @@ def test_voice_adapters_classify_http_errors():
         {}, io.BytesIO(b'{"error": {"message": "bad key"}}'))
     with pytest.raises(AuthError, match="bad key"):
         _raise_classified(err, "https://api.openai.com/v1", "speech synthesis")
+
+
+def test_session_greeting_and_route():
+    from circuitflow.voice import VoiceSession, voice_event_route
+
+    class StubSynth:
+        def synthesize(self, text):
+            yield b"A:" + text.encode()
+
+    session = VoiceSession(lambda t: "ok", transcriber=None,
+                           synthesizer=StubSynth(),
+                           greeting="Hello, thanks for calling.")
+    greeted = session.greet()
+    assert greeted["type"] == "greeting"
+    assert greeted["audio"] == b"A:Hello, thanks for calling."
+    assert session.history == [{"role": "assistant",
+                                 "content": "Hello, thanks for calling."}]
+
+    route = voice_event_route(session)
+    out = route({"type": "greet"})
+    assert out["type"] == "greeting"
+    assert out["audio_b64"]
+
+    plain = VoiceSession(lambda t: "ok", transcriber=None, synthesizer=StubSynth())
+    assert plain.greet() is None

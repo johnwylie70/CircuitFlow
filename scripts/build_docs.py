@@ -119,6 +119,10 @@ def sidebar(current: str) -> str:
 
 
 def main() -> int:
+    client_src = ROOT / "clients" / "voice-client.js"
+    if client_src.is_file():
+        shutil.copyfile(client_src, DOCS / "voice-client.js")
+        print("copied docs/voice-client.js from clients/")
     pandoc = shutil.which("pandoc")
     if not pandoc:
         print("pandoc not found on PATH — install it (https://pandoc.org) to build the docs", file=sys.stderr)

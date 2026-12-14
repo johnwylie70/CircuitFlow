@@ -422,6 +422,21 @@ class="sourceCode html"><code class="sourceCode html"><span id="cb15-1"><a href=
 <span id="cb15-35"><a href="#cb15-35" aria-hidden="true" tabindex="-1"></a>  recog<span class="op">.</span><span class="fu">start</span>()<span class="op">;</span></span>
 <span id="cb15-36"><a href="#cb15-36" aria-hidden="true" tabindex="-1"></a>}<span class="op">;</span></span>
 <span id="cb15-37"><a href="#cb15-37" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;/</span><span class="kw">script</span><span class="dt">&gt;</span></span></code></pre></div>
+<p>That client logic ships as a dependency-free browser library,
+<code>clients/voice-client.js</code> in the repository — served with
+this docs site as <code>/voice-client.js</code>, or from a CDN once a
+release is tagged:</p>
+<div class="sourceCode" id="cb16"><pre
+class="sourceCode html"><code class="sourceCode html"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;</span><span class="kw">script</span><span class="ot"> src</span><span class="op">=</span><span class="st">&quot;https://cdn.jsdelivr.net/gh/johnwylie70/CircuitFlow@v1.0.0/clients/voice-client.js&quot;</span><span class="dt">&gt;&lt;/</span><span class="kw">script</span><span class="dt">&gt;</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;</span><span class="kw">script</span><span class="dt">&gt;</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> voice <span class="op">=</span> <span class="kw">new</span> <span class="fu">CircuitFlowVoice</span>({<span class="dt">url</span><span class="op">:</span> <span class="st">&quot;/voice&quot;</span><span class="op">,</span> <span class="dt">transport</span><span class="op">:</span> <span class="st">&quot;ws&quot;</span>})<span class="op">;</span></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>  voice<span class="op">.</span><span class="fu">greet</span>()<span class="op">;</span>  <span class="co">// plays the configured greeting (below) on connect</span></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>  talkBtn<span class="op">.</span><span class="at">onclick</span> <span class="op">=</span> () <span class="kw">=&gt;</span> voice<span class="op">.</span><span class="fu">startRecognition</span>()<span class="op">;</span></span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;/</span><span class="kw">script</span><span class="dt">&gt;</span></span></code></pre></div>
+<p>The library covers both transports (POST events or websocket),
+push-to-talk raw clips (<code>startClip()</code> on press, release to
+finish the turn), greeting playback, and reply playback (server audio or
+browser voices).</p>
 <p>No browser recognition (raw audio instead)? Record a clip with
 <code>MediaRecorder</code>, base64 it, and post
 <code>{"audio_b64": …, "mime": …}</code> — transcription happens
@@ -434,14 +449,14 @@ entirely: <code>listen_local(session)</code> captures the microphone
 (sounddevice), endpoints on energy pauses, and drives the same session —
 paired with <code>LocalWhisperTranscriber</code> (faster-whisper, model
 on disk) it is a fully offline voice agent:</p>
-<div class="sourceCode" id="cb16"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow<span class="pp">[</span><span class="ss">voice</span><span class="pp">-</span><span class="ss">local</span><span class="pp">]</span></span></code></pre></div>
 <div class="sourceCode" id="cb17"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.voice <span class="im">import</span> LocalWhisperTranscriber, VoiceSession, listen_local</span>
-<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>session <span class="op">=</span> VoiceSession(agent, transcriber<span class="op">=</span>LocalWhisperTranscriber(<span class="st">&quot;base&quot;</span>),</span>
-<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>                       synthesizer<span class="op">=</span>piper)</span>
-<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>turns <span class="op">=</span> listen_local(session)   <span class="co"># blocks; Ctrl-C stops; turns are the dicts</span></span></code></pre></div>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow<span class="pp">[</span><span class="ss">voice</span><span class="pp">-</span><span class="ss">local</span><span class="pp">]</span></span></code></pre></div>
+<div class="sourceCode" id="cb18"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.voice <span class="im">import</span> LocalWhisperTranscriber, VoiceSession, listen_local</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>session <span class="op">=</span> VoiceSession(agent, transcriber<span class="op">=</span>LocalWhisperTranscriber(<span class="st">&quot;base&quot;</span>),</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>                       synthesizer<span class="op">=</span>piper)</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>turns <span class="op">=</span> listen_local(session)   <span class="co"># blocks; Ctrl-C stops; turns are the dicts</span></span></code></pre></div>
 <p>Both halves fail with a named error naming the extra when their
 library is absent — never a silent no-op.</p>
 <h2 id="voices-by-provider">Voices by provider</h2>
@@ -531,10 +546,12 @@ flow when you need one. See <a href="migration.html">Migration</a>.</p>
 </thead>
 <tbody>
 <tr>
-<td><code>VoiceSession(step, *, transcriber, synthesizer)</code></td>
+<td><code>VoiceSession(step, *, transcriber, synthesizer, greeting=None, nudge_ms=2500)</code></td>
 <td><code>turn(audio, mime="audio/wav", synthesize=True)</code> →
 <code>{transcript, reply, audio}</code>; <code>stream(audio)</code> →
-transcript/reply/audio frames; <code>.history</code></td>
+frames; <code>feed(...)</code> → turn/nudge/None; <code>greet()</code> →
+spoken <code>greeting</code> turn (also lands in <code>.history</code>);
+routes accept <code>{"type": "greet"}</code></td>
 </tr>
 <tr>
 <td><code>OpenAICompatTranscriber(model="whisper-1", *, base_url, api_key, key_env, timeout)</code></td>

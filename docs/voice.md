@@ -389,6 +389,24 @@ talk.onclick = () => {
 </script>
 ```
 
+That client logic ships as a dependency-free browser library,
+`clients/voice-client.js` in the repository — served with this docs
+site as `/voice-client.js`, or from a CDN once a release is tagged:
+
+```html
+<script src="https://cdn.jsdelivr.net/gh/johnwylie70/CircuitFlow@v1.0.0/clients/voice-client.js"></script>
+<script>
+  const voice = new CircuitFlowVoice({url: "/voice", transport: "ws"});
+  voice.greet();  // plays the configured greeting (below) on connect
+  talkBtn.onclick = () => voice.startRecognition();
+</script>
+```
+
+The library covers both transports (POST events or websocket),
+push-to-talk raw clips (`startClip()` on press, release to finish
+the turn), greeting playback, and reply playback (server audio or
+browser voices).
+
 No browser recognition (raw audio instead)? Record a clip with
 `MediaRecorder`, base64 it, and post `{"audio_b64": …, "mime": …}` —
 transcription happens server-side (the `voice_route` shape from
@@ -451,7 +469,7 @@ inside a flow when you need one. See [Migration](migration.md).
 
 | Name | What it is |
 |---|---|
-| `VoiceSession(step, *, transcriber, synthesizer)` | `turn(audio, mime="audio/wav", synthesize=True)` → `{transcript, reply, audio}`; `stream(audio)` → transcript/reply/audio frames; `.history` |
+| `VoiceSession(step, *, transcriber, synthesizer, greeting=None, nudge_ms=2500)` | `turn(audio, mime="audio/wav", synthesize=True)` → `{transcript, reply, audio}`; `stream(audio)` → frames; `feed(...)` → turn/nudge/None; `greet()` → spoken `greeting` turn (also lands in `.history`); routes accept `{"type": "greet"}` |
 | `OpenAICompatTranscriber(model="whisper-1", *, base_url, api_key, key_env, timeout)` | `transcribe(audio, mime)` → text |
 | `OpenAICompatSynthesizer(model="tts-1", voice="alloy", *, base_url, api_key, key_env, response_format, timeout)` | `synthesize(text)` → audio chunk iterator |
 | `voice_from_config(CONFIG, step)` | `CONFIG["voice"]["stt"/"tts"]` → ready session |
