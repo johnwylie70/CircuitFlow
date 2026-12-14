@@ -84,7 +84,7 @@ A complete program — tools, a flow as a tool, greeting, handlers and the live 
 import json, shutil, subprocess
 from pathlib import Path
 
-from circuitflow import flow, models
+from circuitflow import flow, models, proc
 from circuitflow.voice import (
     OpenAICompatSynthesizer, OpenAICompatTranscriber, VoiceSession,
     listen_local, voice_agent,
@@ -95,6 +95,7 @@ CONFIG = {"models": {"fast": {"provider": "openai", "model": "gpt-4o-mini",
 models.configure(CONFIG)
 
 
+@proc(description="Look up an order by its ID. Use when the user mentions an order number.")
 def lookup_order(orderId: str) -> dict:
     """Look up an order by ID."""
     return {"orderId": orderId, "status": "shipped Tuesday"}
@@ -117,7 +118,7 @@ def log_turn(turn):                        # handler 2: keep the call log
         fh.write(json.dumps({k: turn.get(k) for k in ("type", "transcript", "reply")}) + "\n")
 
 
-agent = voice_agent("fast", tools=[lookup_order, restart_worker],
+agent = voice_agent("fast", tools=[restart_worker],
                     brief="You are the shop assistant.")
 session = VoiceSession(
     agent,
@@ -128,6 +129,11 @@ session = VoiceSession(
 play_reply(session.greet())
 turns = listen_local(session, on_turn=[play_reply, log_turn])  # Ctrl-C ends gracefully
 ```
+
+`lookup_order` needs no `tools=` entry: it is a `@proc`, and the lib
+hands every `@proc` in the module to the agent automatically (the
+description says *when* to call it). `restart_worker` is listed
+explicitly because it is a whole `@flow` used as a tool.
 
 Run it with `pip install circuitflow[voice-local]` and a key in the
 environment; the repository demo (`examples/voice_demo.py`) is this
@@ -305,25 +311,26 @@ app = build_app({"/voice": voice_route(session)})
 
 The step behind the voice is a real `@agent` — tools, procs, skills,
 guardrails and all. `voice_agent(model, tools=[...])` builds one
-configured for speech and sentence-streaming; pass your tools by
-reference (plain functions, `Tool` specs, or `@proc` functions) and
-the transcript goes to an agent that can *act*, then speaks what it
-computed:
+configured for speech and sentence-streaming. Pass plain functions,
+`Tool` specs and whole `@flow` flows by reference in `tools=[...]`;
+`@proc` functions need no entry at all — the agent finds every `@proc`
+in the module automatically. The transcript goes to an agent that can
+*act*, then speaks what it computed:
 
 ```python
 from circuitflow import proc
 from circuitflow.voice import voice_agent
 
+@proc(description="Look up an order by its ID. Use when the user mentions an order number.")
 def lookup_order(orderId: str) -> dict:
     """Look up an order by ID."""
     return {"orderId": orderId, "status": "shipped Tuesday"}
 
-@proc
 def restart_worker(name: str) -> str:
     """Restart a named worker. Confirmation required by the prompt."""
     ...
 
-agent = voice_agent("fast", tools=[lookup_order, restart_worker])
+agent = voice_agent("fast", tools=[restart_worker])  # lookup_order: auto-discovered @proc
 session = VoiceSession(agent, transcriber=stt, synthesizer=tts)
 
 session.turn(wav)     # "where is order 42?" -> tool called -> speaks the answer
@@ -350,7 +357,7 @@ agent = voice_agent(
           "quote prices you did not look up.",
     context=lambda: "caller's open ticket: refund for order 42",
     abilities=["web", "files"],          # granted tool groups, harness-style
-    tools=[lookup_order, restart_worker_flow],   # @proc and @flow functions are tools too
+    tools=[restart_worker_flow],   # a whole @flow as a tool (@procs need no entry)
 )
 ```
 
@@ -364,7 +371,9 @@ agent = voice_agent(
   [Sandboxing](sandbox.md)).
 - `tools=` — your functions by reference, including whole `@flow`
   flows: a flow is a callable, so delegating a spoken command to a
-  flow is passing it in this list. How the agent calls them is the
+  flow is passing it in this list. `@proc` functions are the
+  exception: list nothing — every `@proc` in the agent's module is
+  handed over automatically. How the agent calls them is the
   ordinary tool contract — schema from the signature/docstring, one
   call per invocation, results back as tool messages.
 
