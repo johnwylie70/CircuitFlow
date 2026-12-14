@@ -137,8 +137,11 @@ working either way. Everything else is platform-independent Python.
 
 ## Example: folders in, summaries out
 
-The classic batch pipeline, whole file — files node in, plain loop,
-save node out:
+Node functions are for hand-written code too — nothing about them
+needs the editor. Here is a complete batch program: read a folder,
+summarise each file, write a CSV. (Open this same file in Circuitry
+Studio and it draws as a diagram beside the code — that is an editor
+feature; the program above needs nothing but the library.)
 
 ```python
 from circuitflow import file, files, save
@@ -159,7 +162,7 @@ def process(input: dict) -> dict:
 circuitflow run process.py --input '{"folder": "inbox", "out": "out"}'
 ```
 
-## Running a generated file
+## Running a flow file
 
 ```bash
 pip install circuitflow
