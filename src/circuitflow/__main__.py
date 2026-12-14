@@ -339,6 +339,113 @@ def _cmd_worker(args) -> int:
             store.close()
 
 
+_BUNDLE_TEMPLATES = {
+    "fastapi": (
+        "from circuitflow.serve import build_app, serve\n"
+        "from {stem} import {entry} as flow_fn\n\n"
+        "app = build_app({{\"/webhook\": flow_fn}})\n\n"
+        "if __name__ == \"__main__\":\n"
+        "    serve({{\"/webhook\": flow_fn}})\n",
+        "circuitflow[serve]\n",
+        "FastAPI app (`app.py`): run `python app.py` or serve `app:app` "
+        "with uvicorn/gunicorn. POST JSON to /webhook.\n",
+    ),
+    "flask": (
+        "from circuitflow.serve import flask_app\n"
+        "from {stem} import {entry} as flow_fn\n\n"
+        "app = flask_app({{\"/webhook\": flow_fn}})\n\n"
+        "if __name__ == \"__main__\":\n"
+        "    app.run(host=\"127.0.0.1\", port=5000)\n",
+        "circuitflow[flask]\n",
+        "Flask WSGI app (`app.py`): `gunicorn 'app:app'` in production, "
+        "`python app.py` locally. POST JSON to /webhook.\n",
+    ),
+    "starlette": (
+        "from circuitflow.serve import starlette_app\n"
+        "from {stem} import {entry} as flow_fn\n\n"
+        "app = starlette_app({{\"/webhook\": flow_fn}})\n",
+        "circuitflow[starlette]\n",
+        "Starlette ASGI app (`app.py`): serve `app:app` with uvicorn. "
+        "POST JSON to /webhook.\n",
+    ),
+    "django": (
+        "from circuitflow.serve import django_urls\n"
+        "from {stem} import {entry} as flow_fn\n\n"
+        "# include in your project's urls.py:\n"
+        "#   urlpatterns += django_urls({{\"/webhook\": flow_fn}})\n"
+        "urlpatterns = django_urls({{\"/webhook\": flow_fn}})\n",
+        "circuitflow[django]\n",
+        "Django urlconf (`app.py` exports `urlpatterns`): include it from "
+        "your project's urls.py. POST JSON to /webhook.\n",
+    ),
+    "lambda": (
+        "from circuitflow.serve import lambda_handler\n"
+        "from {stem} import {entry} as flow_fn\n\n"
+        "handler = lambda_handler({{\"/webhook\": flow_fn}})\n",
+        "circuitflow\n",
+        "AWS Lambda handler (`handler.py`): zip this directory (or use "
+        "aws-lambda-py) with `handler.handler` as the entry point. "
+        "API Gateway proxy format, routed by path.\n",
+    ),
+    "stdlib": (
+        "from circuitflow.serve import serve_stdlib\n"
+        "from {stem} import {entry} as flow_fn\n\n"
+        "if __name__ == \"__main__\":\n"
+        "    serve_stdlib({{\"/webhook\": flow_fn}})\n",
+        "circuitflow\n",
+        "Zero-dependency server (`app.py`): `python app.py`. POST JSON "
+        "to /webhook. Local testing and tiny hosts.\n",
+    ),
+}
+
+
+def _cmd_bundle(args) -> int:
+    """Write a runnable deploy directory for one flow file.
+
+    The bundle is a copy of your flow file plus a generated entrypoint
+    for the target dialect, requirements, and a README — plain files
+    you own and can edit, not a packaged artifact format.
+    """
+    import re as _re
+    from pathlib import Path as _Path
+
+    try:
+        module = _load(args.file)
+    except Exception as exc:
+        print(json.dumps({"error": "load: %s: %s" % (type(exc).__name__, exc)}))
+        return 1
+    entry = args.entry or _flow_entry(module)
+    if entry is None:
+        print(json.dumps({"error": "no @flow function (or main) in %s" % args.file}))
+        return 1
+    source = _Path(args.file)
+    stem = _re.sub(r"[^0-9A-Za-z_]", "_", source.stem) or "flow"
+    if stem[0].isdigit():
+        stem = "flow_" + stem
+    out = _Path(args.out or "./bundle")
+    if out.exists() and any(out.iterdir()) and not args.force:
+        print(json.dumps({"error": "%s already exists and is not empty (pass --force)" % out}))
+        return 1
+    out.mkdir(parents=True, exist_ok=True)
+    entrypoint_name = "handler.py" if args.target == "lambda" else "app.py"
+    template, requirements, readme_line = _BUNDLE_TEMPLATES[args.target]
+    (out / (stem + ".py")).write_text(source.read_text(encoding="utf-8"), encoding="utf-8")
+    (out / entrypoint_name).write_text(
+        template.format(stem=stem, entry=entry), encoding="utf-8")
+    (out / "requirements.txt").write_text(requirements, encoding="utf-8")
+    (out / "README.md").write_text(
+        "# %s — bundled %s deployable\n\n"
+        "Flow: `%s.py` (entry `%s`). Entrypoint: `%s`.\n\n%s\n"
+        "Set credentials in the environment (never in code); see "
+        "`circuitflow` docs, Models → Credentials.\n"
+        % (source.stem, args.target, stem, entry, entrypoint_name, readme_line),
+        encoding="utf-8")
+    print(json.dumps({"bundle": str(out), "target": args.target,
+                      "entrypoint": entrypoint_name, "flow": stem + ".py",
+                      "entry": entry}))
+    return 0
+
+
 def _cmd_graph(args) -> int:
     try:
         module = _load(args.file)
@@ -499,6 +606,15 @@ def main(argv: Optional[List[str]] = None) -> int:
     worker_parser.add_argument("--record-db", default=None,
                                  help="run-record sqlite path (same default as run)")
 
+    bundle_parser = sub.add_parser("bundle", help="write a runnable deploy directory for a flow file")
+    bundle_parser.add_argument("file")
+    bundle_parser.add_argument("--target", default="fastapi",
+                                 choices=["fastapi", "flask", "starlette", "django", "lambda", "stdlib"],
+                                 help="serve dialect for the entrypoint (default: fastapi)")
+    bundle_parser.add_argument("--entry", default=None, help="entry function (default: the @flow, else main)")
+    bundle_parser.add_argument("--out", default=None, help="output directory (default: ./bundle)")
+    bundle_parser.add_argument("--force", action="store_true", help="allow a non-empty output directory")
+
     inspect_parser = sub.add_parser("inspect", help="show one recorded run with its events")
     inspect_parser.add_argument("run_id")
     inspect_parser.add_argument("--record-db", default=None,
@@ -521,6 +637,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         return _cmd_enqueue(args)
     if args.command == "worker":
         return _cmd_worker(args)
+    if args.command == "bundle":
+        return _cmd_bundle(args)
     return _cmd_graph(args)
 
 

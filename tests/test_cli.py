@@ -260,3 +260,87 @@ def test_probe_reports_a_missing_cli_honestly():
     assert info["executable"] is None
     assert "not installed" in info["notes"]
 
+
+
+def test_bundle_fastapi_writes_runnable_entrypoint(tmp_path, capsys):
+    pytest.importorskip("fastapi")
+    pytest.importorskip("httpx")
+    from circuitflow.__main__ import main
+
+    flow_file = tmp_path / "triage.py"
+    flow_file.write_text(
+        "from circuitflow import flow\n\n\n"
+        "@flow\ndef triage(input):\n"
+        "    return {'echo': input}\n",
+        encoding="utf-8",
+    )
+    out = tmp_path / "deploy"
+    assert main(["bundle", str(flow_file), "--out", str(out)]) == 0
+    assert (out / "app.py").exists()
+    assert (out / "triage.py").exists()
+    assert "circuitflow[serve]" in (out / "requirements.txt").read_text()
+
+    import importlib.util
+    import sys
+
+    spec = importlib.util.spec_from_file_location("bundle_app", out / "app.py")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["bundle_app"] = module
+    sys.path.insert(0, str(out))
+    try:
+        spec.loader.exec_module(module)
+        from fastapi.testclient import TestClient
+
+        client = TestClient(module.app, raise_server_exceptions=False)
+        resp = client.post("/webhook", json={"x": 1})
+        assert resp.status_code == 200
+        assert resp.json() == {"echo": {"x": 1}}
+    finally:
+        sys.path.remove(str(out))
+
+
+def test_bundle_lambda_handler_runs(tmp_path):
+    from circuitflow.__main__ import main
+
+    flow_file = tmp_path / "triage.py"
+    flow_file.write_text(
+        "from circuitflow import flow\n\n\n"
+        "@flow\ndef triage(input):\n"
+        "    return {'echo': input}\n",
+        encoding="utf-8",
+    )
+    out = tmp_path / "deploy"
+    assert main(["bundle", str(flow_file), "--target", "lambda",
+                 "--out", str(out)]) == 0
+    assert (out / "requirements.txt").read_text() == "circuitflow\n"
+
+    import importlib.util
+    import json as _json
+    import sys
+
+    spec = importlib.util.spec_from_file_location("bundle_handler", out / "handler.py")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["bundle_handler"] = module
+    sys.path.insert(0, str(out))
+    try:
+        spec.loader.exec_module(module)
+        result = module.handler({"path": "/webhook", "headers": {},
+                                 "body": _json.dumps({"x": 2})})
+        assert result["statusCode"] == 200
+        assert _json.loads(result["body"]) == {"echo": {"x": 2}}
+    finally:
+        sys.path.remove(str(out))
+
+
+def test_bundle_refuses_non_empty_dir_without_force(tmp_path, capsys):
+    from circuitflow.__main__ import main
+
+    flow_file = tmp_path / "triage.py"
+    flow_file.write_text("from circuitflow import flow\n\n\n@flow\ndef triage(input):\n    return input\n",
+                         encoding="utf-8")
+    out = tmp_path / "deploy"
+    out.mkdir()
+    (out / "keep.txt").write_text("mine", encoding="utf-8")
+    assert main(["bundle", str(flow_file), "--out", str(out)]) == 1
+    assert "already exists" in capsys.readouterr().out
+    assert (out / "keep.txt").read_text() == "mine"

@@ -166,6 +166,16 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="
 <code>run</code>; worker runs are recorded like <code>run</code> (same
 <code>--record-db</code>/<code>--no-record</code> flags). Claims are
 atomic, so several workers can share one queue file.</p>
+<h2
+id="circuitflow-bundle-file---target-dialect---out-dir"><code>circuitflow bundle FILE [--target DIALECT] [--out DIR]</code></h2>
+<p>Write a runnable deploy directory: a copy of the flow file, a
+generated entrypoint (<code>app.py</code>, or <code>handler.py</code>
+for lambda), <code>requirements.txt</code>, and a README. Targets:
+<code>fastapi</code> (default), <code>flask</code>,
+<code>starlette</code>, <code>django</code>, <code>lambda</code>,
+<code>stdlib</code>. <code>--entry</code> as in <code>run</code>;
+refuses a non-empty <code>--out</code> directory without
+<code>--force</code>.</p>
 <h2 id="circuitflow-graph-file"><code>circuitflow graph FILE</code></h2>
 <p>Inventory of the marked callables a module defines
 (<code>@flow</code>/<code>@agent</code>/<code>@station</code>/<code>@tool</code>/<code>@proc</code>/<code>@schedule</code>/<code>@store</code>,

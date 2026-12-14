@@ -352,3 +352,13 @@ def test_google_wire_shapes_and_parses(monkeypatch):
     assert reply.text == "hi "
     assert reply.tool_calls[0].arguments == {"orderId": "9"}
     assert reply.usage.total_tokens == 7
+
+
+def test_apple_intelligence_binding_explains_on_device_only():
+    from circuitflow.models.base import CircuitFlowError
+
+    with pytest.raises(CircuitFlowError, match="on-device"):
+        make("apple",
+             {"models": {"apple": {"provider": "apple-intelligence",
+                                   "model": "apple-intelligence"}}},
+             environ={})

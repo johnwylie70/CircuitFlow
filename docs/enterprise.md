@@ -298,9 +298,23 @@ circuitflow worker --once     # one job, then exit (CI/cron)
 
 In library code that is `circuitflow.jobs.SqliteJobQueue`
 (`enqueue`/`claim`/`complete`/`fail`) and `process_one(queue, loader,
-run_store=store)`. The one piece still to come here is ready-made
-deploy bundles; the queue above is deliberately just a file and a
-process you point at your own hosting.
+run_store=store)`.
+
+When a flow is ready to ship, `circuitflow bundle` writes a small
+deploy directory — a copy of your flow file, a generated entrypoint
+for the dialect you picked, requirements, and a README. Plain files
+you own:
+
+```bash
+circuitflow bundle triage.py --target fastapi --out deploy/
+# deploy/{triage.py, app.py, requirements.txt, README.md}
+circuitflow bundle triage.py --target lambda  --out deploy/
+# deploy/{triage.py, handler.py, requirements.txt, README.md}
+```
+
+Targets: `fastapi`, `flask`, `starlette`, `django`, `lambda`, `stdlib`.
+The bundle refuses a non-empty output directory unless `--force` —
+your files are never overwritten silently.
 
 Two integrations, a schedule, one board — the shape a small ops bot
 takes, whole:

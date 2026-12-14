@@ -65,6 +65,14 @@ circuitflow worker --once             # one job then exit
 `run` (same `--record-db`/`--no-record` flags). Claims are atomic, so
 several workers can share one queue file.
 
+## `circuitflow bundle FILE [--target DIALECT] [--out DIR]`
+
+Write a runnable deploy directory: a copy of the flow file, a generated
+entrypoint (`app.py`, or `handler.py` for lambda), `requirements.txt`,
+and a README. Targets: `fastapi` (default), `flask`, `starlette`,
+`django`, `lambda`, `stdlib`. `--entry` as in `run`; refuses a
+non-empty `--out` directory without `--force`.
+
 ## `circuitflow graph FILE`
 
 Inventory of the marked callables a module defines

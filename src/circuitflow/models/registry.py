@@ -124,6 +124,12 @@ def _make_base(
 
         return FakeModel.from_binding(dict(entry))
 
+    if provider in ("apple-intelligence", "appleintelligence", "apple"):
+        raise CircuitFlowError(
+            "Apple Intelligence has no standalone pip API — it runs on-device "
+            "in Circuitry's bundled runtimes, not in a pip-installed process. "
+            "Bind a cloud, local or CLI model instead (see docs/models.md)")
+
     if provider in ("anthropic", "google", "gemini"):
         key = _env_key(entry, provider if provider != "gemini" else "google", environ)
         if key is None and not base_url:

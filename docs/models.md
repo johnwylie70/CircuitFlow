@@ -52,6 +52,10 @@ server — only the environment differs.
   `ollama` on its native wire, and `local`, `lmstudio`, `vllm`, `llamacpp`
   or any bare `base_url` on the OpenAI-compatible wire (Strata, a proxy, an
   internal gateway — anything that speaks it).
+- **Apple Intelligence** — on-device only: there is no pip API for it,
+  so a standalone binding named `apple-intelligence` fails with that
+  explanation rather than pretending. (In Circuitry's bundled runtimes
+  it is available on device.)
 - **CLI agents** — the CLI's own login, no API key in the file. Built-ins:
   `claude-code`, `opencode`, `codex`, `gemini`, `antigravity`, `qwen`,
   `dsh`. Any other CLI goes in as a custom `command` (see

@@ -134,6 +134,11 @@ asks for one: <code>ollama</code> on its native wire, and
 <code>llamacpp</code> or any bare <code>base_url</code> on the
 OpenAI-compatible wire (Strata, a proxy, an internal gateway — anything
 that speaks it).</li>
+<li><strong>Apple Intelligence</strong> — on-device only: there is no
+pip API for it, so a standalone binding named
+<code>apple-intelligence</code> fails with that explanation rather than
+pretending. (In Circuitry’s bundled runtimes it is available on
+device.)</li>
 <li><strong>CLI agents</strong> — the CLI’s own login, no API key in the
 file. Built-ins: <code>claude-code</code>, <code>opencode</code>,
 <code>codex</code>, <code>gemini</code>, <code>antigravity</code>,
