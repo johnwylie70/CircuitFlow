@@ -622,6 +622,95 @@ class _McpClient:
                 pass
 
 
+class _McpHttpClient:
+    """MCP over Streamable HTTP: one JSON-RPC POST per message, stdlib only.
+
+    The remote sibling of `_McpClient`: initialize (capturing any
+    `Mcp-Session-Id`), then tools/list and tools/call as POSTs.
+    Responses may be plain JSON or an SSE stream whose `data:` frames
+    carry the JSON-RPC reply — both are read.
+    """
+
+    def __init__(self, url: str, headers: Optional[Mapping[str, str]] = None) -> None:
+        self._url = url
+        self._headers = dict(headers or {})
+        self._session_id: Optional[str] = None
+        self._next_id = 0
+        self._lock = threading.Lock()
+        self._request("initialize", {
+            "protocolVersion": "2024-11-05", "capabilities": {},
+            "clientInfo": {"name": "circuitflow", "version": "1.0.0"}})
+        self._notify("notifications/initialized")
+
+    def _post(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        headers = {"Content-Type": "application/json",
+                   "Accept": "application/json, text/event-stream",
+                   **self._headers}
+        if self._session_id:
+            headers["Mcp-Session-Id"] = self._session_id
+        request = urllib.request.Request(
+            self._url, data=json.dumps(payload).encode("utf-8"),
+            headers=headers, method="POST")
+        try:
+            with urllib.request.urlopen(request, timeout=60) as response:
+                session = response.headers.get("Mcp-Session-Id")
+                if session:
+                    self._session_id = session
+                raw = response.read().decode("utf-8", "replace")
+                ctype = response.headers.get("Content-Type", "")
+        except urllib.error.URLError as exc:
+            raise CircuitFlowError(
+                "MCP server at %s unreachable: %s" % (self._url, exc)) from exc
+        if not raw.strip():
+            return {}
+        if "text/event-stream" in ctype:
+            result: Dict[str, Any] = {}
+            for line in raw.splitlines():
+                if line.startswith("data:"):
+                    try:
+                        result = json.loads(line[5:].strip())
+                    except ValueError:
+                        continue
+            return result
+        try:
+            return json.loads(raw)
+        except ValueError:
+            raise CircuitFlowError(
+                "MCP server at %s answered non-JSON: %s" % (self._url, raw[:200]))
+
+    def _request(self, method: str, params: Dict[str, Any]) -> Dict[str, Any]:
+        with self._lock:
+            self._next_id += 1
+            request_id = self._next_id
+            reply = self._post({"jsonrpc": "2.0", "id": request_id,
+                                "method": method, "params": params})
+            if reply.get("id") not in (None, request_id):
+                return {}
+            if "error" in reply:
+                raise CircuitFlowError("MCP error: %s" % reply["error"])
+            return reply.get("result") or {}
+
+    def _notify(self, method: str) -> None:
+        try:
+            self._post({"jsonrpc": "2.0", "method": method})
+        except Exception:
+            pass  # initialized notification is best-effort over HTTP
+
+    def list_tools(self) -> List[Dict[str, Any]]:
+        return list(self._request("tools/list", {}).get("tools") or [])
+
+    def call_tool(self, name: str, arguments: Mapping[str, Any]) -> Any:
+        result = self._request("tools/call", {"name": name, "arguments": dict(arguments)})
+        if result.get("isError"):
+            raise CircuitFlowError("MCP tool %s failed: %s" % (name, _tool_text(result)))
+        if isinstance(result.get("structuredContent"), (dict, list)):
+            return result["structuredContent"]
+        return _tool_text(result)
+
+    def close(self) -> None:
+        pass
+
+
 def _tool_text(result: Mapping[str, Any]) -> Any:
     content = result.get("content") or []
     texts = [part.get("text", "") for part in content
@@ -646,11 +735,16 @@ class _Mcp:
         self._servers: Dict[str, Dict[str, Any]] = {}
         self._clients: List[_McpClient] = []
 
-    def register_server(self, server_id: str, command: Sequence[str],
+    def register_server(self, server_id: str, command: Optional[Sequence[str]] = None,
                         env_extra: Optional[Mapping[str, str]] = None,
-                        cwd: Optional[str] = None) -> None:
+                        cwd: Optional[str] = None, *,
+                        url: Optional[str] = None,
+                        headers: Optional[Mapping[str, str]] = None,
+                        token_env: Optional[str] = None) -> None:
+        """Register by stdio `command=` (default) or remote `url=` (Streamable HTTP)."""
         self._servers[server_id] = {
-            "command": list(command), "env": dict(env_extra or {}), "cwd": cwd}
+            "command": list(command or []), "env": dict(env_extra or {}), "cwd": cwd,
+            "url": url, "headers": dict(headers or {}), "token_env": token_env}
 
     def configure(self, config: Mapping[str, Any]) -> None:
         for server_id, spec in ((config or {}).get("servers") or {}).items():
@@ -658,6 +752,9 @@ class _Mcp:
                 "command": list(spec.get("command") or []),
                 "env": dict(spec.get("env") or {}),
                 "cwd": spec.get("cwd"),
+                "url": spec.get("url"),
+                "headers": dict(spec.get("headers") or {}),
+                "token_env": spec.get("token_env"),
             }
 
     def _spec(self, server_id: str) -> Dict[str, Any]:
@@ -670,9 +767,12 @@ class _Mcp:
             except ValueError:
                 parsed = {}
             spec = (parsed.get("servers") or parsed).get(server_id)
-            if isinstance(spec, dict) and spec.get("command"):
-                return {"command": list(spec["command"]),
-                        "env": dict(spec.get("env") or {}), "cwd": spec.get("cwd")}
+            if isinstance(spec, dict) and (spec.get("command") or spec.get("url")):
+                return {"command": list(spec.get("command") or []),
+                        "env": dict(spec.get("env") or {}), "cwd": spec.get("cwd"),
+                        "url": spec.get("url"),
+                        "headers": dict(spec.get("headers") or {}),
+                        "token_env": spec.get("token_env")}
         raise CircuitFlowError(
             "MCP server %r is not registered — mcp.register_server(%r, "
             "command=[...]), mcp.configure({\"servers\": {...}}), or the "
@@ -680,9 +780,18 @@ class _Mcp:
 
     def tools(self, server_id: str, filter: Optional[Sequence[str]] = None) -> List[Tool]:
         spec = self._spec(server_id)
-        if not spec.get("command"):
-            raise CircuitFlowError("MCP server %r has no command" % server_id)
-        client = _McpClient(spec["command"], spec.get("env"), spec.get("cwd"))
+        if spec.get("url"):
+            headers = dict(spec.get("headers") or {})
+            token_env = spec.get("token_env")
+            if token_env and os.environ.get(str(token_env)):
+                headers.setdefault("Authorization",
+                                   "Bearer " + os.environ[str(token_env)])
+            client = _McpHttpClient(str(spec["url"]), headers)  # type: ignore[assignment]
+        elif spec.get("command"):
+            client = _McpClient(spec["command"], spec.get("env"), spec.get("cwd"))  # type: ignore[assignment]
+        else:
+            raise CircuitFlowError(
+                "MCP server %r has neither command nor url" % server_id)
         self._clients.append(client)
         wanted = set(filter) if filter else None
         tools: List[Tool] = []

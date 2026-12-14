@@ -414,3 +414,58 @@ def test_mcp_serve_stdio_roundtrip():
     assert "inputSchema" in by_id[2]["result"]["tools"][0]
     assert by_id[3]["result"]["structuredContent"] == {"orderId": "42", "status": "shipped"}
     assert by_id[4]["error"]["code"] == -32602
+
+
+def test_mcp_remote_http_tools():
+    import json as _json
+    import threading
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    seen = {"session": None}
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_POST(self):
+            length = int(self.headers.get("Content-Length") or 0)
+            payload = _json.loads(self.rfile.read(length) or b"{}")
+            method = payload.get("method")
+            if method == "initialize":
+                body = _json.dumps({"jsonrpc": "2.0", "id": payload["id"],
+                                    "result": {"protocolVersion": "2024-11-05",
+                                               "capabilities": {"tools": {}}}}).encode()
+                self.send_response(200)
+                self.send_header("Mcp-Session-Id", "sess-1")
+            elif method == "tools/list":
+                seen["session"] = self.headers.get("Mcp-Session-Id")
+                body = _json.dumps({"jsonrpc": "2.0", "id": payload["id"], "result": {
+                    "tools": [{"name": "lookup", "description": "Lookup",
+                               "inputSchema": {"type": "object", "properties": {}}}]}}).encode()
+                self.send_response(200)
+            elif method == "tools/call":
+                body = _json.dumps({"jsonrpc": "2.0", "id": payload["id"], "result": {
+                    "structuredContent": {"orderId": "42", "status": "shipped"}}}).encode()
+                self.send_response(200)
+            else:
+                body = b""
+                self.send_response(202)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    try:
+        from circuitflow import mcp as mcp_mod
+
+        url = "http://127.0.0.1:%d/mcp" % httpd.server_address[1]
+        mcp_mod.register_server("remote", url=url)
+        tools = mcp_mod.tools("remote")
+        assert [t.tool_name for t in tools] == ["lookup"]
+        assert seen["session"] == "sess-1"
+        assert tools[0].fn(orderId="42") == {"orderId": "42", "status": "shipped"}
+    finally:
+        httpd.shutdown()
+        mcp_mod.close_all()

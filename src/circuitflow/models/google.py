@@ -13,7 +13,7 @@ import json
 from typing import Any, Dict, List, Optional, Sequence
 
 from .base import ProviderDown, Reply, ToolCall, Usage
-from .transport import request_json
+from .transport import request_json, stream_sse_json
 
 
 def _text_of(content: Any) -> str:
@@ -112,6 +112,76 @@ class GoogleModel:
             "%s/v1beta/models/%s:generateContent" % (self.base_url, self.name),
             payload=body, headers=headers, timeout=self.timeout, model=self.name)
         return self._parse(data)
+
+    def stream_complete(self, messages, tools=None, **kwargs):
+        """Yield text deltas from Gemini's SSE stream, closing with the
+        assembled final Reply (functionCall parts become ToolCalls)."""
+        system_parts: List[str] = []
+        contents: List[Dict[str, Any]] = []
+        for message in messages:
+            role = str(message.get("role") or "user")
+            if role == "system":
+                text = _text_of(message.get("content"))
+                if text:
+                    system_parts.append(text)
+            elif role == "tool":
+                contents.append({"role": "user", "parts": [{"functionResponse": {
+                    "name": str(message.get("name") or "tool"),
+                    "response": {"result": _text_of(message.get("content"))},
+                }}]})
+            elif role == "assistant":
+                contents.append({"role": "model", "parts": _parts(message)})
+            else:
+                contents.append({"role": "user", "parts": _parts(message)})
+        body: Dict[str, Any] = {"contents": contents}
+        if system_parts:
+            body["systemInstruction"] = {"parts": [{"text": "\n\n".join(system_parts)}]}
+        google_tools = _convert_tools(tools)
+        if google_tools:
+            body["tools"] = google_tools
+        generation = kwargs.pop("generationConfig", None)
+        if generation:
+            body["generationConfig"] = generation
+        for key, value in kwargs.items():
+            if value is not None:
+                body[key] = value
+        headers = dict(self.headers)
+        if self.api_key:
+            headers["x-goog-api-key"] = self.api_key
+        texts: List[str] = []
+        calls: List[ToolCall] = []
+        finish = ""
+        usage_raw: Dict[str, Any] = {}
+        url = "%s/v1beta/models/%s:streamGenerateContent?alt=sse" % (self.base_url, self.name)
+        for chunk in stream_sse_json(url, payload=body, headers=headers,
+                                     timeout=self.timeout, model=self.name):
+            if chunk.get("usageMetadata"):
+                usage_raw = chunk["usageMetadata"]
+            candidates = chunk.get("candidates") or []
+            if not candidates:
+                continue
+            candidate = candidates[0]
+            finish = str(candidate.get("finishReason") or finish)
+            for part in (candidate.get("content") or {}).get("parts") or []:
+                if not isinstance(part, dict):
+                    continue
+                if part.get("text"):
+                    texts.append(part["text"])
+                    yield {"type": "text", "delta": part["text"]}
+                call = part.get("functionCall")
+                if isinstance(call, dict):
+                    arguments = call.get("args")
+                    calls.append(ToolCall(
+                        id=str(part.get("id") or ("call_%d" % len(calls))),
+                        name=str(call.get("name") or ""),
+                        arguments=arguments if isinstance(arguments, dict) else {},
+                        raw_arguments=json.dumps(arguments or {})))
+        yield {"type": "reply", "reply": Reply(
+            text="".join(texts), tool_calls=calls,
+            usage=Usage(prompt_tokens=int(usage_raw.get("promptTokenCount") or 0),
+                        completion_tokens=int(usage_raw.get("candidatesTokenCount") or 0),
+                        total_tokens=int(usage_raw.get("totalTokenCount") or 0)),
+            finish_reason=finish)}
 
     def _parse(self, data: Dict[str, Any]) -> Reply:
         candidates = data.get("candidates") or []

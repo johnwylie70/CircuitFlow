@@ -114,3 +114,47 @@ def request_json(
     if not isinstance(data, dict):
         raise ProviderDown("%s answered with a non-object JSON body" % url)
     return data
+
+
+def stream_sse_json(url: str, payload: Dict[str, Any],
+                    headers: Optional[Dict[str, str]] = None,
+                    timeout: float = 120.0, model: str = ""):
+    """POST and yield each `data:` JSON payload from a text/event-stream.
+
+    The streaming sibling of request_json: same error classification on
+    open, then one parsed object per data line until `[DONE]`/EOF.
+    Malformed lines are skipped (providers emit keep-alive comments).
+    """
+    request_headers = {"Accept": "text/event-stream",
+                       "Content-Type": "application/json"}
+    request_headers.update(headers or {})
+    request = urllib.request.Request(
+        url, data=json.dumps(payload).encode("utf-8"),
+        headers=request_headers, method="POST")
+    try:
+        response = urllib.request.urlopen(request, timeout=timeout)
+    except urllib.error.HTTPError as exc:
+        try:
+            detail = exc.read().decode("utf-8", "replace")
+        except Exception:
+            detail = ""
+        raise _classify(exc.code, detail, exc.reason, url, model, exc.headers) from None
+    except urllib.error.URLError as exc:
+        reason = getattr(exc, "reason", exc)
+        raise ProviderDown(
+            "cannot reach %s (%s) — check the URL and that the server is running"
+            % (url, reason)) from None
+    with response:
+        for raw_line in response:
+            line = raw_line.decode("utf-8", "replace").strip()
+            if not line.startswith("data:"):
+                continue
+            data_text = line[5:].strip()
+            if data_text == "[DONE]":
+                break
+            if not data_text:
+                continue
+            try:
+                yield json.loads(data_text)
+            except ValueError:
+                continue

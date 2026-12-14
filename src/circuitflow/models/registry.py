@@ -239,6 +239,13 @@ class BudgetModel:
         self.spent_tokens += int(getattr(usage, "total_tokens", 0) or 0)
         return reply
 
+    def stream_complete(self, messages, tools=None, **kwargs):
+        for event in self._inner.stream_complete(messages, tools, **kwargs):
+            if event.get("type") == "reply":
+                usage = getattr(event["reply"], "usage", None)
+                self.spent_tokens += int(getattr(usage, "total_tokens", 0) or 0)
+            yield event
+
     def session(self, *args, **kwargs):  # CLI delegation passthrough
         return self._inner.session(*args, **kwargs)
 
@@ -265,6 +272,20 @@ class FallbackModel:
             return self._primary.complete(messages, tools, **kwargs)
         except (RateLimit, ProviderDown):
             return self._fallback.complete(messages, tools, **kwargs)
+
+    def stream_complete(self, messages, tools=None, **kwargs):
+        from .base import ProviderDown, RateLimit
+
+        try:
+            iterator = iter(self._primary.stream_complete(messages, tools, **kwargs))
+            first = next(iterator)
+        except StopIteration:
+            return
+        except (RateLimit, ProviderDown):
+            yield from self._fallback.stream_complete(messages, tools, **kwargs)
+            return
+        yield first
+        yield from iterator
 
     def session(self, *args, **kwargs):
         return self._primary.session(*args, **kwargs)

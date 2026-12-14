@@ -24,7 +24,7 @@ def test_the_public_names_exist():
         "build_lane_agents", "run_lane_agents", "set_default_model", "stash_result", "station_agent", "station_tool",
         "http", "gather", "wait", "file", "files", "save", "ui", "vectorstore", "mcp",
         "env", "schedule", "next_run", "store",
-        "board", "knowledge", "models", "imgops", "database", "notify", "vision", "tovec", "pdf", "serve", "report", "stores", "plugin", "runstore", "parks", "scheduler", "telemetry", "evalkit", "jobs", "sandbox", "guardrails", "voice", "__version__",
+        "board", "knowledge", "models", "imgops", "database", "notify", "vision", "tovec", "pdf", "serve", "report", "stores", "plugin", "runstore", "parks", "scheduler", "telemetry", "evalkit", "jobs", "sandbox", "guardrails", "voice", "skills", "__version__",
     ]
     for name in circuitflow.__all__:
         assert hasattr(circuitflow, name)
@@ -86,6 +86,8 @@ def test_importing_circuitflow_pulls_no_third_party():
 
     code = (
         "import sys, circuitflow\n"
+        "missing = [n for n in circuitflow.__all__ if not hasattr(circuitflow, n)]\n"
+        "assert not missing, missing\n"
         "from circuitflow import imgops, vision, database, pdf, tovec, notify\n"
         "bad = [m for m in ('PIL', 'cv2', 'numpy', 'onnxruntime', 'sqlalchemy',"
         " 'weasyprint', 'vtracer', 'snipbg', 'rapidocr', 'pytesseract', 'rembg')"

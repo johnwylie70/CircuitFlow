@@ -14,7 +14,7 @@ import json
 from typing import Any, Dict, List, Optional, Sequence
 
 from .base import ProviderDown, Reply, ToolCall, Usage
-from .transport import request_json
+from .transport import request_json, stream_sse_json
 
 ANTHROPIC_VERSION = "2023-06-01"
 
@@ -129,6 +129,102 @@ class AnthropicModel:
             self.base_url + "/v1/messages", payload=body, headers=headers,
             timeout=self.timeout, model=self.name)
         return self._parse(data)
+
+    def stream_complete(self, messages, tools=None, **kwargs):
+        """Yield text deltas as Anthropic streams them, closing with the
+        assembled final Reply (text blocks + tool_use blocks)."""
+        system_parts: List[str] = []
+        converted: List[Dict[str, Any]] = []
+        for message in messages:
+            role = str(message.get("role") or "user")
+            if role == "system":
+                content = message.get("content")
+                if isinstance(content, list):
+                    system_parts.append("".join(
+                        p.get("text", "") if isinstance(p, dict) else str(p) for p in content))
+                elif content:
+                    system_parts.append(str(content))
+            elif role == "tool":
+                converted.append(_tool_result_block(message))
+            elif role == "assistant":
+                converted.append(_assistant_blocks(message))
+            else:
+                converted.append({"role": "user", "content": message.get("content") or ""})
+        body: Dict[str, Any] = {
+            "model": self.name,
+            "max_tokens": int(kwargs.pop("max_tokens", self.max_tokens)),
+            "messages": converted, "stream": True,
+        }
+        if system_parts:
+            body["system"] = "\n\n".join(system_parts)
+        anthropic_tools = _convert_tools(tools)
+        if anthropic_tools:
+            body["tools"] = anthropic_tools
+        for key, value in kwargs.items():
+            if value is not None:
+                body[key] = value
+        headers = dict(self.headers)
+        headers["anthropic-version"] = ANTHROPIC_VERSION
+        if self.api_key:
+            headers["x-api-key"] = self.api_key
+        blocks: Dict[int, Dict[str, Any]] = {}
+        usage_in = 0
+        usage_out = 0
+        stop_reason = ""
+        for event in stream_sse_json(self.base_url + "/v1/messages", payload=body,
+                                     headers=headers, timeout=self.timeout,
+                                     model=self.name):
+            etype = event.get("type")
+            if etype == "message_start":
+                usage_in = int(((event.get("message") or {}).get("usage") or {})
+                               .get("input_tokens") or 0)
+            elif etype == "content_block_start":
+                block = event.get("content_block") or {}
+                idx = int(event.get("index") or 0)
+                if block.get("type") == "tool_use":
+                    blocks[idx] = {"kind": "tool", "id": block.get("id", ""),
+                                   "name": block.get("name", ""), "input_json": ""}
+                else:
+                    blocks[idx] = {"kind": "text", "text": ""}
+                    if block.get("text"):
+                        blocks[idx]["text"] = block["text"]
+                        yield {"type": "text", "delta": block["text"]}
+            elif etype == "content_block_delta":
+                idx = int(event.get("index") or 0)
+                delta = event.get("delta") or {}
+                slot = blocks.setdefault(idx, {"kind": "text", "text": ""})
+                if delta.get("type") == "text_delta" and delta.get("text"):
+                    slot["text"] += delta["text"]
+                    yield {"type": "text", "delta": delta["text"]}
+                elif delta.get("type") == "input_json_delta":
+                    slot["input_json"] += delta.get("partial_json") or ""
+            elif etype == "message_delta":
+                delta = event.get("delta") or {}
+                stop_reason = str(delta.get("stop_reason") or stop_reason)
+                usage_out = int(((event.get("usage") or {}).get("output_tokens")
+                                 or usage_out))
+            elif etype == "message_stop":
+                break
+        texts = []
+        calls = []
+        for idx in sorted(blocks):
+            slot = blocks[idx]
+            if slot["kind"] == "text":
+                texts.append(slot["text"])
+            else:
+                try:
+                    arguments = json.loads(slot["input_json"]) if slot["input_json"] else {}
+                except ValueError:
+                    arguments = {}
+                calls.append(ToolCall(
+                    id=slot["id"] or ("call_%d" % idx), name=slot["name"],
+                    arguments=arguments if isinstance(arguments, dict) else {},
+                    raw_arguments=slot["input_json"]))
+        yield {"type": "reply", "reply": Reply(
+            text="".join(texts), tool_calls=calls,
+            usage=Usage(prompt_tokens=usage_in, completion_tokens=usage_out,
+                        total_tokens=usage_in + usage_out),
+            finish_reason=stop_reason)}
 
     def _parse(self, data: Dict[str, Any]) -> Reply:
         blocks = data.get("content") or []

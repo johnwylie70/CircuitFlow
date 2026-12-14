@@ -60,3 +60,10 @@ class FakeModel:
         if isinstance(value, Reply):
             return value
         return Reply(text="" if value is None else str(value))
+
+    def stream_complete(self, messages, tools=None, **kwargs):
+        """The fake's reply as one text delta + the final reply event."""
+        reply = self.complete(messages, tools, **kwargs)
+        if reply.text:
+            yield {"type": "text", "delta": reply.text}
+        yield {"type": "reply", "reply": reply}

@@ -182,6 +182,8 @@ def agent(
     prompt_file: Optional[str] = None,
     input_guards: Any = None,
     output_guards: Any = None,
+    on_token: Any = None,
+    skills: Any = None,
 ) -> Any:
     """Decorator: a function that is one model step.
 
@@ -222,6 +224,11 @@ def agent(
         annotation = output_type if output_type is not None else _return_type(fn)
         from .guardrails import normalise_guards as _norm_guards
 
+        from .skills import _coerce_skills, render_skills
+
+        skill_text = render_skills(_coerce_skills(skills))
+        if skill_text:
+            prompt = prompt + "\n\n" + skill_text if prompt else skill_text
         in_guards = _norm_guards(input_guards, "input_guards")
         out_guards = _norm_guards(output_guards, "output_guards")
 
@@ -266,7 +273,18 @@ def agent(
                 {"role": "user", "content": user_text},
             ]
             for _ in range(max_steps):
-                reply = provider.complete(messages, tools=schemas or None)
+                if on_token is not None and hasattr(provider, "stream_complete"):
+                    reply = None
+                    for event in provider.stream_complete(messages, tools=schemas or None):
+                        if event.get("type") == "text" and event.get("delta"):
+                            on_token(event["delta"])
+                        elif event.get("type") == "reply":
+                            reply = event["reply"]
+                    if reply is None:
+                        raise CircuitFlowError(
+                            "%s stream ended without a reply" % fn.__name__)
+                else:
+                    reply = provider.complete(messages, tools=schemas or None)
                 if not reply.tool_calls:
                     result = _coerce(reply.text, annotation)
                     if out_guards:

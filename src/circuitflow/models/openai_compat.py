@@ -13,7 +13,7 @@ import json
 from typing import Any, Dict, List, Optional, Sequence
 
 from .base import ProviderDown, Reply, ToolCall, Usage
-from .transport import request_json
+from .transport import request_json, stream_sse_json
 
 #: Where each provider lives when the caller only names it.
 BASE_URLS = {
@@ -107,6 +107,70 @@ class OpenAICompatModel:
             model=self.name,
         )
         return self._parse(data)
+
+    def stream_complete(self, messages, tools=None, **kwargs):
+        """Yield {"type": "text", "delta": str} events, closing with
+        {"type": "reply", "reply": Reply} — token streaming for UIs and
+        @agent(on_token=...). Tool-call fragments are accumulated by
+        index and surface only on the final reply."""
+        effort = kwargs.pop("effort", self.effort)
+        body: Dict[str, Any] = {"model": self.name, "messages": list(messages),
+                                "stream": True}
+        if tools:
+            body["tools"] = list(tools)
+            body.setdefault("tool_choice", "auto")
+        for key, value in kwargs.items():
+            if value is not None:
+                body[key] = value
+        if effort and effort != "off" and "reasoning_effort" not in body:
+            body["reasoning_effort"] = effort
+        texts: List[str] = []
+        fragments: Dict[int, Dict[str, Any]] = {}
+        finish_reason = ""
+        usage_raw: Dict[str, Any] = {}
+        for chunk in stream_sse_json(self.base_url + "/chat/completions",
+                                     payload=body, headers=self._headers(),
+                                     timeout=self.timeout, model=self.name):
+            if chunk.get("usage"):
+                usage_raw = chunk["usage"]
+            choices = chunk.get("choices") or []
+            if not choices:
+                continue
+            choice = choices[0]
+            delta = choice.get("delta") or {}
+            content = delta.get("content")
+            if isinstance(content, str) and content:
+                texts.append(content)
+                yield {"type": "text", "delta": content}
+            elif isinstance(content, list):
+                for part in content:
+                    if isinstance(part, dict) and part.get("text"):
+                        texts.append(part["text"])
+                        yield {"type": "text", "delta": part["text"]}
+            for frag in delta.get("tool_calls") or []:
+                slot = fragments.setdefault(int(frag.get("index") or 0),
+                                            {"id": "", "name": "", "arguments": ""})
+                if frag.get("id"):
+                    slot["id"] = frag["id"]
+                fn = frag.get("function") or {}
+                if fn.get("name"):
+                    slot["name"] = fn["name"]
+                if fn.get("arguments"):
+                    slot["arguments"] += fn["arguments"]
+            if choice.get("finish_reason"):
+                finish_reason = str(choice["finish_reason"])
+        calls = [
+            ToolCall(id=slot["id"] or ("call_%d" % i), name=slot["name"],
+                     arguments=_argdict(slot["arguments"]),
+                     raw_arguments=slot["arguments"])
+            for i, slot in sorted(fragments.items())
+        ]
+        yield {"type": "reply", "reply": Reply(
+            text="".join(texts), tool_calls=calls,
+            usage=Usage(prompt_tokens=int(usage_raw.get("prompt_tokens") or 0),
+                        completion_tokens=int(usage_raw.get("completion_tokens") or 0),
+                        total_tokens=int(usage_raw.get("total_tokens") or 0)),
+            finish_reason=finish_reason)}
 
     def _headers(self) -> Dict[str, str]:
         headers = dict(self.headers)

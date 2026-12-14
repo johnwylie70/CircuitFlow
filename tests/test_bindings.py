@@ -362,3 +362,98 @@ def test_apple_intelligence_binding_explains_on_device_only():
              {"models": {"apple": {"provider": "apple-intelligence",
                                    "model": "apple-intelligence"}}},
              environ={})
+
+
+def test_anthropic_streaming_assembles_reply(monkeypatch):
+    import circuitflow.models.anthropic as anthropic_mod
+
+    def fake_stream(url, payload=None, headers=None, timeout=0, model=""):
+        assert payload["stream"] is True
+        yield {"type": "message_start", "message": {"usage": {"input_tokens": 5}}}
+        yield {"type": "content_block_start", "index": 0,
+               "content_block": {"type": "text", "text": ""}}
+        yield {"type": "content_block_delta", "index": 0,
+               "delta": {"type": "text_delta", "text": "Hel"}}
+        yield {"type": "content_block_delta", "index": 0,
+               "delta": {"type": "text_delta", "text": "lo"}}
+        yield {"type": "content_block_start", "index": 1,
+               "content_block": {"type": "tool_use", "id": "t1",
+                                 "name": "lookup", "input": {}}}
+        yield {"type": "content_block_delta", "index": 1,
+               "delta": {"type": "input_json_delta", "partial_json": '{"x": 2}'}}
+        yield {"type": "message_delta", "delta": {"stop_reason": "tool_use"},
+               "usage": {"output_tokens": 9}}
+        yield {"type": "message_stop"}
+
+    monkeypatch.setattr(anthropic_mod, "stream_sse_json", fake_stream)
+    events = list(anthropic_mod.AnthropicModel("c").stream_complete(
+        [{"role": "user", "content": "hi"}]))
+    deltas = [e["delta"] for e in events if e["type"] == "text"]
+    assert deltas == ["Hel", "lo"]
+    reply = events[-1]["reply"]
+    assert reply.text == "Hello"
+    assert reply.tool_calls[0].arguments == {"x": 2}
+    assert reply.usage.total_tokens == 14
+
+
+def test_google_streaming_assembles_reply(monkeypatch):
+    import circuitflow.models.google as google_mod
+
+    def fake_stream(url, payload=None, headers=None, timeout=0, model=""):
+        assert "streamGenerateContent" in url and "alt=sse" in url
+        yield {"candidates": [{"content": {"parts": [{"text": "Hel"}]}}]}
+        yield {"candidates": [{"content": {"parts": [
+            {"text": "lo"},
+            {"functionCall": {"name": "lookup", "args": {"x": 3}}}]},
+            "finishReason": "STOP"}],
+            "usageMetadata": {"promptTokenCount": 4, "candidatesTokenCount": 5,
+                              "totalTokenCount": 9}}
+
+    monkeypatch.setattr(google_mod, "stream_sse_json", fake_stream)
+    events = list(google_mod.GoogleModel("g").stream_complete(
+        [{"role": "user", "content": "hi"}]))
+    reply = events[-1]["reply"]
+    assert reply.text == "Hello"
+    assert reply.tool_calls[0].arguments == {"x": 3}
+    assert reply.usage.total_tokens == 9
+
+
+def test_openai_streaming_assembles_reply(monkeypatch):
+    import circuitflow.models.openai_compat as compat
+
+    def fake_stream(url, payload=None, headers=None, timeout=0, model=""):
+        assert payload["stream"] is True
+        yield {"choices": [{"delta": {"content": "Hel"}}]}
+        yield {"choices": [{"delta": {"content": "lo", "tool_calls": [
+            {"index": 0, "id": "c1", "function": {"name": "lookup",
+                                                  "arguments": '{"x":'}}]}}]}
+        yield {"choices": [{"delta": {"tool_calls": [
+            {"index": 0, "function": {"arguments": " 1}"}}]},
+            "finish_reason": "tool_calls"}],
+            "usage": {"prompt_tokens": 3, "completion_tokens": 4, "total_tokens": 7}}
+
+    monkeypatch.setattr(compat, "stream_sse_json", fake_stream)
+    events = list(compat.OpenAICompatModel("m").stream_complete(
+        [{"role": "user", "content": "hi"}]))
+    reply = events[-1]["reply"]
+    assert reply.text == "Hello"
+    assert reply.tool_calls[0].arguments == {"x": 1}
+    assert reply.usage.total_tokens == 7
+
+
+def test_agent_on_token_streams_fake_reply():
+    from circuitflow import agent, models
+
+    deltas = []
+
+    @agent(model="fast", on_token=deltas.append)
+    def classify(ticket: str) -> str:
+        """Classify."""
+
+    models.configure({"models": {"fast": {"provider": "fake",
+                                          "replies": ["urgent"]}}})
+    try:
+        assert classify("down") == "urgent"
+    finally:
+        models.configure({})
+    assert deltas == ["urgent"]

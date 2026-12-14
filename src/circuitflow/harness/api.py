@@ -74,12 +74,19 @@ def harness(
     context_share: float = 0.55,
     sandbox: Any = None,
     tool_guards: Any = None,
+    skills: Any = None,
 ) -> Any:
     """Decorator: a function that runs a headless coding-harness session."""
 
     def decorate(fn: F) -> F:
         module_dir = _module_dir(fn)
         prompt = _brief_text(brief, brief_file, module_dir, fn)
+        if skills:
+            from circuitflow.skills import _coerce_skills, render_skills
+
+            rendered = render_skills(_coerce_skills(skills))
+            if rendered:
+                prompt = prompt + "\n\n" + rendered if prompt else rendered
         if not prompt.strip():
             raise CircuitFlowError(
                 "@harness %r needs a brief: pass brief=, brief_file=, or write a docstring"
