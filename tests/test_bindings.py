@@ -155,3 +155,46 @@ def test_configure_sets_the_process_default():
         assert models.get("x").name == "qwen4"
     finally:
         models.configure({})
+
+
+# ── cloud credentials: explicit key= and the conventional fallback ─────────
+# (docs/models.md asserts both forms; these lock them in lockstep.)
+
+def test_cloud_explicit_key_names_the_env_var():
+    model = make(
+        "cloud",
+        {"models": {"cloud": {"provider": "openrouter",
+                              "model": "deepseek/deepseek-chat",
+                              "key": "OPENROUTER_API_KEY"}}},
+        environ={"OPENROUTER_API_KEY": "sk-explicit"},
+    )
+    assert isinstance(model, OpenAICompatModel)
+    assert model.api_key == "sk-explicit"
+
+
+def test_cloud_explicit_key_missing_from_env_names_the_variable():
+    with pytest.raises(AuthError, match="MY_LLM_KEY"):
+        make(
+            "cloud",
+            {"models": {"cloud": {"provider": "openai", "model": "gpt-4o-mini",
+                                  "key": "MY_LLM_KEY"}}},
+            environ={},
+        )
+
+
+def test_cloud_omitted_key_falls_back_to_convention():
+    model = make(
+        "cloud",
+        {"models": {"cloud": {"provider": "openai", "model": "gpt-4o-mini"}}},
+        environ={"OPENAI_API_KEY": "sk-conventional"},
+    )
+    assert model.api_key == "sk-conventional"
+
+
+def test_cloud_no_key_anywhere_fails_naming_the_conventional_var():
+    with pytest.raises(AuthError, match="OPENAI_API_KEY"):
+        make(
+            "cloud",
+            {"models": {"cloud": {"provider": "openai", "model": "gpt-4o-mini"}}},
+            environ={},
+        )
