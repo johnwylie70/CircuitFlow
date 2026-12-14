@@ -120,9 +120,11 @@ all of it.</p>
 <tbody>
 <tr>
 <td>HTTP / Action</td>
-<td><code>http.post(url, method="POST", body=...)</code> — JSON
-responses parse; HTTP errors return
-<code>{"error", "status", "data"}</code> instead of raising</td>
+<td><code>http.post(url, method="POST", body=...)</code>, plus
+<code>get</code>/<code>put</code>/<code>patch</code>/<code>delete</code>/<code>request(...)</code>
+and <code>http.configure(CONFIG)</code> defaults — JSON responses parse;
+HTTP errors return <code>{"error", "status", "data"}</code> instead of
+raising</td>
 </tr>
 <tr>
 <td>Fork / Join</td>
@@ -156,17 +158,22 @@ CSV</td>
 </tr>
 <tr>
 <td>Vector Store (as a step)</td>
-<td><code>vectorstore.search(store, query=..., top_k=...)</code></td>
+<td><code>vectorstore.search(store, query=..., top_k=...)</code> —
+<code>register(name, store)</code> / <code>configure(CONFIG)</code> /
+<code>get(name)</code></td>
 </tr>
 <tr>
 <td>MCP</td>
-<td><code>mcp.tools(server_id, filter=[...])</code></td>
+<td><code>mcp.tools(server_id, filter=[...])</code> — servers via
+<code>register_server(id, command=[...])</code> or
+<code>configure(CONFIG)</code>, <code>close_all()</code> to stop
+them</td>
 </tr>
 <tr>
 <td>Trigger (schedule)</td>
 <td><code>@schedule(cron="30 9 * * *")</code>,
-<code>@schedule(every=60)</code>,
-<code>@schedule(daily="09:30")</code></td>
+<code>@schedule(every=60)</code>, <code>@schedule(daily="09:30")</code>;
+<code>next_run(spec_or_fn)</code> says when one fires next</td>
 </tr>
 <tr>
 <td>(anywhere)</td>
@@ -225,9 +232,10 @@ without its extra fails naming the exact
 <td>Image Ops</td>
 <td><code>imgops</code></td>
 <td><code>[images]</code></td>
-<td>resize/rotate/flip/crop/convert/strip-metadata/watermark/layers/icon
-sets (Pillow); canny/threshold/find-contours/detect-shapes (OpenCV,
-numpy fallback)</td>
+<td><code>resize</code>/<code>rotate</code>/<code>flip</code>/<code>crop</code>/<code>convert</code>/<code>strip_metadata</code>/<code>watermark</code>/<code>layers</code>/<code>favicon_set</code>/<code>app_icon_set</code>
+(Pillow);
+<code>canny</code>/<code>edge_detect</code>/<code>threshold</code>/<code>find_contours</code>/<code>detect_shapes</code>
+(OpenCV, numpy fallback)</td>
 </tr>
 <tr>
 <td>Database (non-sqlite)</td>
@@ -266,8 +274,9 @@ present</td>
 <td>Integration (API endpoint)</td>
 <td><code>plugin</code></td>
 <td>— (stdlib)</td>
-<td>Connect a service by its OpenAPI description; its operations become
-callables and agent Tools (below)</td>
+<td><code>load_plugin(manifest, …)</code> → <code>Plugin</code>: connect
+a service by its OpenAPI description; its operations become callables
+and agent Tools (below)</td>
 </tr>
 <tr>
 <td>Webhook serve</td>
@@ -275,7 +284,12 @@ callables and agent Tools (below)</td>
 <td><code>[serve]</code> FastAPI, <code>[flask]</code>,
 <code>[django]</code>, <code>[starlette]</code> (Lambda/stdlib:
 none)</td>
-<td>Every dialect, one contract — POST JSON in, flow result out (see <a
+<td><code>build_app</code>/<code>webhook_app</code>/<code>serve</code>
+(FastAPI), <code>flask_app</code>/<code>serve_flask</code>,
+<code>django_view</code>/<code>django_urls</code>,
+<code>starlette_app</code>, <code>lambda_handler</code> (no extra),
+<code>stdlib_handler</code>/<code>serve_stdlib</code> (no extra) — every
+dialect, one contract: POST JSON in, flow result out (see <a
 href="enterprise.html#deploying-apis-and-workers">In production</a>)</td>
 </tr>
 <tr>
@@ -291,9 +305,9 @@ hints so <code>save.files</code> names it</td>
 <td><code>stores</code></td>
 <td><code>[stores]</code></td>
 <td>Chroma behind the knowledge <code>search()</code> protocol:
-<code>chroma_store(name, documents, path)</code> in code, or
-<code>register_engines()</code> + <code>CONFIG["stores"]</code> with
-<code>engine="chroma"</code></td>
+<code>chroma_store(name, documents, path)</code> (a
+<code>ChromaStore</code>) in code, or <code>register_engines()</code> +
+<code>CONFIG["stores"]</code> with <code>engine="chroma"</code></td>
 </tr>
 <tr>
 <td>Chat</td>

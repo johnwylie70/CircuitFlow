@@ -39,16 +39,16 @@ Standard library only — `pip install circuitflow` covers all of it.
 
 | Node | Python |
 |---|---|
-| HTTP / Action | `http.post(url, method="POST", body=...)` — JSON responses parse; HTTP errors return `{"error", "status", "data"}` instead of raising |
+| HTTP / Action | `http.post(url, method="POST", body=...)`, plus `get`/`put`/`patch`/`delete`/`request(...)` and `http.configure(CONFIG)` defaults — JSON responses parse; HTTP errors return `{"error", "status", "data"}` instead of raising |
 | Fork / Join | `gather(branch_a(input), branch_b(input))` — collects branch results, in order |
 | Wait | `wait.seconds(n)` / `wait.until(iso)` |
 | File | `file.read(path)` / `file.write(path, data)` |
 | Files | `files.iterate(dir)` / `files.collect(dir, items)` |
 | Save | `save.files(dest, items)` — tabular data saves as one CSV |
 | Confirmation / Choice / Form / Message / File Upload | `ui.confirm()`, `ui.choice([...])`, `ui.form([...])`, `ui.message(...)`, `ui.file()` |
-| Vector Store (as a step) | `vectorstore.search(store, query=..., top_k=...)` |
-| MCP | `mcp.tools(server_id, filter=[...])` |
-| Trigger (schedule) | `@schedule(cron="30 9 * * *")`, `@schedule(every=60)`, `@schedule(daily="09:30")` |
+| Vector Store (as a step) | `vectorstore.search(store, query=..., top_k=...)` — `register(name, store)` / `configure(CONFIG)` / `get(name)` |
+| MCP | `mcp.tools(server_id, filter=[...])` — servers via `register_server(id, command=[...])` or `configure(CONFIG)`, `close_all()` to stop them |
+| Trigger (schedule) | `@schedule(cron="30 9 * * *")`, `@schedule(every=60)`, `@schedule(daily="09:30")`; `next_run(spec_or_fn)` says when one fires next |
 | (anywhere) | `env("API_KEY")` |
 
 ```python
@@ -87,16 +87,16 @@ standard-library-only.
 
 | Node | Module | Extra | What it does |
 |---|---|---|---|
-| Image Ops | `imgops` | `[images]` | resize/rotate/flip/crop/convert/strip-metadata/watermark/layers/icon sets (Pillow); canny/threshold/find-contours/detect-shapes (OpenCV, numpy fallback) |
+| Image Ops | `imgops` | `[images]` | `resize`/`rotate`/`flip`/`crop`/`convert`/`strip_metadata`/`watermark`/`layers`/`favicon_set`/`app_icon_set` (Pillow); `canny`/`edge_detect`/`threshold`/`find_contours`/`detect_shapes` (OpenCV, numpy fallback) |
 | Database (non-sqlite) | `database` | `[db]` | `database.query(sql, params, engine=..., dsn=...)` / `execute(...)` via SQLAlchemy; sqlite works stdlib-only |
 | Send Message | `notify` | — (stdlib) | `notify.send(text, channel="slack"\|"discord"\|"teams"\|"telegram"\|"email", ...)`; credentials from the environment |
 | Vision (OCR, remove-background) | `vision` | `[vision]` | RapidOCR + snipbg (pip-only); pytesseract/rembg fall back when present |
 | To Vector | `tovec` | `[tovec]` | raster → SVG via vtracer |
 | PDF | `pdf` | `[docs]` | `pdf.render(html)` → PDF bytes via weasyprint |
-| Integration (API endpoint) | `plugin` | — (stdlib) | Connect a service by its OpenAPI description; its operations become callables and agent Tools (below) |
-| Webhook serve | `serve` | `[serve]` FastAPI, `[flask]`, `[django]`, `[starlette]` (Lambda/stdlib: none) | Every dialect, one contract — POST JSON in, flow result out (see [In production](enterprise.md#deploying-apis-and-workers)) |
+| Integration (API endpoint) | `plugin` | — (stdlib) | `load_plugin(manifest, …)` → `Plugin`: connect a service by its OpenAPI description; its operations become callables and agent Tools (below) |
+| Webhook serve | `serve` | `[serve]` FastAPI, `[flask]`, `[django]`, `[starlette]` (Lambda/stdlib: none) | `build_app`/`webhook_app`/`serve` (FastAPI), `flask_app`/`serve_flask`, `django_view`/`django_urls`, `starlette_app`, `lambda_handler` (no extra), `stdlib_handler`/`serve_stdlib` (no extra) — every dialect, one contract: POST JSON in, flow result out (see [In production](enterprise.md#deploying-apis-and-workers)) |
 | Report | `report` | — (core) | `report(data, model=..., template="executive-summary")` — one model call; returns the document plus `outputExt`/mime hints so `save.files` names it |
-| Vector stores (real backend) | `stores` | `[stores]` | Chroma behind the knowledge `search()` protocol: `chroma_store(name, documents, path)` in code, or `register_engines()` + `CONFIG["stores"]` with `engine="chroma"` |
+| Vector stores (real backend) | `stores` | `[stores]` | Chroma behind the knowledge `search()` protocol: `chroma_store(name, documents, path)` (a `ChromaStore`) in code, or `register_engines()` + `CONFIG["stores"]` with `engine="chroma"` |
 | Chat | `chat` | — (core) | `chat(msg, history=[...], model=..., system=...)` — the canvas output modes (`response` / `fullHistory`); `ChatSession` holds the conversation |
 
 ```python
