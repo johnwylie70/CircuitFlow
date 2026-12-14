@@ -1,0 +1,54 @@
+# Safety and governance
+
+What exists today, stated plainly; planned items are labelled. The
+design rule behind all of it: credentials and approvals are environment
+and configuration, never code, and never logged.
+
+## Secrets and credentials
+
+- Providers read keys from the environment (`OPENAI_API_KEY`, and the
+  `CIRCUITFLOW_*` variables tabled in [Models](models.md)); bindings in
+  `CONFIG` name *where* a credential lives, never carry one.
+- `env("NAME")` is the in-flow spelling — the value comes from the
+  process environment at run time.
+- Logs and run records never contain prompts, ticket notes or
+  credentials (see [API](api.md) on logging); run-record outputs are
+  data the flow returned, stored as JSON, redactable by store policy.
+
+## Access and approvals
+
+- **Factory gate** — `gate="human"` parks each finished pass at the
+  Review lane; nothing ships without a person approving (or sending it
+  back, which routes the loop-back). See [Factory](factory.md).
+- **Board login** — `factory(...).serve()` is loopback-only by default;
+  a non-loopback bind requires `password=` (or
+  `CIRCUITFLOW_BOARD_PASSWORD`). One shared password, `operator` user —
+  deliberately simple, and labelled as such.
+- **Webhook token** — serve dialects accept a shared-token gate
+  (`token=` or `CIRCUITFLOW_WEBHOOK_TOKEN`, header
+  `X-CircuitFlow-Token`); mismatch is a 401 before the flow runs.
+- **Planned** — OIDC/JWT verifier hooks for serve dialects and the
+  board (an `auth=` callable, framework-native in generated API code),
+  then role-based access if teams need it. No SSO/RBAC is claimed today.
+
+## Guardrails and sandboxing
+
+- **Tool grants** — a harness touches only the tools it is granted
+  (`tools=["files", "shell", …]`); every path resolves inside its
+  project folder and nowhere else. Factory lanes run in separate
+  worktrees. See [Harness](harness.md).
+- **Exit validation** — harness exit operations are validated by the
+  lib; a session that ends without a valid exit fails loudly.
+- **Planned** — input/output guardrail hooks at agent/tool seams, and
+  sandbox runtimes (container/microVM) as a pluggable execution
+  backend for harnesses. Worktree isolation is the shipped boundary;
+  it is not an OS sandbox and is not described as one.
+
+## Audit
+
+- **Run records** — every `circuitflow run` keeps its events, inputs
+  and result in the run store ([In production](enterprise.md)):
+  "what did that run do, step by step" is answerable after the fact.
+- **Board trails** — ticket moves, gate holds and station outcomes are
+  recorded on the board; the opt-in lib log narrates plant lifecycle
+  without prompts or credentials ([API](api.md)).

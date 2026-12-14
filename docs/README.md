@@ -125,6 +125,7 @@ From source instead: clone this repository and run
 ## Getting started
 
 - [Tutorial](tutorial.md) — your first factory, step by step
+- [Examples](examples.md) — complete runnable programs, each on its home page
 
 ## Software factory
 
@@ -164,6 +165,11 @@ reuse as tools, and what every canvas node compiles to.
   `inspect`) and the enterprise roadmap behind the runner seam
 - [Debugging](debugging.md) — Studio breakpoint debugging, the run log,
   and the opt-in lib logging
+
+## Safety and governance
+
+- [Safety and governance](safety.md) — secrets, access and approvals,
+  guardrails and sandboxing, audit — what exists today, planned labelled
 
 ## Reference
 

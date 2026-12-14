@@ -248,6 +248,15 @@ reply = model.complete([{"role": "user", "content": "hello"}])
 print(reply.text, reply.usage.total_tokens)
 ```
 
+## Costs and limits
+
+Every reply carries its usage (`reply.usage.total_tokens` above), and
+harness sessions account theirs the same way — the numbers exist
+today. Budget and rate-limit policy (per-binding caps in `CONFIG`,
+failover to a fallback binding on exhaustion) is planned; factory
+declarations already accept `fallback_model=`. See
+[In production](enterprise.md).
+
 ## Errors
 
 Every provider failure becomes one of: `AuthError`, `RateLimit` (with

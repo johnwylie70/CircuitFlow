@@ -46,6 +46,7 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <a href="index.html">Docs home</a>
 <h3>Getting started</h3>
 <a href="tutorial.html">Tutorial: your first factory</a>
+<a href="examples.html">Examples</a>
 <h3>Software factory</h3>
 <a href="factory.html">Factory</a>
 <a href="board.html">The board</a>
@@ -62,6 +63,8 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <h3>In production</h3>
 <a href="enterprise.html" class="on" aria-current="page">In production</a>
 <a href="debugging.html">Debugging</a>
+<h3>Safety and governance</h3>
+<a href="safety.html">Safety and governance</a>
 <h3>Reference</h3>
 <a href="api.html">API at a glance</a>
 </nav>
@@ -123,25 +126,37 @@ helpers, LangGraph’s <code>invoke</code> — converges on.</p>
 <h2 id="roadmap-planned-behind-the-same-seams">Roadmap — planned, behind
 the same seams</h2>
 <p>Each item below lands the same way (protocol + memory/sqlite
-implementations + docs here + tests, file syntax unchanged):</p>
-<ul>
-<li><strong>Human approval pauses</strong> — <code>ui.*</code> pauses
-persist their state, so a run can resume after a restart by token. The
-factory’s own human gate is the same mechanism at plant scale.</li>
-<li><strong>Schedule runner</strong> — <code>run_due()</code> over
-<code>@schedule</code> functions as a CLI/process concern, with
-overlap/catch-up flags.</li>
-<li><strong>Reliability kwargs</strong> — retries/timeouts/idempotency
-keys at the call sites that need them
-(<code>http.post(..., retries=3)</code>), CONFIG defaults
-elsewhere.</li>
-<li><strong>Telemetry</strong> — optional OpenTelemetry extra; spans
-derived from the same runner events, redaction on by default.</li>
-<li><strong>Worker queue, evals, streaming</strong> — a
-<code>circuitflow worker</code> process, a test/eval kit using the
-CONFIG model binding for fakes, and SSE streaming in the serve dialects.
-All opt-in; none adds a line to a flow file.</li>
-</ul>
+implementations + tests + a runnable example on this page, file syntax
+unchanged). Headings are in place first so the page reads as a contents
+list; sections fill in as slices ship.</p>
+<h3 id="human-approval-pauses-planned">Human approval pauses —
+planned</h3>
+<p><code>ui.*</code> pauses persist their state, so a run can resume
+after a restart by token. The factory’s own human gate is the same
+mechanism at plant scale.</p>
+<h3 id="schedule-runner-planned">Schedule runner — planned</h3>
+<p><code>run_due()</code> over <code>@schedule</code> functions as a
+CLI/process concern, with overlap/catch-up flags.</p>
+<h3 id="reliability-kwargs-planned">Reliability kwargs — planned</h3>
+<p>Retries/timeouts/idempotency keys at the call sites that need them
+(<code>http.post(..., retries=3)</code>), CONFIG defaults elsewhere.</p>
+<h3 id="streaming-planned">Streaming — planned</h3>
+<p>Runner events streamed live (SSE in the serve dialects); the flow
+file is untouched.</p>
+<h3 id="testing-and-evaluating-planned">Testing and evaluating —
+planned</h3>
+<p>A test/eval kit using the CONFIG model binding for fakes, plus a
+small eval runner (cases as data, judge model) — the OSS-scale
+counterpart to hosted eval platforms, nothing gated.</p>
+<h3 id="telemetry-planned">Telemetry — planned</h3>
+<p>Optional OpenTelemetry extra; spans derived from the same runner
+events, redaction on by default.</p>
+<h3 id="deploying-apis-and-workers-planned">Deploying: APIs and workers
+— planned</h3>
+<p>API-style serving is shipped in the library
+(<code>circuitflow.serve</code> — see <a href="nodes.html">Node
+functions</a>); the worker queue process and deploy bundles follow once
+the spine above lands. All opt-in; none adds a line to a flow file.</p>
 
 </main>
 </body>

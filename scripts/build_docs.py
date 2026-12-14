@@ -27,6 +27,7 @@ DOCS = ROOT / "docs"
 PAGES = [
     ("index", "README.md", "Docs home", None),
     ("tutorial", "tutorial.md", "Tutorial: your first factory", "Getting started"),
+    ("examples", "examples.md", "Examples", "Getting started"),
     ("factory", "factory.md", "Factory", "Software factory"),
     ("board", "board.md", "The board", "Software factory"),
     ("issues", "issues.md", "Jira and GitHub issues", "Software factory"),
@@ -39,6 +40,7 @@ PAGES = [
     ("knowledge", "knowledge.md", "Knowledge", "Models and knowledge"),
     ("enterprise", "enterprise.md", "In production", "In production"),
     ("debugging", "debugging.md", "Debugging", "In production"),
+    ("safety", "safety.md", "Safety and governance", "Safety and governance"),
     ("api", "api.md", "API at a glance", "Reference"),
 ]
 

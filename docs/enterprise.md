@@ -61,19 +61,45 @@ dialect helpers, LangGraph's `invoke` — converges on.
 ## Roadmap — planned, behind the same seams
 
 Each item below lands the same way (protocol + memory/sqlite
-implementations + docs here + tests, file syntax unchanged):
+implementations + tests + a runnable example on this page, file syntax
+unchanged). Headings are in place first so the page reads as a contents
+list; sections fill in as slices ship.
 
-- **Human approval pauses** — `ui.*` pauses persist their state, so a
-  run can resume after a restart by token. The factory's own human
-  gate is the same mechanism at plant scale.
-- **Schedule runner** — `run_due()` over `@schedule` functions as a
-  CLI/process concern, with overlap/catch-up flags.
-- **Reliability kwargs** — retries/timeouts/idempotency keys at the
-  call sites that need them (`http.post(..., retries=3)`), CONFIG
-  defaults elsewhere.
-- **Telemetry** — optional OpenTelemetry extra; spans derived from the
-  same runner events, redaction on by default.
-- **Worker queue, evals, streaming** — a `circuitflow worker` process,
-  a test/eval kit using the CONFIG model binding for fakes, and SSE
-  streaming in the serve dialects. All opt-in; none adds a line to a
-  flow file.
+### Human approval pauses — planned
+
+`ui.*` pauses persist their state, so a run can resume after a restart
+by token. The factory's own human gate is the same mechanism at plant
+scale.
+
+### Schedule runner — planned
+
+`run_due()` over `@schedule` functions as a CLI/process concern, with
+overlap/catch-up flags.
+
+### Reliability kwargs — planned
+
+Retries/timeouts/idempotency keys at the call sites that need them
+(`http.post(..., retries=3)`), CONFIG defaults elsewhere.
+
+### Streaming — planned
+
+Runner events streamed live (SSE in the serve dialects); the flow file
+is untouched.
+
+### Testing and evaluating — planned
+
+A test/eval kit using the CONFIG model binding for fakes, plus a small
+eval runner (cases as data, judge model) — the OSS-scale counterpart to
+hosted eval platforms, nothing gated.
+
+### Telemetry — planned
+
+Optional OpenTelemetry extra; spans derived from the same runner
+events, redaction on by default.
+
+### Deploying: APIs and workers — planned
+
+API-style serving is shipped in the library (`circuitflow.serve` — see
+[Node functions](nodes.md)); the worker queue process and deploy
+bundles follow once the spine above lands. All opt-in; none adds a
+line to a flow file.

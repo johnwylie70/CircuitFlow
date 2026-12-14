@@ -125,3 +125,14 @@ names each CLI accepts (see [Models](models.md)).
 `max_steps` (default 20) bounds the tool loop; `max_nudges` (default 2) bounds
 prose replies; `context_share` (default 0.55) is how much of the window the
 conversation may use.
+
+## Sandboxing
+
+The shipped boundary is project scope, not an OS sandbox: every path a
+harness touches resolves inside its `project` folder and nowhere else,
+only granted tools exist (see [Tools](#tools) above), and factory lanes
+run in separate worktrees so parallel stations cannot collide. That is
+isolation by construction of the grants — described as exactly that,
+no stronger claim. Sandbox runtimes (container/microVM execution
+backends) are planned behind the same seam; see
+[Safety and governance](safety.md).

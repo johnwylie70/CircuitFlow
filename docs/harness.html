@@ -46,6 +46,7 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <a href="index.html">Docs home</a>
 <h3>Getting started</h3>
 <a href="tutorial.html">Tutorial: your first factory</a>
+<a href="examples.html">Examples</a>
 <h3>Software factory</h3>
 <a href="factory.html">Factory</a>
 <a href="board.html">The board</a>
@@ -62,6 +63,8 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <h3>In production</h3>
 <a href="enterprise.html">In production</a>
 <a href="debugging.html">Debugging</a>
+<h3>Safety and governance</h3>
+<a href="safety.html">Safety and governance</a>
 <h3>Reference</h3>
 <a href="api.html">API at a glance</a>
 </nav>
@@ -230,6 +233,15 @@ effort, is the binding’s <code>model</code>/<code>effort</code> —
 <code>max_nudges</code> (default 2) bounds prose replies;
 <code>context_share</code> (default 0.55) is how much of the window the
 conversation may use.</p>
+<h2 id="sandboxing">Sandboxing</h2>
+<p>The shipped boundary is project scope, not an OS sandbox: every path
+a harness touches resolves inside its <code>project</code> folder and
+nowhere else, only granted tools exist (see <a href="#tools">Tools</a>
+above), and factory lanes run in separate worktrees so parallel stations
+cannot collide. That is isolation by construction of the grants —
+described as exactly that, no stronger claim. Sandbox runtimes
+(container/microVM execution backends) are planned behind the same seam;
+see <a href="safety.html">Safety and governance</a>.</p>
 
 </main>
 </body>
