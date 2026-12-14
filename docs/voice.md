@@ -343,25 +343,56 @@ POST /voice  {"type": "final", "text": "the worker", "pause_after_ms": 900}
 
 For a live feel, `voice_websocket(session)` is a FastAPI websocket
 handler for the same events (register: `app.websocket("/voice")(handler)`).
-The browser side against the Web Speech API is a few lines:
 
-```js
-const recog = new webkitSpeechRecognition();
-recog.interimResults = true;
-recog.onresult = (e) => {
-  const r = e.results[e.results.length - 1];
-  fetch("/voice", {method: "POST", body: JSON.stringify({
-    type: r.isFinal ? "final" : "partial",
-    text: r[0].transcript,
-    pause_after_ms: r.isFinal ? 900 : 0,
-  })});
+A complete browser client — opens the mic, streams recognition
+events up, plays the agent's spoken reply back (server audio if the
+turn carries it, browser `speechSynthesis` otherwise, so the reply
+voice can be a platform voice when you configure none server-side):
+
+```html
+<button id="talk">🎙 Talk</button>
+<script>
+const talk = document.getElementById("talk");
+
+async function postEvent(payload) {
+  const res = await fetch("/voice", {
+    method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(payload),
+  });
+  return res.json();
+}
+
+function playReply(turn) {
+  if (turn.audio_b64) {
+    const bytes = Uint8Array.from(atob(turn.audio_b64), (c) => c.charCodeAt(0));
+    const url = URL.createObjectURL(new Blob([bytes], {type: "audio/mpeg"}));
+    new Audio(url).play();
+  } else if (turn.reply) {
+    speechSynthesis.speak(new SpeechSynthesisUtterance(turn.reply));
+  }
+}
+
+talk.onclick = () => {
+  const recog = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+  recog.interimResults = true;
+  recog.onresult = async (e) => {
+    const r = e.results[e.results.length - 1];
+    const turn = await postEvent({
+      type: r.isFinal ? "final" : "partial",
+      text: r[0].transcript,
+      pause_after_ms: r.isFinal ? 900 : 0,
+    });
+    if (turn.type === "turn" || turn.type === "nudge") playReply(turn);
+  };
+  recog.start();
 };
-recog.start();
+</script>
 ```
 
-Raw clips work too: post `{"audio_b64": …, "mime": "audio/wav"}` and
+No browser recognition (raw audio instead)? Record a clip with
+`MediaRecorder`, base64 it, and post `{"audio_b64": …, "mime": …}` —
 transcription happens server-side (the `voice_route` shape from
-[In a workflow](#in-a-workflow)).
+[In a workflow](#in-a-workflow)), and the reply plays the same way.
 
 ## Local microphone, local model
 
@@ -385,6 +416,29 @@ turns = listen_local(session)   # blocks; Ctrl-C stops; turns are the dicts
 
 Both halves fail with a named error naming the extra when their
 library is absent — never a silent no-op.
+
+## Voices by provider
+
+The synthesizer decides the voice; each provider names voices
+differently. The models in `CONFIG["voice"]["tts"]` are the same
+kwargs these constructors take:
+
+| Provider | Voice selection | Example |
+|---|---|---|
+| OpenAI-compatible | `voice=` name (`alloy`, `echo`, `fable`, `onyx`, `nova`, `shimmer`, …) + `model=` (`tts-1`, `gpt-4o-mini-tts`) | `OpenAICompatSynthesizer("gpt-4o-mini-tts", voice="onyx", key_env="OPENAI_API_KEY")` |
+| ElevenLabs | `voice_id=` (from their voice library) + `model=` | `ElevenLabsSynthesizer("voice_123", key_env="ELEVENLABS_API_KEY")` |
+| Deepgram Aura | `model=` names the voice (`aura-2-thalia-en`, `aura-2-andromeda-en`, …) | `DeepgramSynthesizer("aura-2-andromeda-en", key_env="DEEPGRAM_API_KEY")` |
+| Google (custom) | `voice: {languageCode, name}` e.g. `en-US-Neural2-C` | in the custom class above |
+| Azure (custom) | SSML `<voice name="en-US-JennyNeural">` | in the custom class above |
+| Local (Piper) | the voice model file path | `PiperSynthesizer(workdir / "en_US-lessac.onnx")` |
+| Browser | `speechSynthesis.getVoices()`, pick by `lang`/name | client-side only, see the example above |
+
+Browser voices deserve a word: every platform ships its own default
+voices (Samantha on macOS/iOS, Google US English on Chrome, Microsoft
+voices on Windows), enumerable client-side — free and offline, but
+inconsistent across platforms. Server TTS is the choice when the
+voice is part of the product: same voice on every caller's device,
+every time.
 
 ## Scope
 

@@ -379,24 +379,55 @@ class="sourceCode json"><code class="sourceCode json"><span id="cb14-1"><a href=
 <span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a><span class="er">→</span> <span class="fu">{</span><span class="dt">&quot;type&quot;</span><span class="fu">:</span> <span class="st">&quot;turn&quot;</span><span class="fu">,</span> <span class="dt">&quot;transcript&quot;</span><span class="fu">:</span> <span class="st">&quot;…&quot;</span><span class="fu">,</span> <span class="dt">&quot;reply&quot;</span><span class="fu">:</span> <span class="st">&quot;…&quot;</span><span class="fu">,</span> <span class="dt">&quot;audio_b64&quot;</span><span class="fu">:</span> <span class="st">&quot;…&quot;</span><span class="fu">}</span></span></code></pre></div>
 <p>For a live feel, <code>voice_websocket(session)</code> is a FastAPI
 websocket handler for the same events (register:
-<code>app.websocket("/voice")(handler)</code>). The browser side against
-the Web Speech API is a few lines:</p>
+<code>app.websocket("/voice")(handler)</code>).</p>
+<p>A complete browser client — opens the mic, streams recognition events
+up, plays the agent’s spoken reply back (server audio if the turn
+carries it, browser <code>speechSynthesis</code> otherwise, so the reply
+voice can be a platform voice when you configure none server-side):</p>
 <div class="sourceCode" id="cb15"><pre
-class="sourceCode js"><code class="sourceCode javascript"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> recog <span class="op">=</span> <span class="kw">new</span> <span class="fu">webkitSpeechRecognition</span>()<span class="op">;</span></span>
-<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>recog<span class="op">.</span><span class="at">interimResults</span> <span class="op">=</span> <span class="kw">true</span><span class="op">;</span></span>
-<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>recog<span class="op">.</span><span class="at">onresult</span> <span class="op">=</span> (e) <span class="kw">=&gt;</span> {</span>
-<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> r <span class="op">=</span> e<span class="op">.</span><span class="at">results</span>[e<span class="op">.</span><span class="at">results</span><span class="op">.</span><span class="at">length</span> <span class="op">-</span> <span class="dv">1</span>]<span class="op">;</span></span>
-<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">fetch</span>(<span class="st">&quot;/voice&quot;</span><span class="op">,</span> {<span class="dt">method</span><span class="op">:</span> <span class="st">&quot;POST&quot;</span><span class="op">,</span> <span class="dt">body</span><span class="op">:</span> <span class="bu">JSON</span><span class="op">.</span><span class="fu">stringify</span>({</span>
-<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>    <span class="dt">type</span><span class="op">:</span> r<span class="op">.</span><span class="at">isFinal</span> <span class="op">?</span> <span class="st">&quot;final&quot;</span> <span class="op">:</span> <span class="st">&quot;partial&quot;</span><span class="op">,</span></span>
-<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>    <span class="dt">text</span><span class="op">:</span> r[<span class="dv">0</span>]<span class="op">.</span><span class="at">transcript</span><span class="op">,</span></span>
-<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>    <span class="dt">pause_after_ms</span><span class="op">:</span> r<span class="op">.</span><span class="at">isFinal</span> <span class="op">?</span> <span class="dv">900</span> <span class="op">:</span> <span class="dv">0</span><span class="op">,</span></span>
-<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>  })})<span class="op">;</span></span>
-<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a>}<span class="op">;</span></span>
-<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a>recog<span class="op">.</span><span class="fu">start</span>()<span class="op">;</span></span></code></pre></div>
-<p>Raw clips work too: post
-<code>{"audio_b64": …, "mime": "audio/wav"}</code> and transcription
-happens server-side (the <code>voice_route</code> shape from <a
-href="#in-a-workflow">In a workflow</a>).</p>
+class="sourceCode html"><code class="sourceCode html"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;</span><span class="kw">button</span><span class="ot"> id</span><span class="op">=</span><span class="st">&quot;talk&quot;</span><span class="dt">&gt;</span>🎙 Talk<span class="dt">&lt;/</span><span class="kw">button</span><span class="dt">&gt;</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;</span><span class="kw">script</span><span class="dt">&gt;</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> talk <span class="op">=</span> <span class="bu">document</span><span class="op">.</span><span class="fu">getElementById</span>(<span class="st">&quot;talk&quot;</span>)<span class="op">;</span></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a><span class="kw">async</span> <span class="kw">function</span> <span class="fu">postEvent</span>(payload) {</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> res <span class="op">=</span> <span class="cf">await</span> <span class="fu">fetch</span>(<span class="st">&quot;/voice&quot;</span><span class="op">,</span> {</span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>    <span class="dt">method</span><span class="op">:</span> <span class="st">&quot;POST&quot;</span><span class="op">,</span> <span class="dt">headers</span><span class="op">:</span> {<span class="st">&quot;Content-Type&quot;</span><span class="op">:</span> <span class="st">&quot;application/json&quot;</span>}<span class="op">,</span></span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>    <span class="dt">body</span><span class="op">:</span> <span class="bu">JSON</span><span class="op">.</span><span class="fu">stringify</span>(payload)<span class="op">,</span></span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>  })<span class="op">;</span></span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> res<span class="op">.</span><span class="fu">json</span>()<span class="op">;</span></span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> <span class="fu">playReply</span>(turn) {</span>
+<span id="cb15-14"><a href="#cb15-14" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (turn<span class="op">.</span><span class="at">audio_b64</span>) {</span>
+<span id="cb15-15"><a href="#cb15-15" aria-hidden="true" tabindex="-1"></a>    <span class="kw">const</span> bytes <span class="op">=</span> <span class="bu">Uint8Array</span><span class="op">.</span><span class="fu">from</span>(<span class="fu">atob</span>(turn<span class="op">.</span><span class="at">audio_b64</span>)<span class="op">,</span> (c) <span class="kw">=&gt;</span> c<span class="op">.</span><span class="fu">charCodeAt</span>(<span class="dv">0</span>))<span class="op">;</span></span>
+<span id="cb15-16"><a href="#cb15-16" aria-hidden="true" tabindex="-1"></a>    <span class="kw">const</span> url <span class="op">=</span> URL<span class="op">.</span><span class="fu">createObjectURL</span>(<span class="kw">new</span> <span class="bu">Blob</span>([bytes]<span class="op">,</span> {<span class="dt">type</span><span class="op">:</span> <span class="st">&quot;audio/mpeg&quot;</span>}))<span class="op">;</span></span>
+<span id="cb15-17"><a href="#cb15-17" aria-hidden="true" tabindex="-1"></a>    <span class="kw">new</span> <span class="fu">Audio</span>(url)<span class="op">.</span><span class="fu">play</span>()<span class="op">;</span></span>
+<span id="cb15-18"><a href="#cb15-18" aria-hidden="true" tabindex="-1"></a>  } <span class="cf">else</span> <span class="cf">if</span> (turn<span class="op">.</span><span class="at">reply</span>) {</span>
+<span id="cb15-19"><a href="#cb15-19" aria-hidden="true" tabindex="-1"></a>    speechSynthesis<span class="op">.</span><span class="fu">speak</span>(<span class="kw">new</span> <span class="fu">SpeechSynthesisUtterance</span>(turn<span class="op">.</span><span class="at">reply</span>))<span class="op">;</span></span>
+<span id="cb15-20"><a href="#cb15-20" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb15-21"><a href="#cb15-21" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb15-22"><a href="#cb15-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-23"><a href="#cb15-23" aria-hidden="true" tabindex="-1"></a>talk<span class="op">.</span><span class="at">onclick</span> <span class="op">=</span> () <span class="kw">=&gt;</span> {</span>
+<span id="cb15-24"><a href="#cb15-24" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> recog <span class="op">=</span> <span class="kw">new</span> (<span class="bu">window</span><span class="op">.</span><span class="at">SpeechRecognition</span> <span class="op">||</span> <span class="bu">window</span><span class="op">.</span><span class="at">webkitSpeechRecognition</span>)()<span class="op">;</span></span>
+<span id="cb15-25"><a href="#cb15-25" aria-hidden="true" tabindex="-1"></a>  recog<span class="op">.</span><span class="at">interimResults</span> <span class="op">=</span> <span class="kw">true</span><span class="op">;</span></span>
+<span id="cb15-26"><a href="#cb15-26" aria-hidden="true" tabindex="-1"></a>  recog<span class="op">.</span><span class="at">onresult</span> <span class="op">=</span> <span class="kw">async</span> (e) <span class="kw">=&gt;</span> {</span>
+<span id="cb15-27"><a href="#cb15-27" aria-hidden="true" tabindex="-1"></a>    <span class="kw">const</span> r <span class="op">=</span> e<span class="op">.</span><span class="at">results</span>[e<span class="op">.</span><span class="at">results</span><span class="op">.</span><span class="at">length</span> <span class="op">-</span> <span class="dv">1</span>]<span class="op">;</span></span>
+<span id="cb15-28"><a href="#cb15-28" aria-hidden="true" tabindex="-1"></a>    <span class="kw">const</span> turn <span class="op">=</span> <span class="cf">await</span> <span class="fu">postEvent</span>({</span>
+<span id="cb15-29"><a href="#cb15-29" aria-hidden="true" tabindex="-1"></a>      <span class="dt">type</span><span class="op">:</span> r<span class="op">.</span><span class="at">isFinal</span> <span class="op">?</span> <span class="st">&quot;final&quot;</span> <span class="op">:</span> <span class="st">&quot;partial&quot;</span><span class="op">,</span></span>
+<span id="cb15-30"><a href="#cb15-30" aria-hidden="true" tabindex="-1"></a>      <span class="dt">text</span><span class="op">:</span> r[<span class="dv">0</span>]<span class="op">.</span><span class="at">transcript</span><span class="op">,</span></span>
+<span id="cb15-31"><a href="#cb15-31" aria-hidden="true" tabindex="-1"></a>      <span class="dt">pause_after_ms</span><span class="op">:</span> r<span class="op">.</span><span class="at">isFinal</span> <span class="op">?</span> <span class="dv">900</span> <span class="op">:</span> <span class="dv">0</span><span class="op">,</span></span>
+<span id="cb15-32"><a href="#cb15-32" aria-hidden="true" tabindex="-1"></a>    })<span class="op">;</span></span>
+<span id="cb15-33"><a href="#cb15-33" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (turn<span class="op">.</span><span class="at">type</span> <span class="op">===</span> <span class="st">&quot;turn&quot;</span> <span class="op">||</span> turn<span class="op">.</span><span class="at">type</span> <span class="op">===</span> <span class="st">&quot;nudge&quot;</span>) <span class="fu">playReply</span>(turn)<span class="op">;</span></span>
+<span id="cb15-34"><a href="#cb15-34" aria-hidden="true" tabindex="-1"></a>  }<span class="op">;</span></span>
+<span id="cb15-35"><a href="#cb15-35" aria-hidden="true" tabindex="-1"></a>  recog<span class="op">.</span><span class="fu">start</span>()<span class="op">;</span></span>
+<span id="cb15-36"><a href="#cb15-36" aria-hidden="true" tabindex="-1"></a>}<span class="op">;</span></span>
+<span id="cb15-37"><a href="#cb15-37" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;/</span><span class="kw">script</span><span class="dt">&gt;</span></span></code></pre></div>
+<p>No browser recognition (raw audio instead)? Record a clip with
+<code>MediaRecorder</code>, base64 it, and post
+<code>{"audio_b64": …, "mime": …}</code> — transcription happens
+server-side (the <code>voice_route</code> shape from <a
+href="#in-a-workflow">In a workflow</a>), and the reply plays the same
+way.</p>
 <h2 id="local-microphone-local-model">Local microphone, local model</h2>
 <p>On the machine where the caller sits, you can skip the network
 entirely: <code>listen_local(session)</code> captures the microphone
@@ -413,6 +444,74 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb17-1"><a h
 <span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>turns <span class="op">=</span> listen_local(session)   <span class="co"># blocks; Ctrl-C stops; turns are the dicts</span></span></code></pre></div>
 <p>Both halves fail with a named error naming the extra when their
 library is absent — never a silent no-op.</p>
+<h2 id="voices-by-provider">Voices by provider</h2>
+<p>The synthesizer decides the voice; each provider names voices
+differently. The models in <code>CONFIG["voice"]["tts"]</code> are the
+same kwargs these constructors take:</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Provider</th>
+<th>Voice selection</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OpenAI-compatible</td>
+<td><code>voice=</code> name (<code>alloy</code>, <code>echo</code>,
+<code>fable</code>, <code>onyx</code>, <code>nova</code>,
+<code>shimmer</code>, …) + <code>model=</code> (<code>tts-1</code>,
+<code>gpt-4o-mini-tts</code>)</td>
+<td><code>OpenAICompatSynthesizer("gpt-4o-mini-tts", voice="onyx", key_env="OPENAI_API_KEY")</code></td>
+</tr>
+<tr>
+<td>ElevenLabs</td>
+<td><code>voice_id=</code> (from their voice library) +
+<code>model=</code></td>
+<td><code>ElevenLabsSynthesizer("voice_123", key_env="ELEVENLABS_API_KEY")</code></td>
+</tr>
+<tr>
+<td>Deepgram Aura</td>
+<td><code>model=</code> names the voice (<code>aura-2-thalia-en</code>,
+<code>aura-2-andromeda-en</code>, …)</td>
+<td><code>DeepgramSynthesizer("aura-2-andromeda-en", key_env="DEEPGRAM_API_KEY")</code></td>
+</tr>
+<tr>
+<td>Google (custom)</td>
+<td><code>voice: {languageCode, name}</code>
+e.g. <code>en-US-Neural2-C</code></td>
+<td>in the custom class above</td>
+</tr>
+<tr>
+<td>Azure (custom)</td>
+<td>SSML <code>&lt;voice name="en-US-JennyNeural"&gt;</code></td>
+<td>in the custom class above</td>
+</tr>
+<tr>
+<td>Local (Piper)</td>
+<td>the voice model file path</td>
+<td><code>PiperSynthesizer(workdir / "en_US-lessac.onnx")</code></td>
+</tr>
+<tr>
+<td>Browser</td>
+<td><code>speechSynthesis.getVoices()</code>, pick by
+<code>lang</code>/name</td>
+<td>client-side only, see the example above</td>
+</tr>
+</tbody>
+</table>
+<p>Browser voices deserve a word: every platform ships its own default
+voices (Samantha on macOS/iOS, Google US English on Chrome, Microsoft
+voices on Windows), enumerable client-side — free and offline, but
+inconsistent across platforms. Server TTS is the choice when the voice
+is part of the product: same voice on every caller’s device, every
+time.</p>
 <h2 id="scope">Scope</h2>
 <p>Turn-based voice: a clip in, an answer out. Duplex realtime agents
 (live interruption, barge-in, sub-second latency over websockets) are a
