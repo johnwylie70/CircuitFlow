@@ -3,9 +3,29 @@
 > [Docs](README.md) · [Tutorial](tutorial.md) · [API](api.md) · [Models](models.md) · [Agents](agents.md) · [Harness](harness.md) · [Knowledge](knowledge.md) · [Procedures](procedures.md) · [Flows](flows.md) · [Factory](factory.md) · [Board](board.md) · [Issues](issues.md)
 
 
-A harness is a step that does work: a standing brief, a project folder, a
-curated tool set and named ways to finish. It is headless — it returns a
-result and a trace, and whatever called it decides how to show them.
+A harness is a full coding agent rigged as one callable step. Point it
+at a project folder with a standing brief and a curated tool set, and it
+works the job headless — reading, writing and running code over several
+rounds — then finishes through a named exit operation (`complete`,
+`fail`, …) and hands back a result and a trace. Whatever called it
+decides how to show them.
+
+It drives whichever engine you bind in `model=`. By default that is
+CircuitFlow's own harness loop over any model — cloud, local, or a CLI
+coding agent used as the model. Or bind an external coding agent
+directly and the harness delegates the whole job to it, brief and
+project folder and all: Claude Code, OpenCode, Codex, Gemini CLI,
+Antigravity, Qwen Code and DeepSeek Harness (`dsh`) are built in, and
+any other CLI goes in with a custom `command=`. Same step shape either
+way — brief in, work done, exit verdict out (see
+[CLI agents](#cli-agents) below and [Models](models.md)).
+
+Harnesses are the hands; CircuitFlow is the level above them. A
+[factory](factory.md) takes a body of work — a ticket off the board, a
+spec — and drives stations and harnesses through a pipeline (plan →
+build → validate → review, behind a human gate) until the work is
+done. In day-to-day use you rarely hand-drive a harness: the factory
+does, in parallel lanes, with loop-backs when validation says no.
 
 ```python
 from circuitflow import harness
@@ -113,12 +133,15 @@ run.
 
 ## CLI agents
 
-A harness whose model is a CLI agent (`claude`, `opencode`, …) is delegated:
-the CLI brings its own tools and memory, so no tool schemas are sent and the
-session does not compact. The final text becomes the `complete` summary. Step
-and time limits still apply. Which of the CLI's models to run, and at what
-effort, is the binding's `model`/`effort` — `models.probe()` lists the exact
-names each CLI accepts (see [Models](models.md)).
+A harness whose model is a CLI coding agent — built-ins are Claude Code,
+OpenCode, Codex, Gemini CLI, Antigravity, Qwen Code and DeepSeek Harness
+(`dsh`), plus any CLI named by `command=` — is delegated wholesale: the
+CLI brings its own tools, loop and memory, so no tool schemas are sent
+and the session does not compact. The final text becomes the `complete`
+summary. Step and time limits still apply. Which of the CLI's models to
+run, and at what effort, is the binding's `model`/`effort` —
+`models.probe()` lists the exact names each CLI accepts (see
+[Models](models.md)).
 
 ## Limits
 

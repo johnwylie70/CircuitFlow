@@ -83,10 +83,28 @@ href="procedures.html">Procedures</a> · <a href="flows.html">Flows</a> · <a
 href="factory.html">Factory</a> · <a href="board.html">Board</a> · <a
 href="issues.html">Issues</a></p>
 </blockquote>
-<p>A harness is a step that does work: a standing brief, a project
-folder, a curated tool set and named ways to finish. It is headless — it
-returns a result and a trace, and whatever called it decides how to show
-them.</p>
+<p>A harness is a full coding agent rigged as one callable step. Point
+it at a project folder with a standing brief and a curated tool set, and
+it works the job headless — reading, writing and running code over
+several rounds — then finishes through a named exit operation
+(<code>complete</code>, <code>fail</code>, …) and hands back a result
+and a trace. Whatever called it decides how to show them.</p>
+<p>It drives whichever engine you bind in <code>model=</code>. By
+default that is CircuitFlow’s own harness loop over any model — cloud,
+local, or a CLI coding agent used as the model. Or bind an external
+coding agent directly and the harness delegates the whole job to it,
+brief and project folder and all: Claude Code, OpenCode, Codex, Gemini
+CLI, Antigravity, Qwen Code and DeepSeek Harness (<code>dsh</code>) are
+built in, and any other CLI goes in with a custom <code>command=</code>.
+Same step shape either way — brief in, work done, exit verdict out (see
+<a href="#cli-agents">CLI agents</a> below and <a
+href="models.html">Models</a>).</p>
+<p>Harnesses are the hands; CircuitFlow is the level above them. A <a
+href="factory.html">factory</a> takes a body of work — a ticket off the
+board, a spec — and drives stations and harnesses through a pipeline
+(plan → build → validate → review, behind a human gate) until the work
+is done. In day-to-day use you rarely hand-drive a harness: the factory
+does, in parallel lanes, with loop-backs when validation says no.</p>
 <div class="sourceCode" id="cb1"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> harness</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
@@ -223,12 +241,14 @@ rounds stay verbatim. A compaction that fails or produces the wrong
 shape is discarded and live history is kept; that is why a bad summary
 can cost a turn but never the run.</p>
 <h2 id="cli-agents">CLI agents</h2>
-<p>A harness whose model is a CLI agent (<code>claude</code>,
-<code>opencode</code>, …) is delegated: the CLI brings its own tools and
-memory, so no tool schemas are sent and the session does not compact.
-The final text becomes the <code>complete</code> summary. Step and time
-limits still apply. Which of the CLI’s models to run, and at what
-effort, is the binding’s <code>model</code>/<code>effort</code> —
+<p>A harness whose model is a CLI coding agent — built-ins are Claude
+Code, OpenCode, Codex, Gemini CLI, Antigravity, Qwen Code and DeepSeek
+Harness (<code>dsh</code>), plus any CLI named by <code>command=</code>
+— is delegated wholesale: the CLI brings its own tools, loop and memory,
+so no tool schemas are sent and the session does not compact. The final
+text becomes the <code>complete</code> summary. Step and time limits
+still apply. Which of the CLI’s models to run, and at what effort, is
+the binding’s <code>model</code>/<code>effort</code> —
 <code>models.probe()</code> lists the exact names each CLI accepts (see
 <a href="models.html">Models</a>).</p>
 <h2 id="limits">Limits</h2>
