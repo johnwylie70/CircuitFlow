@@ -4,6 +4,10 @@
 
 You can also visuallly design, debug and test workflows and factories in Circuitry Studio if you prefer and it generates the code too.
 
+```bash
+pip install circuitflow
+```
+
 ## A workflow is plain Python
 
 No builder, no state schema, no `compile()` step: `@flow` marks the entry
