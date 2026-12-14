@@ -493,3 +493,17 @@ def test_local_backends_name_their_extra(monkeypatch):
     monkeypatch.setitem(_sys.modules, "sounddevice", None)
     with pytest.raises(CircuitFlowError, match=r"circuitflow\[voice-local\]"):
         listen_local(object())
+
+
+def test_voice_adapters_classify_http_errors():
+    import io
+    import urllib.error
+
+    from circuitflow.models.base import AuthError
+    from circuitflow.voice import _raise_classified
+
+    err = urllib.error.HTTPError(
+        "https://api.openai.com/v1/audio/speech", 401, "Unauthorized",
+        {}, io.BytesIO(b'{"error": {"message": "bad key"}}'))
+    with pytest.raises(AuthError, match="bad key"):
+        _raise_classified(err, "https://api.openai.com/v1", "speech synthesis")

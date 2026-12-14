@@ -61,6 +61,22 @@ def _multipart(fields: Dict[str, str], file_field: str, filename: str,
     return b"".join(chunks), boundary
 
 
+def _raise_classified(exc: Exception, url: str, what: str):
+    """HTTP failures become the shared error vocabulary (401 -> AuthError,
+    429 -> RateLimit, ...) exactly like transport.request_json."""
+    import urllib.error as _urlerror
+
+    from .models.transport import _classify
+
+    if isinstance(exc, _urlerror.HTTPError):
+        try:
+            detail = exc.read().decode("utf-8", "replace")
+        except Exception:
+            detail = ""
+        raise _classify(exc.code, detail, exc.reason, url, "", exc.headers) from exc
+    raise CircuitFlowError("%s failed at %s: %s" % (what, url, exc)) from exc
+
+
 class OpenAICompatTranscriber:
     """Speech-to-text over `POST /audio/transcriptions` (multipart)."""
 
@@ -89,8 +105,7 @@ class OpenAICompatTranscriber:
             with urllib.request.urlopen(request, timeout=self.timeout) as response:
                 data = json.loads(response.read().decode("utf-8", "replace"))
         except Exception as exc:
-            raise CircuitFlowError(
-                "transcription failed at %s: %s" % (self.base_url, exc)) from exc
+            _raise_classified(exc, self.base_url, "transcription")
         text = data.get("text")
         if not isinstance(text, str):
             raise CircuitFlowError(
@@ -127,8 +142,7 @@ class OpenAICompatSynthesizer:
         try:
             response = urllib.request.urlopen(request, timeout=self.timeout)
         except Exception as exc:
-            raise CircuitFlowError(
-                "speech synthesis failed at %s: %s" % (self.base_url, exc)) from exc
+            _raise_classified(exc, self.base_url, "speech synthesis")
         with response:
             while True:
                 chunk = response.read(8192)
@@ -166,8 +180,7 @@ class DeepgramTranscriber:
             with urllib.request.urlopen(request, timeout=self.timeout) as response:
                 data = json.loads(response.read().decode("utf-8", "replace"))
         except Exception as exc:
-            raise CircuitFlowError(
-                "deepgram transcription failed at %s: %s" % (self.base_url, exc)) from exc
+            _raise_classified(exc, self.base_url, "deepgram transcription")
         try:
             return data["results"]["channels"][0]["alternatives"][0]["transcript"]
         except (KeyError, IndexError, TypeError):
@@ -198,8 +211,7 @@ class DeepgramSynthesizer:
         try:
             response = urllib.request.urlopen(request, timeout=self.timeout)
         except Exception as exc:
-            raise CircuitFlowError(
-                "deepgram synthesis failed at %s: %s" % (self.base_url, exc)) from exc
+            _raise_classified(exc, self.base_url, "deepgram synthesis")
         with response:
             while True:
                 chunk = response.read(8192)
@@ -234,8 +246,7 @@ class ElevenLabsTranscriber:
             with urllib.request.urlopen(request, timeout=self.timeout) as response:
                 data = json.loads(response.read().decode("utf-8", "replace"))
         except Exception as exc:
-            raise CircuitFlowError(
-                "elevenlabs transcription failed at %s: %s" % (self.base_url, exc)) from exc
+            _raise_classified(exc, self.base_url, "elevenlabs transcription")
         text = data.get("text")
         if not isinstance(text, str):
             raise CircuitFlowError(
@@ -267,8 +278,7 @@ class ElevenLabsSynthesizer:
         try:
             response = urllib.request.urlopen(request, timeout=self.timeout)
         except Exception as exc:
-            raise CircuitFlowError(
-                "elevenlabs synthesis failed at %s: %s" % (self.base_url, exc)) from exc
+            _raise_classified(exc, self.base_url, "elevenlabs synthesis")
         with response:
             while True:
                 chunk = response.read(8192)
@@ -589,12 +599,13 @@ class VoiceSession:
         transcript = self.transcriber.transcribe(audio, mime)
         yield {"type": "transcript", "text": transcript}
         if hasattr(self.step, "stream"):
-            reply_text = ""
+            sentences = []
             for sentence in self.step.stream(transcript):
-                reply_text += sentence
+                sentences.append(sentence)
                 yield {"type": "speak", "text": sentence}
                 for chunk in self.synthesizer.synthesize(sentence):
                     yield {"type": "audio", "chunk": chunk}
+            reply_text = " ".join(sentences)
             self.history.append({"role": "user", "content": transcript})
             self.history.append({"role": "assistant", "content": reply_text})
             return
