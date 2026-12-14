@@ -222,6 +222,58 @@ caller hears the first sentence while the second is still being
 computed. `turn()` is the same agent without the threading — a plain
 call returning the finished reply.
 
+## Brief, context and abilities
+
+A voice agent needs to know who it is, what it may do, and what is
+true right now — the same three things a harness brief carries:
+
+```python
+agent = voice_agent(
+    "fast",
+    brief="You are the shop phone assistant. You may look up orders "
+          "and restart named workers after confirming. You may not "
+          "quote prices you did not look up.",
+    context=lambda: "caller's open ticket: refund for order 42",
+    abilities=["web", "files"],          # granted tool groups, harness-style
+    tools=[lookup_order, restart_worker_flow],   # @proc and @flow functions are tools too
+)
+```
+
+- `brief=` — the standing role (system prompt; `prompt=` alias).
+- `context=` — a static string baked into the prompt, or a callable
+  evaluated per utterance (account state, the caller's ticket, the
+  date) and appended to the material.
+- `abilities=` — harness-style grants: `"web"` (search + read),
+  `"files"` / `"files-write"` (project read/list/search [+write]
+  under `project=`), `"shell"` (under `sandbox=` — see
+  [Sandboxing](sandbox.md)).
+- `tools=` — your functions by reference, including whole `@flow`
+  flows: a flow is a callable, so delegating a spoken command to a
+  flow is passing it in this list. How the agent calls them is the
+  ordinary tool contract — schema from the signature/docstring, one
+  call per invocation, results back as tool messages.
+
+## Turn-taking: incomplete utterances
+
+Speech arrives in fragments: a streaming transcriber emits partials
+(rewrites) and finals, and callers pause mid-thought ("I want to
+restart —" [pause] "— the worker"). Answering the first fragment is
+the classic voice bug. `VoiceSession.feed()` runs every fragment
+through an `UtteranceAssembler` first and only speaks when the
+utterance is complete — terminal punctuation, or a pause of at
+least `pause_ms` (default 700) after a final segment that does not
+end on a continuation word ("and", "to", "the", …):
+
+```python
+session.feed(transcript="I want to restart", pause_after_ms=120)   # None — still thinking
+session.feed(transcript="the worker", pause_after_ms=900)          # the completed turn
+session.assembler.flush()                                          # caller hung up: force it out
+```
+
+Partials (`final=False`) never emit; they replace the pending
+partial until a final lands. Feed audio bytes instead of transcripts
+and transcription happens inside `feed()` the same way.
+
 ## Utterances: questions, statements, commands
 
 Transcription only turns sound into text — deciding what an
@@ -273,6 +325,7 @@ inside a flow when you need one. See [Migration](migration.md).
 | `OpenAICompatSynthesizer(model="tts-1", voice="alloy", *, base_url, api_key, key_env, response_format, timeout)` | `synthesize(text)` → audio chunk iterator |
 | `voice_from_config(CONFIG, step)` | `CONFIG["voice"]["stt"/"tts"]` → ready session |
 | `make_intent_step(model)` | `@agent` step: transcript → `{intent, topic, answer}` JSON |
-| `voice_agent(model, *, tools, skills, input_guards, output_guards)` | `@agent` built for voice: callable step + `.stream(text)` sentence iterator |
+| `voice_agent(model, *, brief, context, abilities, project, sandbox, tools, skills, input_guards, output_guards)` | `@agent` built for voice: callable step + `.stream(text)` sentence iterator |
+| `UtteranceAssembler(pause_ms=700)` | fragments in, whole utterances out: `feed(text, *, final, pause_after_ms)`, `flush()`; `VoiceSession.feed(...)` turns only on completion |
 | `DeepgramTranscriber` / `DeepgramSynthesizer` | Deepgram prerecorded STT / Aura TTS (`key_env=`/`api_key=`, none assumed) |
 | `ElevenLabsTranscriber` / `ElevenLabsSynthesizer(voice_id)` | ElevenLabs Scribe STT / TTS |

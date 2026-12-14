@@ -295,9 +295,16 @@ class VoiceAgent:
     first sentence instead of waiting for the full reply.
     """
 
-    def __init__(self, agent_fn, queue):
+    def __init__(self, agent_fn, queue, context=None):
         self._agent = agent_fn
         self._queue = queue
+        self._context = context
+
+    def _prepare(self, text: str) -> str:
+        if not callable(self._context):
+            return text
+        extra = self._context()
+        return "%s\n\nContext:\n%s" % (text, extra) if extra else text
 
     def _drain(self) -> None:
         while True:
@@ -308,7 +315,7 @@ class VoiceAgent:
 
     def __call__(self, text: str) -> str:
         try:
-            result = self._agent(text)
+            result = self._agent(self._prepare(text))
             return result if isinstance(result, str) else str(result)
         finally:
             self._drain()  # on_token deltas from a synchronous call go nowhere
@@ -320,6 +327,8 @@ class VoiceAgent:
 
         self._drain()
         errors = []
+
+        text = self._prepare(text)
 
         def target():
             try:
@@ -353,40 +362,184 @@ class VoiceAgent:
             yield buffer.strip()
 
 
+def _voice_web_search(query: str, limit: int = 6) -> dict:
+    """Search the web."""
+    from .websearch import web_search
+
+    return web_search(query, limit)
+
+
+def _voice_web_read(url: str, max_chars: int = 12000) -> dict:
+    """Read a web page as text."""
+    from .websearch import web_read
+
+    return web_read(url, max_chars)
+
+
+def _ability_tools(abilities, project, sandbox) -> list:
+    """Harness-style grants for a voice agent: web, files, shell."""
+    from pathlib import Path as _Path
+
+    tools: list = []
+    for ability in abilities or ():
+        if ability == "web":
+            tools += [_voice_web_search, _voice_web_read]
+        elif ability in ("files", "files-write", "shell"):
+            from .harness.tools import Workspace, build_tools
+
+            workspace = Workspace(_Path(project or "."))
+            if ability == "shell":
+                tools.append(build_tools(workspace, ["shell"], sandbox=sandbox)["shell"])
+            else:
+                built = build_tools(workspace, ["files"])
+                wanted = ("read", "list", "search", "write") if ability == "files-write" \
+                    else ("read", "list", "search")
+                tools += [built[name] for name in wanted]
+        else:
+            raise CircuitFlowError(
+                "unknown voice ability %r — known: web, files, files-write, shell"
+                % (ability,))
+    return tools
+
+
 def voice_agent(model: Any = "fast", *, prompt: str = "Answer the caller "
                 "briefly, in speech. Use your tools when they have the answer.",
-                tools=None, skills=None,
+                brief: Optional[str] = None, context=None, tools=None,
+                abilities=None, project=None, sandbox=None, skills=None,
                 input_guards=None, output_guards=None) -> VoiceAgent:
     """Build a VoiceAgent: `@agent(model=…, on_token=…)` with tools/skills.
 
-    `tools` takes plain functions, `Tool` specs or `@proc` functions —
-    the caller's own, passed by reference. (Proc auto-discovery looks
-    in the defining module's globals, which here is this file, so pass
-    procs explicitly through `tools=`.)
+    - `brief=` is the standing role (alias of `prompt=`, brief wins) —
+      who the agent is, what it may do, how it should sound.
+    - `context=` is a static string (baked into the system prompt) or
+      a callable evaluated per utterance (appended to the material):
+      account state, the caller's open ticket, today's date.
+    - `abilities=[...]` grants harness-style tool groups: "web"
+      (search/read), "files"/"files-write" (project read/list/search
+      [+write] under `project=`), "shell" (under `sandbox=`).
+    - `tools=` takes plain functions, `Tool` specs, `@proc` functions
+      and whole `@flow` functions — a flow is just a callable, so
+      flows-as-tools work unchanged. (Proc auto-discovery looks in
+      the defining module's globals — here that is this file — so
+      pass procs explicitly.)
     """
     import queue as _queue
 
     from .agent import agent as _agent
 
     deltas: "_queue.Queue" = _queue.Queue()
+    system = brief or prompt
+    dynamic_context = context if callable(context) else None
+    if isinstance(context, str) and context:
+        system = system + "\n\nContext:\n" + context
+    all_tools = list(tools or []) + _ability_tools(abilities, project, sandbox)
 
-    @_agent(model=model, tools=list(tools or []), skills=skills,
-            procs=False, system=prompt, input_guards=input_guards,
+    @_agent(model=model, tools=all_tools, skills=skills,
+            procs=False, system=system, input_guards=input_guards,
             output_guards=output_guards, on_token=deltas.put)
     def _answer(text: str) -> str:
         """Answer."""
 
-    return VoiceAgent(_answer, deltas)
+    return VoiceAgent(_answer, deltas, context=dynamic_context)
+
+_CONTINUATION_WORDS = {
+    "and", "or", "but", "so", "to", "the", "a", "an", "of", "in", "on",
+    "for", "with", "my",
+    "your", "want", "need", "is", "are", "was", "were",
+}
+
+
+class UtteranceAssembler:
+    """Turn-taking at the text level: fragments in, whole utterances out.
+
+    Speech does not arrive in sentences. A streaming transcriber emits
+    partials (rewrites of the same words) and finals per segment, and
+    a caller may pause mid-thought. The assembler joins fragments
+    until an utterance is complete, where "complete" is: terminal
+    punctuation, or a pause at least `pause_ms` long after a final
+    segment whose last word is not a continuation word ("…restart the
+    worker and —" is not done; "…restart the worker" with a long
+    pause is). feed() returns the completed utterance or None.
+    """
+
+    def __init__(self, *, pause_ms: int = 700) -> None:
+        self.pause_ms = int(pause_ms)
+        self._pending = ""
+        self._partial = ""
+
+    @property
+    def pending(self) -> str:
+        return self._pending
+
+    def _is_complete(self, text: str) -> bool:
+        stripped = text.rstrip()
+        if stripped.endswith((".", "?", "!", "…")):
+            return True
+        words = stripped.split()
+        return bool(words) and words[-1].strip(",;:").lower() not in _CONTINUATION_WORDS
+
+    def feed(self, text: str, *, final: bool = True,
+             pause_after_ms: int = 0) -> Optional[str]:
+        text = (text or "").strip()
+        if not text:
+            return None
+        if not final:
+            self._partial = text
+            return None
+        self._partial = ""
+        candidate = (self._pending + " " + text).strip() if self._pending else text
+        punctuated = candidate.rstrip().endswith((".", "?", "!", "…"))
+        if punctuated or (pause_after_ms >= self.pause_ms and self._is_complete(candidate)):
+            parts = candidate
+            self._pending = ""
+            return parts
+        self._pending = candidate
+        return None
+
+    def flush(self) -> Optional[str]:
+        """Force-emit whatever is pending (caller hung up, push-to-talk released)."""
+        out = self._pending or self._partial
+        self._pending = ""
+        self._partial = ""
+        return out or None
+
 
 class VoiceSession:
     """One voice conversation shape: transcribe → step → synthesize."""
 
     def __init__(self, step: Callable[[Any], Any], *,
-                 transcriber: Any, synthesizer: Any) -> None:
+                 transcriber: Any, synthesizer: Any,
+                 assembler: Optional[UtteranceAssembler] = None) -> None:
         self.step = step
         self.transcriber = transcriber
         self.synthesizer = synthesizer
+        self.assembler = assembler or UtteranceAssembler()
         self.history = []
+
+    def feed(self, audio: Optional[bytes] = None, *,
+             transcript: Optional[str] = None, mime: str = "audio/wav",
+             final: bool = True, pause_after_ms: int = 0,
+             synthesize: bool = True) -> Optional[Dict[str, Any]]:
+        """One fragment in; a finished turn out, or None while the
+        utterance is still incomplete (see UtteranceAssembler).
+
+        Pass transcribed text directly (`transcript=`, for streaming
+        STT partials/finals) or audio bytes to transcribe here.
+        """
+        text = transcript if transcript is not None else self.transcriber.transcribe(audio, mime)
+        utterance = self.assembler.feed(text, final=final,
+                                        pause_after_ms=pause_after_ms)
+        if utterance is None:
+            return None
+        return self._turn_text(utterance, synthesize=synthesize)
+
+    def _turn_text(self, transcript: str, *, synthesize: bool = True) -> Dict[str, Any]:
+        reply = self.step(transcript)
+        reply_text = reply if isinstance(reply, str) else str(reply)
+        self.history.append({"role": "user", "content": transcript})
+        self.history.append({"role": "assistant", "content": reply_text})
+        spoken = b"".join(self.synthesizer.synthesize(reply_text)) if synthesize else None
+        return {"transcript": transcript, "reply": reply_text, "audio": spoken}
 
     def __call__(self, audio: bytes, mime: str = "audio/wav") -> Dict[str, Any]:
         """The session as a workflow step: audio in, turn result out.
@@ -404,12 +557,7 @@ class VoiceSession:
         """One full turn. Returns {transcript, reply, audio|None} and
         remembers the exchange in `history` as text turns."""
         transcript = self.transcriber.transcribe(audio, mime)
-        reply = self.step(transcript)
-        reply_text = reply if isinstance(reply, str) else str(reply)
-        self.history.append({"role": "user", "content": transcript})
-        self.history.append({"role": "assistant", "content": reply_text})
-        spoken = b"".join(self.synthesizer.synthesize(reply_text)) if synthesize else None
-        return {"transcript": transcript, "reply": reply_text, "audio": spoken}
+        return self._turn_text(transcript, synthesize=synthesize)
 
     def stream(self, audio: bytes, mime: str = "audio/wav") -> Iterator[Dict[str, Any]]:
         """The same turn as frames. With a streaming step (VoiceAgent):
@@ -524,6 +672,7 @@ def voice_from_config(config: Dict[str, Any], step: Callable[[Any], Any]) -> Voi
 
 
 __all__ = ["OpenAICompatTranscriber", "OpenAICompatSynthesizer",
+           "UtteranceAssembler",
            "DeepgramTranscriber", "DeepgramSynthesizer",
            "ElevenLabsTranscriber", "ElevenLabsSynthesizer",
            "VoiceSession", "voice_from_config", "voice_route",

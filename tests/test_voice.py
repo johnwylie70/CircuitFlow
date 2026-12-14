@@ -314,3 +314,104 @@ def test_voice_agent_calls_tools_and_speaks_result():
         assert calls == ["42", "42"]
     finally:
         models.configure({})
+
+
+def test_utterance_assembler_turn_taking():
+    from circuitflow.voice import UtteranceAssembler
+
+    a = UtteranceAssembler(pause_ms=700)
+    assert a.feed("I want to restart", pause_after_ms=120) is None
+    assert a.feed("the worker", pause_after_ms=900) == "I want to restart the worker"
+    assert a.feed("hello there.", pause_after_ms=0) == "hello there."
+    assert a.feed("some partial words", final=False) is None
+    assert a.feed("some partial words", pause_after_ms=900) == "some partial words"
+    assert a.feed("and then", pause_after_ms=100) is None
+    assert a.flush() == "and then"
+
+
+def test_session_feed_waits_for_complete_utterance():
+    from circuitflow.voice import VoiceSession
+
+    class StubTranscriber:
+        def transcribe(self, audio, mime="audio/wav"):
+            return "unused"
+
+    class StubSynth:
+        def synthesize(self, text):
+            yield b"AUDIO"
+
+    seen = []
+    session = VoiceSession(lambda t: seen.append(t) or "ok",
+                           transcriber=StubTranscriber(), synthesizer=StubSynth())
+    assert session.feed(transcript="restart the", pause_after_ms=100) is None
+    assert seen == []
+    out = session.feed(transcript="worker please", pause_after_ms=900)
+    assert out["transcript"] == "restart the worker please"
+    assert seen == ["restart the worker please"]
+
+
+def test_voice_agent_brief_context_and_web_ability():
+    import circuitflow.websearch as websearch_mod
+    from circuitflow import models
+    from circuitflow.models.base import Reply, ToolCall
+    from circuitflow.voice import voice_agent
+
+    searched = []
+
+    def fake_web_search(query, limit=6, config=None):
+        searched.append(query)
+        return {"results": [{"title": "Hours", "snippet": "9 to 5"}]}
+
+    original = websearch_mod.web_search
+    websearch_mod.web_search = fake_web_search
+    seen_messages = []
+
+    def reply(messages):
+        seen_messages.extend(messages)
+        if any(m.get("role") == "tool" for m in messages):
+            return Reply(text="We are open 9 to 5.")
+        return Reply(text="", tool_calls=[ToolCall(
+            id="c1", name="_voice_web_search",
+            arguments={"query": "opening hours"})])
+
+    models.configure({"models": {"fast": {"provider": "fake", "reply": reply}}})
+    try:
+        agent = voice_agent("fast", brief="You are the shop phone assistant.",
+                            context=lambda: "caller's ticket: refund",
+                            abilities=["web"])
+        assert agent("when are you open?") == "We are open 9 to 5."
+    finally:
+        websearch_mod.web_search = original
+        models.configure({})
+    assert searched == ["opening hours"]
+    system_text = " ".join(str(m.get("content", "")) for m in seen_messages)
+    assert "shop phone assistant" in system_text
+    assert "caller's ticket: refund" in system_text
+
+
+def test_voice_agent_flow_as_tool():
+    from circuitflow import flow, models
+    from circuitflow.models.base import Reply, ToolCall
+    from circuitflow.voice import voice_agent
+
+    executed = []
+
+    @flow
+    def restart_worker(input: dict) -> dict:
+        """Restart a worker by name."""
+        executed.append(input["name"])
+        return {"restarted": input["name"]}
+
+    def reply(messages):
+        if any(m.get("role") == "tool" for m in messages):
+            return Reply(text="Worker restarted.")
+        return Reply(text="", tool_calls=[ToolCall(
+            id="c1", name="restart_worker", arguments={"input": {"name": "w1"}})])
+
+    models.configure({"models": {"fast": {"provider": "fake", "reply": reply}}})
+    try:
+        agent = voice_agent("fast", tools=[restart_worker])
+        assert agent("restart worker w1") == "Worker restarted."
+    finally:
+        models.configure({})
+    assert executed == ["w1"]
