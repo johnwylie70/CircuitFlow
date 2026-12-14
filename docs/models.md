@@ -31,12 +31,23 @@ field: OpenAI-compatible HTTP, native Ollama, and CLI coding agents.
 
 ## Supported providers
 
-- **Cloud APIs** — OpenAI-compatible HTTP, the provider's key read from an
-  environment variable: `openai`, `groq`, `mistral`, `deepseek`, `xai`,
-  `openrouter`, `together`, `fireworks` (variables in
-  [Credentials](#credentials)). The native Anthropic and Google wires are
-  not built yet; reach those models through the Claude/Gemini CLI bindings
-  below, or any OpenAI-compatible gateway.
+First, plainly: **CircuitFlow provides no models and no keys.** The
+library is the caller, not the model. Standalone, a "cloud model" is
+two things you bring yourself — an endpoint **URL** (the provider's,
+or any OpenAI-compatible gateway's) and an **API key in an environment
+variable**. The binding in your file names the provider and model
+(and the URL when it is not the provider's default); the key is read
+from the environment when the run starts, conventional variable name
+or one you name with `key=`. Nothing secret ever appears in code or
+CONFIG, and the same file runs unchanged on a laptop, in CI and on a
+server — only the environment differs.
+
+- **Cloud APIs** — OpenAI-compatible HTTP against your own account at
+  the provider, key from the environment: `openai`, `groq`, `mistral`,
+  `deepseek`, `xai`, `openrouter`, `together`, `fireworks` (variables
+  in [Credentials](#credentials)). The native Anthropic and Google
+  wires are not built yet; reach those models through the Claude/Gemini
+  CLI bindings below, or any OpenAI-compatible gateway.
 - **Local and LAN servers** — no key unless the server asks for one:
   `ollama` on its native wire, and `local`, `lmstudio`, `vllm`, `llamacpp`
   or any bare `base_url` on the OpenAI-compatible wire (Strata, a proxy, an
@@ -84,8 +95,9 @@ file therefore runs in the editor, on a laptop and on a server without edits.
 
 ## Credentials
 
-The provider's conventional variable is used when the binding does not name
-one:
+Your key, your environment — that is the whole arrangement. The
+provider's conventional variable is used when the binding does not
+name one:
 
 | Provider | Variable |
 |---|---|

@@ -108,12 +108,23 @@ holds no conversation — the agent or harness owns the transcript. Three
 wires cover the field: OpenAI-compatible HTTP, native Ollama, and CLI
 coding agents.</p>
 <h2 id="supported-providers">Supported providers</h2>
+<p>First, plainly: <strong>CircuitFlow provides no models and no
+keys.</strong> The library is the caller, not the model. Standalone, a
+“cloud model” is two things you bring yourself — an endpoint
+<strong>URL</strong> (the provider’s, or any OpenAI-compatible
+gateway’s) and an <strong>API key in an environment variable</strong>.
+The binding in your file names the provider and model (and the URL when
+it is not the provider’s default); the key is read from the environment
+when the run starts, conventional variable name or one you name with
+<code>key=</code>. Nothing secret ever appears in code or CONFIG, and
+the same file runs unchanged on a laptop, in CI and on a server — only
+the environment differs.</p>
 <ul>
-<li><strong>Cloud APIs</strong> — OpenAI-compatible HTTP, the provider’s
-key read from an environment variable: <code>openai</code>,
-<code>groq</code>, <code>mistral</code>, <code>deepseek</code>,
-<code>xai</code>, <code>openrouter</code>, <code>together</code>,
-<code>fireworks</code> (variables in <a
+<li><strong>Cloud APIs</strong> — OpenAI-compatible HTTP against your
+own account at the provider, key from the environment:
+<code>openai</code>, <code>groq</code>, <code>mistral</code>,
+<code>deepseek</code>, <code>xai</code>, <code>openrouter</code>,
+<code>together</code>, <code>fireworks</code> (variables in <a
 href="#credentials">Credentials</a>). The native Anthropic and Google
 wires are not built yet; reach those models through the Claude/Gemini
 CLI bindings below, or any OpenAI-compatible gateway.</li>
@@ -160,8 +171,9 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a hr
 The same file therefore runs in the editor, on a laptop and on a server
 without edits.</p>
 <h2 id="credentials">Credentials</h2>
-<p>The provider’s conventional variable is used when the binding does
-not name one:</p>
+<p>Your key, your environment — that is the whole arrangement. The
+provider’s conventional variable is used when the binding does not name
+one:</p>
 <table>
 <thead>
 <tr>
