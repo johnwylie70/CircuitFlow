@@ -55,6 +55,46 @@ def lookup_order(orderId: str) -> dict:
     return {"orderId": orderId, "status": "shipped Tuesday"}
 
 
+def build_session() -> VoiceSession:
+    """The demo's voice session: agent with tools, OpenAI speech, greeting."""
+    agent = voice_agent(
+        "fast",
+        brief=("You are the shop phone assistant. Answer briefly in speech. "
+               "Use lookup_order for order questions and restart_worker to "
+               "restart a worker. Confirm what was done after any tool call."),
+        tools=[lookup_order, restart_worker],
+    )
+    return VoiceSession(
+        agent,
+        transcriber=OpenAICompatTranscriber(key_env="OPENAI_API_KEY",
+                                            language="en"),
+        synthesizer=OpenAICompatSynthesizer(key_env="OPENAI_API_KEY"),
+        greeting="Hello, thanks for calling the shop. "
+                 "Ask me about an order, or tell me to restart a worker.",
+    )
+
+
+@flow
+def phone_line(input: dict) -> dict:
+    """One spoken turn through the agent, as a workflow.
+
+    Input: {"audio_b64": ..., "mime": "audio/mpeg"} (a recorded clip).
+    Output: {"transcript", "reply", "audio_b64"} — the same turn the
+    live mic loop below runs, in flow form: this is the entry point
+    Studio's preview draws, and the shape `circuitflow run` executes.
+    """
+    import base64
+
+    session = build_session()
+    result = session.turn(base64.b64decode(input["audio_b64"]),
+                          input.get("mime") or "audio/mpeg")
+    return {
+        "transcript": result["transcript"],
+        "reply": result["reply"],
+        "audio_b64": base64.b64encode(result["audio"]).decode("ascii"),
+    }
+
+
 @flow
 def restart_worker(input: dict) -> dict:
     """Restart a named worker (a whole flow, called as a tool)."""
@@ -86,22 +126,9 @@ def main(argv=None) -> int:
     DEBUG = args.debug
 
     models.configure({"models": {"fast": {"provider": "openai",
-                                          "model": "gpt-4o-mini"}}})
-    agent = voice_agent(
-        "fast",
-        brief=("You are the shop phone assistant. Answer briefly in speech. "
-               "Use lookup_order for order questions and restart_worker to "
-               "restart a worker. Confirm what was done after any tool call."),
-        tools=[lookup_order, restart_worker],
-    )
-    session = VoiceSession(
-        agent,
-        transcriber=OpenAICompatTranscriber(key_env="OPENAI_API_KEY",
-                                            language=args.language),
-        synthesizer=OpenAICompatSynthesizer(key_env="OPENAI_API_KEY"),
-        greeting="Hello, thanks for calling the shop. "
-                 "Ask me about an order, or tell me to restart a worker.",
-    )
+                                          "model": "gpt-4o-mini",
+                                          "key": "OPENAI_API_KEY"}}})
+    session = build_session()
 
     def on_event(event):
         if args.debug:
