@@ -88,11 +88,6 @@ def phone_line(input: dict) -> dict:
     session = build_session()
     result = session.turn(base64.b64decode(input["audio_b64"]),
                           input.get("mime") or "audio/mpeg")
-    return {
-        "transcript": result["transcript"],
-        "reply": result["reply"],
-        "audio_b64": base64.b64encode(result["audio"]).decode("ascii"),
-    }
 
 
 @flow
