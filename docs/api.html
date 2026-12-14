@@ -72,8 +72,8 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 href="agents.html">Agents</a> · <a href="harness.html">Harness</a> · <a
 href="knowledge.html">Knowledge</a> · <a
 href="procedures.html">Procedures</a> · <a href="flows.html">Flows</a> · <a
-href="factory.html">Factory</a> · <a href="board.html">Board</a> · <a
-href="issues.html">Issues</a></p>
+href="nodes.html">Node functions</a> · <a href="factory.html">Factory</a> ·
+<a href="board.html">Board</a> · <a href="issues.html">Issues</a></p>
 </blockquote>
 <p>Every public name in <code>circuitflow</code>, one line each. The
 linked page for each group has the long form with examples.
@@ -208,6 +208,99 @@ default</td>
 </tbody>
 </table>
 <p>See <a href="models.html">Models</a>.</p>
+<h2 id="node-functions-the-canvas-nodes-python-surface">Node functions —
+the canvas node’s Python surface</h2>
+<p>What canvas nodes compile to, and the library calls underneath them.
+<code>from circuitflow import ...</code> covers the first block; the
+rest live under their modules and import lazily (nothing pulls a backend
+until its function is called). See <a href="nodes.html">Node functions</a>
+for the full canvas-node → Python table and the per-runtime matrix.</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Name</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>http</code>, <code>gather</code>, <code>wait</code>,
+<code>file</code>, <code>files</code>, <code>save</code>,
+<code>ui</code>, <code>vectorstore</code>, <code>mcp</code></td>
+<td>Tier-1 families (stdlib): HTTP/Action, Fork/Join, Wait, File, Files,
+Save, Confirmation/Choice/Form/Message/Upload, Vector Store as a step,
+MCP tools</td>
+</tr>
+<tr>
+<td><code>env</code>, <code>schedule</code> / <code>next_run</code>,
+<code>store</code></td>
+<td><code>{{env.X}}</code> as a call; <code>@schedule(cron=…)</code> on
+the flow; <code>@store</code> marking a retrieval helper</td>
+</tr>
+<tr>
+<td><code>imgops</code></td>
+<td>Image Ops: Pillow ops + OpenCV/numpy detect ops
+(<code>[images]</code>)</td>
+</tr>
+<tr>
+<td><code>database</code></td>
+<td>Non-sqlite Database node via SQLAlchemy (<code>[db]</code>); sqlite
+stays inline stdlib</td>
+</tr>
+<tr>
+<td><code>notify</code></td>
+<td>Send Message: Slack/Discord/Teams/Telegram/email (stdlib)</td>
+</tr>
+<tr>
+<td><code>vision</code></td>
+<td>OCR + remove-background: RapidOCR + snipbg
+(<code>[vision]</code>)</td>
+</tr>
+<tr>
+<td><code>tovec</code></td>
+<td>To Vector: raster → SVG via vtracer (<code>[tovec]</code>)</td>
+</tr>
+<tr>
+<td><code>pdf</code></td>
+<td><code>pdf.render(html)</code> → PDF bytes via weasyprint
+(<code>[docs]</code>)</td>
+</tr>
+<tr>
+<td><code>serve</code></td>
+<td>Webhook flows as an API, one contract per dialect: FastAPI
+<code>build_app</code> (<code>[serve]</code>), Flask
+<code>flask_app</code> (<code>[flask]</code>), Django
+<code>django_view</code>/<code>django_urls</code>
+(<code>[django]</code>), Starlette <code>starlette_app</code>
+(<code>[starlette]</code>), Lambda <code>lambda_handler</code> and
+stdlib <code>serve_stdlib</code> (no extra)</td>
+</tr>
+<tr>
+<td><code>report</code></td>
+<td>Report node: one model call → document + <code>outputExt</code>/mime
+hints</td>
+</tr>
+<tr>
+<td><code>stores</code></td>
+<td>Chroma engine behind the knowledge Store protocol
+(<code>[stores]</code>)</td>
+</tr>
+<tr>
+<td><code>chat</code> / <code>ChatSession</code></td>
+<td>Chat node: one call, or a held conversation
+(<code>response</code>/<code>fullHistory</code> modes)</td>
+</tr>
+<tr>
+<td><code>plugin</code></td>
+<td>Plugin node: OpenAPI operations as callables and agent Tools
+(stdlib)</td>
+</tr>
+</tbody>
+</table>
 <h2 id="knowledge-circuitflow.knowledge">Knowledge —
 <code>circuitflow.knowledge</code></h2>
 <table>

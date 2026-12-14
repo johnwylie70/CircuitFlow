@@ -176,8 +176,9 @@ clone this repository and `pip install -e .`.
 
 ## Docs
 
-The [docs](docs/) cover models, agents, harness sessions, knowledge, procedures
-and flows. They live in this repository; Circuitry's user help will carry a
+The [docs](docs/) cover models, agents, harness sessions, knowledge, procedures,
+flows, and [node functions](docs/nodes.md) — what every canvas node compiles
+to and the library calls underneath. They live in this repository; Circuitry's user help will carry a
 copy at release, so the two never describe different software.
 
 ## Author

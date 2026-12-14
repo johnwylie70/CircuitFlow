@@ -1,6 +1,6 @@
 # API at a glance
 
-> [Docs](README.md) · [Tutorial](tutorial.md) · [API](api.md) · [Models](models.md) · [Agents](agents.md) · [Harness](harness.md) · [Knowledge](knowledge.md) · [Procedures](procedures.md) · [Flows](flows.md) · [Factory](factory.md) · [Board](board.md) · [Issues](issues.md)
+> [Docs](README.md) · [Tutorial](tutorial.md) · [API](api.md) · [Models](models.md) · [Agents](agents.md) · [Harness](harness.md) · [Knowledge](knowledge.md) · [Procedures](procedures.md) · [Flows](flows.md) · [Node functions](nodes.md) · [Factory](factory.md) · [Board](board.md) · [Issues](issues.md)
 
 
 Every public name in `circuitflow`, one line each. The linked page for
@@ -36,6 +36,30 @@ covers the top block; the rest live under their modules.
 | `CircuitFlowError` + `AuthError`, `RateLimit`, `ModelNotFound`, `ProviderDown`, `UnsupportedProvider`, `ModelReplyError`, `ContextOverflow` | Typed failures the loop acts on |
 
 See [Models](models.md).
+
+## Node functions — the canvas node's Python surface
+
+What canvas nodes compile to, and the library calls underneath them.
+`from circuitflow import ...` covers the first block; the rest live
+under their modules and import lazily (nothing pulls a backend until
+its function is called). See [Node functions](nodes.md) for the full
+canvas-node → Python table and the per-runtime matrix.
+
+| Name | What it is |
+|---|---|
+| `http`, `gather`, `wait`, `file`, `files`, `save`, `ui`, `vectorstore`, `mcp` | Tier-1 families (stdlib): HTTP/Action, Fork/Join, Wait, File, Files, Save, Confirmation/Choice/Form/Message/Upload, Vector Store as a step, MCP tools |
+| `env`, `schedule` / `next_run`, `store` | `{{env.X}}` as a call; `@schedule(cron=…)` on the flow; `@store` marking a retrieval helper |
+| `imgops` | Image Ops: Pillow ops + OpenCV/numpy detect ops (`[images]`) |
+| `database` | Non-sqlite Database node via SQLAlchemy (`[db]`); sqlite stays inline stdlib |
+| `notify` | Send Message: Slack/Discord/Teams/Telegram/email (stdlib) |
+| `vision` | OCR + remove-background: RapidOCR + snipbg (`[vision]`) |
+| `tovec` | To Vector: raster → SVG via vtracer (`[tovec]`) |
+| `pdf` | `pdf.render(html)` → PDF bytes via weasyprint (`[docs]`) |
+| `serve` | Webhook flows as an API, one contract per dialect: FastAPI `build_app` (`[serve]`), Flask `flask_app` (`[flask]`), Django `django_view`/`django_urls` (`[django]`), Starlette `starlette_app` (`[starlette]`), Lambda `lambda_handler` and stdlib `serve_stdlib` (no extra) |
+| `report` | Report node: one model call → document + `outputExt`/mime hints |
+| `stores` | Chroma engine behind the knowledge Store protocol (`[stores]`) |
+| `chat` / `ChatSession` | Chat node: one call, or a held conversation (`response`/`fullHistory` modes) |
+| `plugin` | Plugin node: OpenAPI operations as callables and agent Tools (stdlib) |
 
 ## Knowledge — `circuitflow.knowledge`
 
