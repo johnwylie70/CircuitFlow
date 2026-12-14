@@ -182,7 +182,7 @@ def run_shell(workspace: Workspace, command: str, timeout: float = 120.0,
 #: The tool set a harness can be granted, by name.
 def build_tools(workspace: Workspace, granted: Iterable[str],
                 config: Optional[Dict[str, Any]] = None,
-                sandbox: Any = None) -> Dict[str, Callable[..., Any]]:
+                sandbox: Any = None, tool_guards: Any = None) -> Dict[str, Callable[..., Any]]:
     """Named grants (group or tool) -> callables bound to this project.
 
     The tool's NAME and DOCSTRING are what the model sees, so each one is a
@@ -271,7 +271,23 @@ def build_tools(workspace: Workspace, granted: Iterable[str],
         raise ValueError(
             "unknown harness tool %r (available: %s)" % (unknown[0], ", ".join(sorted(available)))
         )
-    return {name: available[name] for name in granted}
+    chosen = {name: available[name] for name in granted}
+    if tool_guards:
+        from circuitflow.guardrails import normalise_guards, run_guards
+
+        guards = normalise_guards(tool_guards, "tool_guards")
+
+        def guard_wrap(tool_name, fn):
+            def wrapped(*args, **kwargs):
+                result = fn(*args, **kwargs)
+                return run_guards(guards, result, step=tool_name, phase="tool output")
+
+            wrapped.__name__ = fn.__name__
+            wrapped.__doc__ = fn.__doc__
+            return wrapped
+
+        chosen = {name: guard_wrap(name, fn) for name, fn in chosen.items()}
+    return chosen
 
 
 #: `files`, `shell` and `web` are the group grants a brief can name.

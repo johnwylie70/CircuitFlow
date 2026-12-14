@@ -180,6 +180,8 @@ def agent(
     output_type: Any = None,
     system: Optional[str] = None,
     prompt_file: Optional[str] = None,
+    input_guards: Any = None,
+    output_guards: Any = None,
 ) -> Any:
     """Decorator: a function that is one model step.
 
@@ -188,6 +190,9 @@ def agent(
     CONFIG; each becomes a `search_<store>` tool and a note in the prompt, and
     models that cannot call tools get the top passages pre-fetched. `@proc`
     functions in the same module are exposed automatically as `proc_<name>`.
+    `input_guards=`/`output_guards=` are callables run on the material
+    going in and the coerced result coming out (`circuitflow.guardrails`):
+    None/True passes, False or a reason string blocks with GuardBlocked.
     `prompt_file=` reads the prompt from a file beside the function
     (e.g. a versioned `prompts/classify.md`); precedence is prompt_file,
     then `system=`, then the docstring.
@@ -215,6 +220,10 @@ def agent(
         declared = as_tools(tools)
         attachments_spec = list(knowledge or [])
         annotation = output_type if output_type is not None else _return_type(fn)
+        from .guardrails import normalise_guards as _norm_guards
+
+        in_guards = _norm_guards(input_guards, "input_guards")
+        out_guards = _norm_guards(output_guards, "output_guards")
 
         def run(*args: Any, **kwargs: Any) -> Any:
             provider = resolve_model(model, fn.__globals__, fn.__name__)
@@ -223,6 +232,10 @@ def agent(
             attachments = [knowledge_api.resolve(item, config) for item in attachments_spec]
 
             material = _material_value(args, kwargs)
+            if in_guards:
+                from .guardrails import run_guards as _run_guards
+
+                _run_guards(in_guards, material, step=fn.__name__, phase="input")
             prepared = knowledge_api.prepare(
                 attachments, material, supports_tools=bool(getattr(provider, "supports_tools", True))
             )
@@ -255,7 +268,12 @@ def agent(
             for _ in range(max_steps):
                 reply = provider.complete(messages, tools=schemas or None)
                 if not reply.tool_calls:
-                    return _coerce(reply.text, annotation)
+                    result = _coerce(reply.text, annotation)
+                    if out_guards:
+                        from .guardrails import run_guards as _run_guards
+
+                        _run_guards(out_guards, result, step=fn.__name__, phase="output")
+                    return result
                 messages.append(_assistant_message(reply))
                 for call in reply.tool_calls:
                     messages.append(

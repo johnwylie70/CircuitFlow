@@ -73,6 +73,7 @@ def harness(
     max_nudges: int = 2,
     context_share: float = 0.55,
     sandbox: Any = None,
+    tool_guards: Any = None,
 ) -> Any:
     """Decorator: a function that runs a headless coding-harness session."""
 
@@ -113,7 +114,8 @@ def harness(
                 provider,
                 prompt,
                 context=context,
-                tools=build_tools(workspace, granted, config=config, sandbox=sandbox),
+                tools=build_tools(workspace, granted, config=config, sandbox=sandbox,
+                                  tool_guards=tool_guards),
                 extra_tools=extra,
                 knowledge=attachments,
                 workspace=workspace,

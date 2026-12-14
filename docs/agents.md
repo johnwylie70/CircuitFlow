@@ -41,6 +41,28 @@ calls when you really do want raw messages out.
 - A model that returns prose ends the step. A model that asks for tools keeps
   going, up to `max_steps` (default 20).
 
+## Guardrails
+
+Validators at the seams, as plain callables — your pydantic schema, a
+moderation client, a deny-list. Input guards run on the material
+before the model is called; output guards on the coerced result:
+
+```python
+@agent(model="fast",
+       input_guards=[lambda m: "ticket too long" if len(str(m)) > 4000 else None],
+       output_guards=[reject_secrets])
+def classify(ticket: dict) -> str:
+    'Is this ticket urgent, normal or spam?'
+```
+
+A guard answers `None`/`True` to pass, `False` or a reason string to
+block — blocking raises `GuardBlocked` naming the step, the phase
+(input/output) and your reason, and the model is never called for a
+blocked input. A guard that raises anything else propagates as-is: a
+buggy guard is your bug, loudly. Harnesses take the same idea at the
+tool seam: `@harness(..., tool_guards=[...])` runs guards on every
+tool result before the model sees it.
+
 ## Sessions and memory
 
 One `@agent` call is one session: its own context, nothing remembered

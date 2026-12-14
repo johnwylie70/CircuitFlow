@@ -51,7 +51,13 @@ and configuration, never code, and never logged.
   with `run(command, cwd, timeout)` is the microVM/remote seam. The
   default shell is still the host's, and worktree isolation is still
   not an OS sandbox — neither is described as stronger than it is.
-- **Planned** — input/output guardrail hooks at agent/tool seams.
+- **Guardrail hooks** — your validators at the seams: `@agent(...,
+  input_guards=[...], output_guards=[...])` runs callables on the
+  material going in and the result coming out; `@harness(...,
+  tool_guards=[...])` runs them on every tool result. A guard returns
+  `None`/`True` to pass, `False` or a reason string to block with
+  `GuardBlocked` naming step, phase and reason. Your existing
+  validators plug in unchanged — see [Agents](agents.md#guardrails).
 
 ## Audit
 
