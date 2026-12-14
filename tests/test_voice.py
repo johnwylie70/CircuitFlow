@@ -415,3 +415,49 @@ def test_voice_agent_flow_as_tool():
     finally:
         models.configure({})
     assert executed == ["w1"]
+
+
+def test_session_nudges_once_on_long_pause_mid_utterance():
+    from circuitflow.voice import VoiceSession
+
+    class StubTranscriber:
+        def transcribe(self, audio, mime="audio/wav"):
+            return "unused"
+
+    class StubSynth:
+        def synthesize(self, text):
+            yield b"AUDIO"
+
+    seen = []
+    session = VoiceSession(lambda t: seen.append(t) or "done",
+                           transcriber=StubTranscriber(), synthesizer=StubSynth(),
+                           nudge_ms=2500)
+    assert session.feed(transcript="I want to restart", pause_after_ms=300) is None
+    nudge = session.feed(transcript="", pause_after_ms=3000)
+    assert nudge["type"] == "nudge"
+    assert "go on" in nudge["reply"]
+    assert seen == []  # the step never saw the fragment
+    # Same pending utterance, still paused: not nudged twice.
+    assert session.feed(transcript="", pause_after_ms=4000) is None
+    done = session.feed(transcript="the worker", pause_after_ms=900)
+    assert done["transcript"] == "I want to restart the worker"
+    assert seen == ["I want to restart the worker"]
+
+
+def test_voice_agent_default_prompt_refuses_half_finished():
+    from circuitflow import models
+    from circuitflow.voice import voice_agent
+
+    seen = []
+
+    def reply(messages):
+        seen.extend(str(m.get("content", "")) for m in messages)
+        return "go on"
+
+    models.configure({"models": {"fast": {"provider": "fake", "reply": reply}}})
+    try:
+        agent = voice_agent("fast")
+        assert agent("I was wondering if you could—") == "go on"
+    finally:
+        models.configure({})
+    assert any("unfinished" in c for c in seen)

@@ -274,6 +274,16 @@ Partials (`final=False`) never emit; they replace the pending
 partial until a final lands. Feed audio bytes instead of transcripts
 and transcription happens inside `feed()` the same way.
 
+Two more guards, because pauses are where voice goes wrong. If the
+caller pauses long (`nudge_ms`, default 2500) with an utterance still
+pending, `feed()` returns a **nudge** turn — a spoken "take your
+time — go on." — once per pending utterance, without ever calling
+your step with the fragment. And the built-in voice prompt instructs
+the agent itself not to answer or act on a clearly unfinished
+utterance if one ever reaches it: reply with a short nudge to
+continue instead. Belt and braces, because a misheard half-command
+acted on confidently is the worst outcome in voice.
+
 ## Utterances: questions, statements, commands
 
 Transcription only turns sound into text — deciding what an

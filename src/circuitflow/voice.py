@@ -402,8 +402,14 @@ def _ability_tools(abilities, project, sandbox) -> list:
     return tools
 
 
-def voice_agent(model: Any = "fast", *, prompt: str = "Answer the caller "
-                "briefly, in speech. Use your tools when they have the answer.",
+_DEFAULT_VOICE_PROMPT = (
+    "Answer the caller briefly, in speech. Use your tools when they "
+    "have the answer. Utterances may arrive unfinished: if what you "
+    "receive is clearly mid-thought, do not answer it or act on it as "
+    "if complete — reply with a short nudge to continue instead.")
+
+
+def voice_agent(model: Any = "fast", *, prompt: str = _DEFAULT_VOICE_PROMPT,
                 brief: Optional[str] = None, context=None, tools=None,
                 abilities=None, project=None, sandbox=None, skills=None,
                 input_guards=None, output_guards=None) -> VoiceAgent:
@@ -509,11 +515,16 @@ class VoiceSession:
 
     def __init__(self, step: Callable[[Any], Any], *,
                  transcriber: Any, synthesizer: Any,
-                 assembler: Optional[UtteranceAssembler] = None) -> None:
+                 assembler: Optional[UtteranceAssembler] = None,
+                 nudge_ms: int = 2500,
+                 nudge_text: str = "Take your time — go on.") -> None:
         self.step = step
         self.transcriber = transcriber
         self.synthesizer = synthesizer
         self.assembler = assembler or UtteranceAssembler()
+        self.nudge_ms = int(nudge_ms)
+        self.nudge_text = nudge_text
+        self._nudged_for: Optional[str] = None
         self.history = []
 
     def feed(self, audio: Optional[bytes] = None, *,
@@ -530,7 +541,19 @@ class VoiceSession:
         utterance = self.assembler.feed(text, final=final,
                                         pause_after_ms=pause_after_ms)
         if utterance is None:
+            # Mid-thought and the pause is getting long: nudge once per
+            # pending utterance ("take your time") instead of answering
+            # a fragment — the step is never called with half a thought.
+            pending = self.assembler.pending
+            if (pending and pause_after_ms >= self.nudge_ms
+                    and self._nudged_for != pending):
+                self._nudged_for = pending
+                spoken = (b"".join(self.synthesizer.synthesize(self.nudge_text))
+                          if synthesize else None)
+                return {"type": "nudge", "transcript": pending,
+                        "reply": self.nudge_text, "audio": spoken}
             return None
+        self._nudged_for = None
         return self._turn_text(utterance, synthesize=synthesize)
 
     def _turn_text(self, transcript: str, *, synthesize: bool = True) -> Dict[str, Any]:

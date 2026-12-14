@@ -319,6 +319,16 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb11-1"><a h
 pending partial until a final lands. Feed audio bytes instead of
 transcripts and transcription happens inside <code>feed()</code> the
 same way.</p>
+<p>Two more guards, because pauses are where voice goes wrong. If the
+caller pauses long (<code>nudge_ms</code>, default 2500) with an
+utterance still pending, <code>feed()</code> returns a
+<strong>nudge</strong> turn — a spoken “take your time — go on.” — once
+per pending utterance, without ever calling your step with the fragment.
+And the built-in voice prompt instructs the agent itself not to answer
+or act on a clearly unfinished utterance if one ever reaches it: reply
+with a short nudge to continue instead. Belt and braces, because a
+misheard half-command acted on confidently is the worst outcome in
+voice.</p>
 <h2 id="utterances-questions-statements-commands">Utterances: questions,
 statements, commands</h2>
 <p>Transcription only turns sound into text — deciding what an utterance
