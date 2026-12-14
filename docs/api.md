@@ -163,3 +163,22 @@ events and records the run (`circuitflow runs` / `inspect` read it
 back — see [In production](enterprise.md)); breakpoints and
 step-through remain Studio-side (see [Flows](flows.md) and
 [Debugging](debugging.md)).
+
+## Versioning and stability
+
+1.0.0 is the first PyPI release. After 1.0 the shape does not jump:
+
+- **Additive-only growth** — new names, keyword-only parameters with
+  defaults, new `CONFIG` keys, new protocol implementations (a new
+  `RunStore` backend never touches existing code).
+- **No breaking signature changes** outside a major version;
+  deprecations warn for one minor release before removal, major
+  changes ship with migration notes.
+- **Run-record schema** versions internally; old `.circuitflow/runs.db`
+  files keep opening (columns are added, never renamed away).
+- **Dialect bridges** (LangGraph, ADK, CrewAI, …) are the fragile
+  surface — upstream frameworks churn underneath them. They are
+  compat-tested per release; an upstream rename is absorbed by the
+  bridge so user files do not change.
+- Doc-page examples double as contract tests: an example that stops
+  running is a stability regression caught in CI, not by a user.

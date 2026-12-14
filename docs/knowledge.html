@@ -67,6 +67,8 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <h3>Safety and governance</h3>
 <a href="safety.html">Safety and governance</a>
 <h3>Reference</h3>
+<a href="cli.html">CLI reference</a>
+<a href="migration.html">Coming from other frameworks</a>
 <a href="api.html">API at a glance</a>
 </nav>
 </aside>
@@ -176,12 +178,38 @@ calling. Force or refuse it per attachment:</p>
 <div class="sourceCode" id="cb6"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>Knowledge(store, prefetch<span class="op">=</span><span class="va">True</span>)   <span class="co"># always send the passages</span></span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>Knowledge(store, prefetch<span class="op">=</span><span class="va">False</span>)  <span class="co"># never; the model must use the tool</span></span></code></pre></div>
+<h2 id="example-a-store-an-agent-searches">Example: a store an agent
+searches</h2>
+<p>The attached-store shape, whole: name the store in CONFIG, attach it,
+the agent gets one search tool named after it.</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>CONFIG <span class="op">=</span> {</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;stores&quot;</span>: {</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;Product FAQ&quot;</span>: {<span class="st">&quot;engine&quot;</span>: <span class="st">&quot;memory&quot;</span>, <span class="st">&quot;documents&quot;</span>: [</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;Returns: 30 days, free postage, refund to the original card.&quot;</span>,</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;Delivery: orders before 2pm ship the same day.&quot;</span>,</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>        ], <span class="st">&quot;description&quot;</span>: <span class="st">&quot;Returns, delivery times and sizing.&quot;</span>},</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>    },</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a><span class="at">@agent</span>(model<span class="op">=</span><span class="st">&quot;default&quot;</span>, knowledge<span class="op">=</span>[<span class="st">&quot;Product FAQ&quot;</span>])</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> answer(ticket: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>    <span class="co">&#39;Answer from the shop knowledge. Quote policies exactly.&#39;</span></span></code></pre></div>
+<p>A real deployment swaps that <code>memory</code> engine for
+<code>http</code> (your search service), <code>chroma</code>
+(<code>circuitflow[stores]</code>), or your own engine via
+<code>register_engine</code> — the agent and the tool
+(<code>search_product_faq</code>) do not change. See <a
+href="models.html">Models</a> for bindings and <a href="nodes.html">Node
+functions</a> for calling a store as a step
+(<code>vectorstore.search(...)</code>).</p>
 <h2 id="pipeline-shape">Pipeline shape</h2>
 <p>A store can also be an ordinary step, feeding an agent as data — the
 canvas’s pipeline mode:</p>
-<div class="sourceCode" id="cb7"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>knowledge <span class="op">=</span> search_product_faq(ticket[<span class="st">&quot;question&quot;</span>])</span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>reply <span class="op">=</span> write_reply({<span class="op">**</span>ticket, <span class="st">&quot;knowledge&quot;</span>: knowledge})</span></code></pre></div>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>knowledge <span class="op">=</span> search_product_faq(ticket[<span class="st">&quot;question&quot;</span>])</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>reply <span class="op">=</span> write_reply({<span class="op">**</span>ticket, <span class="st">&quot;knowledge&quot;</span>: knowledge})</span></code></pre></div>
 <p>That works on any model, tool-capable or not, and is the shape to
 reach for when the query needs rewriting before the search.</p>
 

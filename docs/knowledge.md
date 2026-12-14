@@ -113,6 +113,33 @@ Knowledge(store, prefetch=True)   # always send the passages
 Knowledge(store, prefetch=False)  # never; the model must use the tool
 ```
 
+## Example: a store an agent searches
+
+The attached-store shape, whole: name the store in CONFIG, attach it,
+the agent gets one search tool named after it.
+
+```python
+CONFIG = {
+    "stores": {
+        "Product FAQ": {"engine": "memory", "documents": [
+            "Returns: 30 days, free postage, refund to the original card.",
+            "Delivery: orders before 2pm ship the same day.",
+        ], "description": "Returns, delivery times and sizing."},
+    },
+}
+
+
+@agent(model="default", knowledge=["Product FAQ"])
+def answer(ticket: dict) -> str:
+    'Answer from the shop knowledge. Quote policies exactly.'
+```
+
+A real deployment swaps that `memory` engine for `http` (your search
+service), `chroma` (`circuitflow[stores]`), or your own engine via
+`register_engine` — the agent and the tool (`search_product_faq`) do not
+change. See [Models](models.md) for bindings and [Node functions](nodes.md)
+for calling a store as a step (`vectorstore.search(...)`).
+
 ## Pipeline shape
 
 A store can also be an ordinary step, feeding an agent as data — the canvas's

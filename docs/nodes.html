@@ -67,6 +67,8 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <h3>Safety and governance</h3>
 <a href="safety.html">Safety and governance</a>
 <h3>Reference</h3>
+<a href="cli.html">CLI reference</a>
+<a href="migration.html">Coming from other frameworks</a>
 <a href="api.html">API at a glance</a>
 </nav>
 </aside>
@@ -362,12 +364,31 @@ Python execution meaning and deliberately have no function here.</p>
 <p>A named error on a runtime without the backend is a routing fact, not
 a failure of the flow: the run resolver sends the step to a runtime that
 can serve it (Pyodide, the device, or a connected computer).</p>
-<h2 id="running-a-generated-file">Running a generated file</h2>
+<h2 id="example-folders-in-summaries-out">Example: folders in, summaries
+out</h2>
+<p>The classic batch pipeline, whole file — files node in, plain loop,
+save node out:</p>
 <div class="sourceCode" id="cb2"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> run triage.py <span class="at">--input</span> <span class="st">&#39;{&quot;ticket_id&quot;: 7}&#39;</span>   <span class="co"># NDJSON node events</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> graph triage.py                            <span class="co"># marked-callable inventory</span></span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> triage.py                                       <span class="co"># or just run it</span></span></code></pre></div>
+class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> <span class="bu">file</span>, files, save</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> summarise(doc: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    words <span class="op">=</span> <span class="bu">len</span>(<span class="bu">file</span>.read(doc[<span class="st">&quot;path&quot;</span>]).split())</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">&quot;file&quot;</span>: doc[<span class="st">&quot;name&quot;</span>], <span class="st">&quot;words&quot;</span>: words}</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> process(<span class="bu">input</span>: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>    docs <span class="op">=</span> files.iterate(<span class="bu">input</span>[<span class="st">&quot;folder&quot;</span>])          <span class="co"># descriptors, sorted</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>    rows <span class="op">=</span> [summarise(d) <span class="cf">for</span> d <span class="kw">in</span> docs]             <span class="co"># a loop is a loop</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> save.files(<span class="bu">input</span>[<span class="st">&quot;out&quot;</span>], rows)           <span class="co"># tabular rows -&gt; dataset.csv</span></span></code></pre></div>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> run process.py <span class="at">--input</span> <span class="st">&#39;{&quot;folder&quot;: &quot;inbox&quot;, &quot;out&quot;: &quot;out&quot;}&#39;</span></span></code></pre></div>
+<h2 id="running-a-generated-file">Running a generated file</h2>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> run triage.py <span class="at">--input</span> <span class="st">&#39;{&quot;ticket_id&quot;: 7}&#39;</span>   <span class="co"># NDJSON node events</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> graph triage.py                            <span class="co"># marked-callable inventory</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> triage.py                                       <span class="co"># or just run it</span></span></code></pre></div>
 
 </main>
 </body>

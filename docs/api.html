@@ -67,6 +67,8 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <h3>Safety and governance</h3>
 <a href="safety.html">Safety and governance</a>
 <h3>Reference</h3>
+<a href="cli.html">CLI reference</a>
+<a href="migration.html">Coming from other frameworks</a>
 <a href="api.html" class="on" aria-current="page">API at a glance</a>
 </nav>
 </aside>
@@ -524,6 +526,27 @@ emitting per-node events and records the run
 <a href="enterprise.html">In production</a>); breakpoints and step-through
 remain Studio-side (see <a href="flows.html">Flows</a> and <a
 href="debugging.html">Debugging</a>).</p>
+<h2 id="versioning-and-stability">Versioning and stability</h2>
+<p>1.0.0 is the first PyPI release. After 1.0 the shape does not
+jump:</p>
+<ul>
+<li><strong>Additive-only growth</strong> — new names, keyword-only
+parameters with defaults, new <code>CONFIG</code> keys, new protocol
+implementations (a new <code>RunStore</code> backend never touches
+existing code).</li>
+<li><strong>No breaking signature changes</strong> outside a major
+version; deprecations warn for one minor release before removal, major
+changes ship with migration notes.</li>
+<li><strong>Run-record schema</strong> versions internally; old
+<code>.circuitflow/runs.db</code> files keep opening (columns are added,
+never renamed away).</li>
+<li><strong>Dialect bridges</strong> (LangGraph, ADK, CrewAI, …) are the
+fragile surface — upstream frameworks churn underneath them. They are
+compat-tested per release; an upstream rename is absorbed by the bridge
+so user files do not change.</li>
+<li>Doc-page examples double as contract tests: an example that stops
+running is a stability regression caught in CI, not by a user.</li>
+</ul>
 
 </main>
 </body>

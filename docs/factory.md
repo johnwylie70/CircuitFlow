@@ -7,6 +7,20 @@ On this page: [The shape](#the-shape) · [The manager](#the-manager) ·
 [What the runtime does](#what-the-runtime-does-with-it) · [The board](#the-board) ·
 [What it compiles to](#what-it-compiles-to) · [Status](#status-and-remaining-slices)
 
+The whole shape in one declaration — the shortform; the longform and
+every knob are below under [The shape](#the-shape):
+
+```python
+release_factory = factory(
+    board="jira", queue={"status": "Ready for Factory", "label": "factory-ready"},
+    lanes=3, worktrees=True,
+    pipeline=["plan", "build", "validate", "review"],
+    loopbacks={"validate": "build", "review": "build"},
+    gate="human", then=["integrate", "deploy", "release-pr"],
+)
+release_factory.serve()      # or .once() for one batch (CI)
+```
+
 
 A factory is a flow with a contract: tickets in from a board, stations that do
 the work, a human gate, and an integrate step that lands what passed. It is a

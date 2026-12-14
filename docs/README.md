@@ -175,7 +175,9 @@ reuse as tools, and what every canvas node compiles to.
 
 ## Reference
 
-- [API](api.md) — every public name, one line each
+- [API](api.md) — every public name, one line each, plus the stability rule
+- [CLI reference](cli.md) — run / resume / schedule / runs / inspect / graph / new
+- [Coming from other frameworks](migration.md) — LangGraph, CrewAI and friends, mapped
 
 ---
 

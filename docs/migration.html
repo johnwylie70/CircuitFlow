@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coming from other frameworks — CircuitFlow docs</title>
+<link rel="icon" href="assets/logo-white.png">
+<style>
+*{box-sizing:border-box} html,body{height:100%}
+body{margin:0;font-family:system-ui,sans-serif;background:#0c0c0e;color:#d4d4d8}
+aside{width:264px;border-right:1px solid #27272a;background:#101012;position:fixed;left:0;top:0;bottom:0;overflow-y:auto;padding:1rem .75rem;z-index:10}
+.brand{display:flex;align-items:center;gap:6px;margin:.25rem .5rem 1rem;text-decoration:none}
+.brand img{border-radius:4px}
+.wordmark{font-weight:700;font-size:18px;line-height:28px;background:linear-gradient(90deg,#06b6d4,#c084fc);-webkit-background-clip:text;background-clip:text;color:transparent}
+nav h3{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#71717a;margin:1rem .5rem .35rem}
+nav a{display:block;padding:.35rem .5rem;border-radius:6px;color:#a1a1aa;text-decoration:none;font-size:13px}
+nav a:hover{background:#27272a;color:#e4e4e7}
+nav a.on{background:rgba(144,170,228,.15);color:#90AAE4;font-weight:500}
+main{margin-left:264px;padding:2rem 2.5rem;max-width:1164px}
+main h1{font-size:1.7rem;color:#f4f4f5} main h2{color:#f4f4f5;border-bottom:1px solid #27272a;padding-bottom:.35rem;margin-top:2.2rem}
+main h3{color:#e4e4e7} main a{color:#90AAE4} main p,main li{line-height:1.65;color:#c8c8cc}
+main code{background:#27272a;border-radius:4px;padding:.1rem .35rem;font-size:.86em;color:#e4e4e7}
+main pre{background:#141416;border:1px solid #27272a;border-radius:8px;padding:1rem;overflow-x:auto}
+main pre code{background:none;padding:0;color:#e6edf3}
+.sourceCode .kw,.sourceCode .cf,.sourceCode .im{color:#ff7b72;font-weight:600}
+.sourceCode .st{color:#a5d6ff}
+.sourceCode .co{color:#8b949e;font-style:italic}
+.sourceCode .dv,.sourceCode .op,.sourceCode .on{color:#79c0ff}
+.sourceCode .at,.sourceCode .bu{color:#ffa657}
+.sourceCode .fu{color:#d2a8ff}
+.sourceCode .va{color:#e6edf3}
+.sourceCode .cn{color:#ffa657}
+.sourceCode .er{color:#ff7b72}
+main table{border-collapse:collapse;width:100%;margin:1rem 0}
+main th,main td{border:1px solid #27272a;padding:.45rem .7rem;text-align:left;font-size:.92em}
+main th{background:#18181b;color:#f4f4f5}
+main img{max-width:100%;border-radius:8px;border:1px solid #27272a}
+main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;color:#a1a1aa}
+@media (max-width:760px){aside{display:none} main{margin-left:0;padding:1.25rem}}
+</style>
+</head>
+<body>
+<aside>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<nav>
+<a href="index.html">Docs home</a>
+<h3>Getting started</h3>
+<a href="tutorial.html">Tutorial: your first factory</a>
+<a href="examples.html">Examples</a>
+<h3>Software factory</h3>
+<a href="factory.html">Factory</a>
+<a href="board.html">The board</a>
+<a href="issues.html">Jira and GitHub issues</a>
+<h3>Agents and workflows</h3>
+<a href="agents.html">Agents</a>
+<a href="harness.html">Harness</a>
+<a href="flows.html">Flows</a>
+<a href="procedures.html">Procedures</a>
+<a href="nodes.html">Node functions</a>
+<h3>Models and knowledge</h3>
+<a href="models.html">Models</a>
+<a href="knowledge.html">Knowledge</a>
+<h3>In production</h3>
+<a href="enterprise.html">In production</a>
+<a href="logging.html">Logging</a>
+<a href="debugging.html">Debugging</a>
+<h3>Safety and governance</h3>
+<a href="safety.html">Safety and governance</a>
+<h3>Reference</h3>
+<a href="cli.html">CLI reference</a>
+<a href="migration.html" class="on" aria-current="page">Coming from other frameworks</a>
+<a href="api.html">API at a glance</a>
+</nav>
+</aside>
+<main>
+<h1 id="coming-from-langgraph-crewai-agents-frameworks">Coming from
+LangGraph, CrewAI, agents frameworks…</h1>
+<p>The short version: in CircuitFlow the graph <em>is</em> the Python.
+Nodes are functions, edges are calls, branches are <code>if</code>,
+loops are <code>for</code>, and the return value is the end. If your
+current code already looks like that, you are most of the way home; the
+mapping below covers the concepts that have different names or addresses
+here.</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># LangGraph-flavoured sketch          # the same flow, plain Python</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="at">@agent</span>(model<span class="op">=</span><span class="st">&quot;fast&quot;</span>)                  <span class="op">@</span>agent(model<span class="op">=</span><span class="st">&quot;fast&quot;</span>)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> classify(ticket: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:    <span class="kw">def</span> classify(ticket: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="co">&#39;urgent, normal or spam?&#39;</span>             <span class="st">&#39;urgent, normal or spam?&#39;</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> route(state):                     <span class="op">@</span>flow</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    label <span class="op">=</span> classify(state)           <span class="kw">def</span> triage(ticket: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="st">&quot;page&quot;</span> <span class="cf">if</span> label <span class="op">==</span> <span class="st">&quot;urgent&quot;</span> <span class="cf">else</span> <span class="st">&quot;queue&quot;</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>                                      label <span class="op">=</span> classify(ticket)</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>                                      <span class="cf">if</span> label <span class="op">==</span> <span class="st">&quot;urgent&quot;</span>:</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>                                          <span class="cf">return</span> page_oncall(ticket)</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>                                      <span class="cf">return</span> queue(ticket)</span></code></pre></div>
+<h2 id="concept-map-all-of-them">Concept map (all of them)</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Where you are</th>
+<th>Here</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Node / task / step function</td>
+<td>a plain function, or <code>@agent</code> for a model step</td>
+</tr>
+<tr>
+<td>Graph edges, conditional edges</td>
+<td>calls, <code>if</code>/<code>return</code>, <code>for</code></td>
+</tr>
+<tr>
+<td>Shared state dict / <code>TypedDict</code> state</td>
+<td>locals and return values; pass the dict explicitly</td>
+</tr>
+<tr>
+<td>Supervisor / router agent</td>
+<td>an <code>@agent</code> (or plain <code>if</code>) returning a label,
+then code branches — see <a href="agents.html">Agents</a></td>
+</tr>
+<tr>
+<td>Crew / role-playing agent config</td>
+<td><code>@agent</code> + a docstring prompt; roles are functions, not
+objects</td>
+</tr>
+<tr>
+<td>Tool definition</td>
+<td>a function with a docstring (schema from the signature), or
+<code>Tool</code>/<code>@tool</code> — see <a
+href="agents.html#tools">Agents</a></td>
+</tr>
+<tr>
+<td>Memory / sessions</td>
+<td>one call = one session; hold history yourself or via
+<code>chat</code> — see <a
+href="agents.html#sessions-and-memory">Agents</a>; harness compaction in
+<a href="harness.html">Harness</a></td>
+</tr>
+<tr>
+<td>Knowledge base / retriever</td>
+<td>a named store attached with <code>knowledge=[...]</code>, or called
+as <code>vectorstore.search(...)</code> — see <a
+href="knowledge.html">Knowledge</a></td>
+</tr>
+<tr>
+<td>Human-in-the-loop interrupt</td>
+<td><code>ui.*</code> in a parked run: <code>--park</code>, answer later
+with <code>resume</code> — see <a
+href="enterprise.html#human-approval-pauses">In production</a>; factory
+equivalent is <code>gate="human"</code></td>
+</tr>
+<tr>
+<td>Checkpointer / thread store</td>
+<td>run records (<code>circuitflow runs/inspect</code>,
+<code>RunStore</code> protocol) — the record of what ran; resume replays
+instead of restoring a stack</td>
+</tr>
+<tr>
+<td>Streaming tokens/events</td>
+<td>runner <code>on_event</code> events (CLI NDJSON); spans via the
+telemetry sink</td>
+</tr>
+<tr>
+<td>Retry/timeout policy</td>
+<td>per-call kwargs (<code>retries=</code>, <code>timeout=</code>) +
+CONFIG defaults — see <a href="enterprise.html#reliability-kwargs">In
+production</a></td>
+</tr>
+<tr>
+<td>Cron / trigger</td>
+<td><code>@schedule(...)</code> + <code>circuitflow schedule</code> —
+see <a href="enterprise.html#schedule-runner">In production</a></td>
+</tr>
+<tr>
+<td>Webhook endpoint</td>
+<td><code>circuitflow.serve</code> dialects
+(FastAPI/Flask/Django/Starlette/Lambda/stdlib) with
+<code>token=</code>/<code>auth=</code></td>
+</tr>
+<tr>
+<td>Eval / test harness</td>
+<td><code>provider: "fake"</code> models +
+<code>circuitflow.evalkit.evaluate</code> — see <a
+href="enterprise.html#testing-and-evaluating">In production</a></td>
+</tr>
+<tr>
+<td>Tracing</td>
+<td>run records + <code>./logging.md</code> handlers + optional
+OpenTelemetry sink</td>
+</tr>
+</tbody>
+</table>
+<h2 id="per-framework-notes">Per-framework notes</h2>
+<p><strong>LangGraph</strong> — your nodes become functions and your
+<code>add_edge</code> calls become the order you write them in. State
+you passed around explicitly stays explicit (it is just a dict
+parameter). Interrupts become parks. For a factory lane that must
+<em>be</em> a LangGraph graph, the library generates one
+(<code>build_lane_graph</code>) — you do not have to choose forever.</p>
+<p><strong>CrewAI / BeeAI / agents-as-objects frameworks</strong> — a
+“crew” is usually one function that calls agent steps in sequence; a
+“role” is a prompt docstring on an <code>@agent</code>. If you liked
+declarative task lists, note they buy little over the sequence written
+out — and written out is what reads best in a year.</p>
+<p><strong>LlamaIndex Workflows / event-driven engines</strong> —
+handlers become ordinary branches; if the event fan-out is the point,
+bridges generate the workflow for you, but the plain-Python shape is the
+default answer.</p>
+<p><strong>OpenAI Agents / ADK / Strands / MAF</strong> — agent objects
+map to <code>@agent</code> functions; handoffs are calls; guardrails and
+sessions are the plugs documented on <a href="safety.html">Safety</a> and
+<a href="agents.html">Agents</a>. Where a framework’s runtime is genuinely
+stronger for a lane (durable execution, a hosted control plane), the
+library bridges to it rather than re-implementing it worse — see <a
+href="factory.html">Factory</a> on dialect lane bodies.</p>
+<h2 id="what-deliberately-has-no-equivalent">What deliberately has no
+equivalent</h2>
+<ul>
+<li><strong>A separate graph-definition file.</strong> The code is the
+definition; anything else would drift from it.</li>
+<li><strong>Hosted run persistence you must rent.</strong> Records are a
+sqlite file you own, behind a protocol your warehouse can
+implement.</li>
+<li><strong>Decoration for its own sake.</strong> <code>@flow</code> is
+a marker, steps are functions — nothing to learn beyond Python.</li>
+</ul>
+
+</main>
+</body>
+</html>

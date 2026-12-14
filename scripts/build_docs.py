@@ -42,6 +42,8 @@ PAGES = [
     ("logging", "logging.md", "Logging", "In production"),
     ("debugging", "debugging.md", "Debugging", "In production"),
     ("safety", "safety.md", "Safety and governance", "Safety and governance"),
+    ("cli", "cli.md", "CLI reference", "Reference"),
+    ("migration", "migration.md", "Coming from other frameworks", "Reference"),
     ("api", "api.md", "API at a glance", "Reference"),
 ]
 

@@ -51,7 +51,20 @@ reason on the trail (see
 
 ## The standalone runner
 
-`circuitflow run` (tracing, breakpoints, the event stream) is not built
-yet — standalone files run as plain Python today, with this logging as
-the debugging story. Visual testing and breakpoint debugging of Python
-flows and factories live in Circuitry Studio, above.
+`circuitflow run` executes the file's real code under the trace runner
+and streams one NDJSON event per node boundary as it happens; the run
+is recorded by default, so after the fact you can replay exactly what
+ran:
+
+```bash
+circuitflow run triage.py --input '{"ticket_id": 7}'   # live node events
+circuitflow inspect <run-id>                           # the same events, kept
+circuitflow runs                                       # every recorded run
+```
+
+In library code the same events arrive through `on_event=` on
+`circuitflow.core.runner.run` (see [API](api.md#run-records--circuitflowrunstore)).
+Visual testing and breakpoint debugging of Python flows and factories
+live in Circuitry Studio, above; standalone, the live event stream,
+run records, parked-question inspection and this logging are the
+debugging story.

@@ -67,6 +67,8 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <h3>Safety and governance</h3>
 <a href="safety.html">Safety and governance</a>
 <h3>Reference</h3>
+<a href="cli.html">CLI reference</a>
+<a href="migration.html">Coming from other frameworks</a>
 <a href="api.html">API at a glance</a>
 </nav>
 </aside>
@@ -87,8 +89,17 @@ board — <strong>Issues</strong> for GitHub, <strong>Jira</strong> for
 Jira — between Specs and the working lanes. Drag an issue onto Queued
 (or any lane) to take it on: a factory ticket is created there carrying
 the issue link, and the plant claims it like any other Queued ticket.
-The board never closes the provider issue itself; shipping does
-that.</p>
+The board never closes the provider issue itself; shipping does that. In
+code, the same settings are factory arguments (the panel edits the same
+config file; panel values win per key):</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>factory(</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    board<span class="op">=</span><span class="st">&quot;jira&quot;</span>, board_project<span class="op">=</span><span class="st">&quot;ORB&quot;</span>, project<span class="op">=</span><span class="st">&quot;/path/to/your-project&quot;</span>,</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    github<span class="op">=</span>{<span class="st">&quot;enabled&quot;</span>: <span class="va">True</span>, <span class="st">&quot;repo&quot;</span>: <span class="st">&quot;orbitly/platform&quot;</span>, <span class="st">&quot;pollSeconds&quot;</span>: <span class="dv">60</span>},</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    jira<span class="op">=</span>{<span class="st">&quot;enabled&quot;</span>: <span class="va">True</span>, <span class="st">&quot;site&quot;</span>: <span class="st">&quot;orbitly.atlassian.net&quot;</span>, <span class="st">&quot;project&quot;</span>: <span class="st">&quot;ORB&quot;</span>,</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>          <span class="st">&quot;type&quot;</span>: <span class="st">&quot;Story&quot;</span>, <span class="st">&quot;statusMap&quot;</span>: {<span class="st">&quot;claimed&quot;</span>: <span class="st">&quot;In Progress&quot;</span>},</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>          <span class="st">&quot;watchStatuses&quot;</span>: [<span class="st">&quot;To Do&quot;</span>, <span class="st">&quot;In Progress&quot;</span>]},</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
 <h2 id="configure-it-on-the-board-panel">Configure it on the board
 panel</h2>
 <p>Open the board’s gear (factory config) → <strong>Issue
@@ -109,14 +120,14 @@ the issue to, and the <strong>watch statuses</strong> to mirror.</li>
 <h2 id="configure-it-in-code">Configure it in code</h2>
 <p>The same settings are factory arguments, seeded into the project
 config the panel edits (panel values win per key):</p>
-<div class="sourceCode" id="cb1"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>factory(</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    board<span class="op">=</span><span class="st">&quot;jira&quot;</span>, board_project<span class="op">=</span><span class="st">&quot;ORB&quot;</span>, project<span class="op">=</span><span class="st">&quot;/path/to/your-project&quot;</span>,   <span class="co"># your own board object when running headless</span></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    github<span class="op">=</span>{<span class="st">&quot;enabled&quot;</span>: <span class="va">True</span>, <span class="st">&quot;repo&quot;</span>: <span class="st">&quot;orbitly/platform&quot;</span>, <span class="st">&quot;pollSeconds&quot;</span>: <span class="dv">60</span>},</span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    jira<span class="op">=</span>{<span class="st">&quot;enabled&quot;</span>: <span class="va">True</span>, <span class="st">&quot;site&quot;</span>: <span class="st">&quot;orbitly.atlassian.net&quot;</span>, <span class="st">&quot;project&quot;</span>: <span class="st">&quot;ORB&quot;</span>,</span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>          <span class="st">&quot;type&quot;</span>: <span class="st">&quot;Story&quot;</span>, <span class="st">&quot;statusMap&quot;</span>: {<span class="st">&quot;claimed&quot;</span>: <span class="st">&quot;In Progress&quot;</span>},</span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>          <span class="st">&quot;watchStatuses&quot;</span>: [<span class="st">&quot;To Do&quot;</span>, <span class="st">&quot;In Progress&quot;</span>]},</span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>factory(</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    board<span class="op">=</span><span class="st">&quot;jira&quot;</span>, board_project<span class="op">=</span><span class="st">&quot;ORB&quot;</span>, project<span class="op">=</span><span class="st">&quot;/path/to/your-project&quot;</span>,   <span class="co"># your own board object when running headless</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    github<span class="op">=</span>{<span class="st">&quot;enabled&quot;</span>: <span class="va">True</span>, <span class="st">&quot;repo&quot;</span>: <span class="st">&quot;orbitly/platform&quot;</span>, <span class="st">&quot;pollSeconds&quot;</span>: <span class="dv">60</span>},</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    jira<span class="op">=</span>{<span class="st">&quot;enabled&quot;</span>: <span class="va">True</span>, <span class="st">&quot;site&quot;</span>: <span class="st">&quot;orbitly.atlassian.net&quot;</span>, <span class="st">&quot;project&quot;</span>: <span class="st">&quot;ORB&quot;</span>,</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>          <span class="st">&quot;type&quot;</span>: <span class="st">&quot;Story&quot;</span>, <span class="st">&quot;statusMap&quot;</span>: {<span class="st">&quot;claimed&quot;</span>: <span class="st">&quot;In Progress&quot;</span>},</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>          <span class="st">&quot;watchStatuses&quot;</span>: [<span class="st">&quot;To Do&quot;</span>, <span class="st">&quot;In Progress&quot;</span>]},</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
 <h2 id="credentials-environment-variables-never-cells">Credentials:
 environment variables, never cells</h2>
 <p>Keys never live in code or in

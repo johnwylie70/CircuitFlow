@@ -182,11 +182,38 @@ prints them as NDJSON as the flow runs, and the telemetry sink above is
 the same seam. SSE framing inside the serve dialects is the remaining
 piece; the flow file is untouched either way.
 
-### Testing and evaluating — planned
+### Testing and evaluating
 
-A test/eval kit using the CONFIG model binding for fakes, plus a small
-eval runner (cases as data, judge model) — the OSS-scale counterpart to
-hosted eval platforms, nothing gated.
+Fake the model by binding, evaluate by cases — no credential, no
+network, nothing hosted:
+
+```python
+from circuitflow import agent, models
+from circuitflow.evalkit import evaluate
+
+CONFIG = {"models": {"fast": {"provider": "fake", "replies": ["urgent", "normal"]}}}
+models.configure(CONFIG)
+
+@agent(model="fast")
+def classify(ticket: str) -> str:
+    """Classify as urgent or normal."""
+
+report = evaluate(classify, [
+    {"input": "checkout is down", "expected": "urgent"},
+    {"input": "thanks!", "expected": "normal"},
+])
+print(report.summary())            # 2/2 passed
+assert report.ok                   # for CI
+```
+
+`{"provider": "fake", "replies": [...]}` is a real binding: each call
+consumes the next reply (the last repeats), or `reply=` takes a callable
+for content-dependent answers; calls are recorded for assertions. The
+judge defaults to equality; `judge=` takes your callable — bool verdict
+or numeric score (≥1.0 passes) — so a second model, a rubric, or a
+string check all slot in. A raising step or judge fails that case with
+the error recorded; the run continues. Cases are dicts or
+`(input, expected)` pairs.
 
 ### Telemetry
 
@@ -223,3 +250,32 @@ handler = lambda_handler(routes, auth=auth)              # same hook, Lambda dia
 
 The worker queue process and deploy bundles remain planned. All
 opt-in; none adds a line to a flow file.
+
+Two integrations, a schedule, one board — the shape a small ops bot
+takes, whole:
+
+```python
+from circuitflow import notify, schedule
+from circuitflow.board import SqliteBoard, create_ticket, list_tickets
+
+board = SqliteBoard("ops.db")                     # the factory db you already run
+
+
+@schedule(every=300)
+def slack_to_board():
+    """Mirror new Slack alerts onto the board's Triage lane."""
+    alerts = fetch_alerts()                       # your own code, your API
+    known = {t["title"] for t in list_tickets(board)}
+    created = 0
+    for alert in alerts:
+        if alert["title"] not in known:           # dedupe against the board
+            create_ticket(board, {"id": alert["id"], "title": alert["title"], "list": "Triage"})
+            created += 1
+    if created:
+        notify.send("%d new alerts on the board" % created, channel="slack")
+    return {"created": created}
+```
+
+```bash
+circuitflow schedule ops.py     # fires every 5 minutes, recorded
+```

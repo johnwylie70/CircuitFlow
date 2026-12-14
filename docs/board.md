@@ -4,7 +4,20 @@
 
 The board is where work is picked, watched and disposed of. The plant
 claims only from **Queued**; everything else is the human's curation
-surface and the trail of what happened.
+surface and the trail of what happened. The same operations are plain
+functions over any board object — the served board's UI and your code
+drive one API (full table under [The board API](#the-board-api-crud-and-move)):
+
+```python
+from circuitflow import create_ticket, list_tickets, move_ticket
+from circuitflow.board import SqliteBoard
+
+board = SqliteBoard("factory.db")              # or MemoryBoard in tests
+ticket = create_ticket(board, {"id": "WEB-9", "title": "Export CSV fix",
+                               "status": "Ready for Factory"})
+move_ticket(board, ticket["id"], to_list="Queued")   # the plant may claim it now
+open_tickets = list_tickets(board)
+```
 
 ## The lanes
 

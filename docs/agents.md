@@ -29,6 +29,24 @@ each CLI accepts).
 - A model that returns prose ends the step. A model that asks for tools keeps
   going, up to `max_steps` (default 20).
 
+## Sessions and memory
+
+One `@agent` call is one session: its own context, nothing remembered
+from the last call (see the intro above). When a conversation must
+persist, hold it yourself — pass the history in, keep the reply:
+
+```python
+history = [{"role": "user", "content": "I moved house."}]
+reply = support(history)                 # your step returns the new text
+history.append({"role": "assistant", "content": reply})
+```
+
+Multi-turn chat on the canvas output modes is `circuitflow.chat`
+(`chat.msg(history=[...])`, `ChatSession`) — see
+[Node functions](nodes.md). The harness owns the longer version of this
+story: session compaction when the window fills is under
+[Harness](harness.md#sessions-and-compaction).
+
 ## Tools
 
 A tool is a function. Its schema is read from the signature and docstring:
@@ -72,6 +90,15 @@ def support(ticket: dict) -> str: ...
 
 Any object with a `.tools()` method also works, which is how an MCP server or a
 tool registry plugs in.
+
+### External tools: MCP servers and plugins
+
+Tools from an external MCP server are one call — `mcp.tools(server_id)`
+over stdio JSON-RPC (stdlib), registered by CONFIG or
+`mcp.register_server(...)`; OpenAPI operations become callables and
+Tools via `circuitflow.plugin.load_plugin(manifest)`. Both return
+ordinary `Tool`s, so they drop into `tools=[...]` unchanged. See
+[Node functions](nodes.md) for the registered shapes.
 
 ## Knowledge
 

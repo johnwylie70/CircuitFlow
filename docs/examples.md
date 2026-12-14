@@ -39,10 +39,10 @@ circuitflow inspect <run-id>                           # every node event
 ## Coming next, on their pages
 
 - **Folders** — files → loop → save, the classic batch pipeline
-  (→ [Node functions](nodes.md))
+  (→ [Node functions](nodes.md#example-folders-in-summaries-out))
 - **RAG** — an attached store an agent searches (→ [Knowledge](knowledge.md))
 - **Slack to board** — two integrations, a loop, a schedule
-  (→ [In production](enterprise.md#schedule-runner))
+  (→ [In production](enterprise.md#deploying-apis-and-workers))
 - **Parked approval** — a run pauses for a person and resumes
   (→ [In production](enterprise.md#human-approval-pauses))
 - **API from a workflow** — a webhook-start flow served as an endpoint

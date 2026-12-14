@@ -102,6 +102,30 @@ A named error on a runtime without the backend is a routing fact, not
 a failure of the flow: the run resolver sends the step to a runtime
 that can serve it (Pyodide, the device, or a connected computer).
 
+## Example: folders in, summaries out
+
+The classic batch pipeline, whole file — files node in, plain loop,
+save node out:
+
+```python
+from circuitflow import file, files, save
+
+
+def summarise(doc: dict) -> dict:
+    words = len(file.read(doc["path"]).split())
+    return {"file": doc["name"], "words": words}
+
+
+def process(input: dict) -> dict:
+    docs = files.iterate(input["folder"])          # descriptors, sorted
+    rows = [summarise(d) for d in docs]             # a loop is a loop
+    return save.files(input["out"], rows)           # tabular rows -> dataset.csv
+```
+
+```bash
+circuitflow run process.py --input '{"folder": "inbox", "out": "out"}'
+```
+
 ## Running a generated file
 
 ```bash
