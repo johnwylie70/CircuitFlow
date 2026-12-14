@@ -205,7 +205,7 @@ stations that plan/build/validate/review, and a human gate before
 release.</p>
 <ul>
 <li><a href="factory.html">Factory</a> — the plant: boards, stations,
-lanes, gate, the served board, and the code↔︎panel configuration</li>
+lanes, human gate, the served board, framework dialect lane bodies</li>
 <li><a href="board.html">Board</a> — how a ticket moves: queued → in
 progress → review → approved/shipped, and triage when it can’t be
 resolved</li>
@@ -218,11 +218,13 @@ made of: model steps, coding-agent steps, plain-Python flows you can
 reuse as tools, and what every canvas node compiles to.</p>
 <ul>
 <li><a href="agents.html">Agents</a> — <code>@agent</code>, prompts,
-tools, delegation, guardrails, sessions and memory, knowledge,
+tools, <a href="agents.html#delegating-to-other-agents">delegation</a>, <a
+href="agents.html#guardrails">guardrails</a>, <a
+href="agents.html#sessions-and-memory">sessions and memory</a>, knowledge,
 procedures</li>
 <li><a href="harness.html">Harness</a> — <code>@harness</code>, briefs,
-project tools, exit operations, sessions and compaction, sandbox
-backends</li>
+project tools, exit operations, sessions and compaction, <a
+href="sandbox.html">sandboxing</a></li>
 <li><a href="flows.html">Flows</a> — <code>@flow</code>, control,
 branches, loops and the retry edge</li>
 <li><a href="procedures.html">Procedures</a> — <code>@proc</code>,
@@ -234,15 +236,24 @@ documents, integrations), how to call each, and its pip extra</li>
 <h2 id="models-and-knowledge">Models and knowledge</h2>
 <ul>
 <li><a href="models.html">Models</a> — bindings, providers, credentials
-from the environment, CLI agents, costs/budgets/fallbacks, windows</li>
-<li><a href="knowledge.html">Knowledge</a> — stores, engines, RAG
-gateways, wiring rules</li>
+from the environment, CLI agents, <a
+href="models.html#costs-and-limits">costs and limits</a> (budgets,
+fallbacks), windows</li>
+<li><a href="knowledge.html">Knowledge</a> — stores, <a
+href="knowledge.html#vector-engines-you-can-plug-in">vector engines you
+can plug in</a>, RAG gateways, wiring rules</li>
 </ul>
 <h2 id="in-production">In production</h2>
 <ul>
-<li><a href="enterprise.html">In production</a> — run records, parked
-human approvals, scheduling, retries, streaming, testing/evaluating,
-telemetry, APIs/workers/bundles</li>
+<li><a href="enterprise.html">In production</a> — run records; <a
+href="enterprise.html#human-approval-pauses">human approval pauses</a>, <a
+href="enterprise.html#schedule-runner">schedule runner</a>, <a
+href="enterprise.html#reliability-kwargs">reliability kwargs</a>, <a
+href="enterprise.html#streaming">streaming</a>, <a
+href="enterprise.html#testing-and-evaluating">testing and evaluating</a>,
+<a href="enterprise.html#telemetry">telemetry</a>, <a
+href="enterprise.html#deploying-apis-and-workers">deploying: APIs,
+workers, bundles</a></li>
 <li><a href="logging.html">Logging</a> — opt-in lib logging,
 examples-first: console, file, JSON, your database, event APIs, cloud
 sinks</li>
@@ -252,7 +263,9 @@ the run log, and the opt-in lib logging</li>
 <h2 id="safety-and-governance">Safety and governance</h2>
 <ul>
 <li><a href="safety.html">Safety and governance</a> — secrets, access and
-approvals, guardrails, audit — what exists today, planned labelled</li>
+approvals (board roles, OIDC), <a
+href="safety.html#guardrails-and-sandboxing">guardrails and
+sandboxing</a>, audit — what exists today, planned labelled</li>
 <li><a href="sandbox.html">Sandboxing</a> — containing the harness shell:
 docker, OS-native backends per platform, sandbox services</li>
 </ul>

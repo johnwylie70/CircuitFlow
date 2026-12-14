@@ -132,8 +132,8 @@ From source instead: clone this repository and run
 Ship software with a team of agents: intake from your board, parallel
 stations that plan/build/validate/review, and a human gate before release.
 
-- [Factory](factory.md) — the plant: boards, stations, lanes, gate, the
-  served board, and the code↔panel configuration
+- [Factory](factory.md) — the plant: boards, stations, lanes, human
+  gate, the served board, framework dialect lane bodies
 - [Board](board.md) — how a ticket moves: queued → in progress → review →
   approved/shipped, and triage when it can't be resolved
 - [Issues](issues.md) — Jira and GitHub tracking: connecting, credentials,
@@ -145,10 +145,11 @@ Build the agents and workflows the factory — and everything else — is
 made of: model steps, coding-agent steps, plain-Python flows you can
 reuse as tools, and what every canvas node compiles to.
 
-- [Agents](agents.md) — `@agent`, prompts, tools, delegation,
-  guardrails, sessions and memory, knowledge, procedures
+- [Agents](agents.md) — `@agent`, prompts, tools, [delegation](agents.md#delegating-to-other-agents),
+  [guardrails](agents.md#guardrails), [sessions and memory](agents.md#sessions-and-memory),
+  knowledge, procedures
 - [Harness](harness.md) — `@harness`, briefs, project tools, exit operations,
-  sessions and compaction, sandbox backends
+  sessions and compaction, [sandboxing](sandbox.md)
 - [Flows](flows.md) — `@flow`, control, branches, loops and the retry edge
 - [Procedures](procedures.md) — `@proc`, schemas, when an agent should call one
 - [Node functions](nodes.md) — every processing function behind an
@@ -158,14 +159,21 @@ reuse as tools, and what every canvas node compiles to.
 ## Models and knowledge
 
 - [Models](models.md) — bindings, providers, credentials from the
-  environment, CLI agents, costs/budgets/fallbacks, windows
-- [Knowledge](knowledge.md) — stores, engines, RAG gateways, wiring rules
+  environment, CLI agents, [costs and limits](models.md#costs-and-limits)
+  (budgets, fallbacks), windows
+- [Knowledge](knowledge.md) — stores, [vector engines you can plug in](knowledge.md#vector-engines-you-can-plug-in),
+  RAG gateways, wiring rules
 
 ## In production
 
-- [In production](enterprise.md) — run records, parked human approvals,
-  scheduling, retries, streaming, testing/evaluating, telemetry,
-  APIs/workers/bundles
+- [In production](enterprise.md) — run records;
+  [human approval pauses](enterprise.md#human-approval-pauses),
+  [schedule runner](enterprise.md#schedule-runner),
+  [reliability kwargs](enterprise.md#reliability-kwargs),
+  [streaming](enterprise.md#streaming),
+  [testing and evaluating](enterprise.md#testing-and-evaluating),
+  [telemetry](enterprise.md#telemetry),
+  [deploying: APIs, workers, bundles](enterprise.md#deploying-apis-and-workers)
 - [Logging](logging.md) — opt-in lib logging, examples-first: console,
   file, JSON, your database, event APIs, cloud sinks
 - [Debugging](debugging.md) — Studio breakpoint debugging, the run log,
@@ -173,8 +181,9 @@ reuse as tools, and what every canvas node compiles to.
 
 ## Safety and governance
 
-- [Safety and governance](safety.md) — secrets, access and approvals,
-  guardrails, audit — what exists today, planned labelled
+- [Safety and governance](safety.md) — secrets, access and approvals
+  (board roles, OIDC), [guardrails and sandboxing](safety.md#guardrails-and-sandboxing),
+  audit — what exists today, planned labelled
 - [Sandboxing](sandbox.md) — containing the harness shell: docker,
   OS-native backends per platform, sandbox services
 
