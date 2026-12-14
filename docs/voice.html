@@ -469,6 +469,14 @@ any pending utterance into a final turn (<code>session.finish()</code>)
 instead of dropping it.</p>
 <p>Both halves fail with a named error naming the extra when their
 library is absent — never a silent no-op.</p>
+<p>Two local-mic realities, handled: while a reply is playing through
+speakers the mic is <strong>gated</strong>
+(<code>gate_playback=True</code> default) — otherwise it transcribes the
+agent’s own voice and loops talking to itself. Half-duplex is the safe
+default for speaker+mic on one device; disable it with headphones. And
+pin the recognition language (<code>language="en"</code> on the
+transcriber) — per-clip auto-detection drifts when it hears playback in
+another register.</p>
 <h2 id="voices-by-provider">Voices by provider</h2>
 <p>The synthesizer decides the voice; each provider names voices
 differently. The models in <code>CONFIG["voice"]["tts"]</code> are the

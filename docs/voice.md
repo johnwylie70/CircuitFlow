@@ -444,6 +444,14 @@ final turn (`session.finish()`) instead of dropping it.
 Both halves fail with a named error naming the extra when their
 library is absent — never a silent no-op.
 
+Two local-mic realities, handled: while a reply is playing through
+speakers the mic is **gated** (`gate_playback=True` default) —
+otherwise it transcribes the agent's own voice and loops talking to
+itself. Half-duplex is the safe default for speaker+mic on one
+device; disable it with headphones. And pin the recognition language
+(`language="en"` on the transcriber) — per-clip auto-detection drifts
+when it hears playback in another register.
+
 ## Voices by provider
 
 The synthesizer decides the voice; each provider names voices

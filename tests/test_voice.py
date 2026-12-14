@@ -608,3 +608,116 @@ def test_listen_local_diagnostics_and_live_turn(monkeypatch):
     assert any(e["type"] == "speech_end" for e in events)
     assert live and live[0]["transcript"] == "restart the worker please"
     assert turns == live
+
+
+def test_listen_local_preroll_includes_audio_before_speech(monkeypatch):
+    import array as _array
+    import sys as _sys
+    import types as _types
+
+    from circuitflow.voice import VoiceSession, listen_local
+
+    def tone(amplitude, frames):
+        return bytes(_array.array("h", [amplitude] * frames))
+
+    # 3 quiet frames (pre-roll), 4 loud, then silence to flush.
+    script = ([tone(30, 1600)] * 3 + [tone(9000, 1600)] * 4
+              + [tone(0, 1600)] * 12)
+    reads = iter(script)
+
+    class FakeStream:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def read(self, n):
+            try:
+                return next(reads), False
+            except StopIteration:
+                return tone(0, 1600), False
+
+    fake_sd = _types.ModuleType("sounddevice")
+    fake_sd.InputStream = lambda **kw: FakeStream()
+    monkeypatch.setitem(_sys.modules, "sounddevice", fake_sd)
+
+    received = []
+
+    class StubTranscriber:
+        def transcribe(self, audio, mime="audio/wav"):
+            received.append(audio)
+            return "hello there"
+
+    class StubSynth:
+        def synthesize(self, text):
+            yield b"AUDIO"
+
+    session = VoiceSession(lambda t: "ok", transcriber=StubTranscriber(),
+                           synthesizer=StubSynth())
+    listen_local(session, max_seconds=0.1)
+    # 4 speech frames = 12800 bytes; pre-roll adds up to 3 quiet frames (9600).
+    assert received and len(received[0]) >= 12800 + 3200
+
+
+def test_listen_local_gates_mic_during_playback(monkeypatch):
+    import array as _array
+    import sys as _sys
+    import threading
+    import time as _time
+    import types as _types
+
+    from circuitflow.voice import VoiceSession, listen_local
+
+    def tone(amplitude, frames=1600):
+        return bytes(_array.array("h", [amplitude] * frames))
+
+    # burst1 (plays), burst2 DURING playback (must be gated), burst3 after.
+    script = (
+        [tone(9000)] * 4 + [tone(0)] * 10        # utterance 1 -> turn -> playback
+        + [tone(9000)] * 4 + [tone(0)] * 10      # burst during playback: gated
+        + [tone(9000)] * 4 + [tone(0)] * 30      # utterance 3 after playback
+    )
+    reads = iter(script)
+
+    class FakeStream:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def read(self, n):
+            _time.sleep(0.01)  # let the playback thread run concurrently
+            try:
+                return next(reads), False
+            except StopIteration:
+                return tone(0), False
+
+    fake_sd = _types.ModuleType("sounddevice")
+    fake_sd.InputStream = lambda **kw: FakeStream()
+    monkeypatch.setitem(_sys.modules, "sounddevice", fake_sd)
+
+    transcribed = []
+
+    class StubTranscriber:
+        def transcribe(self, audio, mime="audio/wav"):
+            transcribed.append(len(audio))
+            return "hello"
+
+    class StubSynth:
+        def synthesize(self, text):
+            yield b"AUDIO"
+
+    session = VoiceSession(lambda t: "reply", transcriber=StubTranscriber(),
+                           synthesizer=StubSynth())
+    played = threading.Event()
+
+    def on_turn(turn):
+        played.set()
+        _time.sleep(0.35)  # speakers busy ~35 frames worth
+
+    turns = listen_local(session, max_seconds=0.5, on_turn=on_turn)
+    assert played.is_set()
+    # Burst 2 was gated: at most 2 transcriptions (burst1 + burst3).
+    assert len(transcribed) <= 2

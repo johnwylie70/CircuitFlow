@@ -83,9 +83,13 @@ class OpenAICompatTranscriber:
     def __init__(self, model: str = "whisper-1", *,
                  base_url: str = "https://api.openai.com/v1",
                  api_key: Optional[str] = None, key_env: Optional[str] = None,
-                 timeout: float = 120.0) -> None:
+                 timeout: float = 120.0, language: Optional[str] = None) -> None:
         # No key is assumed: pass api_key= or name the env var with key_env=
         # (e.g. key_env="OPENAI_API_KEY"). Keyless local servers work as-is.
+        # `language=` pins recognition ("en") instead of per-clip
+        # auto-detection, which drifts when the mic hears the agent's
+        # own playback in another accent/register.
+        self.language = language
         self.model = model
         self.base_url = base_url.rstrip("/")
         self.api_key = _key(api_key, key_env)
@@ -93,7 +97,10 @@ class OpenAICompatTranscriber:
 
     def transcribe(self, audio: bytes, mime: str = "audio/wav") -> str:
         suffix = Path("audio" + (".mp3" if "mpeg" in mime else ".wav")).suffix
-        body, boundary = _multipart({"model": self.model}, "file",
+        fields = {"model": self.model}
+        if self.language:
+            fields["language"] = self.language
+        body, boundary = _multipart(fields, "file",
                                      "audio" + suffix, audio, mime)
         headers = {"Content-Type": "multipart/form-data; boundary=" + boundary}
         if self.api_key:
@@ -794,7 +801,7 @@ def _rms_int16(data: bytes) -> float:
 def listen_local(session: VoiceSession, *, device: Optional[Any] = None,
                  samplerate: int = 16000, pause_ms: int = 700,
                  max_seconds: Optional[float] = None, on_turn=None,
-                 on_event=None) -> None:
+                 on_event=None, gate_playback: bool = True) -> None:
     """Listen on the local microphone and drive the session (blocking).
 
     Energy-based endpointing: audio records until `pause_ms` of
@@ -804,7 +811,11 @@ def listen_local(session: VoiceSession, *, device: Optional[Any] = None,
     (a pending half-finished utterance is flushed into a final turn,
     never dropped). `on_turn(result)` fires the moment each turn —
     reply or nudge — completes, so callers can play audio back while
-    the conversation is still live.
+    the conversation is still live. While a reply is playing the mic
+    is gated off (`gate_playback`, default on): without it the mic
+    transcribes the agent's own speakers and the loop talks to itself
+    — half-duplex is the safe default for speaker+mic on one device;
+    disable it with headphones.
     Playing replies back is the caller's speakers — iterate the
     returned turns' `audio`, or run `listen_local` on a thread and
     drain `session.history`. Needs
@@ -821,6 +832,7 @@ def listen_local(session: VoiceSession, *, device: Optional[Any] = None,
     import wave as _wave
 
     turns = []
+    _playing = {"count": 0}
     started = _time.time()
     frame_ms = 100
     frames_per = int(samplerate * frame_ms / 1000)
@@ -829,6 +841,12 @@ def listen_local(session: VoiceSession, *, device: Optional[Any] = None,
     heard = False
     noise_floor = 40.0  # adaptive: quiet room tone tracked while silent
     last_diag = 0.0
+    # Pre-roll: the last ~300ms of quiet audio, prepended when speech
+    # starts — without it the first consonants ("restart" -> "start")
+    # are clipped by the detector's reaction time.
+    from collections import deque as _deque
+
+    preroll = _deque(maxlen=3)
 
     def _diag(event: Dict[str, Any]) -> None:
         if on_event is not None:
@@ -857,7 +875,18 @@ def listen_local(session: VoiceSession, *, device: Optional[Any] = None,
                    "transcript": result.get("transcript", ""),
                    "reply": result.get("reply", "")})
             if on_turn is not None:
-                on_turn(result)  # live: play the reply while still listening
+                # Playback on its own thread, counted so the read loop
+                # can gate the mic while speakers are playing (echo).
+                import threading as _threading
+
+                def _play(res=result):
+                    _playing["count"] += 1
+                    try:
+                        on_turn(res)
+                    finally:
+                        _playing["count"] -= 1
+
+                _threading.Thread(target=_play, daemon=True).start()
         elif session.assembler.pending:
             _diag({"type": "pending", "text": session.assembler.pending})
         recording = bytearray()
@@ -871,11 +900,15 @@ def listen_local(session: VoiceSession, *, device: Optional[Any] = None,
             while max_seconds is None or _time.time() - started < max_seconds:
                 data, _overflowed = stream.read(frames_per)
                 raw = data.tobytes() if hasattr(data, "tobytes") else bytes(data)
+                if gate_playback and _playing["count"] > 0:
+                    preroll.clear()
+                    continue  # speakers are playing: discard, don't transcribe ourselves
                 level = _rms_int16(raw)
-                threshold = max(150.0, noise_floor * 6.0)
+                threshold = max(120.0, noise_floor * 4.0)
                 if level > threshold:
                     if not heard:
                         _diag({"type": "speech_start", "rms": round(level)})
+                        recording += b"".join(preroll)
                     heard = True
                     silent_frames = 0
                     recording += raw
@@ -885,8 +918,12 @@ def listen_local(session: VoiceSession, *, device: Optional[Any] = None,
                     if silent_frames >= pause_ms:
                         _flush()
                 else:
-                    noise_floor = min(noise_floor * 0.9 + level * 0.1,
-                                      max(level, noise_floor)) if level else noise_floor
+                    preroll.append(raw)
+                    # Track the floor slowly downward-compatible: creep
+                    # up is capped so quiet speech keeps registering.
+                    if level > 0:
+                        noise_floor = min(noise_floor * 0.98 + level * 0.02,
+                                          noise_floor + 2.0)
                     if _time.time() - last_diag > 3:
                         last_diag = _time.time()
                         _diag({"type": "level", "rms": round(level),
