@@ -46,7 +46,7 @@ class Store:
 
 `Chunk` is `text`, `source`, `score`.
 
-Built in:
+Built in (core, no extra):
 
 - **`MemoryStore`** — documents in memory, keyword scored. Zero dependencies,
   honest about not being a vector index; good for a handful of policies,
@@ -55,33 +55,71 @@ Built in:
   `[{"text", "source", "score"}]` (or `{"results": [...]}`). This is the bridge
   to any self-hosted RAG gateway.
 
-A real vector database plugs in behind the same interface:
+## Vector engines you can plug in
+
+Three real vector backends ship behind the same interface — register
+them once, then name the engine in CONFIG like any other store:
+
+```python
+from circuitflow.stores import register_engines
+
+register_engines()   # chroma, qdrant, pgvector now resolve as engine="…"
+```
+
+| `engine=` | Extra | Point it at | Embeddings |
+|---|---|---|---|
+| `"chroma"` | `circuitflow[stores]` | `path=` (default `.circuitflow/stores/<name>`) | Chroma's default model, downloads once |
+| `"qdrant"` | `circuitflow[qdrant]` | `url=` your server, or `path=` local file | Yours: pre-vectorized documents or an `embed=` callable |
+| `"pgvector"` | `circuitflow[pgvector]` | `dsn=` your Postgres (vector extension) | Yours, same as qdrant |
+
+```python
+CONFIG = {"stores": {
+    "Product FAQ": {"engine": "pgvector",
+                    "dsn": "postgresql://kb@db.internal/kb",
+                    "documents": [(text, vector), ...],   # or strings + embed=
+                    "description": "Returns, delivery times and sizing."},
+}}
+```
+
+Constructing one directly in code is the same objects:
+`chroma_store(...)`, `qdrant_store(...)`, `pgvector_store(...)` from
+`circuitflow.stores` — see [Node functions](nodes.md).
+
+**Test locally, plug in your real store.** Nothing about the agent or
+its `search_<store>` tool changes when the engine does — the name in
+CONFIG is the whole swap. The comfortable path is: develop against
+`memory` with the documents right in CONFIG (or a local `chroma`
+path), get the flow right, then change the one `engine=` line (and its
+connection keys) to your production qdrant/pgvector/http endpoint. If
+your editor exports alongside the flow file — Studio's briefs folder
+is the natural home for this — keep the test corpus there and point
+the local engine at it while testing; the production engine replaces
+it without touching flow code.
+
+Any other vector database plugs in behind the same interface — a
+factory function is the whole contract:
 
 ```python
 from circuitflow import register_engine
 
-def chroma(name, entry):
-    import chromadb
-    client = chromadb.PersistentClient(path=entry["path"])
-    collection = client.get_collection(entry["collection"])
+def my_engine(name, entry):
+    import myvectordb
+    collection = myvectordb.connect(entry["dsn"]).collection(entry["collection"])
 
-    class ChromaStore:
+    class MyStore:
         name = name
         description = entry.get("description", "")
         def search(self, query, top_k=5):
-            result = collection.query(query_texts=[query], n_results=top_k)
-            return [Chunk(text=text, source=meta.get("source", ""), score=score)
-                    for text, meta, score in zip(result["documents"][0],
-                                                 result["metadatas"][0],
-                                                 result["distances"][0])]
+            return [Chunk(text=hit.text, source=hit.source, score=hit.score)
+                    for hit in collection.search(query, top_k)]
 
-    return ChromaStore()
+    return MyStore()
 
-register_engine("chroma", chroma)
+register_engine("mine", my_engine)   # CONFIG: {"engine": "mine", …}
 ```
 
-The extra carries `chromadb`; the core stays standard-library, and the file
-names the engine rather than an SDK.
+The core stays standard-library, and the file names the engine rather
+than an SDK.
 
 ## Query and Top-K
 

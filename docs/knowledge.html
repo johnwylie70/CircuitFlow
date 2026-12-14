@@ -119,7 +119,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a hr
 <span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> search(<span class="va">self</span>, query: <span class="bu">str</span>, top_k: <span class="bu">int</span> <span class="op">=</span> <span class="dv">5</span>) <span class="op">-&gt;</span> <span class="bu">list</span>[Chunk]: ...</span></code></pre></div>
 <p><code>Chunk</code> is <code>text</code>, <code>source</code>,
 <code>score</code>.</p>
-<p>Built in:</p>
+<p>Built in (core, no extra):</p>
 <ul>
 <li><strong><code>MemoryStore</code></strong> — documents in memory,
 keyword scored. Zero dependencies, honest about not being a vector
@@ -130,40 +130,105 @@ index; good for a handful of policies, examples and tests.</li>
 <code>{"results": [...]}</code>). This is the bridge to any self-hosted
 RAG gateway.</li>
 </ul>
-<p>A real vector database plugs in behind the same interface:</p>
+<h2 id="vector-engines-you-can-plug-in">Vector engines you can plug
+in</h2>
+<p>Three real vector backends ship behind the same interface — register
+them once, then name the engine in CONFIG like any other store:</p>
 <div class="sourceCode" id="cb4"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> register_engine</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.stores <span class="im">import</span> register_engines</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> chroma(name, entry):</span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    <span class="im">import</span> chromadb</span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    client <span class="op">=</span> chromadb.PersistentClient(path<span class="op">=</span>entry[<span class="st">&quot;path&quot;</span>])</span>
-<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    collection <span class="op">=</span> client.get_collection(entry[<span class="st">&quot;collection&quot;</span>])</span>
-<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">class</span> ChromaStore:</span>
-<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>        name <span class="op">=</span> name</span>
-<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>        description <span class="op">=</span> entry.get(<span class="st">&quot;description&quot;</span>, <span class="st">&quot;&quot;</span>)</span>
-<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>        <span class="kw">def</span> search(<span class="va">self</span>, query, top_k<span class="op">=</span><span class="dv">5</span>):</span>
-<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>            result <span class="op">=</span> collection.query(query_texts<span class="op">=</span>[query], n_results<span class="op">=</span>top_k)</span>
-<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> [Chunk(text<span class="op">=</span>text, source<span class="op">=</span>meta.get(<span class="st">&quot;source&quot;</span>, <span class="st">&quot;&quot;</span>), score<span class="op">=</span>score)</span>
-<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>                    <span class="cf">for</span> text, meta, score <span class="kw">in</span> <span class="bu">zip</span>(result[<span class="st">&quot;documents&quot;</span>][<span class="dv">0</span>],</span>
-<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>                                                 result[<span class="st">&quot;metadatas&quot;</span>][<span class="dv">0</span>],</span>
-<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>                                                 result[<span class="st">&quot;distances&quot;</span>][<span class="dv">0</span>])]</span>
-<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> ChromaStore()</span>
-<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>register_engine(<span class="st">&quot;chroma&quot;</span>, chroma)</span></code></pre></div>
-<p>The extra carries <code>chromadb</code>; the core stays
-standard-library, and the file names the engine rather than an SDK.</p>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>register_engines()   <span class="co"># chroma, qdrant, pgvector now resolve as engine=&quot;…&quot;</span></span></code></pre></div>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th><code>engine=</code></th>
+<th>Extra</th>
+<th>Point it at</th>
+<th>Embeddings</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>"chroma"</code></td>
+<td><code>circuitflow[stores]</code></td>
+<td><code>path=</code> (default
+<code>.circuitflow/stores/&lt;name&gt;</code>)</td>
+<td>Chroma’s default model, downloads once</td>
+</tr>
+<tr>
+<td><code>"qdrant"</code></td>
+<td><code>circuitflow[qdrant]</code></td>
+<td><code>url=</code> your server, or <code>path=</code> local file</td>
+<td>Yours: pre-vectorized documents or an <code>embed=</code>
+callable</td>
+</tr>
+<tr>
+<td><code>"pgvector"</code></td>
+<td><code>circuitflow[pgvector]</code></td>
+<td><code>dsn=</code> your Postgres (vector extension)</td>
+<td>Yours, same as qdrant</td>
+</tr>
+</tbody>
+</table>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>CONFIG <span class="op">=</span> {<span class="st">&quot;stores&quot;</span>: {</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;Product FAQ&quot;</span>: {<span class="st">&quot;engine&quot;</span>: <span class="st">&quot;pgvector&quot;</span>,</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>                    <span class="st">&quot;dsn&quot;</span>: <span class="st">&quot;postgresql://kb@db.internal/kb&quot;</span>,</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>                    <span class="st">&quot;documents&quot;</span>: [(text, vector), ...],   <span class="co"># or strings + embed=</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>                    <span class="st">&quot;description&quot;</span>: <span class="st">&quot;Returns, delivery times and sizing.&quot;</span>},</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>}}</span></code></pre></div>
+<p>Constructing one directly in code is the same objects:
+<code>chroma_store(...)</code>, <code>qdrant_store(...)</code>,
+<code>pgvector_store(...)</code> from <code>circuitflow.stores</code> —
+see <a href="nodes.html">Node functions</a>.</p>
+<p><strong>Test locally, plug in your real store.</strong> Nothing about
+the agent or its <code>search_&lt;store&gt;</code> tool changes when the
+engine does — the name in CONFIG is the whole swap. The comfortable path
+is: develop against <code>memory</code> with the documents right in
+CONFIG (or a local <code>chroma</code> path), get the flow right, then
+change the one <code>engine=</code> line (and its connection keys) to
+your production qdrant/pgvector/http endpoint. If your editor exports
+alongside the flow file — Studio’s briefs folder is the natural home for
+this — keep the test corpus there and point the local engine at it while
+testing; the production engine replaces it without touching flow
+code.</p>
+<p>Any other vector database plugs in behind the same interface — a
+factory function is the whole contract:</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> register_engine</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> my_engine(name, entry):</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    <span class="im">import</span> myvectordb</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>    collection <span class="op">=</span> myvectordb.<span class="ex">connect</span>(entry[<span class="st">&quot;dsn&quot;</span>]).collection(entry[<span class="st">&quot;collection&quot;</span>])</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">class</span> MyStore:</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>        name <span class="op">=</span> name</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>        description <span class="op">=</span> entry.get(<span class="st">&quot;description&quot;</span>, <span class="st">&quot;&quot;</span>)</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>        <span class="kw">def</span> search(<span class="va">self</span>, query, top_k<span class="op">=</span><span class="dv">5</span>):</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> [Chunk(text<span class="op">=</span>hit.text, source<span class="op">=</span>hit.source, score<span class="op">=</span>hit.score)</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>                    <span class="cf">for</span> hit <span class="kw">in</span> collection.search(query, top_k)]</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> MyStore()</span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>register_engine(<span class="st">&quot;mine&quot;</span>, my_engine)   <span class="co"># CONFIG: {&quot;engine&quot;: &quot;mine&quot;, …}</span></span></code></pre></div>
+<p>The core stays standard-library, and the file names the engine rather
+than an SDK.</p>
 <h2 id="query-and-top-k">Query and Top-K</h2>
 <p>The canvas store node has a Query and a Top-K; <code>Knowledge</code>
 carries the same settings:</p>
-<div class="sourceCode" id="cb5"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> Knowledge</span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="at">@agent</span>(model<span class="op">=</span><span class="st">&quot;default&quot;</span>, knowledge<span class="op">=</span>[</span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    Knowledge(store, top_k<span class="op">=</span><span class="dv">3</span>, query<span class="op">=</span><span class="st">&quot;input.value.question&quot;</span>),</span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>])</span>
-<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> answer(ticket: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">str</span>: ...</span></code></pre></div>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> Knowledge</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="at">@agent</span>(model<span class="op">=</span><span class="st">&quot;default&quot;</span>, knowledge<span class="op">=</span>[</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    Knowledge(store, top_k<span class="op">=</span><span class="dv">3</span>, query<span class="op">=</span><span class="st">&quot;input.value.question&quot;</span>),</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>])</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> answer(ticket: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">str</span>: ...</span></code></pre></div>
 <ul>
 <li><code>query=None</code> (default) uses the input’s
 <code>question</code>, <code>query</code> or <code>text</code> field,
@@ -175,27 +240,27 @@ template (<code>{{input}}</code>), or a fixed query.</li>
 <h2 id="prefetch">Prefetch</h2>
 <p>By default, passages are pre-fetched only for models without tool
 calling. Force or refuse it per attachment:</p>
-<div class="sourceCode" id="cb6"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>Knowledge(store, prefetch<span class="op">=</span><span class="va">True</span>)   <span class="co"># always send the passages</span></span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>Knowledge(store, prefetch<span class="op">=</span><span class="va">False</span>)  <span class="co"># never; the model must use the tool</span></span></code></pre></div>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>Knowledge(store, prefetch<span class="op">=</span><span class="va">True</span>)   <span class="co"># always send the passages</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>Knowledge(store, prefetch<span class="op">=</span><span class="va">False</span>)  <span class="co"># never; the model must use the tool</span></span></code></pre></div>
 <h2 id="example-a-store-an-agent-searches">Example: a store an agent
 searches</h2>
 <p>The attached-store shape, whole: name the store in CONFIG, attach it,
 the agent gets one search tool named after it.</p>
-<div class="sourceCode" id="cb7"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>CONFIG <span class="op">=</span> {</span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;stores&quot;</span>: {</span>
-<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;Product FAQ&quot;</span>: {<span class="st">&quot;engine&quot;</span>: <span class="st">&quot;memory&quot;</span>, <span class="st">&quot;documents&quot;</span>: [</span>
-<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;Returns: 30 days, free postage, refund to the original card.&quot;</span>,</span>
-<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;Delivery: orders before 2pm ship the same day.&quot;</span>,</span>
-<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>        ], <span class="st">&quot;description&quot;</span>: <span class="st">&quot;Returns, delivery times and sizing.&quot;</span>},</span>
-<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>    },</span>
-<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a><span class="at">@agent</span>(model<span class="op">=</span><span class="st">&quot;default&quot;</span>, knowledge<span class="op">=</span>[<span class="st">&quot;Product FAQ&quot;</span>])</span>
-<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> answer(ticket: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
-<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>    <span class="co">&#39;Answer from the shop knowledge. Quote policies exactly.&#39;</span></span></code></pre></div>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>CONFIG <span class="op">=</span> {</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;stores&quot;</span>: {</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;Product FAQ&quot;</span>: {<span class="st">&quot;engine&quot;</span>: <span class="st">&quot;memory&quot;</span>, <span class="st">&quot;documents&quot;</span>: [</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;Returns: 30 days, free postage, refund to the original card.&quot;</span>,</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;Delivery: orders before 2pm ship the same day.&quot;</span>,</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>        ], <span class="st">&quot;description&quot;</span>: <span class="st">&quot;Returns, delivery times and sizing.&quot;</span>},</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>    },</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a><span class="at">@agent</span>(model<span class="op">=</span><span class="st">&quot;default&quot;</span>, knowledge<span class="op">=</span>[<span class="st">&quot;Product FAQ&quot;</span>])</span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> answer(ticket: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>    <span class="co">&#39;Answer from the shop knowledge. Quote policies exactly.&#39;</span></span></code></pre></div>
 <p>A real deployment swaps that <code>memory</code> engine for
 <code>http</code> (your search service), <code>chroma</code>
 (<code>circuitflow[stores]</code>, embeds for you), <code>qdrant</code>
@@ -210,9 +275,9 @@ functions</a> for calling a store as a step
 <h2 id="pipeline-shape">Pipeline shape</h2>
 <p>A store can also be an ordinary step, feeding an agent as data — the
 canvas’s pipeline mode:</p>
-<div class="sourceCode" id="cb8"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>knowledge <span class="op">=</span> search_product_faq(ticket[<span class="st">&quot;question&quot;</span>])</span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>reply <span class="op">=</span> write_reply({<span class="op">**</span>ticket, <span class="st">&quot;knowledge&quot;</span>: knowledge})</span></code></pre></div>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>knowledge <span class="op">=</span> search_product_faq(ticket[<span class="st">&quot;question&quot;</span>])</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>reply <span class="op">=</span> write_reply({<span class="op">**</span>ticket, <span class="st">&quot;knowledge&quot;</span>: knowledge})</span></code></pre></div>
 <p>That works on any model, tool-capable or not, and is the shape to
 reach for when the query needs rewriting before the search.</p>
 
