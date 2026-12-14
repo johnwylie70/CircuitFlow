@@ -30,6 +30,7 @@ logger = logging.getLogger("circuitflow")
 logger.addHandler(logging.NullHandler())
 
 _configured: List[logging.Handler] = []
+_owned: List[logging.Handler] = []  # handlers we created (closed on reconfigure)
 
 _LEVELS = {
     "CRITICAL": logging.CRITICAL,
@@ -63,14 +64,19 @@ def _parse_level(level: Union[str, int, None]) -> int:
 
 def configure_logging(level: Union[str, int, None] = None, *,
                       filename: Optional[str] = None,
-                      stream: Any = None) -> logging.Logger:
+                      stream: Any = None,
+                      handlers: Optional[List[logging.Handler]] = None) -> logging.Logger:
     """Turn circuitflow logging on. Calling this is the opt-in.
 
     Level resolution: the `level` argument, else `CIRCUITFLOW_LOG` in the
     environment, else DEBUG. Output goes to `filename` when given (else
     `CIRCUITFLOW_LOG_FILE` from the env), otherwise to `stream` (stderr
-    by default). Re-calling replaces the previously configured handler.
-    Returns the `circuitflow` logger.
+    by default). `handlers=` plugs in your own instead — any stdlib or
+    third-party `logging.Handler` (a JSON stdout handler, a database
+    handler, your cloud's handler): they are installed as-is, removed
+    (not closed) when reconfigured, and remain yours to lifecycle.
+    Re-calling replaces the previously configured handlers. Returns the
+    `circuitflow` logger.
     """
     resolved_level = level
     if resolved_level is None:
@@ -78,19 +84,27 @@ def configure_logging(level: Union[str, int, None] = None, *,
     path = filename or os.environ.get("CIRCUITFLOW_LOG_FILE")
     for handler in _configured:
         logger.removeHandler(handler)
+    for handler in _owned:
         try:
             handler.close()
         except Exception:
             pass
     _configured.clear()
-    handler: logging.Handler
-    if path:
-        handler = logging.FileHandler(path, encoding="utf-8")
+    _owned.clear()
+    if handlers:
+        installed = list(handlers)
     else:
-        handler = logging.StreamHandler(stream if stream is not None else sys.stderr)
-    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
-    logger.addHandler(handler)
-    _configured.append(handler)
+        handler: logging.Handler
+        if path:
+            handler = logging.FileHandler(path, encoding="utf-8")
+        else:
+            handler = logging.StreamHandler(stream if stream is not None else sys.stderr)
+        handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
+        installed = [handler]
+        _owned.append(handler)
+    for handler in installed:
+        logger.addHandler(handler)
+        _configured.append(handler)
     logger.setLevel(_parse_level(resolved_level))
     logger.propagate = False
     return logger

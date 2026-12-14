@@ -119,7 +119,9 @@ declaration arguments on `factory(...)` itself; see [Factory](factory.md).
 
 The library logs through stdlib `logging` under the `circuitflow`
 namespace and is **silent by default** (a NullHandler; nothing prints or
-writes). Turn it on in code:
+writes). Turn it on in code — or plug in your own handlers (JSON stdout,
+a database, an event API, your cloud's handler) via `handlers=`; see
+[Logging](logging.md) for examples-first variants:
 
 ```python
 from circuitflow import configure_logging

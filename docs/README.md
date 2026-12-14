@@ -163,6 +163,8 @@ reuse as tools, and what every canvas node compiles to.
 
 - [In production](enterprise.md) — run records (`circuitflow runs` /
   `inspect`) and the enterprise roadmap behind the runner seam
+- [Logging](logging.md) — opt-in lib logging, examples-first: console,
+  file, JSON, your database, event APIs, cloud sinks
 - [Debugging](debugging.md) — Studio breakpoint debugging, the run log,
   and the opt-in lib logging
 

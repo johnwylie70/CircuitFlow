@@ -39,6 +39,7 @@ PAGES = [
     ("models", "models.md", "Models", "Models and knowledge"),
     ("knowledge", "knowledge.md", "Knowledge", "Models and knowledge"),
     ("enterprise", "enterprise.md", "In production", "In production"),
+    ("logging", "logging.md", "Logging", "In production"),
     ("debugging", "debugging.md", "Debugging", "In production"),
     ("safety", "safety.md", "Safety and governance", "Safety and governance"),
     ("api", "api.md", "API at a glance", "Reference"),

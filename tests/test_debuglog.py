@@ -94,3 +94,25 @@ def test_reconfigure_replaces_the_handler():
     configure_logging("INFO", stream=io.StringIO())
     assert len(debuglog._configured) == 1
     assert len(logging.getLogger("circuitflow").handlers) == 2  # NullHandler + ours
+
+
+def test_configure_logging_with_plugged_handlers():
+    captured = []
+
+    class ListHandler(logging.Handler):
+        closed = False
+
+        def emit(self, record):
+            captured.append(record.getMessage())
+
+        def close(self):
+            self.closed = True
+
+    handler = ListHandler()
+    configure_logging("INFO", handlers=[handler])
+    get_logger("factory").info("plugged in")
+    assert captured == ["plugged in"]
+
+    configure_logging("INFO", stream=io.StringIO())
+    assert handler not in logging.getLogger("circuitflow").handlers
+    assert handler.closed is False  # caller's handler: removed, never closed for them
