@@ -38,8 +38,6 @@ circuitflow inspect <run-id>                           # every node event
 
 ## Coming next, on their pages
 
-- **Folders** — files → loop → save, the classic batch pipeline
-  (→ [Node functions](nodes.md#example-folders-in-summaries-out))
 - **RAG** — an attached store an agent searches (→ [Knowledge](knowledge.md))
 - **Slack to board** — two integrations, a loop, a schedule
   (→ [In production](enterprise.md#deploying-apis-and-workers))

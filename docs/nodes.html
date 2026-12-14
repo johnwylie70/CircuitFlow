@@ -349,34 +349,12 @@ pretending. And image <em>detection</em> ops (<code>imgops</code>
 contours/shapes) use OpenCV where it is installed and fall back to a
 pure-numpy implementation where it is not, so they keep working either
 way. Everything else is platform-independent Python.</p>
-<h2 id="example-folders-in-summaries-out">Example: folders in, summaries
-out</h2>
-<p>Node functions are for hand-written code too — nothing about them
-needs the editor. Here is a complete batch program: read a folder,
-summarise each file, write a CSV. (Open this same file in Circuitry
-Studio and it draws as a diagram beside the code — that is an editor
-feature; the program above needs nothing but the library.)</p>
-<div class="sourceCode" id="cb3"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> <span class="bu">file</span>, files, save</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> summarise(doc: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    words <span class="op">=</span> <span class="bu">len</span>(<span class="bu">file</span>.read(doc[<span class="st">&quot;path&quot;</span>]).split())</span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">&quot;file&quot;</span>: doc[<span class="st">&quot;name&quot;</span>], <span class="st">&quot;words&quot;</span>: words}</span>
-<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> process(<span class="bu">input</span>: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
-<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>    docs <span class="op">=</span> files.iterate(<span class="bu">input</span>[<span class="st">&quot;folder&quot;</span>])          <span class="co"># descriptors, sorted</span></span>
-<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>    rows <span class="op">=</span> [summarise(d) <span class="cf">for</span> d <span class="kw">in</span> docs]             <span class="co"># a loop is a loop</span></span>
-<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> save.files(<span class="bu">input</span>[<span class="st">&quot;out&quot;</span>], rows)           <span class="co"># tabular rows -&gt; dataset.csv</span></span></code></pre></div>
-<div class="sourceCode" id="cb4"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> run process.py <span class="at">--input</span> <span class="st">&#39;{&quot;folder&quot;: &quot;inbox&quot;, &quot;out&quot;: &quot;out&quot;}&#39;</span></span></code></pre></div>
 <h2 id="running-a-flow-file">Running a flow file</h2>
-<div class="sourceCode" id="cb5"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow</span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> run triage.py <span class="at">--input</span> <span class="st">&#39;{&quot;ticket_id&quot;: 7}&#39;</span>   <span class="co"># NDJSON node events</span></span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> graph triage.py                            <span class="co"># marked-callable inventory</span></span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> triage.py                                       <span class="co"># or just run it</span></span></code></pre></div>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> run triage.py <span class="at">--input</span> <span class="st">&#39;{&quot;ticket_id&quot;: 7}&#39;</span>   <span class="co"># NDJSON node events</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> graph triage.py                            <span class="co"># marked-callable inventory</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> triage.py                                       <span class="co"># or just run it</span></span></code></pre></div>
 
 </main>
 </body>

@@ -135,33 +135,6 @@ ops (`imgops` contours/shapes) use OpenCV where it is installed and
 fall back to a pure-numpy implementation where it is not, so they keep
 working either way. Everything else is platform-independent Python.
 
-## Example: folders in, summaries out
-
-Node functions are for hand-written code too — nothing about them
-needs the editor. Here is a complete batch program: read a folder,
-summarise each file, write a CSV. (Open this same file in Circuitry
-Studio and it draws as a diagram beside the code — that is an editor
-feature; the program above needs nothing but the library.)
-
-```python
-from circuitflow import file, files, save
-
-
-def summarise(doc: dict) -> dict:
-    words = len(file.read(doc["path"]).split())
-    return {"file": doc["name"], "words": words}
-
-
-def process(input: dict) -> dict:
-    docs = files.iterate(input["folder"])          # descriptors, sorted
-    rows = [summarise(d) for d in docs]             # a loop is a loop
-    return save.files(input["out"], rows)           # tabular rows -> dataset.csv
-```
-
-```bash
-circuitflow run process.py --input '{"folder": "inbox", "out": "out"}'
-```
-
 ## Running a flow file
 
 ```bash
