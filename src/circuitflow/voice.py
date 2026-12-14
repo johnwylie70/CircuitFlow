@@ -137,6 +137,146 @@ class OpenAICompatSynthesizer:
                 yield chunk
 
 
+# ── named-provider adapters (same protocols, other services) ──────────────
+
+class DeepgramTranscriber:
+    """Speech-to-text via Deepgram's prerecorded API.
+
+    `POST /v1/listen?model=…` with the audio bytes as the body and
+    `Authorization: Token <key>` — no key assumed, pass `api_key=` or
+    `key_env="DEEPGRAM_API_KEY"`.
+    """
+
+    def __init__(self, model: str = "nova-2", *,
+                 base_url: str = "https://api.deepgram.com",
+                 api_key: Optional[str] = None, key_env: Optional[str] = None,
+                 timeout: float = 120.0) -> None:
+        self.model = model
+        self.base_url = base_url.rstrip("/")
+        self.api_key = _key(api_key, key_env)
+        self.timeout = timeout
+
+    def transcribe(self, audio: bytes, mime: str = "audio/wav") -> str:
+        url = "%s/v1/listen?model=%s" % (self.base_url, self.model)
+        headers = {"Content-Type": mime}
+        if self.api_key:
+            headers["Authorization"] = "Token " + self.api_key
+        request = urllib.request.Request(url, data=audio, headers=headers, method="POST")
+        try:
+            with urllib.request.urlopen(request, timeout=self.timeout) as response:
+                data = json.loads(response.read().decode("utf-8", "replace"))
+        except Exception as exc:
+            raise CircuitFlowError(
+                "deepgram transcription failed at %s: %s" % (self.base_url, exc)) from exc
+        try:
+            return data["results"]["channels"][0]["alternatives"][0]["transcript"]
+        except (KeyError, IndexError, TypeError):
+            raise CircuitFlowError(
+                "deepgram response from %s carried no transcript" % self.base_url)
+
+
+class DeepgramSynthesizer:
+    """Text-to-speech via Deepgram Aura (`POST /v1/speak`)."""
+
+    def __init__(self, model: str = "aura-2-thalia-en", *,
+                 base_url: str = "https://api.deepgram.com",
+                 api_key: Optional[str] = None, key_env: Optional[str] = None,
+                 timeout: float = 120.0) -> None:
+        self.model = model
+        self.base_url = base_url.rstrip("/")
+        self.api_key = _key(api_key, key_env)
+        self.timeout = timeout
+
+    def synthesize(self, text: str) -> Iterator[bytes]:
+        url = "%s/v1/speak?model=%s" % (self.base_url, self.model)
+        headers = {"Content-Type": "application/json"}
+        if self.api_key:
+            headers["Authorization"] = "Token " + self.api_key
+        request = urllib.request.Request(
+            url, data=json.dumps({"text": text}).encode("utf-8"),
+            headers=headers, method="POST")
+        try:
+            response = urllib.request.urlopen(request, timeout=self.timeout)
+        except Exception as exc:
+            raise CircuitFlowError(
+                "deepgram synthesis failed at %s: %s" % (self.base_url, exc)) from exc
+        with response:
+            while True:
+                chunk = response.read(8192)
+                if not chunk:
+                    break
+                yield chunk
+
+
+class ElevenLabsTranscriber:
+    """Speech-to-text via ElevenLabs Scribe (`POST /v1/speech-to-text`)."""
+
+    def __init__(self, model: str = "scribe_v1", *,
+                 base_url: str = "https://api.elevenlabs.io",
+                 api_key: Optional[str] = None, key_env: Optional[str] = None,
+                 timeout: float = 120.0) -> None:
+        self.model = model
+        self.base_url = base_url.rstrip("/")
+        self.api_key = _key(api_key, key_env)
+        self.timeout = timeout
+
+    def transcribe(self, audio: bytes, mime: str = "audio/wav") -> str:
+        suffix = ".mp3" if "mpeg" in mime else ".wav"
+        body, boundary = _multipart({"model_id": self.model}, "file",
+                                     "audio" + suffix, audio, mime)
+        headers = {"Content-Type": "multipart/form-data; boundary=" + boundary}
+        if self.api_key:
+            headers["xi-api-key"] = self.api_key
+        request = urllib.request.Request(
+            self.base_url + "/v1/speech-to-text", data=body,
+            headers=headers, method="POST")
+        try:
+            with urllib.request.urlopen(request, timeout=self.timeout) as response:
+                data = json.loads(response.read().decode("utf-8", "replace"))
+        except Exception as exc:
+            raise CircuitFlowError(
+                "elevenlabs transcription failed at %s: %s" % (self.base_url, exc)) from exc
+        text = data.get("text")
+        if not isinstance(text, str):
+            raise CircuitFlowError(
+                "elevenlabs response from %s carried no text" % self.base_url)
+        return text
+
+
+class ElevenLabsSynthesizer:
+    """Text-to-speech via ElevenLabs (`POST /v1/text-to-speech/{voice_id}`)."""
+
+    def __init__(self, voice_id: str, *, model: str = "eleven_multilingual_v2",
+                 base_url: str = "https://api.elevenlabs.io",
+                 api_key: Optional[str] = None, key_env: Optional[str] = None,
+                 timeout: float = 120.0) -> None:
+        self.voice_id = voice_id
+        self.model = model
+        self.base_url = base_url.rstrip("/")
+        self.api_key = _key(api_key, key_env)
+        self.timeout = timeout
+
+    def synthesize(self, text: str) -> Iterator[bytes]:
+        url = "%s/v1/text-to-speech/%s" % (self.base_url, self.voice_id)
+        headers = {"Content-Type": "application/json", "Accept": "audio/mpeg"}
+        if self.api_key:
+            headers["xi-api-key"] = self.api_key
+        request = urllib.request.Request(
+            url, data=json.dumps({"text": text, "model_id": self.model}).encode("utf-8"),
+            headers=headers, method="POST")
+        try:
+            response = urllib.request.urlopen(request, timeout=self.timeout)
+        except Exception as exc:
+            raise CircuitFlowError(
+                "elevenlabs synthesis failed at %s: %s" % (self.base_url, exc)) from exc
+        with response:
+            while True:
+                chunk = response.read(8192)
+                if not chunk:
+                    break
+                yield chunk
+
+
 class VoiceSession:
     """One voice conversation shape: transcribe → step → synthesize."""
 
@@ -186,4 +326,6 @@ def voice_from_config(config: Dict[str, Any], step: Callable[[Any], Any]) -> Voi
 
 
 __all__ = ["OpenAICompatTranscriber", "OpenAICompatSynthesizer",
+           "DeepgramTranscriber", "DeepgramSynthesizer",
+           "ElevenLabsTranscriber", "ElevenLabsSynthesizer",
            "VoiceSession", "voice_from_config"]

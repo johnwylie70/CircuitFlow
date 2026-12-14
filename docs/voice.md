@@ -58,6 +58,104 @@ and `synthesize(text) -> Iterator[bytes]` plugs into `VoiceSession`
 unchanged — a local whisper process, a cloud speech service, a test
 double.
 
+## Other providers: shipped adapters and custom ones
+
+Deepgram and ElevenLabs ship as adapters in the library (same
+protocols, keys named explicitly — none assumed):
+
+```python
+from circuitflow.voice import DeepgramTranscriber, DeepgramSynthesizer, ElevenLabsTranscriber, ElevenLabsSynthesizer
+
+stt = DeepgramTranscriber(key_env="DEEPGRAM_API_KEY")
+tts = ElevenLabsSynthesizer("voice_123", key_env="ELEVENLABS_API_KEY")
+session = VoiceSession(answer, transcriber=stt, synthesizer=tts)
+```
+
+Everything else is a small custom class — the protocol is two
+methods. Google Cloud Speech-to-Text + Text-to-Speech, for example:
+
+```python
+import base64, os, urllib.request, json
+
+class GoogleTranscriber:
+    def transcribe(self, audio: bytes, mime: str = "audio/wav") -> str:
+        body = json.dumps({
+            "config": {"encoding": "LINEAR16", "sampleRateHertz": 16000,
+                       "languageCode": "en-US"},
+            "audio": {"content": base64.b64encode(audio).decode()},
+        }).encode()
+        req = urllib.request.Request(
+            "https://speech.googleapis.com/v1p1beta1/speech:recognize",
+            data=body, method="POST",
+            headers={"Content-Type": "application/json",
+                     "x-goog-api-key": os.environ["GOOGLE_API_KEY"]})
+        with urllib.request.urlopen(req) as resp:
+            data = json.loads(resp.read())
+        return data["results"][0]["alternatives"][0]["transcript"]
+
+class GoogleSynthesizer:
+    def synthesize(self, text: str):
+        body = json.dumps({
+            "input": {"text": text},
+            "voice": {"languageCode": "en-US"},
+            "audioConfig": {"audioEncoding": "MP3"},
+        }).encode()
+        req = urllib.request.Request(
+            "https://texttospeech.googleapis.com/v1/text:synthesize",
+            data=body, method="POST",
+            headers={"Content-Type": "application/json",
+                     "x-goog-api-key": os.environ["GOOGLE_API_KEY"]})
+        with urllib.request.urlopen(req) as resp:
+            data = json.loads(resp.read())
+        yield base64.b64decode(data["audioContent"])
+```
+
+Azure speech synthesis (SSML over the REST endpoint; Azure
+transcription is an async-job API, so for STT there use the SDK or a
+gateway) and fully local stacks are the same shape:
+
+```python
+import html, os, subprocess, tempfile
+from pathlib import Path
+
+class AzureSynthesizer:
+    def synthesize(self, text: str):
+        ssml = ('<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" '
+                'xml:lang="en-US"><voice name="en-US-JennyNeural">'
+                + html.escape(text) + "</voice></speak>").encode()
+        req = urllib.request.Request(
+            "https://eastus.tts.speech.microsoft.com/cognitiveservices/v1",
+            data=ssml, method="POST",
+            headers={"Content-Type": "application/ssml+xml",
+                     "Ocp-Apim-Subscription-Key": os.environ["AZURE_SPEECH_KEY"],
+                     "X-Microsoft-OutputFormat": "audio-16khz-32kbitrate-mono-mp3"})
+        with urllib.request.urlopen(req) as resp:
+            yield resp.read()
+
+class LocalWhisperTranscriber:            # faster-whisper, no network at all
+    def __init__(self, model="base"):
+        from faster_whisper import WhisperModel
+        self._model = WhisperModel(model)
+    def transcribe(self, audio: bytes, mime: str = "audio/wav") -> str:
+        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as fh:
+            fh.write(audio); path = fh.name
+        segments, _info = self._model.transcribe(path)
+        return " ".join(s.text for s in segments).strip()
+
+class PiperSynthesizer:                   # piper TTS binary, text in on stdin
+    def __init__(self, voice_model: str):
+        self.voice_model = voice_model
+    def synthesize(self, text: str):
+        proc = subprocess.run(["piper", "--model", self.voice_model],
+                              input=text.encode(), capture_output=True)
+        yield proc.stdout
+```
+
+Amazon Polly/Transcribe, DashScope, AssemblyAI and friends follow the
+same pattern — REST in, transcript/audio out, wrapped in the two
+methods. If a provider is async-job shaped (submit, poll, fetch),
+wrap the poll inside `transcribe()`; the session never knows.
+
 ## Scope
 
 Turn-based voice: a clip in, an answer out. Duplex realtime agents
@@ -73,3 +171,5 @@ inside a flow when you need one. See [Migration](migration.md).
 | `OpenAICompatTranscriber(model="whisper-1", *, base_url, api_key, key_env, timeout)` | `transcribe(audio, mime)` → text |
 | `OpenAICompatSynthesizer(model="tts-1", voice="alloy", *, base_url, api_key, key_env, response_format, timeout)` | `synthesize(text)` → audio chunk iterator |
 | `voice_from_config(CONFIG, step)` | `CONFIG["voice"]["stt"/"tts"]` → ready session |
+| `DeepgramTranscriber` / `DeepgramSynthesizer` | Deepgram prerecorded STT / Aura TTS (`key_env=`/`api_key=`, none assumed) |
+| `ElevenLabsTranscriber` / `ElevenLabsSynthesizer(voice_id)` | ElevenLabs Scribe STT / TTS |

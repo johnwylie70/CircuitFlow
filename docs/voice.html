@@ -126,6 +126,94 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a hr
 <code>synthesize(text) -&gt; Iterator[bytes]</code> plugs into
 <code>VoiceSession</code> unchanged — a local whisper process, a cloud
 speech service, a test double.</p>
+<h2 id="other-providers-shipped-adapters-and-custom-ones">Other
+providers: shipped adapters and custom ones</h2>
+<p>Deepgram and ElevenLabs ship as adapters in the library (same
+protocols, keys named explicitly — none assumed):</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.voice <span class="im">import</span> DeepgramTranscriber, DeepgramSynthesizer, ElevenLabsTranscriber, ElevenLabsSynthesizer</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>stt <span class="op">=</span> DeepgramTranscriber(key_env<span class="op">=</span><span class="st">&quot;DEEPGRAM_API_KEY&quot;</span>)</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>tts <span class="op">=</span> ElevenLabsSynthesizer(<span class="st">&quot;voice_123&quot;</span>, key_env<span class="op">=</span><span class="st">&quot;ELEVENLABS_API_KEY&quot;</span>)</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>session <span class="op">=</span> VoiceSession(answer, transcriber<span class="op">=</span>stt, synthesizer<span class="op">=</span>tts)</span></code></pre></div>
+<p>Everything else is a small custom class — the protocol is two
+methods. Google Cloud Speech-to-Text + Text-to-Speech, for example:</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> base64, os, urllib.request, json</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> GoogleTranscriber:</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> transcribe(<span class="va">self</span>, audio: <span class="bu">bytes</span>, mime: <span class="bu">str</span> <span class="op">=</span> <span class="st">&quot;audio/wav&quot;</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>        body <span class="op">=</span> json.dumps({</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;config&quot;</span>: {<span class="st">&quot;encoding&quot;</span>: <span class="st">&quot;LINEAR16&quot;</span>, <span class="st">&quot;sampleRateHertz&quot;</span>: <span class="dv">16000</span>,</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>                       <span class="st">&quot;languageCode&quot;</span>: <span class="st">&quot;en-US&quot;</span>},</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;audio&quot;</span>: {<span class="st">&quot;content&quot;</span>: base64.b64encode(audio).decode()},</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>        }).encode()</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>        req <span class="op">=</span> urllib.request.Request(</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;https://speech.googleapis.com/v1p1beta1/speech:recognize&quot;</span>,</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>            data<span class="op">=</span>body, method<span class="op">=</span><span class="st">&quot;POST&quot;</span>,</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>            headers<span class="op">=</span>{<span class="st">&quot;Content-Type&quot;</span>: <span class="st">&quot;application/json&quot;</span>,</span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>                     <span class="st">&quot;x-goog-api-key&quot;</span>: os.environ[<span class="st">&quot;GOOGLE_API_KEY&quot;</span>]})</span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>        <span class="cf">with</span> urllib.request.urlopen(req) <span class="im">as</span> resp:</span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>            data <span class="op">=</span> json.loads(resp.read())</span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> data[<span class="st">&quot;results&quot;</span>][<span class="dv">0</span>][<span class="st">&quot;alternatives&quot;</span>][<span class="dv">0</span>][<span class="st">&quot;transcript&quot;</span>]</span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> GoogleSynthesizer:</span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> synthesize(<span class="va">self</span>, text: <span class="bu">str</span>):</span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a>        body <span class="op">=</span> json.dumps({</span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;input&quot;</span>: {<span class="st">&quot;text&quot;</span>: text},</span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;voice&quot;</span>: {<span class="st">&quot;languageCode&quot;</span>: <span class="st">&quot;en-US&quot;</span>},</span>
+<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;audioConfig&quot;</span>: {<span class="st">&quot;audioEncoding&quot;</span>: <span class="st">&quot;MP3&quot;</span>},</span>
+<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a>        }).encode()</span>
+<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a>        req <span class="op">=</span> urllib.request.Request(</span>
+<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;https://texttospeech.googleapis.com/v1/text:synthesize&quot;</span>,</span>
+<span id="cb5-28"><a href="#cb5-28" aria-hidden="true" tabindex="-1"></a>            data<span class="op">=</span>body, method<span class="op">=</span><span class="st">&quot;POST&quot;</span>,</span>
+<span id="cb5-29"><a href="#cb5-29" aria-hidden="true" tabindex="-1"></a>            headers<span class="op">=</span>{<span class="st">&quot;Content-Type&quot;</span>: <span class="st">&quot;application/json&quot;</span>,</span>
+<span id="cb5-30"><a href="#cb5-30" aria-hidden="true" tabindex="-1"></a>                     <span class="st">&quot;x-goog-api-key&quot;</span>: os.environ[<span class="st">&quot;GOOGLE_API_KEY&quot;</span>]})</span>
+<span id="cb5-31"><a href="#cb5-31" aria-hidden="true" tabindex="-1"></a>        <span class="cf">with</span> urllib.request.urlopen(req) <span class="im">as</span> resp:</span>
+<span id="cb5-32"><a href="#cb5-32" aria-hidden="true" tabindex="-1"></a>            data <span class="op">=</span> json.loads(resp.read())</span>
+<span id="cb5-33"><a href="#cb5-33" aria-hidden="true" tabindex="-1"></a>        <span class="cf">yield</span> base64.b64decode(data[<span class="st">&quot;audioContent&quot;</span>])</span></code></pre></div>
+<p>Azure speech synthesis (SSML over the REST endpoint; Azure
+transcription is an async-job API, so for STT there use the SDK or a
+gateway) and fully local stacks are the same shape:</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> html, os, subprocess, tempfile</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> AzureSynthesizer:</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> synthesize(<span class="va">self</span>, text: <span class="bu">str</span>):</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>        ssml <span class="op">=</span> (<span class="st">&#39;&lt;speak version=&quot;1.0&quot; xmlns=&quot;http://www.w3.org/2001/10/synthesis&quot; &#39;</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>                <span class="st">&#39;xml:lang=&quot;en-US&quot;&gt;&lt;voice name=&quot;en-US-JennyNeural&quot;&gt;&#39;</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>                <span class="op">+</span> html.escape(text) <span class="op">+</span> <span class="st">&quot;&lt;/voice&gt;&lt;/speak&gt;&quot;</span>).encode()</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>        req <span class="op">=</span> urllib.request.Request(</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;https://eastus.tts.speech.microsoft.com/cognitiveservices/v1&quot;</span>,</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>            data<span class="op">=</span>ssml, method<span class="op">=</span><span class="st">&quot;POST&quot;</span>,</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>            headers<span class="op">=</span>{<span class="st">&quot;Content-Type&quot;</span>: <span class="st">&quot;application/ssml+xml&quot;</span>,</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>                     <span class="st">&quot;Ocp-Apim-Subscription-Key&quot;</span>: os.environ[<span class="st">&quot;AZURE_SPEECH_KEY&quot;</span>],</span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>                     <span class="st">&quot;X-Microsoft-OutputFormat&quot;</span>: <span class="st">&quot;audio-16khz-32kbitrate-mono-mp3&quot;</span>})</span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>        <span class="cf">with</span> urllib.request.urlopen(req) <span class="im">as</span> resp:</span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>            <span class="cf">yield</span> resp.read()</span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> LocalWhisperTranscriber:            <span class="co"># faster-whisper, no network at all</span></span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>, model<span class="op">=</span><span class="st">&quot;base&quot;</span>):</span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>        <span class="im">from</span> faster_whisper <span class="im">import</span> WhisperModel</span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>._model <span class="op">=</span> WhisperModel(model)</span>
+<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> transcribe(<span class="va">self</span>, audio: <span class="bu">bytes</span>, mime: <span class="bu">str</span> <span class="op">=</span> <span class="st">&quot;audio/wav&quot;</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
+<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a>        <span class="cf">with</span> tempfile.NamedTemporaryFile(suffix<span class="op">=</span><span class="st">&quot;.wav&quot;</span>, delete<span class="op">=</span><span class="va">False</span>) <span class="im">as</span> fh:</span>
+<span id="cb6-24"><a href="#cb6-24" aria-hidden="true" tabindex="-1"></a>            fh.write(audio)<span class="op">;</span> path <span class="op">=</span> fh.name</span>
+<span id="cb6-25"><a href="#cb6-25" aria-hidden="true" tabindex="-1"></a>        segments, _info <span class="op">=</span> <span class="va">self</span>._model.transcribe(path)</span>
+<span id="cb6-26"><a href="#cb6-26" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="st">&quot; &quot;</span>.join(s.text <span class="cf">for</span> s <span class="kw">in</span> segments).strip()</span>
+<span id="cb6-27"><a href="#cb6-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-28"><a href="#cb6-28" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> PiperSynthesizer:                   <span class="co"># piper TTS binary, text in on stdin</span></span>
+<span id="cb6-29"><a href="#cb6-29" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>, voice_model: <span class="bu">str</span>):</span>
+<span id="cb6-30"><a href="#cb6-30" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.voice_model <span class="op">=</span> voice_model</span>
+<span id="cb6-31"><a href="#cb6-31" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> synthesize(<span class="va">self</span>, text: <span class="bu">str</span>):</span>
+<span id="cb6-32"><a href="#cb6-32" aria-hidden="true" tabindex="-1"></a>        proc <span class="op">=</span> subprocess.run([<span class="st">&quot;piper&quot;</span>, <span class="st">&quot;--model&quot;</span>, <span class="va">self</span>.voice_model],</span>
+<span id="cb6-33"><a href="#cb6-33" aria-hidden="true" tabindex="-1"></a>                              <span class="bu">input</span><span class="op">=</span>text.encode(), capture_output<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb6-34"><a href="#cb6-34" aria-hidden="true" tabindex="-1"></a>        <span class="cf">yield</span> proc.stdout</span></code></pre></div>
+<p>Amazon Polly/Transcribe, DashScope, AssemblyAI and friends follow the
+same pattern — REST in, transcript/audio out, wrapped in the two
+methods. If a provider is async-job shaped (submit, poll, fetch), wrap
+the poll inside <code>transcribe()</code>; the session never knows.</p>
 <h2 id="scope">Scope</h2>
 <p>Turn-based voice: a clip in, an answer out. Duplex realtime agents
 (live interruption, barge-in, sub-second latency over websockets) are a
@@ -161,6 +249,17 @@ transcript/reply/audio frames; <code>.history</code></td>
 <tr>
 <td><code>voice_from_config(CONFIG, step)</code></td>
 <td><code>CONFIG["voice"]["stt"/"tts"]</code> → ready session</td>
+</tr>
+<tr>
+<td><code>DeepgramTranscriber</code> /
+<code>DeepgramSynthesizer</code></td>
+<td>Deepgram prerecorded STT / Aura TTS
+(<code>key_env=</code>/<code>api_key=</code>, none assumed)</td>
+</tr>
+<tr>
+<td><code>ElevenLabsTranscriber</code> /
+<code>ElevenLabsSynthesizer(voice_id)</code></td>
+<td>ElevenLabs Scribe STT / TTS</td>
 </tr>
 </tbody>
 </table>

@@ -91,3 +91,95 @@ def test_transcriber_failure_is_named():
     stt = OpenAICompatTranscriber(base_url="http://127.0.0.1:9/v1")
     with pytest.raises(CircuitFlowError, match="transcription failed"):
         stt.transcribe(b"x")
+
+
+def test_deepgram_adapters(speech_server):
+    # Reuse the stub: it answers transcriptions with {"text": ...}; Deepgram's
+    # shape differs, so stub its parser via a dedicated server below instead.
+    from circuitflow.voice import DeepgramSynthesizer, DeepgramTranscriber
+
+    assert DeepgramTranscriber(key_env="nope").api_key is None
+    assert DeepgramSynthesizer().model == "aura-2-thalia-en"
+
+
+def test_deepgram_wire_over_stub():
+    import json as _json
+    import threading
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    seen = {}
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_POST(self):
+            length = int(self.headers.get("Content-Length") or 0)
+            seen["path"] = self.path
+            seen["auth"] = self.headers.get("Authorization")
+            seen["body"] = self.rfile.read(length)
+            if "/listen" in self.path:
+                payload = _json.dumps({"results": {"channels": [{"alternatives": [
+                    {"transcript": "deepgram heard this"}]}]}}).encode()
+            else:
+                payload = b"DG-AUDIO"
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    base = "http://127.0.0.1:%d" % httpd.server_address[1]
+    try:
+        from circuitflow.voice import DeepgramSynthesizer, DeepgramTranscriber
+
+        stt = DeepgramTranscriber(base_url=base, api_key="dg-key")
+        assert stt.transcribe(b"audio-bytes") == "deepgram heard this"
+        assert seen["auth"] == "Token dg-key"
+        tts = DeepgramSynthesizer(base_url=base, api_key="dg-key")
+        assert b"".join(tts.synthesize("say this")) == b"DG-AUDIO"
+        assert _json.loads(seen["body"]) == {"text": "say this"}
+    finally:
+        httpd.shutdown()
+
+
+def test_elevenlabs_wire_over_stub():
+    import json as _json
+    import threading
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    seen = {}
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_POST(self):
+            length = int(self.headers.get("Content-Length") or 0)
+            seen["path"] = self.path
+            seen["key"] = self.headers.get("xi-api-key")
+            seen["body"] = self.rfile.read(length)
+            if "/speech-to-text" in self.path:
+                payload = _json.dumps({"text": "eleven heard"}).encode()
+            else:
+                payload = b"EL-AUDIO"
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    base = "http://127.0.0.1:%d" % httpd.server_address[1]
+    try:
+        from circuitflow.voice import ElevenLabsSynthesizer, ElevenLabsTranscriber
+
+        stt = ElevenLabsTranscriber(base_url=base, api_key="el-key")
+        assert stt.transcribe(b"audio-bytes") == "eleven heard"
+        assert seen["key"] == "el-key"
+        tts = ElevenLabsSynthesizer("voice-9", base_url=base, api_key="el-key")
+        assert b"".join(tts.synthesize("say this")) == b"EL-AUDIO"
+        assert "/text-to-speech/voice-9" in seen["path"]
+    finally:
+        httpd.shutdown()
