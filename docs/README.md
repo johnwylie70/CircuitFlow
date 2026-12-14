@@ -41,8 +41,7 @@ Run it traced and recorded — `circuitflow run triage.py --input '{"ticket_id":
 — then inspect any run with `circuitflow runs` / `circuitflow inspect <id>`
 ([In production](enterprise.md)). Open the same file in Circuitry Studio and
 it appears as a diagram beside the code — two-way editable: edit in the
-workflow editor or the code editor and the other view follows; canvas edits
-patch the code, never rewrite it.
+workflow editor or the code editor and the other view follows.
 
 ## The factory, designed visually, running as code
 
