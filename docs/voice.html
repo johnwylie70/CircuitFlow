@@ -103,60 +103,6 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> examples/voice_demo.py <span class="at">--debug</span>  <span class="co"># diagnostics on; drop --debug to hide them</span></span></code></pre></div>
 <p>Try: <em>“where is order forty two?”</em> then <em>“restart worker
 w1”</em> — the agent calls the functions and confirms out loud.</p>
-<h2 id="a-complete-program">A complete program</h2>
-<p>The minimal example above, grown into the whole thing — tools, a flow
-as a tool, greeting, interception handlers, live mic loop:</p>
-<div class="sourceCode" id="cb3"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> json, shutil, subprocess</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> flow, models</span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.voice <span class="im">import</span> (</span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    OpenAICompatSynthesizer, OpenAICompatTranscriber, VoiceSession,</span>
-<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    listen_local, voice_agent,</span>
-<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>CONFIG <span class="op">=</span> {<span class="st">&quot;models&quot;</span>: {<span class="st">&quot;fast&quot;</span>: {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;openai&quot;</span>, <span class="st">&quot;model&quot;</span>: <span class="st">&quot;gpt-4o-mini&quot;</span>,</span>
-<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>                              <span class="st">&quot;key&quot;</span>: <span class="st">&quot;OPENAI_API_KEY&quot;</span>}}}</span>
-<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>models.configure(CONFIG)</span>
-<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> lookup_order(orderId: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
-<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>    <span class="co">&quot;&quot;&quot;Look up an order by ID.&quot;&quot;&quot;</span></span>
-<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">&quot;orderId&quot;</span>: orderId, <span class="st">&quot;status&quot;</span>: <span class="st">&quot;shipped Tuesday&quot;</span>}</span>
-<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a><span class="at">@flow</span></span>
-<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> restart_worker(<span class="bu">input</span>: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
-<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a>    <span class="co">&quot;&quot;&quot;Restart a named worker.&quot;&quot;&quot;</span></span>
-<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">&quot;restarted&quot;</span>: <span class="bu">input</span>.get(<span class="st">&quot;name&quot;</span>)}</span>
-<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> play_reply(turn):                      <span class="co"># handler 1: hear the reply</span></span>
-<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> turn.get(<span class="st">&quot;audio&quot;</span>) <span class="kw">and</span> shutil.which(<span class="st">&quot;afplay&quot;</span>):</span>
-<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a>        Path(<span class="st">&quot;/tmp/reply.mp3&quot;</span>).write_bytes(turn[<span class="st">&quot;audio&quot;</span>])</span>
-<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1"></a>        subprocess.run([<span class="st">&quot;afplay&quot;</span>, <span class="st">&quot;/tmp/reply.mp3&quot;</span>], check<span class="op">=</span><span class="va">False</span>)</span>
-<span id="cb3-30"><a href="#cb3-30" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-31"><a href="#cb3-31" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-32"><a href="#cb3-32" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> log_turn(turn):                        <span class="co"># handler 2: keep the call log</span></span>
-<span id="cb3-33"><a href="#cb3-33" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> <span class="bu">open</span>(<span class="st">&quot;calls.jsonl&quot;</span>, <span class="st">&quot;a&quot;</span>) <span class="im">as</span> fh:</span>
-<span id="cb3-34"><a href="#cb3-34" aria-hidden="true" tabindex="-1"></a>        fh.write(json.dumps({k: turn.get(k) <span class="cf">for</span> k <span class="kw">in</span> (<span class="st">&quot;type&quot;</span>, <span class="st">&quot;transcript&quot;</span>, <span class="st">&quot;reply&quot;</span>)}) <span class="op">+</span> <span class="st">&quot;</span><span class="ch">\n</span><span class="st">&quot;</span>)</span>
-<span id="cb3-35"><a href="#cb3-35" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-36"><a href="#cb3-36" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-37"><a href="#cb3-37" aria-hidden="true" tabindex="-1"></a>agent <span class="op">=</span> voice_agent(<span class="st">&quot;fast&quot;</span>, tools<span class="op">=</span>[lookup_order, restart_worker],</span>
-<span id="cb3-38"><a href="#cb3-38" aria-hidden="true" tabindex="-1"></a>                    brief<span class="op">=</span><span class="st">&quot;You are the shop phone assistant.&quot;</span>)</span>
-<span id="cb3-39"><a href="#cb3-39" aria-hidden="true" tabindex="-1"></a>session <span class="op">=</span> VoiceSession(</span>
-<span id="cb3-40"><a href="#cb3-40" aria-hidden="true" tabindex="-1"></a>    agent,</span>
-<span id="cb3-41"><a href="#cb3-41" aria-hidden="true" tabindex="-1"></a>    transcriber<span class="op">=</span>OpenAICompatTranscriber(key_env<span class="op">=</span><span class="st">&quot;OPENAI_API_KEY&quot;</span>, language<span class="op">=</span><span class="st">&quot;en&quot;</span>),</span>
-<span id="cb3-42"><a href="#cb3-42" aria-hidden="true" tabindex="-1"></a>    synthesizer<span class="op">=</span>OpenAICompatSynthesizer(key_env<span class="op">=</span><span class="st">&quot;OPENAI_API_KEY&quot;</span>),</span>
-<span id="cb3-43"><a href="#cb3-43" aria-hidden="true" tabindex="-1"></a>    greeting<span class="op">=</span><span class="st">&quot;Hello, thanks for calling the shop. How can I help?&quot;</span>,</span>
-<span id="cb3-44"><a href="#cb3-44" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb3-45"><a href="#cb3-45" aria-hidden="true" tabindex="-1"></a>play_reply(session.greet())</span>
-<span id="cb3-46"><a href="#cb3-46" aria-hidden="true" tabindex="-1"></a>turns <span class="op">=</span> listen_local(session, on_turn<span class="op">=</span>[play_reply, log_turn])  <span class="co"># Ctrl-C ends gracefully</span></span></code></pre></div>
-<p>Run it with <code>pip install circuitflow[voice-local]</code> and a
-key in the environment; the repository demo
-(<code>examples/voice_demo.py</code>) is this program with
-<code>--debug</code>/<code>--no-play</code> switches.</p>
 <h2 id="intercepting-turns-on_turn-handlers">Intercepting turns:
 <code>on_turn</code> handlers</h2>
 <p><code>on_turn</code> is where a voice session meets the rest of your
@@ -216,6 +162,60 @@ To decide outcomes, intercept earlier where blocking is the point:</p>
 </tr>
 </tbody>
 </table>
+<h2 id="a-complete-program">A complete program</h2>
+<p>The minimal example above, grown into the whole thing — tools, a flow
+as a tool, greeting, interception handlers, live mic loop:</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> json, shutil, subprocess</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> flow, models</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.voice <span class="im">import</span> (</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    OpenAICompatSynthesizer, OpenAICompatTranscriber, VoiceSession,</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    listen_local, voice_agent,</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>CONFIG <span class="op">=</span> {<span class="st">&quot;models&quot;</span>: {<span class="st">&quot;fast&quot;</span>: {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;openai&quot;</span>, <span class="st">&quot;model&quot;</span>: <span class="st">&quot;gpt-4o-mini&quot;</span>,</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>                              <span class="st">&quot;key&quot;</span>: <span class="st">&quot;OPENAI_API_KEY&quot;</span>}}}</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>models.configure(CONFIG)</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> lookup_order(orderId: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>    <span class="co">&quot;&quot;&quot;Look up an order by ID.&quot;&quot;&quot;</span></span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">&quot;orderId&quot;</span>: orderId, <span class="st">&quot;status&quot;</span>: <span class="st">&quot;shipped Tuesday&quot;</span>}</span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a><span class="at">@flow</span></span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> restart_worker(<span class="bu">input</span>: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a>    <span class="co">&quot;&quot;&quot;Restart a named worker.&quot;&quot;&quot;</span></span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">&quot;restarted&quot;</span>: <span class="bu">input</span>.get(<span class="st">&quot;name&quot;</span>)}</span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> play_reply(turn):                      <span class="co"># handler 1: hear the reply</span></span>
+<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> turn.get(<span class="st">&quot;audio&quot;</span>) <span class="kw">and</span> shutil.which(<span class="st">&quot;afplay&quot;</span>):</span>
+<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a>        Path(<span class="st">&quot;/tmp/reply.mp3&quot;</span>).write_bytes(turn[<span class="st">&quot;audio&quot;</span>])</span>
+<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1"></a>        subprocess.run([<span class="st">&quot;afplay&quot;</span>, <span class="st">&quot;/tmp/reply.mp3&quot;</span>], check<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb3-30"><a href="#cb3-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-31"><a href="#cb3-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-32"><a href="#cb3-32" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> log_turn(turn):                        <span class="co"># handler 2: keep the call log</span></span>
+<span id="cb3-33"><a href="#cb3-33" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> <span class="bu">open</span>(<span class="st">&quot;calls.jsonl&quot;</span>, <span class="st">&quot;a&quot;</span>) <span class="im">as</span> fh:</span>
+<span id="cb3-34"><a href="#cb3-34" aria-hidden="true" tabindex="-1"></a>        fh.write(json.dumps({k: turn.get(k) <span class="cf">for</span> k <span class="kw">in</span> (<span class="st">&quot;type&quot;</span>, <span class="st">&quot;transcript&quot;</span>, <span class="st">&quot;reply&quot;</span>)}) <span class="op">+</span> <span class="st">&quot;</span><span class="ch">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb3-35"><a href="#cb3-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-36"><a href="#cb3-36" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-37"><a href="#cb3-37" aria-hidden="true" tabindex="-1"></a>agent <span class="op">=</span> voice_agent(<span class="st">&quot;fast&quot;</span>, tools<span class="op">=</span>[lookup_order, restart_worker],</span>
+<span id="cb3-38"><a href="#cb3-38" aria-hidden="true" tabindex="-1"></a>                    brief<span class="op">=</span><span class="st">&quot;You are the shop phone assistant.&quot;</span>)</span>
+<span id="cb3-39"><a href="#cb3-39" aria-hidden="true" tabindex="-1"></a>session <span class="op">=</span> VoiceSession(</span>
+<span id="cb3-40"><a href="#cb3-40" aria-hidden="true" tabindex="-1"></a>    agent,</span>
+<span id="cb3-41"><a href="#cb3-41" aria-hidden="true" tabindex="-1"></a>    transcriber<span class="op">=</span>OpenAICompatTranscriber(key_env<span class="op">=</span><span class="st">&quot;OPENAI_API_KEY&quot;</span>, language<span class="op">=</span><span class="st">&quot;en&quot;</span>),</span>
+<span id="cb3-42"><a href="#cb3-42" aria-hidden="true" tabindex="-1"></a>    synthesizer<span class="op">=</span>OpenAICompatSynthesizer(key_env<span class="op">=</span><span class="st">&quot;OPENAI_API_KEY&quot;</span>),</span>
+<span id="cb3-43"><a href="#cb3-43" aria-hidden="true" tabindex="-1"></a>    greeting<span class="op">=</span><span class="st">&quot;Hello, thanks for calling the shop. How can I help?&quot;</span>,</span>
+<span id="cb3-44"><a href="#cb3-44" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb3-45"><a href="#cb3-45" aria-hidden="true" tabindex="-1"></a>play_reply(session.greet())</span>
+<span id="cb3-46"><a href="#cb3-46" aria-hidden="true" tabindex="-1"></a>turns <span class="op">=</span> listen_local(session, on_turn<span class="op">=</span>[play_reply, log_turn])  <span class="co"># Ctrl-C ends gracefully</span></span></code></pre></div>
+<p>Run it with <code>pip install circuitflow[voice-local]</code> and a
+key in the environment; the repository demo
+(<code>examples/voice_demo.py</code>) is this program with
+<code>--debug</code>/<code>--no-play</code> switches.</p>
 <h2 id="streaming-a-turn">Streaming a turn</h2>
 <div class="sourceCode" id="cb4"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> frame <span class="kw">in</span> session.stream(wav_bytes):</span>

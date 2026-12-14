@@ -35,6 +35,31 @@ python examples/voice_demo.py --debug  # diagnostics on; drop --debug to hide th
 Try: *"where is order forty two?"* then *"restart worker w1"* — the
 agent calls the functions and confirms out loud.
 
+## Intercepting turns: `on_turn` handlers
+
+`on_turn` is where a voice session meets the rest of your system.
+Pass one handler or a list — each is optional, each runs isolated
+(a failing handler logs a warning and never kills the others or the
+loop), and during listening they run on a thread so playback never
+blocks the mic (which is also what gates it, above):
+
+- **play** the reply (above),
+- **log** every exchange (`calls.jsonl`, above),
+- **persist** clips/transcripts, emit metrics, post to your queue —
+  a turn dict is `{type, transcript, reply, audio}`, so handlers are
+  just functions over it.
+
+Handlers *observe and react*; they don't change the outcome. To
+decide outcomes, intercept earlier where blocking is the point:
+
+| Seam | When | Can block? |
+|---|---|---|
+| `input_guards=` | material before the model | yes — `GuardBlocked` |
+| `on_token=` | each streamed token | no — observe/react live |
+| `on_turn` handlers | turn complete (reply or nudge) | no — play/log/persist |
+| `output_guards=` | coerced result before return | yes — `GuardBlocked` |
+| runner `on_event` | each node boundary in a flow | no — observe |
+
 ## A complete program
 
 The minimal example above, grown into the whole thing — tools, a
@@ -92,31 +117,6 @@ turns = listen_local(session, on_turn=[play_reply, log_turn])  # Ctrl-C ends gra
 Run it with `pip install circuitflow[voice-local]` and a key in the
 environment; the repository demo (`examples/voice_demo.py`) is this
 program with `--debug`/`--no-play` switches.
-
-## Intercepting turns: `on_turn` handlers
-
-`on_turn` is where a voice session meets the rest of your system.
-Pass one handler or a list — each is optional, each runs isolated
-(a failing handler logs a warning and never kills the others or the
-loop), and during listening they run on a thread so playback never
-blocks the mic (which is also what gates it, above):
-
-- **play** the reply (above),
-- **log** every exchange (`calls.jsonl`, above),
-- **persist** clips/transcripts, emit metrics, post to your queue —
-  a turn dict is `{type, transcript, reply, audio}`, so handlers are
-  just functions over it.
-
-Handlers *observe and react*; they don't change the outcome. To
-decide outcomes, intercept earlier where blocking is the point:
-
-| Seam | When | Can block? |
-|---|---|---|
-| `input_guards=` | material before the model | yes — `GuardBlocked` |
-| `on_token=` | each streamed token | no — observe/react live |
-| `on_turn` handlers | turn complete (reply or nudge) | no — play/log/persist |
-| `output_guards=` | coerced result before return | yes — `GuardBlocked` |
-| runner `on_event` | each node boundary in a flow | no — observe |
 
 ## Streaming a turn
 
