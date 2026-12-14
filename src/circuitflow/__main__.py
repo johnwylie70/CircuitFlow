@@ -30,7 +30,6 @@ from __future__ import annotations
 
 import argparse
 import importlib.util
-import pathlib
 import json
 import sys
 from typing import Any, List, Optional
@@ -340,46 +339,12 @@ def _cmd_worker(args) -> int:
             store.close()
 
 
-def _mermaid(path: str) -> str:
-    """A mermaid flowchart from the file's own call graph.
-
-    Static and honest about its limits: nodes are the module-level
-    functions, edges are direct calls to other module-level functions
-    found by AST — no execution, no inference through variables. Flow
-    entry points (marked @flow/@factory calls are not functions here)
-    get the flowchart start shape.
-    """
-    import ast as _ast
-
-    tree = _ast.parse(pathlib.Path(path).read_text(encoding="utf-8"))
-    functions = [n.name for n in tree.body
-                 if isinstance(n, (_ast.FunctionDef, _ast.AsyncFunctionDef))]
-    known = set(functions)
-    edges = set()
-    for node in tree.body:
-        if not isinstance(node, (_ast.FunctionDef, _ast.AsyncFunctionDef)):
-            continue
-        for sub in _ast.walk(node):
-            if isinstance(sub, _ast.Call) and isinstance(sub.func, _ast.Name):
-                if sub.func.id in known and sub.func.id != node.name:
-                    edges.add((node.name, sub.func.id))
-    lines = ["flowchart TD"]
-    for name in functions:
-        lines.append("    %s[%s]" % (name, name))
-    for src, dst in sorted(edges):
-        lines.append("    %s --> %s" % (src, dst))
-    return "\n".join(lines) + "\n"
-
-
 def _cmd_graph(args) -> int:
     try:
         module = _load(args.file)
     except Exception as exc:
         print(json.dumps({"error": "load: %s: %s" % (type(exc).__name__, exc)}))
         return 1
-    if getattr(args, "format", "json") == "mermaid":
-        print(_mermaid(args.file), end="")
-        return 0
     print(json.dumps(_inventory(module), indent=2))
     return 0
 
@@ -484,10 +449,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     run_parser.add_argument("--park", action="store_true",
                             help="park at the first ui.* call (human approval pause); resume with `circuitflow resume`")
 
-    graph_parser = sub.add_parser("graph", help="inventory marked callables as JSON, or --format mermaid")
+    graph_parser = sub.add_parser("graph", help="inventory marked callables as JSON")
     graph_parser.add_argument("file")
-    graph_parser.add_argument("--format", choices=["json", "mermaid"], default="json",
-                                help="output format (default: json)")
 
     new_parser = sub.add_parser("new", help="scaffold a runnable flow project")
     new_parser.add_argument("name")
