@@ -1917,7 +1917,8 @@ class Factory:
         self._executor = ThreadPoolExecutor(max_workers=self.lanes, thread_name_prefix="circuitflow-%s" % self.name)
         self._running = True
 
-    def _serving(self, board_ui: Optional[bool], host: str, password: Optional[str]) -> Optional[str]:
+    def _serving(self, board_ui: Optional[bool], host: str, password: Optional[str],
+                 has_users: bool = False) -> Optional[str]:
         """Resolve the served-board options; returns the password to use.
 
         Serving follows ownership: a lib-owned board ("local") is served by
@@ -1928,6 +1929,8 @@ class Factory:
         if not enabled:
             return None
         resolved = password if password is not None else os.environ.get("CIRCUITFLOW_BOARD_PASSWORD")
+        if has_users:
+            resolved = resolved or "users"  # per-user passwords satisfy the rule
         if host not in ("127.0.0.1", "localhost", "::1") and not resolved:
             raise CircuitFlowError(
                 "serve(host=%r) without a password would expose the board "
@@ -1967,6 +1970,7 @@ class Factory:
               stop_event: Optional[threading.Event] = None,
               host: str = "127.0.0.1", port: Optional[int] = None,
               password: Optional[str] = None,
+              users: Optional[Dict[str, Any]] = None,
               board_ui: Optional[bool] = None,
               start_paused: bool = False) -> Dict[str, Any]:
         """Run the plant until stopped: watch, claim, allocate, walk, gate.
@@ -1984,7 +1988,8 @@ class Factory:
         default; `password` (or CIRCUITFLOW_BOARD_PASSWORD) puts the
         served board behind a login.
         """
-        serving_password = self._serving(board_ui, host, password)
+        serving_password = self._serving(board_ui, host, password,
+                                         has_users=bool(users))
         watcher_stop = stop_event or threading.Event()
         self._watcher_stop = watcher_stop
         paused = threading.Event()
@@ -2000,7 +2005,9 @@ class Factory:
                     merged = {**self.lane_names, **seeded.lane_names()}
                     if merged != seeded.lane_names():
                         seeded.save({"laneNames": merged})
-                server = BoardServer(self._board, password=serving_password or None,
+                server = BoardServer(self._board,
+                                     password=(serving_password or None) if serving_password != "users" else None,
+                                     users=users,
                                      config=BoardConfig(self._config_path()),
                                      project_label=str(self._root), queue=self.queue,
                                      on_pause=paused.set, on_resume=paused.clear,

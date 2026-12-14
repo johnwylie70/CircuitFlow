@@ -767,9 +767,20 @@ class BoardServer:
                  is_paused: Optional[Any] = None, board_name: Optional[str] = None,
                  username: Optional[str] = None,
                  station_names: Optional[List[str]] = None,
-                 on_spec_split: Optional[Any] = None) -> None:
+                 on_spec_split: Optional[Any] = None,
+                 users: Optional[Dict[str, Any]] = None) -> None:
         self.board = board
         self.password = password
+        #: Per-user passwords with roles: {username: (password, "operator"|"viewer")}.
+        #: Viewers can read the board; every POST (moves, dispositions,
+        #: config) is operator-only. When set, login is per-user and the
+        #: shared `password=` applies to nobody.
+        self.users: Dict[str, Any] = dict(users or {})
+        for _name, _entry in self.users.items():
+            _pw, _role = _entry
+            if _role not in ("operator", "viewer"):
+                raise ValueError(
+                    "board user %r role must be 'operator' or 'viewer', got %r" % (_name, _role))
         self.config = config or BoardConfig()
         self.project_label = project_label
         self.queue = queue or {}
@@ -783,7 +794,7 @@ class BoardServer:
         #: The plant's spec-split run (the Specs menu's "Create backlog
         #: tickets"); None when this server has no plant behind it.
         self.on_spec_split = on_spec_split
-        self._sessions = set()
+        self._sessions: Dict[str, str] = {}  # token -> role
         self._lock = threading.Lock()
         self._httpd: Optional[ThreadingHTTPServer] = None
         self._thread: Optional[threading.Thread] = None
@@ -1093,7 +1104,7 @@ class BoardServer:
                 self._send(302, "", headers=merged)
 
             def _authed(self) -> bool:
-                if not server.password:
+                if not server.password and not server.users:
                     return True
                 jar = cookies.SimpleCookie()
                 try:
@@ -1103,6 +1114,16 @@ class BoardServer:
                 token = jar["board_session"].value if "board_session" in jar else ""
                 with server._lock:
                     return token in server._sessions
+
+            def _session_role(self) -> str:
+                jar = cookies.SimpleCookie()
+                try:
+                    jar.load(self.headers.get("Cookie") or "")
+                except cookies.CookieError:
+                    return "operator"
+                token = jar["board_session"].value if "board_session" in jar else ""
+                with server._lock:
+                    return server._sessions.get(token, "operator")
 
             def _require_auth(self) -> bool:
                 if self._authed():
@@ -1130,7 +1151,7 @@ class BoardServer:
                 search = ("<button type='button' id='searchbtn' class='iconbtn' style='margin-left:0' title='Search the board (⌘F / Ctrl+F)' aria-label='Search'>"
                           "<svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'><circle cx='11' cy='11' r='7'/><path d='m21 21-4.3-4.3'/></svg></button>")
                 logout = ('<form method="post" action="/logout" style="display:inline">'
-                          '<button class="btn" type="submit">Log out</button></form>') if server.password else ""
+                          '<button class="btn" type="submit">Log out</button></form>') if (server.password or server.users) else ""
                 return "".join([
                     "<header>",
                     "<a class='brand' href='/' title='%s board'><img src='/logo.png' width='22' height='22' alt='CircuitFlow logo'>"
@@ -1723,11 +1744,20 @@ class BoardServer:
                     submitted = self._form()
                     given = str(submitted.get("password", ""))
                     given_user = str(submitted.get("username", "") or "")
-                    user_ok = not given_user or given_user == server.expected_username()
-                    if server.password and user_ok and hmac.compare_digest(given, server.password):
+                    role = "operator"
+                    if server.users:
+                        entry = server.users.get(given_user)
+                        user_ok = entry is not None and hmac.compare_digest(given, entry[0])
+                        if user_ok:
+                            role = entry[1]
+                    else:
+                        user_ok = not given_user or given_user == server.expected_username()
+                        user_ok = bool(server.password and user_ok
+                                       and hmac.compare_digest(given, server.password))
+                    if user_ok:
                         token = secrets.token_hex(16)
                         with server._lock:
-                            server._sessions.add(token)
+                            server._sessions[token] = role
                         cookie = "board_session=%s; HttpOnly; Path=/; SameSite=Lax" % token
                         if submitted.get("remember") == "1":
                             cookie += "; Max-Age=2592000"  # 30 days; unchecked = session-only cookie
@@ -1736,6 +1766,14 @@ class BoardServer:
                         self._login_page("Wrong password.")
                     return
                 if not self._require_auth():
+                    return
+                if path != "/logout" and self._session_role() == "viewer":
+                    self._send(403, self._page(
+                        "Read only",
+                        "<div class='panel'><h1>Read-only access</h1>"
+                        "<p>Your board role is <b>viewer</b>: you can look, "
+                        "but changes (moves, gate dispositions, config) belong "
+                        "to an operator.</p></div>"))
                     return
                 form = self._form()
                 if path == "/logout":
@@ -1746,7 +1784,7 @@ class BoardServer:
                         pass
                     token = jar["board_session"].value if "board_session" in jar else ""
                     with server._lock:
-                        server._sessions.discard(token)
+                        server._sessions.pop(token, None)
                     self._redirect("/login", {"Set-Cookie": "board_session=; HttpOnly; Path=/; Max-Age=0"})
                     return
                 if path == "/config":

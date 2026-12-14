@@ -21,9 +21,11 @@ and configuration, never code, and never logged.
   Review lane; nothing ships without a person approving (or sending it
   back, which routes the loop-back). See [Factory](factory.md).
 - **Board login** — `factory(...).serve()` is loopback-only by default;
-  a non-loopback bind requires `password=` (or
-  `CIRCUITFLOW_BOARD_PASSWORD`). One shared password, `operator` user —
-  deliberately simple, and labelled as such.
+  a non-loopback bind requires a password (shared `password=` /
+  `CIRCUITFLOW_BOARD_PASSWORD`, or per-user `users=`). Roles: `operator`
+  does everything; `viewer` can read the board but every change —
+  moves, gate dispositions, config — answers 403. Deliberately two
+  roles, not an identity platform; your SSO still belongs in front.
 - **Webhook token** — serve dialects accept a shared-token gate
   (`token=` or `CIRCUITFLOW_WEBHOOK_TOKEN`, header
   `X-CircuitFlow-Token`); mismatch is a 401 before the flow runs.
@@ -32,8 +34,8 @@ and configuration, never code, and never logged.
   and must return truthy; falsy or raising fails closed with 401. The
   verifier itself is your SDK — circuitflow owns the seam, not your
   identity provider. See [In production](enterprise.md#deploying-apis-and-workers).
-- **Planned** — role-based access on the board if teams need it. No
-  SSO/RBAC is claimed today.
+- **Planned** — SSO/OIDC in front of the board (the `users=` map is
+  the seam it would replace). No SSO is claimed today.
 
 ## Guardrails and sandboxing
 

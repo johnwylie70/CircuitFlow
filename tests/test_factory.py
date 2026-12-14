@@ -626,6 +626,53 @@ def test_served_board_login_password_set_in_code(tmp_path):
         thread.join(timeout=10)
 
 
+def test_served_board_viewer_role_is_read_only(tmp_path):
+    import http.cookiejar
+    import urllib.error
+    import urllib.parse
+    import urllib.request
+
+    board = MemoryBoard([ticket("T1")])
+    users = {"alice": ("alice-pw", "operator"), "bob": ("bob-pw", "viewer")}
+    plant, stop, thread = _start_served_plant(board, tmp_path, board_ui=True, users=users)
+    try:
+        def login(username, password):
+            jar = http.cookiejar.CookieJar()
+            opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
+            req = urllib.request.Request(
+                plant.board_url + "/login",
+                data=urllib.parse.urlencode(
+                    {"username": username, "password": password}).encode(),
+                method="POST")
+            with opener.open(req, timeout=5) as response:
+                assert response.status == 200
+            return opener
+
+        viewer = login("bob", "bob-pw")
+        with viewer.open(plant.board_url, timeout=5) as response:  # reading is fine
+            assert response.status == 200
+        def write_request():
+            # Fresh Request per opener: urllib mutates headers (Cookie) in place.
+            return urllib.request.Request(
+                plant.board_url + "/api/prefs",
+                data=urllib.parse.urlencode({"collapsed": "Specs"}).encode(), method="POST")
+
+        with pytest.raises(urllib.error.HTTPError) as caught:
+            viewer.open(write_request(), timeout=5)
+        assert caught.value.code == 403
+
+        operator = login("alice", "alice-pw")
+        with operator.open(write_request(), timeout=5) as response:
+            assert response.status == 200
+
+        with pytest.raises(urllib.error.HTTPError) as caught:  # wrong password for a known user
+            login("bob", "not-bobs")
+        assert caught.value.code in (401, 403)
+    finally:
+        stop.set()
+        thread.join(timeout=10)
+
+
 def test_served_board_config_panel_saves_renames_and_connects_provider_lanes(tmp_path):
     import json
     import urllib.parse

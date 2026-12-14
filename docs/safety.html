@@ -98,10 +98,13 @@ finished pass at the Review lane; nothing ships without a person
 approving (or sending it back, which routes the loop-back). See <a
 href="factory.html">Factory</a>.</li>
 <li><strong>Board login</strong> — <code>factory(...).serve()</code> is
-loopback-only by default; a non-loopback bind requires
-<code>password=</code> (or <code>CIRCUITFLOW_BOARD_PASSWORD</code>). One
-shared password, <code>operator</code> user — deliberately simple, and
-labelled as such.</li>
+loopback-only by default; a non-loopback bind requires a password
+(shared <code>password=</code> /
+<code>CIRCUITFLOW_BOARD_PASSWORD</code>, or per-user
+<code>users=</code>). Roles: <code>operator</code> does everything;
+<code>viewer</code> can read the board but every change — moves, gate
+dispositions, config — answers 403. Deliberately two roles, not an
+identity platform; your SSO still belongs in front.</li>
 <li><strong>Webhook token</strong> — serve dialects accept a
 shared-token gate (<code>token=</code> or
 <code>CIRCUITFLOW_WEBHOOK_TOKEN</code>, header
@@ -113,8 +116,9 @@ lookup) receives the request info and must return truthy; falsy or
 raising fails closed with 401. The verifier itself is your SDK —
 circuitflow owns the seam, not your identity provider. See <a
 href="enterprise.html#deploying-apis-and-workers">In production</a>.</li>
-<li><strong>Planned</strong> — role-based access on the board if teams
-need it. No SSO/RBAC is claimed today.</li>
+<li><strong>Planned</strong> — SSO/OIDC in front of the board (the
+<code>users=</code> map is the seam it would replace). No SSO is claimed
+today.</li>
 </ul>
 <h2 id="guardrails-and-sandboxing">Guardrails and sandboxing</h2>
 <ul>

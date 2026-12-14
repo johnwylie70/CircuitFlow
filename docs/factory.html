@@ -171,7 +171,10 @@ can sit behind a login set in code —
 <code>release_factory.serve(password="…")</code> (or the
 <code>CIRCUITFLOW_BOARD_PASSWORD</code> environment variable); with no
 password it serves openly on loopback only, and refuses a non-loopback
-bind.</li>
+bind. For a team, per-user logins with roles instead:
+<code>serve(users={"alice": ("…", "operator"), "bob": ("…", "viewer")})</code>
+— viewers read the board, operators change it (see <a
+href="safety.html">Safety</a>).</li>
 <li><strong>Pipeline</strong> — the station roles in order. Each role
 has a default title, a default brief at
 <code>briefs/&lt;role&gt;.md</code> (editable), default exit operations

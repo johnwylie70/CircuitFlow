@@ -88,7 +88,11 @@ body, below under "Naming and the service loop".
   served board can sit behind a login set in code —
   `release_factory.serve(password="…")` (or the
   `CIRCUITFLOW_BOARD_PASSWORD` environment variable); with no password it
-  serves openly on loopback only, and refuses a non-loopback bind.
+  serves openly on loopback only, and refuses a non-loopback bind. For a
+  team, per-user logins with roles instead:
+  `serve(users={"alice": ("…", "operator"), "bob": ("…", "viewer")})` —
+  viewers read the board, operators change it (see
+  [Safety](safety.md)).
 - **Pipeline** — the station roles in order. Each role has a default title, a
   default brief at `briefs/<role>.md` (editable), default exit operations and a
   default tool surface. Naming the role is enough.
