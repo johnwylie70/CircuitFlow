@@ -165,10 +165,11 @@ CSV</td>
 </tr>
 <tr>
 <td>MCP</td>
-<td><code>mcp.tools(server_id, filter=[...])</code> — servers via
-<code>register_server(id, command=[...])</code> or
-<code>configure(CONFIG)</code>, <code>close_all()</code> to stop
-them</td>
+<td>Consume: <code>mcp.tools(server_id, filter=[...])</code> — servers
+via <code>register_server(id, command=[...])</code> or
+<code>configure(CONFIG)</code>, <code>close_all()</code> to stop them.
+Create: <code>mcp.serve_stdio([fn, ...])</code> exposes your functions
+as a server</td>
 </tr>
 <tr>
 <td>Trigger (schedule)</td>
@@ -200,7 +201,10 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a hr
 <span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>found <span class="op">=</span> vectorstore.search(<span class="st">&quot;kb-store-1&quot;</span>, query<span class="op">=</span>ticket[<span class="st">&quot;title&quot;</span>], top_k<span class="op">=</span><span class="dv">3</span>)</span>
 <span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a><span class="co"># Tools from an MCP server, straight into an agent&#39;s tool list:</span></span>
-<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>tools <span class="op">=</span> mcp.tools(<span class="st">&quot;support-tools&quot;</span>, <span class="bu">filter</span><span class="op">=</span>[<span class="st">&quot;create_issue&quot;</span>, <span class="st">&quot;search_docs&quot;</span>])</span></code></pre></div>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>tools <span class="op">=</span> mcp.tools(<span class="st">&quot;support-tools&quot;</span>, <span class="bu">filter</span><span class="op">=</span>[<span class="st">&quot;create_issue&quot;</span>, <span class="st">&quot;search_docs&quot;</span>])</span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a><span class="co"># ...or expose your own functions as an MCP server (blocks; stdio):</span></span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a><span class="co"># mcp.serve_stdio([lookup_order, refund])</span></span></code></pre></div>
 <p>Two things worth knowing. <code>wait.seconds(n)</code> returns the
 seconds slept unless you pass a value to pass through:
 <code>wait.seconds(n, value)</code>. And <code>gather(...)</code>

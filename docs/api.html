@@ -282,9 +282,11 @@ park under <code>--park</code></td>
 </tr>
 <tr>
 <td><code>mcp</code></td>
-<td><code>tools(server_id, filter=)</code> → Tools ·
+<td>Consume: <code>tools(server_id, filter=)</code> → Tools ·
 <code>register_server(id, command=)</code> ·
-<code>configure(CONFIG)</code> · <code>close_all()</code></td>
+<code>configure(CONFIG)</code> · <code>close_all()</code> · Create:
+<code>serve_stdio(tools)</code> — your functions as an MCP server over
+stdio</td>
 </tr>
 <tr>
 <td><code>env</code></td>

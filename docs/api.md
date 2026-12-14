@@ -55,7 +55,7 @@ function is called). Call examples for all of these are on
 | `save` | `files(dest, items)` — tabular rows save as one CSV |
 | `ui` | `confirm(prompt)` · `choice(options, prompt)` · `form(fields, prompt)` · `message(text)` · `file(prompt)` — prompts in a terminal, auto-decide headless, park under `--park` |
 | `vectorstore` | `search(store, query=, top_k=)` · `register(name, store)` · `configure(CONFIG)` · `get(name)` |
-| `mcp` | `tools(server_id, filter=)` → Tools · `register_server(id, command=)` · `configure(CONFIG)` · `close_all()` |
+| `mcp` | Consume: `tools(server_id, filter=)` → Tools · `register_server(id, command=)` · `configure(CONFIG)` · `close_all()` · Create: `serve_stdio(tools)` — your functions as an MCP server over stdio |
 | `env` | `env(name, default=None)` |
 | `schedule` | `@schedule(cron=…)` / `@schedule(every=seconds)` / `@schedule(daily="HH:MM")` · `next_run(spec_or_fn)` |
 | `store` | `@store` — marks a retrieval helper (editor signal, inert at runtime) |
