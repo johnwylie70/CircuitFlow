@@ -694,9 +694,193 @@ def voice_from_config(config: Dict[str, Any], step: Callable[[Any], Any]) -> Voi
     return VoiceSession(step, transcriber=stt, synthesizer=tts)
 
 
+class LocalWhisperTranscriber:
+    """Local speech-to-text with faster-whisper (no network, no API key).
+
+    The transcriber for `listen_local`: model downloads once on first
+    use. Needs `pip install circuitflow[voice-local]`.
+    """
+
+    def __init__(self, model: str = "base", *, device: str = "auto",
+                 compute_type: str = "default") -> None:
+        try:
+            import faster_whisper
+        except ImportError:
+            raise CircuitFlowError(
+                "local whisper needs faster-whisper — pip install "
+                "circuitflow[voice-local]")
+        self._model = faster_whisper.WhisperModel(
+            model, device=device, compute_type=compute_type)
+
+    def transcribe(self, audio: bytes, mime: str = "audio/wav") -> str:
+        import tempfile
+        from pathlib import Path as _Path
+
+        suffix = ".mp3" if "mpeg" in mime else ".wav"
+        with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as fh:
+            fh.write(audio)
+            path = fh.name
+        try:
+            segments, _info = self._model.transcribe(path)
+            return " ".join(seg.text for seg in segments).strip()
+        finally:
+            _Path(path).unlink(missing_ok=True)
+
+
+def listen_local(session: VoiceSession, *, device: Optional[Any] = None,
+                 samplerate: int = 16000, pause_ms: int = 700,
+                 max_seconds: Optional[float] = None) -> None:
+    """Listen on the local microphone and drive the session (blocking).
+
+    Energy-based endpointing: audio records until `pause_ms` of
+    quiet, then the clip becomes one utterance through the session's
+    assembler (so mid-thought pauses still hold, nudges included).
+    Returns every completed turn dict; Ctrl-C or `max_seconds` stops.
+    Playing replies back is the caller's speakers — iterate the
+    returned turns' `audio`, or run `listen_local` on a thread and
+    drain `session.history`. Needs
+    `pip install circuitflow[voice-local]` (sounddevice).
+    """
+    try:
+        import sounddevice as _sd
+    except ImportError:
+        raise CircuitFlowError(
+            "local microphone listening needs sounddevice — pip install "
+            "circuitflow[voice-local]")
+    import io as _io
+    import time as _time
+    import wave as _wave
+
+    turns = []
+    started = _time.time()
+    frame_ms = 100
+    frames_per = int(samplerate * frame_ms / 1000)
+    silent_frames = 0
+    recording = bytearray()
+    heard = False
+
+    def _flush() -> None:
+        nonlocal recording, silent_frames, heard
+        if not heard or not recording:
+            recording = bytearray()
+            silent_frames = 0
+            heard = False
+            return
+        buf = _io.BytesIO()
+        with _wave.open(buf, "wb") as wav:
+            wav.setnchannels(1)
+            wav.setsampwidth(2)
+            wav.setframerate(samplerate)
+            wav.writeframes(bytes(recording))
+        result = session.feed(buf.getvalue(), pause_after_ms=pause_ms + frame_ms)
+        if result is not None:
+            turns.append(result)
+        recording = bytearray()
+        silent_frames = 0
+        heard = False
+
+    try:
+        with _sd.InputStream(samplerate=samplerate, channels=1,
+                             dtype="int16", device=device,
+                             blocksize=frames_per) as stream:
+            while max_seconds is None or _time.time() - started < max_seconds:
+                data, _overflowed = stream.read(frames_per)
+                level = max(abs(int.from_bytes(data[i:i + 2], "little", signed=True))
+                            for i in range(0, len(data) - 1, 2)) if len(data) >= 2 else 0
+                if level > 500:
+                    heard = True
+                    silent_frames = 0
+                    recording += data.tobytes() if hasattr(data, "tobytes") else bytes(data)
+                elif heard:
+                    recording += data.tobytes() if hasattr(data, "tobytes") else bytes(data)
+                    silent_frames += frame_ms
+                    if silent_frames >= pause_ms:
+                        _flush()
+    except KeyboardInterrupt:
+        pass
+    _flush()
+    return turns
+
+
+def voice_event_route(session: VoiceSession, *, synthesize: bool = True):
+    """A serve-ready callable for REMOTE callers: events in, turns out.
+
+    When the user is in a browser/on another machine you never see
+    their microphone — you receive events. This route is the receiving
+    end, shaped for any serve dialect:
+
+        POST {"type": "partial", "text": "I want to restart…"}
+          -> {"type": "pending"}
+        POST {"type": "final", "text": "the worker", "pause_after_ms": 900}
+          -> {"type": "nudge"|"turn", "transcript": …, "reply": …, "audio_b64": …}
+        POST {"audio_b64": …, "mime": "audio/wav"}   # raw clip instead
+          -> same turn dict, transcribed server-side
+
+    The browser side is ten lines with the Web Speech API (see docs).
+    """
+    import base64 as _b64
+
+    def route(payload: Any) -> Dict[str, Any]:
+        payload = payload if isinstance(payload, dict) else {}
+        kind = payload.get("type")
+        if kind in ("partial", "final", "transcript") or "text" in payload:
+            result = session.feed(
+                transcript=str(payload.get("text") or ""),
+                final=kind != "partial",
+                pause_after_ms=int(payload.get("pause_after_ms") or 0),
+                synthesize=synthesize)
+            if result is None:
+                return {"type": "pending"}
+            result.setdefault("type", "turn")
+            return {**result,
+                    "audio_b64": (_b64.b64encode(result["audio"]).decode("ascii")
+                                  if result.get("audio") is not None else None),
+                    "audio": None}
+        if payload.get("audio_b64") or payload.get("audio"):
+            encoded = payload.get("audio_b64") or payload.get("audio")
+            result = session.turn(_b64.b64decode(str(encoded)),
+                                  str(payload.get("mime") or "audio/wav"),
+                                  synthesize=synthesize)
+            result.setdefault("type", "turn")
+            return {**result,
+                    "audio_b64": (_b64.b64encode(result["audio"]).decode("ascii")
+                                  if result.get("audio") is not None else None),
+                    "audio": None}
+        raise CircuitFlowError(
+            "voice event route needs {type: partial|final, text} or {audio_b64}")
+
+    return route
+
+
+def voice_websocket(session: VoiceSession, *, synthesize: bool = True):
+    """A FastAPI websocket handler for remote voice events (live feel).
+
+    Register it on your app: `app.websocket("/voice")(voice_websocket(session))`.
+    Each client message is an event-route payload; each reply is one
+    JSON message (`pending` while the utterance builds).
+    """
+    import asyncio as _asyncio
+    import base64 as _b64
+
+    route = voice_event_route(session, synthesize=synthesize)
+
+    async def handler(websocket: Any) -> None:
+        await websocket.accept()
+        try:
+            while True:
+                message = await websocket.receive_json()
+                reply = await _asyncio.to_thread(route, message)
+                await websocket.send_json(reply)
+        except Exception:
+            return
+
+    return handler
+
+
 __all__ = ["OpenAICompatTranscriber", "OpenAICompatSynthesizer",
-           "UtteranceAssembler",
            "DeepgramTranscriber", "DeepgramSynthesizer",
            "ElevenLabsTranscriber", "ElevenLabsSynthesizer",
            "VoiceSession", "voice_from_config", "voice_route",
-           "make_intent_step", "VoiceAgent", "voice_agent"]
+           "make_intent_step", "VoiceAgent", "voice_agent",
+           "UtteranceAssembler", "LocalWhisperTranscriber", "listen_local",
+           "voice_event_route", "voice_websocket"]

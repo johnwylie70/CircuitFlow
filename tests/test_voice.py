@@ -461,3 +461,35 @@ def test_voice_agent_default_prompt_refuses_half_finished():
     finally:
         models.configure({})
     assert any("unfinished" in c for c in seen)
+
+
+def test_voice_event_route_remote_events():
+    from circuitflow.voice import VoiceSession, voice_event_route
+
+    class StubSynth:
+        def synthesize(self, text):
+            yield b"AUDIO"
+
+    session = VoiceSession(lambda t: "noted: " + t,
+                           transcriber=None, synthesizer=StubSynth())
+    route = voice_event_route(session)
+    assert route({"type": "partial", "text": "restart the"}) == {"type": "pending"}
+    assert route({"type": "final", "text": "restart the", "pause_after_ms": 100}) == {"type": "pending"}
+    out = route({"type": "final", "text": "worker", "pause_after_ms": 900})
+    assert out["type"] == "turn" or "transcript" in out
+    assert out["transcript"] == "restart the worker"
+    assert out["audio_b64"]
+
+
+def test_local_backends_name_their_extra(monkeypatch):
+    import sys as _sys
+
+    from circuitflow.voice import LocalWhisperTranscriber, listen_local
+
+    monkeypatch.setitem(_sys.modules, "faster_whisper", None)
+    with pytest.raises(CircuitFlowError, match=r"circuitflow\[voice-local\]"):
+        LocalWhisperTranscriber()
+
+    monkeypatch.setitem(_sys.modules, "sounddevice", None)
+    with pytest.raises(CircuitFlowError, match=r"circuitflow\[voice-local\]"):
+        listen_local(object())

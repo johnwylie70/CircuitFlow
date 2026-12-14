@@ -49,6 +49,7 @@ stores = ["chromadb"]
 qdrant = ["qdrant-client"]
 pgvector = ["psycopg[binary]>=3.1"]
 otel = ["opentelemetry-api", "opentelemetry-sdk"]
+voice-local = ["sounddevice", "faster-whisper"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

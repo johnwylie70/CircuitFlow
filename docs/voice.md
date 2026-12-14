@@ -319,6 +319,73 @@ provider's finals as your transcriber's return and each becomes a
 turn). Commands deserve the confirm — a misheard command that parks
 for a person is a feature, not friction.
 
+## Remote callers: events, not audio
+
+When the caller is remote — a browser, a phone, another service —
+you never touch their microphone. You receive *events*: partial and
+final transcripts (browser speech recognition, a streaming STT
+provider on their side), pauses, hangups. `voice_event_route(session)`
+is the receiving end, shaped for any serve dialect:
+
+```python
+from circuitflow.serve import build_app
+from circuitflow.voice import voice_event_route
+
+app = build_app({"/voice": voice_event_route(session)})
+```
+
+```json
+POST /voice  {"type": "partial", "text": "I want to restart…"}
+→ {"type": "pending"}
+POST /voice  {"type": "final", "text": "the worker", "pause_after_ms": 900}
+→ {"type": "turn", "transcript": "…", "reply": "…", "audio_b64": "…"}
+```
+
+For a live feel, `voice_websocket(session)` is a FastAPI websocket
+handler for the same events (register: `app.websocket("/voice")(handler)`).
+The browser side against the Web Speech API is a few lines:
+
+```js
+const recog = new webkitSpeechRecognition();
+recog.interimResults = true;
+recog.onresult = (e) => {
+  const r = e.results[e.results.length - 1];
+  fetch("/voice", {method: "POST", body: JSON.stringify({
+    type: r.isFinal ? "final" : "partial",
+    text: r[0].transcript,
+    pause_after_ms: r.isFinal ? 900 : 0,
+  })});
+};
+recog.start();
+```
+
+Raw clips work too: post `{"audio_b64": …, "mime": "audio/wav"}` and
+transcription happens server-side (the `voice_route` shape from
+[In a workflow](#in-a-workflow)).
+
+## Local microphone, local model
+
+On the machine where the caller sits, you can skip the network
+entirely: `listen_local(session)` captures the microphone
+(sounddevice), endpoints on energy pauses, and drives the same
+session — paired with `LocalWhisperTranscriber` (faster-whisper,
+model on disk) it is a fully offline voice agent:
+
+```bash
+pip install circuitflow[voice-local]
+```
+
+```python
+from circuitflow.voice import LocalWhisperTranscriber, VoiceSession, listen_local
+
+session = VoiceSession(agent, transcriber=LocalWhisperTranscriber("base"),
+                       synthesizer=piper)
+turns = listen_local(session)   # blocks; Ctrl-C stops; turns are the dicts
+```
+
+Both halves fail with a named error naming the extra when their
+library is absent — never a silent no-op.
+
 ## Scope
 
 Turn-based voice: a clip in, an answer out. Duplex realtime agents
@@ -335,6 +402,8 @@ inside a flow when you need one. See [Migration](migration.md).
 | `OpenAICompatSynthesizer(model="tts-1", voice="alloy", *, base_url, api_key, key_env, response_format, timeout)` | `synthesize(text)` → audio chunk iterator |
 | `voice_from_config(CONFIG, step)` | `CONFIG["voice"]["stt"/"tts"]` → ready session |
 | `make_intent_step(model)` | `@agent` step: transcript → `{intent, topic, answer}` JSON |
+| `voice_route(session)` / `voice_event_route(session)` / `voice_websocket(session)` | serve-ready callables: audio clips in / remote events in → turn dicts out |
+| `LocalWhisperTranscriber(model)` / `listen_local(session, …)` | offline mic loop (`circuitflow[voice-local]`) |
 | `voice_agent(model, *, brief, context, abilities, project, sandbox, tools, skills, input_guards, output_guards)` | `@agent` built for voice: callable step + `.stream(text)` sentence iterator |
 | `UtteranceAssembler(pause_ms=700)` | fragments in, whole utterances out: `feed(text, *, final, pause_after_ms)`, `flush()`; `VoiceSession.feed(...)` turns only on completion |
 | `DeepgramTranscriber` / `DeepgramSynthesizer` | Deepgram prerecorded STT / Aura TTS (`key_env=`/`api_key=`, none assumed) |
