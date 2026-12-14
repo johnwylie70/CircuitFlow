@@ -1,0 +1,186 @@
+"""Voice turns — speech in, your step, speech out (`pip install circuitflow`, stdlib only).
+
+The turn-based voice shape every provider's API decomposes into:
+
+    audio bytes ──transcribe──▶ text ──your @agent/@flow step──▶ reply text
+                                                  │
+    audio bytes ◀──synthesize── reply text ◀──────┘
+
+    session = VoiceSession(step=answer, transcriber=…, synthesizer=…)
+    result = session.turn(wav_bytes)       # {"transcript", "reply", "audio"}
+    for chunk in session.stream(wav_bytes):  # transcript → reply → audio chunks
+
+Adapters speak the OpenAI audio API (`/audio/transcriptions`,
+`/audio/speech`) — OpenAI itself plus every compatible gateway — over
+urllib, transcriptions as multipart, speech as streamed bytes. Bring
+any provider that speaks that shape with `base_url=`/`api_key=` (from
+the environment, never the file in spirit: pass `key_env=`), or your
+own objects with `transcribe(audio: bytes, mime: str) -> str` /
+`synthesize(text: str) -> Iterator[bytes]`.
+
+Honest boundary: this is turn-based voice (push-to-talk, voice notes,
+call recordings), not a duplex realtime websocket agent. If a
+provider's realtime API is the point, wrap it as a tool in a flow —
+the lib does not pretend a websocket transport is a transcription
+call.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import urllib.request
+from pathlib import Path
+from typing import Any, Callable, Dict, Iterator, Optional
+
+from .debuglog import get_logger
+from .models.base import CircuitFlowError
+
+_log = get_logger("voice")
+
+
+def _key(api_key: Optional[str], key_env: Optional[str]) -> Optional[str]:
+    if api_key:
+        return api_key
+    return os.environ.get(key_env) if key_env else None
+
+
+def _multipart(fields: Dict[str, str], file_field: str, filename: str,
+               data: bytes, mime: str) -> bytes:
+    boundary = "circuitflowvoice7ma4bdic"
+    chunks = []
+    for name, value in fields.items():
+        chunks.append(
+            ("--%s\r\nContent-Disposition: form-data; name=\"%s\"\r\n\r\n%s\r\n"
+             % (boundary, name, value)).encode("utf-8"))
+    chunks.append(
+        ("--%s\r\nContent-Disposition: form-data; name=\"%s\"; filename=\"%s\"\r\n"
+         "Content-Type: %s\r\n\r\n" % (boundary, file_field, filename, mime)
+         ).encode("utf-8") + data + b"\r\n")
+    chunks.append(("--%s--\r\n" % boundary).encode("utf-8"))
+    return b"".join(chunks), boundary
+
+
+class OpenAICompatTranscriber:
+    """Speech-to-text over `POST /audio/transcriptions` (multipart)."""
+
+    def __init__(self, model: str = "whisper-1", *,
+                 base_url: str = "https://api.openai.com/v1",
+                 api_key: Optional[str] = None, key_env: Optional[str] = "OPENAI_API_KEY",
+                 timeout: float = 120.0) -> None:
+        self.model = model
+        self.base_url = base_url.rstrip("/")
+        self.api_key = _key(api_key, key_env)
+        self.timeout = timeout
+
+    def transcribe(self, audio: bytes, mime: str = "audio/wav") -> str:
+        suffix = Path("audio" + (".mp3" if "mpeg" in mime else ".wav")).suffix
+        body, boundary = _multipart({"model": self.model}, "file",
+                                     "audio" + suffix, audio, mime)
+        headers = {"Content-Type": "multipart/form-data; boundary=" + boundary}
+        if self.api_key:
+            headers["Authorization"] = "Bearer " + self.api_key
+        request = urllib.request.Request(
+            self.base_url + "/audio/transcriptions", data=body,
+            headers=headers, method="POST")
+        try:
+            with urllib.request.urlopen(request, timeout=self.timeout) as response:
+                data = json.loads(response.read().decode("utf-8", "replace"))
+        except Exception as exc:
+            raise CircuitFlowError(
+                "transcription failed at %s: %s" % (self.base_url, exc)) from exc
+        text = data.get("text")
+        if not isinstance(text, str):
+            raise CircuitFlowError(
+                "transcription response from %s carried no text" % self.base_url)
+        return text
+
+
+class OpenAICompatSynthesizer:
+    """Text-to-speech over `POST /audio/speech`, streamed back in chunks."""
+
+    def __init__(self, model: str = "tts-1", voice: str = "alloy", *,
+                 base_url: str = "https://api.openai.com/v1",
+                 api_key: Optional[str] = None, key_env: Optional[str] = "OPENAI_API_KEY",
+                 response_format: str = "mp3", timeout: float = 120.0) -> None:
+        self.model = model
+        self.voice = voice
+        self.base_url = base_url.rstrip("/")
+        self.api_key = _key(api_key, key_env)
+        self.response_format = response_format
+        self.timeout = timeout
+
+    def synthesize(self, text: str) -> Iterator[bytes]:
+        payload = json.dumps({
+            "model": self.model, "voice": self.voice, "input": text,
+            "response_format": self.response_format,
+        }).encode("utf-8")
+        headers = {"Content-Type": "application/json"}
+        if self.api_key:
+            headers["Authorization"] = "Bearer " + self.api_key
+        request = urllib.request.Request(
+            self.base_url + "/audio/speech", data=payload, headers=headers,
+            method="POST")
+        try:
+            response = urllib.request.urlopen(request, timeout=self.timeout)
+        except Exception as exc:
+            raise CircuitFlowError(
+                "speech synthesis failed at %s: %s" % (self.base_url, exc)) from exc
+        with response:
+            while True:
+                chunk = response.read(8192)
+                if not chunk:
+                    break
+                yield chunk
+
+
+class VoiceSession:
+    """One voice conversation shape: transcribe → step → synthesize."""
+
+    def __init__(self, step: Callable[[Any], Any], *,
+                 transcriber: Any, synthesizer: Any) -> None:
+        self.step = step
+        self.transcriber = transcriber
+        self.synthesizer = synthesizer
+        self.history = []
+
+    def turn(self, audio: bytes, mime: str = "audio/wav",
+             synthesize: bool = True) -> Dict[str, Any]:
+        """One full turn. Returns {transcript, reply, audio|None} and
+        remembers the exchange in `history` as text turns."""
+        transcript = self.transcriber.transcribe(audio, mime)
+        reply = self.step(transcript)
+        reply_text = reply if isinstance(reply, str) else str(reply)
+        self.history.append({"role": "user", "content": transcript})
+        self.history.append({"role": "assistant", "content": reply_text})
+        spoken = b"".join(self.synthesizer.synthesize(reply_text)) if synthesize else None
+        return {"transcript": transcript, "reply": reply_text, "audio": spoken}
+
+    def stream(self, audio: bytes, mime: str = "audio/wav") -> Iterator[Dict[str, Any]]:
+        """The same turn as frames: transcript, then audio chunks as they
+        arrive from the synthesizer, closing with the full reply."""
+        transcript = self.transcriber.transcribe(audio, mime)
+        yield {"type": "transcript", "text": transcript}
+        reply = self.step(transcript)
+        reply_text = reply if isinstance(reply, str) else str(reply)
+        self.history.append({"role": "user", "content": transcript})
+        self.history.append({"role": "assistant", "content": reply_text})
+        yield {"type": "reply", "text": reply_text}
+        for chunk in self.synthesizer.synthesize(reply_text):
+            yield {"type": "audio", "chunk": chunk}
+
+
+def voice_from_config(config: Dict[str, Any], step: Callable[[Any], Any]) -> VoiceSession:
+    """A VoiceSession from CONFIG["voice"] = {"stt": {...}, "tts": {...}}.
+
+    Each side takes OpenAICompat* kwargs verbatim (model, base_url,
+    key_env, …) — the env var supplies the key, as everywhere else.
+    """
+    voice_cfg = (config or {}).get("voice") or {}
+    stt = OpenAICompatTranscriber(**dict(voice_cfg.get("stt") or {}))
+    tts = OpenAICompatSynthesizer(**dict(voice_cfg.get("tts") or {}))
+    return VoiceSession(step, transcriber=stt, synthesizer=tts)
+
+
+__all__ = ["OpenAICompatTranscriber", "OpenAICompatSynthesizer",
+           "VoiceSession", "voice_from_config"]

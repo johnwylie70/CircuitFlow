@@ -76,9 +76,11 @@ lane bodies.
   you own, behind a protocol your warehouse can implement.
 - **Decoration for its own sake.** `@flow` is a marker, steps are
   functions — nothing to learn beyond Python.
-- **Voice/realtime agents.** No speech pipeline, no websocket realtime
-  transport in the lib — wrap your provider's realtime API as a tool
-  if a workflow needs it.
+- **Realtime (duplex websocket) voice agents.** Turn-based voice IS
+  supported (`VoiceSession`: transcribe → step → synthesize — see
+  [Voice](voice.md)). What has no equivalent is the low-latency
+  duplex transport itself (barge-in, live interruption): wrap your
+  provider's realtime API as a tool if a workflow needs it.
 - **A2A / agent-to-agent wire protocols.** Other agents reach yours
   as MCP servers (`mcp.serve_stdio`) or webhook endpoints
   (`circuitflow.serve`); there is no A2A server surface.

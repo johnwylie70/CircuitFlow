@@ -45,5 +45,5 @@ __all__ = [
     "build_lane_agents", "run_lane_agents", "set_default_model", "stash_result", "station_agent", "station_tool",
     "http", "gather", "wait", "file", "files", "save", "ui", "vectorstore", "mcp",
     "env", "schedule", "next_run", "store",
-    "board", "knowledge", "models", "imgops", "database", "notify", "vision", "tovec", "pdf", "serve", "report", "stores", "plugin", "runstore", "parks", "scheduler", "telemetry", "evalkit", "jobs", "sandbox", "guardrails", "__version__",
+    "board", "knowledge", "models", "imgops", "database", "notify", "vision", "tovec", "pdf", "serve", "report", "stores", "plugin", "runstore", "parks", "scheduler", "telemetry", "evalkit", "jobs", "sandbox", "guardrails", "voice", "__version__",
 ]

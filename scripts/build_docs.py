@@ -33,6 +33,7 @@ PAGES = [
     ("issues", "issues.md", "Jira and GitHub issues", "Software factory"),
     ("agents", "agents.md", "Agents", "Agents and workflows"),
     ("harness", "harness.md", "Harness", "Agents and workflows"),
+    ("voice", "voice.md", "Voice", "Agents and workflows"),
     ("flows", "flows.md", "Flows", "Agents and workflows"),
     ("procedures", "procedures.md", "Procedures", "Agents and workflows"),
     ("nodes", "nodes.md", "Node functions", "Agents and workflows"),

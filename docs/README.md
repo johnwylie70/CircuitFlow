@@ -150,6 +150,8 @@ reuse as tools, and what every canvas node compiles to.
   knowledge, procedures
 - [Harness](harness.md) — `@harness`, briefs, project tools, exit operations,
   sessions and compaction, [sandboxing](sandbox.md)
+- [Voice](voice.md) — speech in, step answers, speech out; streaming
+  turns, provider adapters, the realtime boundary
 - [Flows](flows.md) — `@flow`, control, branches, loops and the retry edge
 - [Procedures](procedures.md) — `@proc`, schemas, when an agent should call one
 - [Node functions](nodes.md) — every processing function behind an

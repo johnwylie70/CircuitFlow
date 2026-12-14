@@ -30,6 +30,8 @@ covers the top block; the rest live under their modules.
 | `probe(cli)` | Ask a CLI agent its exact model ids and effort levels |
 | `CliModel` | A CLI coding agent as a model (`model_id=`, `effort=`) |
 | `OpenAICompatModel` / `OllamaModel` | Hosted/LAN and native-Ollama wires |
+| `AnthropicModel` / `GoogleModel` | Native Anthropic Messages and Google Gemini wires |
+| `voice` module | `VoiceSession` turn pipeline; `OpenAICompatTranscriber`/`Synthesizer`; `voice_from_config(CONFIG, step)` |
 | `find_executable` / `user_bin_dirs` / `clear_cache` | Where CLIs live, per platform |
 | `web_search` / `web_read` | Web lookup tools (harness `web` grant); providers via CONFIG `search` / env, Circuitry's keyless chain by default |
 | `Reply`, `ToolCall`, `Usage` | The reply shape every provider returns |

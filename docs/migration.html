@@ -54,6 +54,7 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <h3>Agents and workflows</h3>
 <a href="agents.html">Agents</a>
 <a href="harness.html">Harness</a>
+<a href="voice.html">Voice</a>
 <a href="flows.html">Flows</a>
 <a href="procedures.html">Procedures</a>
 <a href="nodes.html">Node functions</a>
@@ -230,9 +231,12 @@ sqlite file you own, behind a protocol your warehouse can
 implement.</li>
 <li><strong>Decoration for its own sake.</strong> <code>@flow</code> is
 a marker, steps are functions — nothing to learn beyond Python.</li>
-<li><strong>Voice/realtime agents.</strong> No speech pipeline, no
-websocket realtime transport in the lib — wrap your provider’s realtime
-API as a tool if a workflow needs it.</li>
+<li><strong>Realtime (duplex websocket) voice agents.</strong>
+Turn-based voice IS supported (<code>VoiceSession</code>: transcribe →
+step → synthesize — see <a href="voice.html">Voice</a>). What has no
+equivalent is the low-latency duplex transport itself (barge-in, live
+interruption): wrap your provider’s realtime API as a tool if a workflow
+needs it.</li>
 <li><strong>A2A / agent-to-agent wire protocols.</strong> Other agents
 reach yours as MCP servers (<code>mcp.serve_stdio</code>) or webhook
 endpoints (<code>circuitflow.serve</code>); there is no A2A server

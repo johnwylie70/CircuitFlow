@@ -54,6 +54,7 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <h3>Agents and workflows</h3>
 <a href="agents.html">Agents</a>
 <a href="harness.html">Harness</a>
+<a href="voice.html">Voice</a>
 <a href="flows.html">Flows</a>
 <a href="procedures.html">Procedures</a>
 <a href="nodes.html">Node functions</a>
@@ -191,6 +192,16 @@ href="tutorial.html">Tutorial</a></td>
 <tr>
 <td><code>OpenAICompatModel</code> / <code>OllamaModel</code></td>
 <td>Hosted/LAN and native-Ollama wires</td>
+</tr>
+<tr>
+<td><code>AnthropicModel</code> / <code>GoogleModel</code></td>
+<td>Native Anthropic Messages and Google Gemini wires</td>
+</tr>
+<tr>
+<td><code>voice</code> module</td>
+<td><code>VoiceSession</code> turn pipeline;
+<code>OpenAICompatTranscriber</code>/<code>Synthesizer</code>;
+<code>voice_from_config(CONFIG, step)</code></td>
 </tr>
 <tr>
 <td><code>find_executable</code> / <code>user_bin_dirs</code> /
