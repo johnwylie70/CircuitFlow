@@ -90,15 +90,15 @@ def run_turn(input: dict) -> dict:
     }
 
 
+# One spoken turn through the agent, as a workflow.
+# Input: {"audio_b64": ..., "mime": "audio/mpeg"} (a recorded clip).
+# Output: {"transcript", "reply", "audio_b64"} — the same turn the
+# live mic loop below runs, in flow form: this is the entry point
+# Studio's preview draws, and the shape `circuitflow run` executes.
+# (No body docstring: generated flows carry none, and the Studio
+# preview was spending the docstring as an empty opaque node.)
 @flow
 def phone_line(input: dict) -> dict:
-    """One spoken turn through the agent, as a workflow.
-
-    Input: {"audio_b64": ..., "mime": "audio/mpeg"} (a recorded clip).
-    Output: {"transcript", "reply", "audio_b64"} — the same turn the
-    live mic loop below runs, in flow form: this is the entry point
-    Studio's preview draws, and the shape `circuitflow run` executes.
-    """
     # node: Run Turn ->
     return run_turn(input)
 
