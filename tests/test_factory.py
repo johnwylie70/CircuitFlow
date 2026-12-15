@@ -799,7 +799,11 @@ def test_served_board_columns_collapse_reorder_composer_and_gear(tmp_path):
         # (regression: it read dataset.key and never reopened).
         assert "querySelectorAll('.shelf')" in script and "s.dataset.state" in script
         with _get(plant.board_url) as response:
-            assert "class='shelf' data-state='queued'" in response.read().decode()
+            shelf_page = response.read().decode()
+        # Queued is the default composer target, so its strip carries the
+        # selected-lane class (tap semantics: tap selects, tap again expands).
+        import re as _re
+        assert _re.search(r"class='shelf[^']*' data-state='queued'", shelf_page)
         # Rearrange: Approved first.
         _post(plant.board_url + "/api/prefs", json_body={
             "order": ["done", "review", "in-flight", "queued", "triage",
@@ -818,6 +822,64 @@ def test_served_board_columns_collapse_reorder_composer_and_gear(tmp_path):
               data=urllib.parse.urlencode({"title": "Long ticket\nthe description body", "target": "queued"}).encode())
         long_ticket = next(t for t in board.list() if t["title"] == "Long ticket")
         assert long_ticket["notes"] == "the description body"
+    finally:
+        stop.set()
+        thread.join(timeout=10)
+
+
+def test_served_board_list_mode_theme_and_lane_tap(tmp_path):
+    # The header display switch (Board ⇄ List), the theme toggle (auto /
+    # light / dark persisted), the tap-selects-then-toggles lane contract,
+    # and the touch long-press drag — Circuitry parity, both themes.
+    board = MemoryBoard([
+        ticket("T1", title="Widget sprocket"),
+        ticket("T2", title="Second widget", list="Backlog"),
+    ])
+    plant, stop, thread = _start_served_plant(board, tmp_path, board_ui=True)
+    try:
+        with _get(plant.board_url) as response:
+            page = response.read().decode()
+        # Header switch + theme toggle exist; kanban is the default mode.
+        assert "id='mode-kanban'" in page and "id='mode-list'" in page
+        assert "id='themebtn'" in page
+        assert "data-theme='auto'" in page
+        assert "html.light" in page and "prefers-color-scheme: light" in page
+        assert "id='board'" in page and "list-mode" in page  # CSS present
+        # Tap contract in the script: header tap on the selected lane toggles,
+        # shelf tap on the selected lane expands, otherwise it selects.
+        assert "e.target.closest('h2')&&col.classList.contains('target')" in page
+        assert "s.classList.contains('target')" in page
+        # Long-press touch drag: armed on touch pointers only, ghost follows,
+        # release commits through moveTicket; mouse keeps native dragstart.
+        assert "e.pointerType!=='touch'" in page
+        assert "touch-ghost" in page and "drag-armed" in page
+        assert "suppressClickUntil" in page
+        # Switch to list mode: lanes render as stacked folders, tickets
+        # indented under them (same DOM, list-mode CSS on the container).
+        _post(plant.board_url + "/api/prefs", json_body={"displayMode": "list"})
+        with _get(plant.board_url) as response:
+            list_page = response.read().decode()
+        assert "<div id='board' class='list-mode'>" in list_page
+        assert "#board.list-mode .col .cards" in list_page
+        assert "aria-pressed='true' title='List" in list_page or "mode-btn on" in list_page
+        # A collapsed lane in list mode is a header-only folder (drop target),
+        # not a vertical shelf strip.
+        _post(plant.board_url + "/api/prefs", json_body={"collapsed": ["queued"]})
+        with _get(plant.board_url) as response:
+            collapsed_page = response.read().decode()
+        assert "col collapsed-hdr" in collapsed_page
+        assert "data-state='queued'" in collapsed_page
+        # Theme persists and lands on the html tag.
+        _post(plant.board_url + "/api/prefs", json_body={"theme": "light"})
+        with _get(plant.board_url) as response:
+            themed = response.read().decode()
+        assert "data-theme='light'" in themed
+        assert "classList.add('light')" in themed
+        # Invalid prefs values are dropped, never stored.
+        _post(plant.board_url + "/api/prefs", json_body={"displayMode": "bogus", "theme": "neon"})
+        with _get(plant.board_url) as response:
+            after = response.read().decode()
+        assert "data-theme='light'" in after and "class='list-mode'" in after
     finally:
         stop.set()
         thread.join(timeout=10)

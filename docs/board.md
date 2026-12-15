@@ -36,6 +36,25 @@ open_tickets = list_tickets(board)
   approved), whatever lane they were dragged from.
 - **Shipped** — one card per push: what landed, as one record per batch.
 
+## Displaying the board
+
+The served board has two presentations, switched from the header
+(**Board** / **List**, persisted in the project config): the kanban of
+vertical lanes, and a file-tree **list** where each lane is a folder and
+its tickets sit indented beneath it — same lanes, same order, same drag
+paths, just stacked. Lanes collapse in both (a collapsed lane is a shelf
+strip in Board mode, a bare folder header in List mode, and still a drop
+target either way). Tapping a lane selects it (new tickets land there);
+tapping the selected lane again toggles its expansion — the chevron
+always toggles immediately.
+
+Dragging works the same in both presentations. A mouse (or pen) drags a
+card immediately; on a touch screen, **long-press a ticket to lift it**,
+drag it over the destination lane (collapsed lanes included — the ticket
+appends there), and release. Order inside a lane rearranges the same way
+in list view. The header's theme button cycles auto / light / dark; auto
+follows your OS preference. Circuitry's own board behaves identically.
+
 ## The fields that order the work
 
 Three ticket fields carry the relationships; the manager reads them

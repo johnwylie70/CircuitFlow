@@ -4,13 +4,17 @@ When a factory runs outside Circuitry there is no host board — so `serve()`
 serves one: a direct port of the Circuitry factory board (InboxEditor),
 server-rendered by this process over the same board data. Same columns in
 the same order (Specs, Issues, Jira, custom lists incl. Backlog, Triage,
-Queued, In Progress, Review, Approved, Shipped), same dark zinc styling
-and tints, same header gestures (New ticket composer, Run/Stop, + List,
-the gear that slides the config panel in from the right, search), drag a
+Queued, In Progress, Review, Approved, Shipped), same zinc styling
+and tints (dark by default; light via the header theme toggle or the OS
+preference), same header gestures (New ticket composer, Run/Stop, + List,
+the Board/List display-mode switch, the gear that slides the config panel
+in from the right, search), drag a
 card between lanes (or move it from the card menu's Move submenu — other
 lanes only, landing with the target lane scrolled into view; on a phone
-the preview and config panels take the whole screen), drag a column header to rearrange lanes, collapse a
-lane to its shelf strip, rename lanes, and the FactoryConfigPanel fields
+the preview and config panels take the whole screen; on touch, long-press
+a card to lift it, then drag — a mouse drags immediately), drag a column header to rearrange lanes, collapse a
+lane to its shelf strip (tap a lane to select it, tap it again to toggle
+its expansion), rename lanes, and the FactoryConfigPanel fields
 persisted to the project's `.circuitflow/config.json` for the plant to read.
 
 If a password is set the whole board sits behind a login (one shared
@@ -109,6 +113,7 @@ background:linear-gradient(90deg,#06b6d4,#c084fc);-webkit-background-clip:text;b
 .resize:hover{background:rgba(144,170,228,.4)}
 .cards{position:relative;padding:.375rem;display:flex;flex-direction:column;gap:.375rem;overflow-y:auto;flex:1}
 .card{background:rgba(39,39,42,.6);border:1px solid rgba(63,63,70,.7);border-radius:6px;padding:.5rem;cursor:grab;font-size:12px;color:#e4e4e7}
+.card[data-id]{touch-action:none}
 .card:active{cursor:grabbing} .card:hover{border-color:#52525b}
 .card{user-select:none;-webkit-user-select:none}
 .ttl-link{cursor:pointer}
@@ -213,18 +218,160 @@ main.below{flex-direction:column} main.below #preview{width:auto;height:42%;flex
   .ctx-item{padding:9px 14px}
   #composer{min-width:0;flex-basis:100%}
 }
+/* display-mode switch (header): kanban lanes / file-tree list */
+.mode-switch{display:inline-flex;border:1px solid rgba(63,63,70,.8);border-radius:6px;overflow:hidden;flex:none}
+.mode-btn{background:#27272a;color:#a1a1aa;border:0;padding:.35rem .6rem;font-size:11px;cursor:pointer;display:inline-flex;gap:.3rem;align-items:center}
+.mode-btn+#mode-list{border-left:1px solid rgba(63,63,70,.8)}
+.mode-btn.on{background:#3f3f46;color:#f4f4f5}
+/* LIST MODE: the board becomes a file tree — lanes are folders stacked
+   vertically, tickets indented under their lane behind a guide line. The
+   DOM is identical (section.col > h2 + .cards), so drag/drop, insertion
+   lines, quick-add and collapse all keep working unchanged. */
+#board.list-mode{flex-direction:column;overflow-x:hidden;overflow-y:auto;gap:.15rem;align-items:stretch;min-height:0}
+#board.list-mode .col{width:auto;flex:none;max-height:none;margin-bottom:0;background:transparent;border:0;border-radius:0;box-shadow:none}
+#board.list-mode .col>h2{background:transparent;border-bottom:0;border-radius:0;padding:.35rem .5rem}
+#board.list-mode .col.owner-factory>h2,#board.list-mode .col.owner-human>h2{background:transparent}
+#board.list-mode .col>h2 .count{background:transparent;color:#71717a;padding:0}
+#board.list-mode .col>h2 .collapse-btn{font-size:15px;padding:.1rem .3rem}
+#board.list-mode .col .cards{overflow-y:visible;margin:.05rem .5rem .3rem 1.55rem;border-left:0;padding:.05rem 0 .05rem .25rem;gap:.05rem}
+#board.list-mode .card{position:relative;display:flex;align-items:center;gap:.65rem;border:0;background:transparent;border-radius:4px;padding:.3rem .5rem;box-shadow:none}
+#board.list-mode .card:hover{background:rgba(255,255,255,.05)}
+#board.list-mode .card::before{display:none}
+#board.list-mode .card .topline{flex:1;min-width:0;align-items:center}
+#board.list-mode .card .ttl{min-width:0;align-items:center}
+#board.list-mode .card .ttl-link{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#board.list-mode .card .row2{margin-top:0;min-height:0;flex:none;align-items:center}
+#board.list-mode .card .reviews{margin-top:0;flex:none;align-items:center}
+#board.list-mode .empty{text-align:left;padding:.2rem .5rem}
+#board.list-mode .lane-addwrap{position:static;margin:.05rem .65rem .4rem 1.8rem}
+#board.list-mode .lane-add{width:auto;display:inline-flex;opacity:.7;border:0;background:transparent;padding:.15rem .45rem;font-size:13px;line-height:1.3}
+#board.list-mode .lane-add:hover{opacity:1;background:rgba(255,255,255,.06)}
+#board.list-mode .resize{display:none}
+.col.collapsed-hdr>h2{border-bottom:0;border-radius:8px}
+.shelf.target{border-color:#90AAE4;color:#f4f4f5}
+.touch-ghost{position:fixed;z-index:9999;pointer-events:none;max-width:280px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:7px 12px;border-radius:8px;background:#27272a;border:1.5px solid #90AAE4;color:#f4f4f5;font:600 12px/1.2 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.card.drag-armed{outline:2px solid #90AAE4}
+/* LIGHT THEME: html.light (the head script resolves data-theme + the OS
+   preference before first paint; the header toggle cycles auto/light/dark
+   and persists boardTheme). Dark above stays the default. */
+html.light{color-scheme:light}
+html.light body{background:#f4f4f6;color:#27272a}
+html.light *{scrollbar-color:#c1c5cb #f1f3f4}
+html.light ::-webkit-scrollbar-track{background:#eceef0}
+html.light ::-webkit-scrollbar-thumb{background:#c1c5cb;border-color:#eceef0}
+html.light ::-webkit-scrollbar-thumb:hover{background:#a1a5ab}
+html.light header{border-bottom-color:#d9dce0}
+html.light .btn{background:#fff;color:#27272a;border-color:#d4d4d8}
+html.light .btn:hover{background:#f4f4f5}
+html.light .iconbtn{color:#71717a} html.light .iconbtn:hover{color:#27272a} html.light .iconbtn.on{background:#e4e4e7;color:#18181b}
+html.light #composer textarea{background:#fff;border-color:#d4d4d8;color:#27272a}
+html.light #searchbar input{background:#fff!important;color:#27272a!important;border-color:#d4d4d8!important}
+html.light .mode-switch{border-color:#d4d4d8}
+html.light .mode-btn{background:#fff;color:#71717a}
+html.light .mode-btn+#mode-list{border-left-color:#d4d4d8}
+html.light .mode-btn.on{background:#e4e4e7;color:#18181b}
+html.light .col{background:#fff;border-color:#d4d4d8}
+html.light .col>h2{color:#27272a;border-bottom-color:#e4e4e7}
+html.light .col>h2 .lane-extra{color:#a1a1aa}
+html.light .col .count{color:#a1a1aa}
+html.light .col .collapse-btn{color:#a1a1aa} html.light .col .collapse-btn:hover{color:#27272a}
+html.light #board.list-mode .col{background:transparent;border:0;box-shadow:none}
+html.light #board.list-mode .col>h2{background:transparent;border-bottom:0}
+html.light #board.list-mode .col.owner-factory>h2,html.light #board.list-mode .col.owner-human>h2{background:transparent}
+html.light #board.list-mode .col>h2 .count{background:transparent;color:#a1a1aa}
+html.light #board.list-mode .card{background:transparent;border:0;box-shadow:none}
+html.light #board.list-mode .card:hover{background:rgba(0,0,0,.05)}
+html.light #board.list-mode .lane-add{border:0;background:transparent;color:#71717a}
+html.light #board.list-mode .lane-add:hover{background:rgba(0,0,0,.05)}
+html.light .card{background:#fff;border-color:#d9dce0;color:#27272a}
+html.light .card:hover{border-color:#a1a1aa}
+html.light .card.selected{border-color:rgba(59,130,246,.7);background:rgba(144,170,228,.16)}
+html.light .card .ttl{color:#27272a}
+html.light .row2{color:#71717a}
+html.light .chip{background:#e4e4e7;color:#3f3f46}
+html.light .shelf{background:#fff;border-color:#d4d4d8;color:#71717a}
+html.light .shelf:hover{background:#f4f4f5}
+html.light .shelf .cnt{color:#a1a1aa}
+html.light .empty{color:#a1a1aa}
+html.light .lane-add{background:#fff;border-color:#d4d4d8;color:#71717a}
+html.light .lane-add:hover{color:#27272a;background:#f4f4f5}
+html.light .lane-composer{background:#fff;border-color:#4b8bf5}
+html.light .lane-composer textarea{color:#27272a}
+html.light .lc-kind{background:#f4f4f5;border-color:#d4d4d8;color:#27272a}
+html.light .lc-go{background:#f4f4f5;border-color:#d4d4d8;color:#27272a}
+html.light footer.sync{border-top-color:#e4e4e7;color:#a1a1aa}
+html.light #preview{background:#fff;border-left-color:#d9dce0;color:#27272a}
+html.light #preview td,html.light #preview th{border-color:#e4e4e7}
+html.light .pv-tab{color:#52525b} html.light .pv-tab:hover{color:#18181b;background:#f4f4f5} html.light .pv-tab.on{background:rgba(144,170,228,.18);color:#2563eb}
+html.light .pv-icon{color:#71717a} html.light .pv-icon:hover{color:#18181b} html.light .pv-icon.on{background:#e4e4e7;color:#18181b}
+html.light .pv-titlerow input{background:#fff;border-color:#d4d4d8;color:#27272a}
+html.light .pv-glyph{background:#fff;border-color:#d4d4d8}
+html.light .pv-selectrow select{background:#fff;border-color:#d4d4d8;color:#27272a}
+html.light .pv-notesview{background:#fff;border-color:#d9dce0;color:#27272a}
+html.light .pv-notesec-label{color:#2563eb}
+html.light .pv-noteline{color:#3f3f46} html.light .pv-bullet{color:#2563eb}
+html.light #notesEdit textarea{background:#fff;border-color:#d4d4d8;color:#27272a}
+html.light .pv-box,html.light .pv-row{background:#fafafa;border-color:#e4e4e7}
+html.light .pv-boxhead{color:#52525b}
+html.light .pv-deptitle{color:#27272a}
+html.light .pv-text{color:#3f3f46}
+html.light .pv-comment input{background:#fff;border-color:#d4d4d8;color:#27272a}
+html.light .pv-logrow{border-bottom-color:#e4e4e7;color:#52525b}
+html.light .pv-empty{color:#71717a}
+html.light #configPanel{background:#fff;border-left-color:#e4e4e7;color:#27272a;box-shadow:-8px 0 24px rgba(0,0,0,.15)}
+html.light #configPanel .chead{border-bottom-color:#e4e4e7}
+html.light #configPanel .chead b{color:#27272a}
+html.light #configPanel h2{color:#a1a1aa}
+html.light #configPanel input[type=text],html.light #configPanel input[type=number],html.light #configPanel select,html.light #configPanel textarea{background:#fff;border-color:#d4d4d8;color:#27272a}
+html.light .ctxmenu{background:#fff;border-color:#d4d4d8;box-shadow:0 8px 24px rgba(0,0,0,.15)}
+html.light .ctx-item{color:#27272a} html.light .ctx-item:hover{background:#f4f4f5}
+html.light .ctx-head{color:#a1a1aa}
+html.light .ctx-sep{border-top-color:#e4e4e7}
+html.light .touch-ghost{background:#fff;color:#27272a;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+/* light-theme contrast: the lane tints are dark-theme pastels (#90AAE4 /
+   #E5A880 / #98BE84) that wash out on white — deepen per lane (the inline
+   style=color needs !important), and deepen the pale grays. */
+html.light .lane-name{color:#3f3f46!important}
+html.light .col[data-state='specs'] .lane-name{color:#8a5a33!important}
+html.light .col[data-state='triage'] .lane-name{color:#2f6fd6!important}
+html.light .col[data-state='queued'] .lane-name{color:#2f6fd6!important}
+html.light .col[data-state='in-flight'] .lane-name{color:#2f6fd6!important}
+html.light .col[data-state='review'] .lane-name{color:#b45f26!important}
+html.light .col[data-state='done'] .lane-name{color:#4c7a38!important}
+html.light .col[data-state='shipped'] .lane-name{color:#4c7a38!important}
+html.light .shelf .vname{color:#52525b}
+html.light .shelf .cnt{color:#71717a}
+html.light .empty{color:#71717a}
+html.light .col .count{color:#71717a}
+html.light .col .collapse-btn{color:#8a8f98}
+html.light .col>h2 .lane-extra{color:#8a8f98}
+html.light .lane-add{color:#52525b;opacity:1}
+html.light .row2 .wait{color:#b45f26}
+html.light .chip.spec{color:#4c7a38;background:rgba(76,122,56,.14)}
+html.light .prio{font-weight:700}
+html.light .badge{color:#8a5a20;background:rgba(245,197,66,.25)}
+html.light .search-error{color:#92400e}
+html.light .split-error{color:#b91c1c}
 """.strip()
 
 _JS = r"""
 const prefs = (body)=>fetch('/api/prefs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(()=>location.reload());
+let dragInFlight=false; // native dragstart..dragend / touch arm..release: never reload mid-drag
 const collapsedNow = new Set(COLLAPSED);
 document.querySelectorAll('.collapse-btn').forEach(b=>b.addEventListener('click',e=>{
   e.stopPropagation();
   const k=b.dataset.key; collapsedNow.has(k)?collapsedNow.delete(k):collapsedNow.add(k);
   prefs({collapsed:[...collapsedNow]});
 }));
+// THE LANE TAP (Circuitry parity): tap an unselected lane to SELECT it
+// (composer target, header lit); tap the selected lane again to toggle its
+// expansion. A shelf strip for the selected lane therefore expands on tap;
+// for any other lane the first tap only selects (painted live + persisted,
+// no reload — the strip stays a strip until the second tap).
 document.querySelectorAll('.shelf').forEach(s=>s.addEventListener('click',()=>{
-  const k=s.dataset.state; collapsedNow.delete(k); prefs({collapsed:[...collapsedNow]});}));
+  const k=s.dataset.state;
+  if(s.classList.contains('target')){collapsedNow.delete(k);prefs({collapsed:[...collapsedNow]});return;}
+  setTargetColumn(s);}));
 // rename by double-click (derived lanes + lists)
 document.querySelectorAll('h2[data-rename]').forEach(h=>h.addEventListener('dblclick',e=>{
   e.stopPropagation();
@@ -308,9 +455,10 @@ document.getElementById('iconpick').addEventListener('click',()=>{
   document.getElementById('iconpick').textContent=GLYPHS[glyphIdx];
   document.getElementById('cicon').value=GLYPHS[glyphIdx];});
 function applyTarget(col){
-  document.querySelectorAll('.col').forEach(c=>c.classList.remove('target'));
+  document.querySelectorAll('.col,.shelf').forEach(c=>c.classList.remove('target'));
   col.classList.add('target'); targetCol=col.dataset.state;
-  const h=col.querySelector('h2'); targetLabel=(h&&h.dataset.label)||targetCol;
+  const h=col.querySelector('h2'); const vn=col.querySelector('.vname');
+  targetLabel=(h&&h.dataset.label)||(vn&&vn.textContent)||targetCol;
   const p=document.getElementById('cwhere'); if(p) p.textContent=targetLabel;
   const ct=document.getElementById('ctitle');
   if(ct) ct.placeholder=`What needs doing? ⏎ short = title · long = description (name it after) · ${targetLabel} · Esc closes`;}
@@ -319,8 +467,39 @@ function setTargetColumn(col){
   fetch('/api/prefs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({target:targetCol})});}
 document.querySelectorAll('.col').forEach(col=>col.addEventListener('click',e=>{
   if(e.target.closest('.card')||e.target.closest('.collapse-btn')||e.target.closest('.resize')) return;
+  // Tap on the SELECTED lane's header toggles its expansion; any other tap
+  // on the lane (header included) selects it. Chebyshev button stays the
+  // explicit immediate toggle. This is the col-header half of the lane tap
+  // (the shelf-strip half is above); in list mode a collapsed lane is a
+  // header-only .col.collapsed-hdr, so the same path expands it on tap 2.
+  if(e.target.closest('h2')&&col.classList.contains('target')){
+    const k=col.dataset.state;
+    collapsedNow.has(k)?collapsedNow.delete(k):collapsedNow.add(k);
+    prefs({collapsed:[...collapsedNow]}); return;}
   setTargetColumn(col);}));
-const initialTarget=document.querySelector('.col.target'); if(initialTarget) applyTarget(initialTarget);
+const initialTarget=document.querySelector('.col.target,.shelf.target'); if(initialTarget) applyTarget(initialTarget);
+// ── display mode + theme (header chrome) ────────────────────────────────
+function setDisplayMode(m){
+  fetch('/api/prefs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({displayMode:m})}).then(()=>location.reload());}
+document.getElementById('mode-kanban')?.addEventListener('click',()=>setDisplayMode('kanban'));
+document.getElementById('mode-list')?.addEventListener('click',()=>setDisplayMode('list'));
+const themeBtn=document.getElementById('themebtn');
+function paintThemeBtn(){
+  const t=document.documentElement.dataset.theme||'auto';
+  if(themeBtn){themeBtn.textContent=t==='light'?'☀':t==='dark'?'🌙':'◐';themeBtn.title='Theme: '+t+' — click to change';}}
+function applyTheme(){
+  const t=document.documentElement.dataset.theme||'auto';
+  const light=t==='light'||(t!=='dark'&&window.matchMedia('(prefers-color-scheme: light)').matches);
+  document.documentElement.classList.toggle('light',light);
+  document.documentElement.style.colorScheme=light?'light':'dark';
+  paintThemeBtn();}
+themeBtn?.addEventListener('click',()=>{
+  const cur=document.documentElement.dataset.theme||'auto';
+  const nxt=cur==='auto'?'light':cur==='light'?'dark':'auto';
+  document.documentElement.dataset.theme=nxt;applyTheme();
+  fetch('/api/prefs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({theme:nxt})});});
+try{window.matchMedia('(prefers-color-scheme: light)').addEventListener('change',applyTheme);}catch(_){}
+applyTheme();
 // Bottom-of-lane + (Jira-style): an inline title input opens in the lane;
 // Enter creates the ticket there, Esc cancels.
 document.querySelectorAll('.lane-add').forEach(b=>b.addEventListener('click',e=>{
@@ -418,6 +597,7 @@ setInterval(()=>{
   const comp=document.getElementById('composer')&&document.getElementById('composer').classList.contains('open');
   const panelOpen=document.getElementById('configPanel')&&document.getElementById('configPanel').classList.contains('open');
   if(typing||comp||panelOpen) return;
+  if(dragInFlight) return; // a reload here would kill the drag mid-flight
   if(typeof selection!=='undefined'&&selection.size>1) return; // a live multi-selection is work in progress
   if(typeof splitInFlight!=='undefined'&&splitInFlight) return; // a spec-split model call is running
   location.reload();
@@ -437,6 +617,7 @@ let dragIds=[];
 // ranges from the anchor card within the lane; dragging any selected card
 // carries the whole selection. A plain click keeps the preview behaviour.
 const selection=new Set();
+let suppressClickUntil=0; // a touch long-press drag just ended: swallow its click
 let splitInFlight=false;
 let anchorId=new URLSearchParams(location.search).get('selected');
 if(anchorId)selection.add(anchorId);
@@ -451,6 +632,7 @@ if(new URLSearchParams(location.search).get('split_error')){
   const u=new URL(location);u.searchParams.delete('split_error');u.searchParams.delete('msg');history.replaceState({},'',u.pathname+u.search+u.hash);}
 document.querySelectorAll('.card[data-id]').forEach(c=>{
   c.addEventListener('click',e=>{
+    if(Date.now()<suppressClickUntil)return; // touch-drag release click
     const id=c.dataset.id;
     if(e.shiftKey&&anchorId&&anchorId!==id){
       e.preventDefault();
@@ -493,20 +675,21 @@ function showInsertLine(col,beforeId){
   else if(cards.length){const last=cards[cards.length-1];line.style.top=(last.offsetTop+last.offsetHeight+2)+'px';}
   else line.style.top='6px';
   wrap.appendChild(line);}
-document.addEventListener('dragend',()=>{dragIds=[];document.querySelectorAll('.insert-line').forEach(l=>l.remove());});
+document.addEventListener('dragend',()=>{dragIds=[];dragInFlight=false;document.querySelectorAll('.insert-line').forEach(l=>l.remove());});
 function reorder(dragKey,beforeKey){
   const keys=colKeys().filter(k=>k&&k!==dragKey);
   const at=beforeKey?keys.indexOf(beforeKey):keys.length;
   keys.splice(at<0?keys.length:at,0,dragKey); prefs({order:keys});}
 document.querySelectorAll('.card[draggable="true"]').forEach(c=>{
   c.addEventListener('dragstart',e=>{
+    dragInFlight=true;
     dragIds=selection.has(c.dataset.id)?[...selection]:[c.dataset.id];
     if(dragIds.length===1){selection.clear();selection.add(c.dataset.id);anchorId=c.dataset.id;paintSelection();}
     e.dataTransfer.setData('application/x-ticket',JSON.stringify(dragIds));
     e.dataTransfer.setData('text/plain',c.dataset.id);e.dataTransfer.effectAllowed='move';e.stopPropagation();});});
 document.querySelectorAll('.col>h2').forEach(h=>{
   h.setAttribute('draggable','true');
-  h.addEventListener('dragstart',e=>{e.dataTransfer.setData('application/x-column',h.closest('.col').dataset.state);
+  h.addEventListener('dragstart',e=>{dragInFlight=true;e.dataTransfer.setData('application/x-column',h.closest('.col').dataset.state);
     e.dataTransfer.effectAllowed='move';e.stopPropagation();});});
 document.querySelectorAll('.col,.shelf').forEach(col=>{
   col.addEventListener('dragover',e=>{e.preventDefault();col.classList.add('drop');
@@ -523,6 +706,86 @@ document.querySelectorAll('.col,.shelf').forEach(col=>{
     let ids=[];try{const p=JSON.parse(e.dataTransfer.getData('application/x-ticket'));if(Array.isArray(p))ids=p;}catch(_){}
     if(!ids.length){const one=e.dataTransfer.getData('text/plain');if(one)ids=[one];}
     if(ids.length) moveTicket(ids,col.dataset.state,before);});});
+// touch long-press drag (Circuitry parity): HTML5 drag never fires for a
+// finger, so a TOUCH pointerdown arms a ~380ms press-and-hold (≤12px drift;
+// more = the user meant to scroll, and the arm cancels). Armed: the card
+// dims, a ghost follows the finger, the hovered lane highlights with the
+// usual insertion line, and release commits through moveTicket — collapsed
+// lanes and shelf strips included (append). Mouse/pen keep the native
+// drag above: it starts immediately, long-press or not.
+document.querySelectorAll('.card[draggable="true"]').forEach(c=>{
+  c.addEventListener('pointerdown',e=>{
+    if(e.pointerType!=='touch')return;
+    c.draggable=false;
+    // touch-action is snapshotted when the gesture starts: 'none' set here,
+    // synchronously in pointerdown, is what stops the browser claiming the
+    // gesture for scrolling on the first move (setting it at arm time is too
+    // late — verified in headless Chrome: pointercancel mid-drag). The
+    // scroll that costs is repaid in onMove: pre-arm movement (scroll
+    // intent) scrolls the lane/board containers by finger delta instead.
+    c.style.touchAction='none';
+    const sx=e.clientX,sy=e.clientY;
+    let armed=false,ghost=null,lastCol=null,scrolling=false,lastX=sx,lastY=sy;
+    const boardEl=document.getElementById('board');
+    const scroller=(boardEl&&boardEl.classList.contains('list-mode'))?boardEl:c.closest('.cards');
+    const cleanup=()=>{clearTimeout(timer);
+      document.removeEventListener('pointermove',onMove);
+      document.removeEventListener('pointerup',onUp);
+      document.removeEventListener('pointercancel',onUp);
+      if(ghost){ghost.remove();ghost=null;}
+      document.querySelectorAll('.insert-line').forEach(l=>l.remove());
+      if(lastCol){lastCol.classList.remove('drop');lastCol=null;}
+      c.classList.remove('drag-armed');c.style.touchAction='';c.style.opacity='';c.draggable=true;dragInFlight=false;};
+    const onMove=ev=>{
+      if(!armed){
+        if(!scrolling&&Math.hypot(ev.clientX-sx,ev.clientY-sy)<=12)return;
+        // Scroll intent (moved before the hold armed): repay the scroll
+        // touch-action:none just took away, by finger delta.
+        scrolling=true;clearTimeout(timer);
+        const mdx=ev.clientX-lastX,mdy=ev.clientY-lastY;lastX=ev.clientX;lastY=ev.clientY;
+        if(scroller)scroller.scrollTop-=mdy;
+        if(boardEl)boardEl.scrollLeft-=mdx;
+        return;}
+      ev.preventDefault();
+      if(ghost){ghost.style.left=(ev.clientX+12)+'px';ghost.style.top=(ev.clientY+12)+'px';}
+      const el=document.elementFromPoint(ev.clientX,ev.clientY);
+      const col=el&&el.closest?el.closest('.col,.shelf'):null;
+      if(lastCol&&lastCol!==col){lastCol.classList.remove('drop');lastCol=null;}
+      if(col){col.classList.add('drop');lastCol=col;
+        if(col.dataset.state!=='shipped'&&col.querySelector('.cards')){col._insertBefore=insertionBefore(col,ev.clientY);showInsertLine(col,col._insertBefore);}
+        else col._insertBefore=null;
+        const b=document.getElementById('board');if(b){const r=b.getBoundingClientRect();
+          if(ev.clientX<r.left+40)b.scrollLeft-=14;else if(ev.clientX>r.right-40)b.scrollLeft+=14;
+          if(ev.clientY<r.top+40)b.scrollTop-=14;else if(ev.clientY>r.bottom-40)b.scrollTop+=14;}}
+      else document.querySelectorAll('.insert-line').forEach(l=>l.remove());};
+    const onUp=ev=>{
+      const wasArmed=armed;
+      let hitCol=null,hitBefore=null;
+      if(wasArmed&&ev.type==='pointerup'){
+        const el=document.elementFromPoint(ev.clientX,ev.clientY);
+        hitCol=el&&el.closest?el.closest('.col,.shelf'):null;
+        if(hitCol)hitBefore=hitCol._insertBefore||null;}
+      cleanup();
+      if(wasArmed){suppressClickUntil=Date.now()+600;
+        if(hitCol)moveTicket(dragIds.length?dragIds:[c.dataset.id],hitCol.dataset.state,hitBefore);}};
+    const timer=setTimeout(()=>{
+      armed=true;dragInFlight=true;
+      dragIds=selection.has(c.dataset.id)?[...selection]:[c.dataset.id];
+      if(dragIds.length===1){selection.clear();selection.add(c.dataset.id);anchorId=c.dataset.id;paintSelection();}
+      c.classList.add('drag-armed');c.style.touchAction='none';c.style.opacity='.5';
+      try{c.setPointerCapture(e.pointerId);}catch(_){}
+      if(navigator.vibrate)navigator.vibrate(15);
+      ghost=document.createElement('div');ghost.className='touch-ghost';
+      const ttl=c.querySelector('.ttl-link');
+      ghost.textContent=dragIds.length>1?dragIds.length+' tickets':((ttl&&ttl.textContent)||c.dataset.id);
+      document.body.appendChild(ghost);
+      ghost.style.left=(e.clientX+12)+'px';ghost.style.top=(e.clientY+12)+'px';
+      document.addEventListener('pointermove',onMove);
+      document.addEventListener('pointerup',onUp);
+      document.addEventListener('pointercancel',onUp);},380);
+    document.addEventListener('pointermove',onMove);
+    document.addEventListener('pointerup',onUp);
+    document.addEventListener('pointercancel',onUp);});});
 document.querySelectorAll('.resize').forEach(r=>r.addEventListener('pointerdown',e=>{
   e.preventDefault();e.stopPropagation();
   const col=r.closest('.col');const x0=e.clientX;const w0=col.getBoundingClientRect().width;
@@ -547,7 +810,9 @@ function ctxItem(label,fn,color,title,badge){
   return b;}
 document.querySelectorAll('.card[data-id]').forEach(c=>{
   c.addEventListener('contextmenu',e=>{
-    e.preventDefault();closeCtx();
+    e.preventDefault();
+    if(Date.now()<suppressClickUntil)return; // long-press fired this, not a menu request
+    closeCtx();
     const id=c.dataset.id, col=c.closest('.col'), colState=col?col.dataset.state:'';
     const menu=document.createElement('div');menu.className='ctxmenu';menu.setAttribute('role','menu');
     const sep=()=>{const d=document.createElement('div');d.className='ctx-sep';menu.appendChild(d);};
@@ -593,7 +858,7 @@ document.querySelectorAll('.card[data-id]').forEach(c=>{
         b.style.paddingLeft='26px';b.textContent=(h&&h.dataset.label)||(vn&&vn.textContent)||st;
         b.addEventListener('click',()=>{closeCtx();
           try{sessionStorage.setItem('cf-scroll-lane',st);}catch(_){}
-          if(el.classList.contains('shelf')){
+          if(el.classList.contains('shelf')||COLLAPSED.includes(st)){
             fetch('/api/prefs',{method:'POST',headers:{'Content-Type':'application/json'},
               body:JSON.stringify({collapsed:COLLAPSED.filter(k=>k!==st)})})
               .then(()=>moveTicket(id,st,null),()=>moveTicket(id,st,null));
@@ -725,6 +990,14 @@ class BoardConfig:
     def collapsed(self) -> List[str]:
         raw = self.get("collapsedColumns")
         return [str(x) for x in raw] if isinstance(raw, list) else []
+
+    def board_display_mode(self) -> str:
+        value = self.get("boardDisplayMode")
+        return value if value in ("list", "kanban") else "kanban"
+
+    def board_theme(self) -> str:
+        value = self.get("boardTheme")
+        return value if value in ("auto", "light", "dark") else "auto"
 
     def column_order(self) -> List[str]:
         raw = self.get("columnOrder")
@@ -1197,6 +1470,14 @@ class BoardServer:
                           "<svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'><circle cx='11' cy='11' r='7'/><path d='m21 21-4.3-4.3'/></svg></button>")
                 logout = ('<form method="post" action="/logout" style="display:inline">'
                           '<button class="btn" type="submit">Log out</button></form>') if (server.password or server.users) else ""
+                display_mode = server.config.board_display_mode()
+                mode_switch = ("<span class='mode-switch' role='group' aria-label='Board display mode'>"
+                               "<button type='button' id='mode-kanban' class='mode-btn%s' aria-pressed='%s' title='Kanban — vertical lanes'>▦ Board</button>"
+                               "<button type='button' id='mode-list' class='mode-btn%s' aria-pressed='%s' title='List — lanes as folders, tickets indented. Long-press a ticket to drag it.'>☰ List</button></span>"
+                               % (" on" if display_mode == "kanban" else "", "true" if display_mode == "kanban" else "false",
+                                  " on" if display_mode == "list" else "", "true" if display_mode == "list" else "false"))
+                theme_btn = ("<button type='button' id='themebtn' class='iconbtn' style='margin-left:0' "
+                             "title='Theme: auto — click to change' aria-label='Theme'>◐</button>")
                 return "".join([
                     "<header>",
                     "<a class='brand' href='/' title='%s board'><img src='/logo.png' width='22' height='22' alt='CircuitFlow logo'>"
@@ -1218,7 +1499,8 @@ class BoardServer:
                      if (server.is_paused and server.is_paused()) else
                      ("<form method='post' action='/plant/pause'><button class='btn btn-stop' type='submit' title='Stop the factory — the board stays up'>■ Stop</button></form>")),
                     "<button class='btn' type='button' id='addlist' title='New list (joins the shelf, left of Triage)'>+ List</button>",
-                    "<span style='margin-left:auto;display:flex;gap:.25rem;align-items:center'>" + logout + gear + search + "</span>",
+                    mode_switch,
+                    "<span style='margin-left:auto;display:flex;gap:.25rem;align-items:center'>" + logout + theme_btn + gear + search + "</span>",
                     "</header>",
                     "<div id='searchbar'><input id='q' placeholder='Search tickets…' style='flex:1;background:#27272a;border:1px solid #3f3f46;border-radius:6px;color:#f4f4f5;padding:.4rem .6rem'></div>",
                 ])
@@ -1231,11 +1513,17 @@ class BoardServer:
                 # all: without it a real phone lays out at ~980px and the
                 # max-width:600px rules below never fire (owner, 2026-12-13:
                 # "didn't see responsive layout" on the actual device).
-                return ("<!doctype html><html><head><meta charset='utf-8'>"
+                # The pre-paint script resolves the persisted theme preference
+                # (auto = follow the OS) into the `light` class before CSS
+                # paints, so a light board never flashes dark on load.
+                return ("<!doctype html><html data-theme='%s'><head><meta charset='utf-8'>"
                         "<meta name='viewport' content='width=device-width, initial-scale=1'>"
+                        "<script>(function(){var t=document.documentElement.dataset.theme;"
+                        "if(t==='light'||(t!=='dark'&&window.matchMedia('(prefers-color-scheme: light)').matches))"
+                        "document.documentElement.classList.add('light');})();</script>"
                         "<title>%s</title><style>%s</style></head><body>%s"
                         "<script>const COLLAPSED=%s;const STATIONS=%s;</script>%s</body></html>"
-                        % (_esc(title), _CSS, body, collapsed, json.dumps(server.station_names),
+                        % (_esc(server.config.board_theme()), _esc(title), _CSS, body, collapsed, json.dumps(server.station_names),
                            ("<script>%s</script>" % js) if js else ""))
 
             # -- board ---------------------------------------------------------
@@ -1255,16 +1543,38 @@ class BoardServer:
                               "search provider — see the Web search section of the Models docs.</div>"
                               % (_esc(latest["provider"]), _esc(latest["error"][:160]),
                                  len(failures), "s" if len(failures) != 1 else ""))
-                parts = [self._header(params), banner, "<main><div id='board'>"]
+                display_mode = server.config.board_display_mode()
+                target_key = server.config.get("targetColumn") or "queued"
+                parts = [self._header(params), banner,
+                         "<main><div id='board'%s>" % (" class='list-mode'" if display_mode == "list" else "")]
                 for col in server._columns():
                     key = col["key"]
                     if key in collapsed:
                         attention = key in ("review", "triage") and col["items"]
-                        parts.append(
-                            "<div class='shelf' data-state='%s' title='%s — click to expand'>%s"
-                            "<span class='vname'>%s</span><span class='cnt'>%d</span></div>"
-                            % (_esc(key), _esc(col["name"]), "<span class='attn'></span>" if attention else "",
-                               _esc(col["name"]), len(col["items"]) + len(col.get("releases") or [])))
+                        count = len(col["items"]) + len(col.get("releases") or [])
+                        if display_mode == "list":
+                            # List mode collapsed = a header-only folder row:
+                            # the same tap contract as an expanded lane (tap
+                            # to select, tap again to expand) and a drop
+                            # target that appends — no shelf strip.
+                            owner_cls = " owner-%s" % col["owner"] if col.get("owner") else ""
+                            if key == target_key:
+                                owner_cls += " target"
+                            rename_kind = "lane" if key in ("in-flight", "review", "done") else "list"
+                            parts.append(
+                                f"<section class='col collapsed-hdr{owner_cls}' data-state='{_esc(key)}'>"
+                                f"<h2 data-rename='{rename_kind}' data-key='{_esc(key)}' data-label='{_esc(col['name'])}' "
+                                f"data-current='{_esc(col['name'])}' title='Drag tickets here to append · tap to select · tap again to expand'>"
+                                f"<button type='button' class='collapse-btn' data-key='{_esc(key)}' title='Expand column'>›</button>"
+                                f"<span class='lane-name' style='color:{col['tint']}'>{_esc(col['name'])}</span>"
+                                f"<span class='count'>{count}</span></h2></section>")
+                        else:
+                            parts.append(
+                                "<div class='shelf%s' data-state='%s' title='%s — tap to select, tap again to expand'>%s"
+                                "<span class='vname'>%s</span><span class='cnt'>%d</span></div>"
+                                % (" target" if key == target_key else "", _esc(key), _esc(col["name"]),
+                                   "<span class='attn'></span>" if attention else "",
+                                   _esc(col["name"]), count))
                         continue
                     owner_cls = " owner-%s" % col["owner"] if col.get("owner") else ""
                     if key == (server.config.get("targetColumn") or "queued"):
@@ -1836,8 +2146,8 @@ class BoardServer:
                     self._save_config(form)
                     return
                 if path == "/api/prefs":
-                    patch = {k: form[k] for k in ("collapsed", "order", "widths", "target") if k in form}
-                    # JS sends collapsed/order/widths/target; map to config keys.
+                    patch = {k: form[k] for k in ("collapsed", "order", "widths", "target", "displayMode", "theme") if k in form}
+                    # JS sends collapsed/order/widths/target/displayMode/theme; map to config keys.
                     values: Dict[str, Any] = {}
                     if "collapsed" in patch:
                         values["collapsedColumns"] = patch["collapsed"]
@@ -1847,6 +2157,10 @@ class BoardServer:
                         values["laneWidths"] = patch["widths"]
                     if "target" in patch:
                         values["targetColumn"] = patch["target"]
+                    if patch.get("displayMode") in ("list", "kanban"):
+                        values["boardDisplayMode"] = patch["displayMode"]
+                    if patch.get("theme") in ("auto", "light", "dark"):
+                        values["boardTheme"] = patch["theme"]
                     if values:
                         server.config.save(values)
                     self._send(200, "{}", "application/json")
