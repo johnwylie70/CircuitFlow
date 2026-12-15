@@ -98,8 +98,8 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="
 <p>Machines sleep when there’s no work. A ticket moving to Queued, a
 schedule firing, or a request arriving wakes them.</p>
 <p>Tokens expire after 90 days. List and revoke them in Circuitry
-Settings → CLI tokens — revoking works even from a browser, without the
-device that holds the token.</p>
+Settings → Circuits → CLI tokens — revoking works even from a browser,
+without the device that holds the token.</p>
 <h2 id="in-ci">In CI</h2>
 <div class="sourceCode" id="cb2"><pre
 class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># on your own machine, once:</span></span>
@@ -107,7 +107,7 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> token                                      <span class="co"># prints it, for saving into CI below</span></span>
 <span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Treat it like a password: it can deploy machines and spend credits.</span></span>
 <span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Mint a read-only one instead if the job only checks status:</span></span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Circuitry Settings → CLI tokens → Create → Read-only.</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Circuitry Settings → Circuits → CLI tokens → Create → Read-only.</span></span>
 <span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">CIRCUITFLOW_TOKEN</span><span class="op">=</span>...                           <span class="co"># in CI, from your secret store</span></span>
 <span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> machine list</span>
 <span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> usage</span></code></pre></div>

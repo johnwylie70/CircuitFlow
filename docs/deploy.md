@@ -24,7 +24,7 @@ Machines sleep when there's no work. A ticket moving to Queued, a schedule
 firing, or a request arriving wakes them.
 
 Tokens expire after 90 days. List and revoke them in Circuitry
-Settings → CLI tokens — revoking works even from a browser, without the
+Settings → Circuits → CLI tokens — revoking works even from a browser, without the
 device that holds the token.
 
 ## In CI
@@ -35,7 +35,7 @@ circuitflow login                                      # token saved in ~/.circu
 circuitflow token                                      # prints it, for saving into CI below
 # Treat it like a password: it can deploy machines and spend credits.
 # Mint a read-only one instead if the job only checks status:
-# Circuitry Settings → CLI tokens → Create → Read-only.
+# Circuitry Settings → Circuits → CLI tokens → Create → Read-only.
 export CIRCUITFLOW_TOKEN=...                           # in CI, from your secret store
 circuitflow machine list
 circuitflow usage

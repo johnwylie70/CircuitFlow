@@ -90,7 +90,7 @@ Sign in to Circuitry cloud: opens the browser (Google or Apple), you approve
 the code, the CLI stores its token at `~/.circuitflow/credentials.json`
 (mode 0600). Tokens expire after 90 days; re-running `login` revokes the
 token it replaces on this machine. List and revoke tokens in Circuitry
-Settings → CLI tokens. For CI, copy the token into your secret store as
+Settings → Circuits → CLI tokens. For CI, copy the token into your secret store as
 `CIRCUITFLOW_TOKEN` (see [Deploying](deploy.md#in-ci)) — treat it like a
 password. `circuitflow token` prints the current token for saving into
 a CI secret or environment; login itself never prints it.
