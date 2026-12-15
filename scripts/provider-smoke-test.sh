@@ -79,21 +79,21 @@ test_azure() {
 test_aws() {
   note "aws: discovery"
   aws sts get-caller-identity >/dev/null 2>&1 || { skip "aws: not signed in (aws sso login / aws configure)"; return; }
-  command -v sam >/dev/null || { skip "aws: sam CLI not installed (brew install aws-sam-cli)"; return; }
   REGION="${AWS_REGION:-eu-west-2}"
-  note "aws: lambda deploy (SAM, non-interactive)"
+  FN="cf-smoke-$STAMP"
+  note "aws: lambda deploy (zip deploy.sh, non-interactive)"
   OUT=$("$PY" -m circuitflow deploy "$WORK/triage.py" --provider aws --target lambda \
-        --region "$REGION" --name "cf-smoke-$STAMP" --out "$WORK/aws" --force 2>&1)
+        --region "$REGION" --name "$FN" --out "$WORK/aws" --force 2>&1)
   echo "$OUT" | tail -3
-  STACK="cf-smoke-$STAMP"
-  API=$(aws cloudformation describe-stacks --stack-name "$STACK" --region "$REGION" \
-        --query "Stacks[0].Outputs[?OutputKey=='ServerlessHttpApiProdServerUrl'].OutputValue" --output text 2>/dev/null)
-  if [ -n "$API" ] && curl -sf -m 30 -X POST "$API" -H 'Content-Type: application/json' -d '{"ticket_id":7}' >/dev/null; then
-    ok "aws lambda invoke $API"
-  else bad "aws lambda invoke ($API)"; fi
-  note "aws: delete stack $STACK"
-  aws cloudformation delete-stack --stack-name "$STACK" --region "$REGION" >/dev/null 2>&1
-  ok "aws cleanup issued (delete-stack async; verify: aws cloudformation list-stacks | grep $STACK)"
+  URL=$(echo "$OUT" | extract url)
+  if [ -n "$URL" ] && curl -sf -m 30 -X POST "$URL/webhook" -H 'Content-Type: application/json' -d '{"ticket_id":7}' >/dev/null; then
+    ok "aws lambda invoke $URL/webhook"
+  else bad "aws lambda invoke ($URL)"; fi
+  note "aws: cleanup $FN"
+  (cd "$WORK/aws" && bash cleanup.sh >/dev/null 2>&1)
+  sleep 3
+  LEFT=$(aws lambda list-functions --region "$REGION" --query "Functions[].FunctionName" --output text 2>/dev/null | grep -c "^$FN$" || true)
+  [ "$LEFT" = "0" ] && ok "aws cleanup verified" || bad "aws function still present"
 }
 
 case "${1:-all}" in

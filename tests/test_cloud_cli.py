@@ -98,11 +98,13 @@ def test_provider_deploy_aws_lambda_template(flow_file, tmp_path):
     result = cloud.provider_deploy(
         "api", flow_file, "aws", target="lambda", out=str(out), dry_run=True)
     assert result["status"] == "dry-run"
-    assert "AWS::Serverless::HttpApi" in (out / "template.yaml").read_text(encoding="utf-8")
     assert (out / "handler.py").is_file()
-    # Non-interactive deploy (guided prompts would hang a scripted run).
-    assert any("--no-confirm-changeset" in c for c in result["commands"])
-    assert "--guided" not in " ".join(result["commands"])
+    # Zip deploy script, not SAM (needs exact-version Python/Docker): the
+    # generated deploy.sh is the artifact, named in commands + cleanup.
+    assert "aws lambda create-function" in (out / "deploy.sh").read_text(encoding="utf-8")
+    assert result["commands"] == ["bash deploy.sh"]
+    assert result["cleanup"] == "bash cleanup.sh"
+    assert (out / "cleanup.sh").is_file()
 
 
 def test_provider_deploy_gcp_dockerfile(flow_file, tmp_path):
