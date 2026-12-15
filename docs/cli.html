@@ -51,6 +51,7 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <a href="factory.html">Factory</a>
 <a href="board.html">The board</a>
 <a href="issues.html">Jira and GitHub issues</a>
+<a href="fleet.html">Fleet Manager</a>
 <h3>Agents and workflows</h3>
 <a href="agents.html">Agents</a>
 <a href="harness.html">Harness</a>
@@ -63,6 +64,7 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <a href="knowledge.html">Knowledge</a>
 <h3>In production</h3>
 <a href="enterprise.html">In production</a>
+<a href="deploy.html">Deploying</a>
 <a href="logging.html">Logging</a>
 <a href="debugging.html">Debugging</a>
 <h3>Safety and governance</h3>
@@ -186,6 +188,98 @@ factories) as JSON — structure without executing flow bodies.</p>
 id="circuitflow-new-name---dir-dir"><code>circuitflow new NAME [--dir DIR]</code></h2>
 <p>Scaffold a runnable flow project (<code>flow.py</code> +
 <code>README.md</code>). Refuses a non-empty existing directory.</p>
+<h2 id="circuitflow-login-logout-whoami"><code>circuitflow login</code>
+· <code>logout</code> · <code>whoami</code></h2>
+<p>Sign in to Circuitry cloud: opens the browser (Google or Apple), you
+approve the code, the CLI stores its token at
+<code>~/.circuitflow/credentials.json</code> (mode 0600). CI can skip
+login with <code>$CIRCUITFLOW_TOKEN</code>.</p>
+<h2 id="circuitflow-machine"><code>circuitflow machine …</code></h2>
+<p>Your Circuitry cloud machines:
+<code>create NAME [--cpus 1|2|4] [--sleep MIN]</code>,
+<code>list</code>, <code>resize NAME --cpus N</code>,
+<code>sleep NAME [--minutes N]</code>, <code>wake NAME</code>,
+<code>destroy NAME</code>, <code>shell NAME</code> (opens the machine’s
+terminal in Circuitry), <code>disk NAME --size GB</code> (attach a drive
+at <code>~/data</code>; size is set once, billed on space used, on top
+of the 32 GB root disk). <code>create</code> takes
+<code>--disk GB</code>. See <a href="deploy.html">Deploying</a>.</p>
+<h2
+id="circuitflow-deploy-file-factory-deploy-fleet-deploy"><code>circuitflow deploy FILE</code>
+· <code>factory deploy</code> · <code>fleet deploy</code></h2>
+<p>Deploy a webhook flow as an API (<code>deploy</code>), a
+<code>factory()</code> (<code>factory deploy</code>), or a
+<code>FleetManager</code> (<code>fleet deploy</code>). Default target is
+Circuitry cloud (<code>--machine NAME</code>); external providers
+generate the bundle and provider config, then run the provider’s CLI
+with your sign-in.</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--provider circuitry\|aws\|gcp\|azure\|kubernetes</code></td>
+<td>where to deploy</td>
+</tr>
+<tr>
+<td><code>--target DIALECT</code></td>
+<td>API serve dialect (as <code>bundle</code>)</td>
+</tr>
+<tr>
+<td><code>--region R</code></td>
+<td>provider region</td>
+</tr>
+<tr>
+<td><code>--machine NAME</code></td>
+<td>Circuitry cloud machine</td>
+</tr>
+<tr>
+<td><code>--cpus N</code>, <code>--sleep MIN</code></td>
+<td>machine size + idle window when created</td>
+</tr>
+<tr>
+<td><code>--network public\|private</code></td>
+<td>ingress exposure</td>
+</tr>
+<tr>
+<td><code>--enterprise</code></td>
+<td>registry image + Terraform/Helm files to review</td>
+</tr>
+<tr>
+<td><code>--offline</code></td>
+<td>bundle an offline image tarball</td>
+</tr>
+<tr>
+<td><code>--dry-run</code></td>
+<td>write files, print commands, change nothing</td>
+</tr>
+<tr>
+<td><code>--out DIR</code>, <code>--force</code></td>
+<td>bundle output (external providers)</td>
+</tr>
+</tbody>
+</table>
+<h2
+id="circuitflow-usage-name---all"><code>circuitflow usage [NAME] [--all]</code></h2>
+<p>Account credits, cycle and category breakdown, plus per-machine spend
+(running time, storage, data), retained-disk monthly cost and the
+running/storage rates. <code>NAME</code> narrows to one machine;
+<code>--all</code> lists every machine’s totals.</p>
+<h2
+id="circuitflow-open-name-secrets-setlist"><code>circuitflow open NAME</code>
+· <code>secrets set|list</code></h2>
+<p><code>open</code> prints a machine’s board/app URL, waking it if
+asleep. <code>secrets set MACHINE KEY</code> prompts for the value and
+stores it on the machine (0600, injected into deployed apps at launch);
+<code>secrets list</code> shows names only.</p>
 <h2 id="environment">Environment</h2>
 <table>
 <colgroup>
@@ -215,6 +309,15 @@ id="circuitflow-new-name---dir-dir"><code>circuitflow new NAME [--dir DIR]</code
 <tr>
 <td><code>CIRCUITFLOW_HEADLESS=1</code></td>
 <td><code>ui.*</code> auto-decides instead of prompting</td>
+</tr>
+<tr>
+<td><code>CIRCUITFLOW_TOKEN</code></td>
+<td>Circuitry cloud sign-in token (skips <code>login</code>)</td>
+</tr>
+<tr>
+<td><code>CIRCUITFLOW_API_URL</code></td>
+<td>Circuitry cloud API base (default
+<code>https://circuitry.dev</code>)</td>
 </tr>
 </tbody>
 </table>

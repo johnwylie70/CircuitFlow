@@ -148,10 +148,10 @@ From source: clone this repository and `pip install -e .` (extras the same way).
 Feature-first, in the order you'd reach for them:
 
 - [Tutorial](docs/tutorial.md) — your first factory, step by step
-- **Software factory** — [Factory](docs/factory.md) · [Board](docs/board.md) · [Issues](docs/issues.md)
+- **Software factory** — [Factory](docs/factory.md) · [Board](docs/board.md) · [Issues](docs/issues.md) · [Fleet Manager](docs/fleet.md)
 - **Agents and workflows** — [Agents](docs/agents.md) · [Harness](docs/harness.md) · [Flows](docs/flows.md) · [Procedures](docs/procedures.md) · [Node functions](docs/nodes.md)
 - **Models and knowledge** — [Models](docs/models.md) · [Knowledge](docs/knowledge.md)
-- **In production** — [run records and enterprise features](docs/enterprise.md) · [Logging](docs/logging.md) · [Debugging](docs/debugging.md)
+- **In production** — [run records and enterprise features](docs/enterprise.md) · [Deploying](docs/deploy.md) · [Logging](docs/logging.md) · [Debugging](docs/debugging.md)
 - **Safety and governance** — [Safety](docs/safety.md)
 - **Reference** — [API at a glance](docs/api.md) · [CLI reference](docs/cli.md) · [Coming from other frameworks](docs/migration.md) · [Examples](docs/examples.md)
 

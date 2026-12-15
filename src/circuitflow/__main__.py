@@ -31,6 +31,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import os
 import sys
 from typing import Any, List, Optional
 
@@ -535,6 +536,195 @@ def _cmd_new(args) -> int:
     return 0
 
 
+def _fleet_manager_from_file(path: str, registry: Optional[str], db: str):
+    from .fleet_server import FleetManager
+    if path:
+        module = _load(path)
+        for value in vars(module).values():
+            if isinstance(value, FleetManager):
+                return value
+    servers = []
+    if registry:
+        from .fleet import parse_registry_file
+        servers = parse_registry_file(registry)
+    return FleetManager(store_path=db, servers=servers)
+
+
+def _cmd_fleet(args) -> int:
+    if args.fleet_command == "key":
+        from .fleet_server import FleetManager
+        manager = FleetManager(store_path=args.db)
+        issued = manager.issue_key(args.factory_id)
+        print(json.dumps(issued, indent=2))
+        return 0
+    if args.fleet_command == "status":
+        rows = []
+        if args.db and os.path.isfile(args.db):
+            from .fleet_server import FleetStore
+            store = FleetStore(args.db)
+            try:
+                for factory in store.list_factories():
+                    snap = factory.get("snapshot") or {}
+                    rows.append({"factory_ref": factory.get("factory_ref"),
+                                 "base_url": factory.get("base_url"),
+                                 "info": snap.get("info") or {},
+                                 "snapshot_at": snap.get("at")})
+            finally:
+                store.close()
+        else:
+            from .fleet import FleetError, RemoteFactory, parse_registry_file
+            for entry in parse_registry_file(args.registry):
+                token = entry.get("token") or (
+                    os.environ.get(str(entry.get("token_env"))) if entry.get("token_env") else None)
+                try:
+                    info = RemoteFactory(str(entry["url"]), token).info()
+                    rows.append({"factory_ref": info.get("factory_ref"), "base_url": entry["url"], "info": info})
+                except FleetError as exc:
+                    rows.append({"factory_ref": None, "base_url": entry["url"], "error": str(exc)})
+        if args.json:
+            print(json.dumps(rows, indent=2))
+        else:
+            for row in rows:
+                info = row.get("info") or {}
+                counts = (info.get("lane_counts") or {}).get("by_state") or {}
+                label = row.get("error") or ("%s %s" % (info.get("execution") or "", counts))
+                print("%s\t%s\t%s" % (row.get("factory_ref") or "?", row.get("base_url") or "", label))
+        return 1 if any(r.get("error") for r in rows) else 0
+    manager = _fleet_manager_from_file(args.file, args.registry, args.db)
+    manager.serve_ui(host=args.host, port=args.port, block=True)
+    return 0
+
+
+def _add_deploy_args(parser) -> None:
+    """The shared deploy flags (docs/deploy.md)."""
+    parser.add_argument("--provider", default="circuitry",
+                        choices=["circuitry", "aws", "gcp", "azure", "kubernetes"],
+                        help="where to deploy (default: circuitry)")
+    parser.add_argument("--target", default="fastapi",
+                        choices=["fastapi", "flask", "starlette", "django", "lambda", "stdlib"],
+                        help="serve dialect for an API deploy (default: fastapi)")
+    parser.add_argument("--entry", default=None, help="entry function (default: the @flow, else main)")
+    parser.add_argument("--region", default=None, help="provider region, e.g. eu-west-1")
+    parser.add_argument("--name", default=None, help="deployment/machine name")
+    parser.add_argument("--namespace", default=None, help="kubernetes namespace")
+    parser.add_argument("--machine", default=None, help="Circuitry cloud machine (circuitry provider)")
+    parser.add_argument("--cpus", type=int, default=2, choices=[1, 2, 4],
+                        help="cores when creating a machine (circuitry provider)")
+    parser.add_argument("--sleep", type=int, default=30, dest="sleep_minutes",
+                        help="idle minutes before sleep (circuitry provider)")
+    parser.add_argument("--network", default="public", choices=["public", "private"],
+                        help="public ingress (default) or private-only")
+    parser.add_argument("--enterprise", action="store_true",
+                        help="image to your registry + config files for review (external providers)")
+    parser.add_argument("--offline", action="store_true",
+                        help="bundle an offline image tarball instead of deploying")
+    parser.add_argument("--out", default=None, help="bundle output directory (external providers)")
+    parser.add_argument("--force", action="store_true", help="allow a non-empty output directory")
+    parser.add_argument("--dry-run", action="store_true", dest="dry_run",
+                        help="write files and print commands; change nothing")
+
+
+def _cloud_call(fn, **kwargs):
+    """Run a cloud.py operation; errors print as one JSON line, exit 1."""
+    from . import cloud
+    try:
+        result = fn(**kwargs)
+    except cloud.CliError as exc:
+        print(json.dumps({"error": str(exc)}))
+        return 1
+    if isinstance(result, dict):
+        print(json.dumps(result, indent=2))
+    else:
+        print(result)
+    return 0
+
+
+def _cmd_cloud(args) -> int:
+    from . import cloud
+    command = args.command
+    if command == "login":
+        return _cloud_call(cloud.login, no_browser=args.no_browser)
+    if command == "logout":
+        return _cloud_call(cloud.logout)
+    if command == "whoami":
+        return _cloud_call(cloud.whoami)
+    if command == "open":
+        return _cloud_call(cloud.open_machine, name=args.name)
+    if command == "usage":
+        return _cloud_call(cloud.usage, name=args.name, all_machines=args.all_machines)
+    if command == "machine":
+        sub = args.machine_command
+        if sub == "create":
+            return _cloud_call(cloud.machine_create, name=args.name, cpus=args.cpus,
+                               sleep_minutes=args.sleep_minutes, disk_gb=args.disk_gb)
+        if sub == "disk":
+            return _cloud_call(cloud.machine_act, action="disk", name=args.name, disk_gb=args.disk_gb)
+        if sub == "list":
+            return _cloud_call(lambda: {"machines": cloud.list_machines()})
+        if sub == "resize":
+            return _cloud_call(cloud.machine_act, action="resize", name=args.name, cpus=args.cpus)
+        if sub == "sleep":
+            return _cloud_call(cloud.machine_act, action="sleep", name=args.name,
+                               sleep_minutes=args.sleep_minutes)
+        if sub == "wake":
+            return _cloud_call(cloud.machine_act, action="wake", name=args.name)
+        if sub == "destroy":
+            return _cloud_call(cloud.machine_act, action="destroy", name=args.name)
+        if sub == "shell":
+            return _cloud_call(cloud.machine_shell, name=args.name)
+    if command == "secrets":
+        if args.secrets_command == "set":
+            return _cloud_call(cloud.secrets_set, machine=args.machine, key=args.key)
+        return _cloud_call(cloud.secrets_list, machine=args.machine)
+    if command in ("deploy", "factory", "fleet"):
+        return _cmd_deploy(args, command)
+    return 1
+
+
+def _cmd_deploy(args, top: str) -> int:
+    from . import cloud
+    if top == "fleet" and args.fleet_command != "deploy":
+        return _cmd_fleet(args)
+    if top == "factory":
+        sub = args.factory_command
+        if sub == "deploy":
+            kind, file = "factory", args.file
+        elif sub == "list":
+            return _cloud_call(lambda: {"machines": cloud.list_machines()})
+        elif sub == "logs":
+            return _cloud_call(cloud.machine_logs, name=args.name, machine=args.machine)
+        elif sub == "open":
+            return _cloud_call(cloud.open_machine, name=args.machine or args.name)
+        elif sub in ("sleep", "wake"):
+            action = "sleep" if sub == "sleep" else "wake"
+            return _cloud_call(cloud.machine_act, action=action, name=args.machine or args.name)
+        elif sub == "undeploy":
+            return _cloud_call(cloud.undeploy_from_machine, kind="factory",
+                               name=args.name, machine=args.machine)
+        else:
+            return 1
+    elif top == "fleet":
+        kind, file = "fleet", args.file
+    else:
+        kind, file = "api", args.file
+    provider = args.provider
+    if provider == "circuitry":
+        if args.dry_run:
+            print(json.dumps({"status": "dry-run", "provider": provider, "kind": kind,
+                              "file": file, "machine": args.machine,
+                              "commands": ["circuitflow login (once)"]}))
+            return 0
+        if kind == "api":
+            return _cloud_call(cloud.deploy_to_machine, kind=kind, file=file,
+                               machine=args.machine, target=args.target, entry=args.entry)
+        return _cloud_call(cloud.deploy_to_machine, kind=kind, file=file, machine=args.machine)
+    return _cloud_call(
+        cloud.provider_deploy, kind=kind, file=file, provider=provider,
+        target=args.target, entry=args.entry, region=args.region, name=args.name,
+        namespace=args.namespace, out=args.out, dry_run=args.dry_run,
+        force=args.force, offline=args.offline, enterprise=args.enterprise)
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(
         prog="circuitflow",
@@ -620,6 +810,85 @@ def main(argv: Optional[List[str]] = None) -> int:
     inspect_parser.add_argument("--record-db", default=None,
                                 help="run-record sqlite path (same default as run)")
 
+    fleet_parser = sub.add_parser("fleet", help="run or inspect a Fleet Manager")
+    fleet_sub = fleet_parser.add_subparsers(dest="fleet_command", required=True)
+    fleet_serve = fleet_sub.add_parser("serve", help="serve the Fleet Manager UI")
+    fleet_serve.add_argument("file", nargs="?", default=None,
+                             help="python file defining a FleetManager (default: registry only)")
+    fleet_serve.add_argument("--registry", default=None, help="fleet.json server registry")
+    fleet_serve.add_argument("--db", default=".circuitflow/fleet.db", help="fleet sqlite path")
+    fleet_serve.add_argument("--host", default="127.0.0.1")
+    fleet_serve.add_argument("--port", type=int, default=8100)
+    fleet_status = fleet_sub.add_parser("status", help="poll factories and print their state")
+    fleet_status.add_argument("--registry", default="fleet.json", help="fleet.json server registry")
+    fleet_status.add_argument("--db", default=None, help="fleet sqlite path (snapshot view)")
+    fleet_status.add_argument("--json", action="store_true")
+    fleet_key = fleet_sub.add_parser("key", help="issue a factory key (shown once)")
+    fleet_key.add_argument("factory_id")
+    fleet_key.add_argument("--db", default=".circuitflow/fleet.db", help="fleet sqlite path")
+    fleet_deploy = fleet_sub.add_parser("deploy", help="deploy a Fleet Manager (docs/deploy.md)")
+    fleet_deploy.add_argument("file")
+    _add_deploy_args(fleet_deploy)
+
+    login_parser = sub.add_parser("login", help="sign in to Circuitry cloud (Google or Apple)")
+    login_parser.add_argument("--no-browser", action="store_true", help="print the URL instead of opening it")
+    sub.add_parser("logout", help="sign out and forget the token on this machine")
+    sub.add_parser("whoami", help="show the signed-in account")
+
+    machine_parser = sub.add_parser("machine", help="Circuitry cloud machines")
+    machine_sub = machine_parser.add_subparsers(dest="machine_command", required=True)
+    m_create = machine_sub.add_parser("create", help="create a machine")
+    m_create.add_argument("name")
+    m_create.add_argument("--cpus", type=int, default=2, choices=[1, 2, 4])
+    m_create.add_argument("--sleep", type=int, default=30, dest="sleep_minutes",
+                          help="idle minutes before sleep (10, 30 or 60)")
+    m_create.add_argument("--disk", type=int, default=0, dest="disk_gb",
+                          help="extra drive size in GB, mounted at ~/data (billed on space used)")
+    machine_sub.add_parser("list", help="list machines (state, size, cost)")
+    m_resize = machine_sub.add_parser("resize", help="change a machine's cores")
+    m_resize.add_argument("name")
+    m_resize.add_argument("--cpus", type=int, required=True, choices=[1, 2, 4])
+    m_sleep = machine_sub.add_parser("sleep", help="put a machine to sleep (use --minutes for the idle window)")
+    m_sleep.add_argument("name")
+    m_sleep.add_argument("--minutes", type=int, default=None, dest="sleep_minutes")
+    m_disk = machine_sub.add_parser("disk", help="attach a drive (stops the machine so the mount applies)")
+    m_disk.add_argument("name")
+    m_disk.add_argument("--size", type=int, required=True, dest="disk_gb", help="drive size in GB (1-2048)")
+    for _act in ("wake", "destroy", "shell"):
+        _p = machine_sub.add_parser(_act, help="%s a machine" % _act)
+        _p.add_argument("name")
+
+    usage_parser = sub.add_parser("usage", help="account and per-machine usage (credits, spend, rates)")
+    usage_parser.add_argument("name", nargs="?", default=None, help="one machine by name")
+    usage_parser.add_argument("--all", action="store_true", dest="all_machines",
+                              help="every machine's totals (with the account view by default)")
+
+    deploy_parser = sub.add_parser("deploy", help="deploy a workflow as an API (docs/deploy.md)")
+    deploy_parser.add_argument("file")
+    _add_deploy_args(deploy_parser)
+
+    factory_parser = sub.add_parser("factory", help="deploy or inspect a factory (docs/deploy.md)")
+    factory_sub = factory_parser.add_subparsers(dest="factory_command", required=True)
+    factory_deploy = factory_sub.add_parser("deploy", help="deploy a factory file")
+    factory_deploy.add_argument("file")
+    _add_deploy_args(factory_deploy)
+    factory_sub.add_parser("list", help="list machines and deployed factories")
+    for _act in ("logs", "open", "sleep", "wake", "undeploy"):
+        _p = factory_sub.add_parser(_act, help="%s a deployed factory or its machine" % _act)
+        _p.add_argument("name")
+        _p.add_argument("--machine", default=None)
+
+    open_parser = sub.add_parser("open", help="open a machine's board/app URL (wakes it if asleep)")
+    open_parser.add_argument("name", nargs="?", default=None)
+
+    secrets_parser = sub.add_parser("secrets", help="machine secrets (docs/deploy.md)")
+    secrets_sub = secrets_parser.add_subparsers(dest="secrets_command", required=True)
+    s_set = secrets_sub.add_parser("set", help="set a secret on a machine (prompted value)")
+    s_set.add_argument("machine")
+    s_set.add_argument("key")
+    s_list = secrets_sub.add_parser("list", help="list secret names on a machine (values never shown)")
+    s_list.add_argument("machine")
+
     args = parser.parse_args(argv)
     if args.command == "run":
         return _cmd_run(args)
@@ -639,6 +908,12 @@ def main(argv: Optional[List[str]] = None) -> int:
         return _cmd_worker(args)
     if args.command == "bundle":
         return _cmd_bundle(args)
+    if args.command in ("login", "logout", "whoami", "machine", "deploy", "factory", "open", "secrets", "usage"):
+        return _cmd_cloud(args)
+    if args.command == "fleet":
+        if args.fleet_command == "deploy":
+            return _cmd_deploy(args, "fleet")
+        return _cmd_fleet(args)
     return _cmd_graph(args)
 
 

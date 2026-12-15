@@ -177,6 +177,8 @@ reuse as tools, and what every canvas node compiles to.
   [testing and evaluating](enterprise.md#testing-and-evaluating),
   [telemetry](enterprise.md#telemetry),
   [deploying: APIs, workers, bundles](enterprise.md#deploying-apis-and-workers)
+- [Deploying](deploy.md) — Circuitry cloud machines, factories and APIs
+  on your own cloud account
 - [Logging](logging.md) — opt-in lib logging, examples-first: console,
   file, JSON, your database, event APIs, cloud sinks
 - [Debugging](debugging.md) — Studio breakpoint debugging, the run log,

@@ -84,6 +84,54 @@ factories) as JSON — structure without executing flow bodies.
 Scaffold a runnable flow project (`flow.py` + `README.md`). Refuses a
 non-empty existing directory.
 
+## `circuitflow login` · `logout` · `whoami`
+
+Sign in to Circuitry cloud: opens the browser (Google or Apple), you approve
+the code, the CLI stores its token at `~/.circuitflow/credentials.json`
+(mode 0600). CI can skip login with `$CIRCUITFLOW_TOKEN`.
+
+## `circuitflow machine …`
+
+Your Circuitry cloud machines: `create NAME [--cpus 1|2|4] [--sleep MIN]`,
+`list`, `resize NAME --cpus N`, `sleep NAME [--minutes N]`, `wake NAME`,
+`destroy NAME`, `shell NAME` (opens the machine's terminal in Circuitry),
+`disk NAME --size GB` (attach a drive at `~/data`; size is set once, billed
+on space used, on top of the 32 GB root disk). `create` takes `--disk GB`.
+See [Deploying](deploy.md).
+
+## `circuitflow deploy FILE` · `factory deploy` · `fleet deploy`
+
+Deploy a webhook flow as an API (`deploy`), a `factory()` (`factory deploy`),
+or a `FleetManager` (`fleet deploy`). Default target is Circuitry cloud
+(`--machine NAME`); external providers generate the bundle and provider
+config, then run the provider's CLI with your sign-in.
+
+| Flag | Meaning |
+|---|---|
+| `--provider circuitry\|aws\|gcp\|azure\|kubernetes` | where to deploy |
+| `--target DIALECT` | API serve dialect (as `bundle`) |
+| `--region R` | provider region |
+| `--machine NAME` | Circuitry cloud machine |
+| `--cpus N`, `--sleep MIN` | machine size + idle window when created |
+| `--network public\|private` | ingress exposure |
+| `--enterprise` | registry image + Terraform/Helm files to review |
+| `--offline` | bundle an offline image tarball |
+| `--dry-run` | write files, print commands, change nothing |
+| `--out DIR`, `--force` | bundle output (external providers) |
+
+## `circuitflow usage [NAME] [--all]`
+
+Account credits, cycle and category breakdown, plus per-machine spend
+(running time, storage, data), retained-disk monthly cost and the
+running/storage rates. `NAME` narrows to one machine; `--all` lists every
+machine's totals.
+
+## `circuitflow open NAME` · `secrets set|list`
+
+`open` prints a machine's board/app URL, waking it if asleep. `secrets set
+MACHINE KEY` prompts for the value and stores it on the machine (0600,
+injected into deployed apps at launch); `secrets list` shows names only.
+
 ## Environment
 
 | Variable | Meaning |
@@ -92,3 +140,5 @@ non-empty existing directory.
 | `CIRCUITFLOW_LOG` / `CIRCUITFLOW_LOG_FILE` | opt-in lib logging (see [Logging](logging.md)) |
 | `CIRCUITFLOW_WEBHOOK_TOKEN` | shared-token gate for serve dialects |
 | `CIRCUITFLOW_HEADLESS=1` | `ui.*` auto-decides instead of prompting |
+| `CIRCUITFLOW_TOKEN` | Circuitry cloud sign-in token (skips `login`) |
+| `CIRCUITFLOW_API_URL` | Circuitry cloud API base (default `https://circuitry.dev`) |
