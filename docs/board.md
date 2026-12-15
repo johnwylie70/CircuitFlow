@@ -52,8 +52,9 @@ Dragging works the same in both presentations. A mouse (or pen) drags a
 card immediately; on a touch screen, **long-press a ticket to lift it**,
 drag it over the destination lane (collapsed lanes included — the ticket
 appends there), and release. Order inside a lane rearranges the same way
-in list view. The header's theme button cycles auto / light / dark; auto
-follows your OS preference. Circuitry's own board behaves identically.
+in list view. The header's theme button toggles light / dark (persisted;
+in light theme the header bar stays dark when your OS is in dark mode).
+Circuitry's own board follows the app theme instead.
 
 ## The fields that order the work
 

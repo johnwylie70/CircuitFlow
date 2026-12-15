@@ -828,8 +828,8 @@ def test_served_board_columns_collapse_reorder_composer_and_gear(tmp_path):
 
 
 def test_served_board_list_mode_theme_and_lane_tap(tmp_path):
-    # The header display switch (Board ⇄ List), the theme toggle (auto /
-    # light / dark persisted), the tap-selects-then-toggles lane contract,
+    # The header display switch (Board ⇄ List), the theme toggle (dark /
+    # light persisted), the tap-selects-then-toggles lane contract,
     # and the touch long-press drag — Circuitry parity, both themes.
     board = MemoryBoard([
         ticket("T1", title="Widget sprocket"),
@@ -842,9 +842,13 @@ def test_served_board_list_mode_theme_and_lane_tap(tmp_path):
         # Header switch + theme toggle exist; kanban is the default mode.
         assert "id='mode-kanban'" in page and "id='mode-list'" in page
         assert "id='themebtn'" in page
-        assert "data-theme='auto'" in page
-        assert "html.light" in page and "prefers-color-scheme: light" in page
+        # Two states only: dark is the default; no auto/OS following.
+        assert "data-theme='dark'" in page
+        assert "html.light" in page and "prefers-color-scheme: dark" in page
         assert "id='board'" in page and "list-mode" in page  # CSS present
+        # No explicit pick yet: the phone layout defaults to list client-side.
+        assert "const DISPLAY_MODE_EXPLICIT=false" in page
+        assert "max-width: 600px" in page and "classList.add('list-mode')" in page
         # Tap contract in the script: header tap on the selected lane toggles,
         # shelf tap on the selected lane expands, otherwise it selects.
         assert "e.target.closest('h2')&&col.classList.contains('target')" in page
@@ -860,6 +864,7 @@ def test_served_board_list_mode_theme_and_lane_tap(tmp_path):
         with _get(plant.board_url) as response:
             list_page = response.read().decode()
         assert "<div id='board' class='list-mode'>" in list_page
+        assert "const DISPLAY_MODE_EXPLICIT=true" in list_page  # the pick now persists
         assert "#board.list-mode .col .cards" in list_page
         assert "aria-pressed='true' title='List" in list_page or "mode-btn on" in list_page
         # A collapsed lane in list mode is a header-only folder (drop target),
@@ -907,10 +912,12 @@ def test_served_board_empty_states_match_circuitry(tmp_path):
             page = response.read().decode()
         assert "Nothing here yet" in page    # system lanes (Specs, Triage, ...)
         assert "Drop tickets here" in page   # custom lists (Backlog)
-        # Lanes stretch full height even when empty (an empty lane that
-        # hugs its content is no drop target); Specs' + is permanent,
-        # others reveal on hover.
-        assert "#board{display:flex;overflow-x:auto;flex:1;min-width:0;padding:.5rem;align-items:stretch}" in page
+        # Lanes hug their content height (owner reversal of the old
+        # full-height stretch): an empty lane is header + empty line, still
+        # a drop target via the whole section; a full lane caps at the board
+        # height and its cards scroll. Specs' + is permanent, others on hover.
+        assert "#board{display:flex;overflow-x:auto;flex:1;min-width:0;padding:.5rem;align-items:flex-start}" in page
+        assert "max-height:calc(100% - 2.75rem)" in page
         assert ".lane-addwrap{position:absolute;left:0;right:0;top:calc(100% + 4px)" in page  # + floats UNDER the lane
         assert ".col[data-state='specs'] .lane-add{opacity:1}" in page
         # Collapse chevron sits FIRST in the lane header, before the name.
@@ -1497,6 +1504,90 @@ def test_default_manager_groups_features_one_per_lane():
     chained = DefaultManager().plan([ticket("Y", depends_on=["X"])], 2, frozenset({"X"}))
     assert [a["ticket_id"] for a in chained] == ["Y"]
     assert chained[0]["feature"]["id"] == "Y"
+
+
+def _init_git(path):
+    subprocess.run(["git", "init", "-q", str(path)], check=True)
+    subprocess.run(["git", "-C", str(path), "config", "user.email", "t@example.com"], check=True)
+    subprocess.run(["git", "-C", str(path), "config", "user.name", "T"], check=True)
+    subprocess.run(["git", "-C", str(path), "commit", "-q", "--allow-empty", "-m", "init"], check=True)
+
+
+def test_lands_as_shared_overrides_the_worktree_policy(tmp_path):
+    # The spec's Lands-as is user data and beats the factory worktree scope:
+    # shared builds in the main checkout even under a spec-scope policy.
+    _init_git(tmp_path)
+    board = MemoryBoard([
+        ticket("SPEC-1", kind="spec", list="specs", lands_as="shared"),
+        ticket("A", parent_id="SPEC-1"),
+    ])
+    plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=2,
+                    worktrees=True, worktree_scope="spec",
+                    pipeline=[fake("build", complete())],
+                    gate="human", gate_handler=approve)
+    plant.once()
+    assert board.get("A")["worktree_decision"] is False
+    assert board.get("A")["thread_group"]["lands_as"] == "shared"
+
+
+def test_lands_as_branch_decides_the_feature_tree(tmp_path):
+    _init_git(tmp_path)
+    board = MemoryBoard([
+        ticket("SPEC-2", kind="spec", list="specs", lands_as="branch"),
+        ticket("A", parent_id="SPEC-2"),
+    ])
+    plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=2,
+                    worktrees=True,
+                    pipeline=[fake("build", complete())],
+                    gate="human", gate_handler=approve)
+    plant.once()
+    assert board.get("A")["worktree_decision"] == {
+        "key": "SPEC-2", "scope": "spec", "lands_as": "branch"}
+
+
+def test_experimental_feature_is_held_at_integrate_until_promoted(tmp_path):
+    _init_git(tmp_path)
+
+    def make_board():
+        # The spec itself is already Done (approved earlier); only its
+        # ticket walks here, so no split child muddies the last-member rule.
+        return MemoryBoard([
+            ticket("SPEC-3", kind="spec", list="done", state="done", lands_as="experimental"),
+            ticket("A", parent_id="SPEC-3"),
+        ])
+
+    def integrate(work):
+        return {"exit": "complete", "summary": "merged"}
+
+    # Not promoted: Integrate holds, named, and never runs.
+    board = make_board()
+    plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=2,
+                    pipeline=[fake("build", complete())],
+                    then=[fake("integrate", integrate)],
+                    gate="human", gate_handler=approve)
+    report = plant.once()
+    assert report["then"][0]["exit"] == "held"
+    assert "experimental" in report["then"][0]["summary"]
+
+    # Promoted at the gate (user flips Lands-as while the ticket sits in
+    # Review): the same pass now integrates.
+    board = make_board()
+    merged = []
+
+    def integrate2(work):
+        merged.append(work)
+        return {"exit": "complete", "summary": "merged"}
+
+    def promote(tickets):
+        board.update("SPEC-3", lands_as="branch")
+        return approve(tickets)
+
+    plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=2,
+                    pipeline=[fake("build", complete())],
+                    then=[fake("integrate", integrate2)],
+                    gate="human", gate_handler=promote)
+    report = plant.once()
+    assert merged and report["then"][0]["exit"] == "complete"
 
 
 def test_dead_ticket_triages_its_dependents(tmp_path):

@@ -5,8 +5,8 @@ serves one: a direct port of the Circuitry factory board (InboxEditor),
 server-rendered by this process over the same board data. Same columns in
 the same order (Specs, Issues, Jira, custom lists incl. Backlog, Triage,
 Queued, In Progress, Review, Approved, Shipped), same zinc styling
-and tints (dark by default; light via the header theme toggle or the OS
-preference), same header gestures (New ticket composer, Run/Stop, + List,
+and tints (dark by default; light via the header theme toggle), same
+header gestures (New ticket composer, Run/Stop, + List,
 the Board/List display-mode switch, the gear that slides the config panel
 in from the right, search), drag a
 card between lanes (or move it from the card menu's Move submenu — other
@@ -83,8 +83,8 @@ main{display:flex;height:calc(100vh - 45px);min-height:0}
 .brand img{border-radius:4px}
 .wordmark{font-weight:700;font-size:18px;line-height:28px;white-space:nowrap;
 background:linear-gradient(90deg,#06b6d4,#c084fc);-webkit-background-clip:text;background-clip:text;color:transparent}
-#board{display:flex;overflow-x:auto;flex:1;min-width:0;padding:.5rem;align-items:stretch}
-.col{position:relative;width:224px;flex:0 0 224px;display:flex;flex-direction:column;background:rgba(24,24,27,.4);border:1px solid rgba(63,63,70,.6);border-radius:8px;overflow:visible;max-height:calc(100% - 2.75rem);margin-bottom:2.75rem}
+#board{display:flex;overflow-x:auto;flex:1;min-width:0;padding:.5rem;align-items:flex-start}
+.col{position:relative;width:224px;flex:0 0 224px;height:auto;display:flex;flex-direction:column;background:rgba(24,24,27,.4);border:1px solid rgba(63,63,70,.6);border-radius:8px;overflow:visible;max-height:calc(100% - 2.75rem);margin-bottom:2.75rem}
 .col>h2{border-radius:8px 8px 0 0}
 .lane-addwrap{position:absolute;left:0;right:0;top:calc(100% + 4px);padding:0;z-index:3}
 .lane-add{width:100%;background:rgba(39,39,42,.6);border:1px solid rgba(63,63,70,.6);border-radius:6px;color:#a1a1aa;font-size:14px;line-height:1.4;cursor:pointer;opacity:0;transition:opacity .15s}
@@ -111,7 +111,7 @@ background:linear-gradient(90deg,#06b6d4,#c084fc);-webkit-background-clip:text;b
 .col .collapse-btn:hover{color:#d4d4d8}
 .resize{position:absolute;right:-3px;top:0;bottom:0;width:6px;cursor:col-resize;z-index:2}
 .resize:hover{background:rgba(144,170,228,.4)}
-.cards{position:relative;padding:.375rem;display:flex;flex-direction:column;gap:.375rem;overflow-y:auto;flex:1}
+.cards{position:relative;padding:.375rem;display:flex;flex-direction:column;gap:.375rem;overflow-y:auto;flex:1;min-height:0}
 .card{background:rgba(39,39,42,.6);border:1px solid rgba(63,63,70,.7);border-radius:6px;padding:.5rem;cursor:grab;font-size:12px;color:#e4e4e7}
 .card[data-id]{touch-action:none}
 .card:active{cursor:grabbing} .card:hover{border-color:#52525b}
@@ -140,7 +140,7 @@ background:linear-gradient(90deg,#06b6d4,#c084fc);-webkit-background-clip:text;b
 .reviews button{font-size:10px;padding:.15rem .4rem;border:0;border-radius:4px;cursor:pointer;font-weight:500}
 .approve{background:rgba(152,190,132,.2);color:#98BE84} .approve:hover{background:rgba(152,190,132,.3)}
 .reject{background:rgba(229,168,128,.15);color:#E5A880} .reject:hover{background:rgba(229,168,128,.25)}
-.shelf{width:28px;flex:0 0 28px;background:rgba(39,39,42,.4);border:1px solid rgba(63,63,70,.6);border-radius:6px;cursor:pointer;display:flex;flex-direction:column;align-items:center;padding:.5rem 0;gap:.5rem;color:#a1a1aa}
+.shelf{align-self:stretch;width:28px;flex:0 0 28px;background:rgba(39,39,42,.4);border:1px solid rgba(63,63,70,.6);border-radius:6px;cursor:pointer;display:flex;flex-direction:column;align-items:center;padding:.5rem 0;gap:.5rem;color:#a1a1aa}
 .shelf:hover{background:rgba(39,39,42,.7)}
 .shelf .vname{writing-mode:vertical-rl;transform:rotate(180deg);font-size:11px;font-weight:600;white-space:nowrap}
 .shelf .cnt{font-size:10px;color:#71717a} .shelf .attn{width:6px;height:6px;border-radius:50%;background:#FDE89A}
@@ -251,9 +251,9 @@ main.below{flex-direction:column} main.below #preview{width:auto;height:42%;flex
 .shelf.target{border-color:#90AAE4;color:#f4f4f5}
 .touch-ghost{position:fixed;z-index:9999;pointer-events:none;max-width:280px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:7px 12px;border-radius:8px;background:#27272a;border:1.5px solid #90AAE4;color:#f4f4f5;font:600 12px/1.2 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.45)}
 .card.drag-armed{outline:2px solid #90AAE4}
-/* LIGHT THEME: html.light (the head script resolves data-theme + the OS
-   preference before first paint; the header toggle cycles auto/light/dark
-   and persists boardTheme). Dark above stays the default. */
+/* LIGHT THEME: html.light (the head script sets it from data-theme before
+   first paint; the header toggle flips dark/light and persists boardTheme).
+   Dark above is the default state. */
 html.light{color-scheme:light}
 html.light body{background:#f4f4f6;color:#27272a}
 html.light *{scrollbar-color:#c1c5cb #f1f3f4}
@@ -352,6 +352,21 @@ html.light .prio{font-weight:700}
 html.light .badge{color:#8a5a20;background:rgba(245,197,66,.25)}
 html.light .search-error{color:#92400e}
 html.light .split-error{color:#b91c1c}
+/* In light theme the header may stay dark when the OS/browser chrome is
+   dark (owner): the board goes light, the chrome bar keeps the dark zinc. */
+@media (prefers-color-scheme: dark){
+  html.light header{background:#18181b;border-bottom-color:rgba(63,63,70,.6)}
+  html.light header .btn{background:#27272a;color:#d4d4d8;border-color:rgba(63,63,70,.6)}
+  html.light header .btn:hover{background:#3f3f46}
+  html.light header .iconbtn{color:#71717a}
+  html.light header .iconbtn:hover{color:#d4d4d8}
+  html.light header .iconbtn.on{background:rgba(63,63,70,.7);color:#f4f4f5}
+  html.light header .mode-switch{border-color:rgba(63,63,70,.8)}
+  html.light header .mode-btn{background:#27272a;color:#a1a1aa}
+  html.light header .mode-btn+#mode-list{border-left-color:rgba(63,63,70,.8)}
+  html.light header .mode-btn.on{background:#3f3f46;color:#f4f4f5}
+  html.light header #composer textarea{background:rgba(39,39,42,.6);border-color:rgba(63,63,70,.7);color:#e4e4e7}
+}
 """.strip()
 
 _JS = r"""
@@ -483,22 +498,31 @@ function setDisplayMode(m){
   fetch('/api/prefs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({displayMode:m})}).then(()=>location.reload());}
 document.getElementById('mode-kanban')?.addEventListener('click',()=>setDisplayMode('kanban'));
 document.getElementById('mode-list')?.addEventListener('click',()=>setDisplayMode('list'));
+// Phone layout (<=600px, the same cutoff as the phone CSS below) defaults
+// to list until the user picks explicitly with the switch (persisted);
+// any explicit pick wins on every device.
+if(typeof DISPLAY_MODE_EXPLICIT!=='undefined'&&!DISPLAY_MODE_EXPLICIT&&window.matchMedia('(max-width: 600px)').matches){
+  document.getElementById('board')?.classList.add('list-mode');
+  const mk=document.getElementById('mode-kanban'),ml=document.getElementById('mode-list');
+  if(mk){mk.classList.remove('on');mk.setAttribute('aria-pressed','false');}
+  if(ml){ml.classList.add('on');ml.setAttribute('aria-pressed','true');}}
 const themeBtn=document.getElementById('themebtn');
+// Two states only: dark / light (persisted boardTheme). No auto. The icon is
+// a subtle stroke glyph like the gear/search buttons, not an emoji.
+const themeIconSun="<svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='4'/><path d='M12 2v2'/><path d='M12 20v2'/><path d='m4.93 4.93 1.41 1.41'/><path d='m17.66 17.66 1.41 1.41'/><path d='M2 12h2'/><path d='M20 12h2'/><path d='m6.34 17.66-1.41 1.41'/><path d='m19.07 4.93-1.41 1.41'/></svg>";
+const themeIconMoon="<svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z'/></svg>";
 function paintThemeBtn(){
-  const t=document.documentElement.dataset.theme||'auto';
-  if(themeBtn){themeBtn.textContent=t==='light'?'☀':t==='dark'?'🌙':'◐';themeBtn.title='Theme: '+t+' — click to change';}}
+  const t=document.documentElement.dataset.theme==='light'?'light':'dark';
+  if(themeBtn){themeBtn.innerHTML=t==='light'?themeIconSun:themeIconMoon;themeBtn.title='Theme: '+t+' — click for '+(t==='light'?'dark':'light');}}
 function applyTheme(){
-  const t=document.documentElement.dataset.theme||'auto';
-  const light=t==='light'||(t!=='dark'&&window.matchMedia('(prefers-color-scheme: light)').matches);
+  const light=document.documentElement.dataset.theme==='light';
   document.documentElement.classList.toggle('light',light);
   document.documentElement.style.colorScheme=light?'light':'dark';
   paintThemeBtn();}
 themeBtn?.addEventListener('click',()=>{
-  const cur=document.documentElement.dataset.theme||'auto';
-  const nxt=cur==='auto'?'light':cur==='light'?'dark':'auto';
+  const nxt=document.documentElement.dataset.theme==='light'?'dark':'light';
   document.documentElement.dataset.theme=nxt;applyTheme();
   fetch('/api/prefs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({theme:nxt})});});
-try{window.matchMedia('(prefers-color-scheme: light)').addEventListener('change',applyTheme);}catch(_){}
 applyTheme();
 // Bottom-of-lane + (Jira-style): an inline title input opens in the lane;
 // Enter creates the ticket there, Esc cancels.
@@ -995,9 +1019,15 @@ class BoardConfig:
         value = self.get("boardDisplayMode")
         return value if value in ("list", "kanban") else "kanban"
 
+    def board_display_mode_explicit(self) -> bool:
+        # True once the user picked a mode with the header switch. Until
+        # then the phone layout defaults to list (client-side boot rule).
+        return self.get("boardDisplayMode") in ("list", "kanban")
+
     def board_theme(self) -> str:
-        value = self.get("boardTheme")
-        return value if value in ("auto", "light", "dark") else "auto"
+        # Two states only (owner): stored "light" stays light; anything else
+        # (including a legacy "auto") is dark.
+        return "light" if self.get("boardTheme") == "light" else "dark"
 
     def column_order(self) -> List[str]:
         raw = self.get("columnOrder")
@@ -1477,7 +1507,10 @@ class BoardServer:
                                % (" on" if display_mode == "kanban" else "", "true" if display_mode == "kanban" else "false",
                                   " on" if display_mode == "list" else "", "true" if display_mode == "list" else "false"))
                 theme_btn = ("<button type='button' id='themebtn' class='iconbtn' style='margin-left:0' "
-                             "title='Theme: auto — click to change' aria-label='Theme'>◐</button>")
+                             "title='Theme: dark — click for light' aria-label='Theme'>"
+                             "<svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' "
+                             "stroke-width='2' stroke-linecap='round' stroke-linejoin='round'>"
+                             "<path d='M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z'/></svg></button>")
                 return "".join([
                     "<header>",
                     "<a class='brand' href='/' title='%s board'><img src='/logo.png' width='22' height='22' alt='CircuitFlow logo'>"
@@ -1513,17 +1546,17 @@ class BoardServer:
                 # all: without it a real phone lays out at ~980px and the
                 # max-width:600px rules below never fire (owner, 2026-12-13:
                 # "didn't see responsive layout" on the actual device).
-                # The pre-paint script resolves the persisted theme preference
-                # (auto = follow the OS) into the `light` class before CSS
-                # paints, so a light board never flashes dark on load.
+                # The pre-paint script puts the `light` class on before CSS
+                # paints (two states: dark / light), so a light board never
+                # flashes dark on load.
                 return ("<!doctype html><html data-theme='%s'><head><meta charset='utf-8'>"
                         "<meta name='viewport' content='width=device-width, initial-scale=1'>"
-                        "<script>(function(){var t=document.documentElement.dataset.theme;"
-                        "if(t==='light'||(t!=='dark'&&window.matchMedia('(prefers-color-scheme: light)').matches))"
+                        "<script>(function(){if(document.documentElement.dataset.theme==='light')"
                         "document.documentElement.classList.add('light');})();</script>"
                         "<title>%s</title><style>%s</style></head><body>%s"
-                        "<script>const COLLAPSED=%s;const STATIONS=%s;</script>%s</body></html>"
+                        "<script>const COLLAPSED=%s;const STATIONS=%s;const DISPLAY_MODE_EXPLICIT=%s;</script>%s</body></html>"
                         % (_esc(server.config.board_theme()), _esc(title), _CSS, body, collapsed, json.dumps(server.station_names),
+                           "true" if server.config.board_display_mode_explicit() else "false",
                            ("<script>%s</script>" % js) if js else ""))
 
             # -- board ---------------------------------------------------------
@@ -2159,7 +2192,7 @@ class BoardServer:
                         values["targetColumn"] = patch["target"]
                     if patch.get("displayMode") in ("list", "kanban"):
                         values["boardDisplayMode"] = patch["displayMode"]
-                    if patch.get("theme") in ("auto", "light", "dark"):
+                    if patch.get("theme") in ("light", "dark"):
                         values["boardTheme"] = patch["theme"]
                     if values:
                         server.config.save(values)
