@@ -729,6 +729,10 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(
         prog="circuitflow",
         description="Run or inspect a circuitflow Python file standalone.")
+    # Undocumented: talk to a local Circuitry dev server instead of staging
+    # (e.g. `circuitflow --local machine list`, or --local=http://localhost:3017/wt).
+    parser.add_argument("--local", nargs="?", const="http://localhost:3001", default=None,
+                        metavar="URL", help=argparse.SUPPRESS)
     sub = parser.add_subparsers(dest="command", required=True)
 
     run_parser = sub.add_parser("run", help="run the file's @flow function")
@@ -890,6 +894,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     s_list.add_argument("machine")
 
     args = parser.parse_args(argv)
+    if getattr(args, "local", None):
+        os.environ["CIRCUITFLOW_LOCAL"] = args.local
     if args.command == "run":
         return _cmd_run(args)
     if args.command == "new":

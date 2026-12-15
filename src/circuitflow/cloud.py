@@ -33,6 +33,10 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 DEFAULT_API_URL = "https://circuitry.dev"
+# Undocumented local-dev override: point the CLI at a local Circuitry dev
+# server instead of rebuilding staging. `circuitflow --local …` or
+# CIRCUITFLOW_LOCAL=http://localhost:3017/some-worktree.
+LOCAL_API_URL = "http://localhost:3001"
 APP_ROOT = "app/circuitflow-apps"  # sandbox writeFiles root (see orchestrator WORKDIR)
 
 
@@ -96,6 +100,9 @@ def api_base() -> str:
     env = os.environ.get("CIRCUITFLOW_API_URL")
     if env:
         return env.rstrip("/")
+    local = os.environ.get("CIRCUITFLOW_LOCAL")
+    if local:
+        return (local if "://" in local else LOCAL_API_URL).rstrip("/")
     return str(load_creds().get("api_url") or DEFAULT_API_URL).rstrip("/")
 
 
@@ -179,7 +186,11 @@ def login(no_browser: bool = False, timeout_sec: int = 600) -> dict:
             token = str(poll.get("token") or "")
             if not token:
                 raise CliError("Approval finished but no token came back. Run `circuitflow login` again.")
-            save_creds({"token": token, "api_url": base})
+            # Never persist a localhost API URL: a local login must not make
+            # later non-local commands keep talking to the dev server.
+            stored_base = DEFAULT_API_URL if base.startswith(
+                ("http://localhost", "http://127.0.0.1")) else base
+            save_creds({"token": token, "api_url": stored_base})
             # Re-login replaces: revoke the token this machine held before, so
             # overwritten credentials do not stay valid forever. Best-effort —
             # the new sign-in already succeeded either way.

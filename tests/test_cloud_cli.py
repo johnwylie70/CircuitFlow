@@ -264,6 +264,35 @@ def test_save_creds_repairs_dir_permissions(creds_file):
     assert stat.S_IMODE(os.stat(creds_file).st_mode) == 0o600
 
 
+def test_api_base_local_override_precedence(creds_file, monkeypatch):
+    cloud.save_creds({"token": "t", "api_url": "https://staging.example"})
+    monkeypatch.delenv("CIRCUITFLOW_API_URL", raising=False)
+    monkeypatch.delenv("CIRCUITFLOW_LOCAL", raising=False)
+    assert cloud.api_base() == "https://staging.example"
+    monkeypatch.setenv("CIRCUITFLOW_LOCAL", "1")
+    assert cloud.api_base() == "http://localhost:3001"
+    monkeypatch.setenv("CIRCUITFLOW_LOCAL", "http://localhost:3017/wt")
+    assert cloud.api_base() == "http://localhost:3017/wt"
+    monkeypatch.setenv("CIRCUITFLOW_API_URL", "https://elsewhere.example/")
+    assert cloud.api_base() == "https://elsewhere.example"
+
+
+def test_login_does_not_persist_localhost_api_url(creds_file, monkeypatch):
+    def fake_request(method, path, body=None, token=None, base=None):
+        if method == "POST":
+            return {"device_code": "devL", "user_code": "LOCAL-1234",
+                    "verification_url": "http://localhost:3001/cli-auth?code=LOCAL-1234",
+                    "interval": 0}
+        return {"status": "approved", "token": "cft_local"}
+
+    monkeypatch.setattr(cloud, "_request", fake_request)
+    monkeypatch.setattr(cloud.time, "sleep", lambda _s: None)
+    monkeypatch.setenv("CIRCUITFLOW_LOCAL", "1")
+    out = cloud.login(no_browser=True)
+    assert out["api_url"] == "http://localhost:3001"  # where it signed in…
+    assert cloud.load_creds()["api_url"] == cloud.DEFAULT_API_URL  # …not persisted
+
+
 def test_require_token_message(creds_file, monkeypatch):
     monkeypatch.delenv("CIRCUITFLOW_TOKEN", raising=False)
     with pytest.raises(cloud.CliError) as excinfo:
