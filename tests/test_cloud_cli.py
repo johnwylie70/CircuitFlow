@@ -100,6 +100,9 @@ def test_provider_deploy_aws_lambda_template(flow_file, tmp_path):
     assert result["status"] == "dry-run"
     assert "AWS::Serverless::HttpApi" in (out / "template.yaml").read_text(encoding="utf-8")
     assert (out / "handler.py").is_file()
+    # Non-interactive deploy (guided prompts would hang a scripted run).
+    assert any("--no-confirm-changeset" in c for c in result["commands"])
+    assert "--guided" not in " ".join(result["commands"])
 
 
 def test_provider_deploy_gcp_dockerfile(flow_file, tmp_path):

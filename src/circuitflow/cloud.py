@@ -962,8 +962,12 @@ def provider_deploy(kind: str, file: str, provider: str, target: str = "fastapi"
             warnings.append("AWS CLI is not signed in. Run `aws sso login` or `aws configure` first.")
         if kind == "api" and target == "lambda":
             extra = {"template.yaml": SAM_TEMPLATE}
-            commands = ["sam build", "sam deploy --guided --region %s" % cfg["region"]]
-            cleanup = "sam delete --region %s" % cfg["region"]
+            # Non-interactive: --guided prompts, which no script (or user
+            # coming back to a finished deploy) can answer after the fact.
+            commands = ["sam build",
+                        "sam deploy --no-confirm-changeset --resolve-s3 --region %s "
+                        "--stack-name %s --capabilities CAPABILITY_IAM" % (cfg["region"], display)]
+            cleanup = "sam delete --stack-name %s --region %s --no-prompts" % (display, cfg["region"])
         else:
             if not execution_role or not task_role or not infrastructure_role:
                 warnings.append("ECS Express Mode needs --execution-role, --task-role and "
@@ -1051,7 +1055,11 @@ def provider_deploy(kind: str, file: str, provider: str, target: str = "fastapi"
                 argv.append("--context"); argv.append(context)
             code, tail = _run_provider_cli(argv)
         elif provider == "aws" and kind == "api" and target == "lambda":
-            code, tail = _run_provider_cli(["sam", "deploy", "--guided", "--region", resolved["region"]])
+            code, tail = 0, ""
+            for cmd in commands:
+                code, tail = _run_provider_cli(shlex.split(cmd))
+                if code != 0:
+                    break
         else:
             code, tail = _run_provider_cli(shlex.split(commands[0]))
             if code == 0 and provider == "azure" and len(commands) > 1:
