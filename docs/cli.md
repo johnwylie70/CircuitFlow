@@ -84,7 +84,7 @@ factories) as JSON — structure without executing flow bodies.
 Scaffold a runnable flow project (`flow.py` + `README.md`). Refuses a
 non-empty existing directory.
 
-## `circuitflow login` · `logout` · `whoami`
+## `circuitflow login` · `logout` · `token` · `whoami`
 
 Sign in to Circuitry cloud: opens the browser (Google or Apple), you approve
 the code, the CLI stores its token at `~/.circuitflow/credentials.json`
@@ -92,7 +92,8 @@ the code, the CLI stores its token at `~/.circuitflow/credentials.json`
 token it replaces on this machine. List and revoke tokens in Circuitry
 Settings → CLI tokens. For CI, copy the token into your secret store as
 `CIRCUITFLOW_TOKEN` (see [Deploying](deploy.md#in-ci)) — treat it like a
-password.
+password. `circuitflow token` prints the current token for saving into
+a CI secret or environment; login itself never prints it.
 
 ## `circuitflow machine …`
 

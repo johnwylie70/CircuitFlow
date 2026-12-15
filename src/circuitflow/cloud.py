@@ -201,10 +201,26 @@ def login(no_browser: bool = False, timeout_sec: int = 600) -> dict:
                     replaced = True
                 except CliError:
                     pass
-            return {"status": "signed_in", "api_url": base, "replaced_previous": replaced}
+            return {"status": "signed_in", "api_url": base, "replaced_previous": replaced,
+                    "hint": "Token saved at ~/.circuitflow/credentials.json (mode 0600). "
+                            "For CI/env use run `circuitflow token`, or mint one in "
+                            "Circuitry Settings → CLI tokens."}
         if status in ("denied", "expired"):
             raise CliError("Sign-in %s before it was approved. Run `circuitflow login` again." % status)
     raise CliError("Sign-in timed out. Run `circuitflow login` again.")
+
+
+def print_token() -> str:
+    """The current token, for saving into a CI secret / env var.
+
+    Deliberately a separate, explicit command: login itself never prints the
+    token (terminal scrollback and CI logs are no place for it), but the
+    env-var path needs a supported way to read it back.
+    """
+    token = current_token()
+    if not token:
+        raise CliError("Not signed in. Run `circuitflow login` first.")
+    return token
 
 
 def logout() -> dict:

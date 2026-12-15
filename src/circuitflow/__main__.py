@@ -646,6 +646,13 @@ def _cmd_cloud(args) -> int:
         return _cloud_call(cloud.login, no_browser=args.no_browser)
     if command == "logout":
         return _cloud_call(cloud.logout)
+    if command == "token":
+        try:
+            print(cloud.print_token())
+        except cloud.CliError as exc:
+            print(json.dumps({"error": str(exc)}))
+            return 1
+        return 0
     if command == "whoami":
         return _cloud_call(cloud.whoami)
     if command == "open":
@@ -837,6 +844,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     login_parser = sub.add_parser("login", help="sign in to Circuitry cloud (Google or Apple)")
     login_parser.add_argument("--no-browser", action="store_true", help="print the URL instead of opening it")
     sub.add_parser("logout", help="sign out and forget the token on this machine")
+    sub.add_parser("token", help="print the current token (for CIRCUITFLOW_TOKEN in CI/env)")
     sub.add_parser("whoami", help="show the signed-in account")
 
     machine_parser = sub.add_parser("machine", help="Circuitry cloud machines")
@@ -914,7 +922,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         return _cmd_worker(args)
     if args.command == "bundle":
         return _cmd_bundle(args)
-    if args.command in ("login", "logout", "whoami", "machine", "deploy", "factory", "open", "secrets", "usage"):
+    if args.command in ("login", "logout", "token", "whoami", "machine", "deploy", "factory", "open", "secrets", "usage"):
         return _cmd_cloud(args)
     if args.command == "fleet":
         if args.fleet_command == "deploy":

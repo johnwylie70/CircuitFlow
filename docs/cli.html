@@ -188,8 +188,9 @@ factories) as JSON — structure without executing flow bodies.</p>
 id="circuitflow-new-name---dir-dir"><code>circuitflow new NAME [--dir DIR]</code></h2>
 <p>Scaffold a runnable flow project (<code>flow.py</code> +
 <code>README.md</code>). Refuses a non-empty existing directory.</p>
-<h2 id="circuitflow-login-logout-whoami"><code>circuitflow login</code>
-· <code>logout</code> · <code>whoami</code></h2>
+<h2
+id="circuitflow-login-logout-token-whoami"><code>circuitflow login</code>
+· <code>logout</code> · <code>token</code> · <code>whoami</code></h2>
 <p>Sign in to Circuitry cloud: opens the browser (Google or Apple), you
 approve the code, the CLI stores its token at
 <code>~/.circuitflow/credentials.json</code> (mode 0600). Tokens expire
@@ -197,7 +198,9 @@ after 90 days; re-running <code>login</code> revokes the token it
 replaces on this machine. List and revoke tokens in Circuitry Settings →
 CLI tokens. For CI, copy the token into your secret store as
 <code>CIRCUITFLOW_TOKEN</code> (see <a
-href="deploy.html#in-ci">Deploying</a>) — treat it like a password.</p>
+href="deploy.html#in-ci">Deploying</a>) — treat it like a password.
+<code>circuitflow token</code> prints the current token for saving into
+a CI secret or environment; login itself never prints it.</p>
 <h2 id="circuitflow-machine"><code>circuitflow machine …</code></h2>
 <p>Your Circuitry cloud machines:
 <code>create NAME [--cpus 1|2|4] [--sleep MIN]</code>,

@@ -293,6 +293,15 @@ def test_login_does_not_persist_localhost_api_url(creds_file, monkeypatch):
     assert cloud.load_creds()["api_url"] == cloud.DEFAULT_API_URL  # …not persisted
 
 
+def test_print_token_from_file_and_env(creds_file, monkeypatch):
+    with pytest.raises(cloud.CliError):
+        cloud.print_token()
+    cloud.save_creds({"token": "cft_file"})
+    assert cloud.print_token() == "cft_file"
+    monkeypatch.setenv("CIRCUITFLOW_TOKEN", "cft_env")
+    assert cloud.print_token() == "cft_env"
+
+
 def test_require_token_message(creds_file, monkeypatch):
     monkeypatch.delenv("CIRCUITFLOW_TOKEN", raising=False)
     with pytest.raises(cloud.CliError) as excinfo:

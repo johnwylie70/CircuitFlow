@@ -31,8 +31,8 @@ device that holds the token.
 
 ```bash
 # on your own machine, once:
-circuitflow login                                      # token lands in ~/.circuitflow/credentials.json
-# then store that token as a CI secret named CIRCUITFLOW_TOKEN.
+circuitflow login                                      # token saved in ~/.circuitflow/credentials.json
+circuitflow token                                      # prints it, for saving into CI below
 # Treat it like a password: it can deploy machines and spend credits.
 # Mint a read-only one instead if the job only checks status:
 # Circuitry Settings → CLI tokens → Create → Read-only.
