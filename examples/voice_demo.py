@@ -59,7 +59,9 @@ def log(message: str) -> None:
 @proc(description="Look up an order by its ID. Use when the user mentions an order number.")
 def lookup_order(orderId: str) -> dict:
     """Look up an order by ID."""
+    # node: Log Lookup ->
     log(f"  [TOOL] lookup_order({orderId!r})")
+    # node: Order ->
     return {"orderId": orderId, "status": "shipped Tuesday"}
 
 
@@ -124,8 +126,9 @@ def voice_turn(input: dict) -> dict:
 
 @flow
 def restart_worker(input: dict) -> dict:
-    """Restart a named worker (a whole flow, called as a tool)."""
+    # node: Restart ->
     log(f"  [FLOW TOOL] restart_worker({input.get('name')!r}) executed")
+    # node: Restarted ->
     return {"restarted": input.get("name")}
 
 
@@ -225,11 +228,3 @@ def main(argv=None) -> int:
 #          spoken playback. The __main__ guard belongs to this path only.
 if __name__ == "__main__":
     raise SystemExit(main())
-
-LAYOUT = {
-    "voice_turn": {
-        "__start__": {"pos": [0, 5]},
-        "Respond": {"pos": [520, 296]},
-        "restart_worker": {"pos": [1109, -7]},
-    },
-}
