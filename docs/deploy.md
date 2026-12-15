@@ -43,23 +43,72 @@ circuitflow usage
 
 ## Your cloud account
 
+Deploy runs in four steps, in this order: find your sign-in, pick the
+account/project/region, write the bundle + provider config, then run the
+provider's own CLI with your sign-in. `--dry-run` stops after step three
+and prints the resolved account, target and commands. Nothing is created
+until you drop `--dry-run`.
+
+Every external deploy result names its cleanup command. Run it when done —
+services left running are billed around the clock (scale-to-zero APIs are
+the exception: they cost nothing asleep).
+
+### Google Cloud (Cloud Run)
+
 ```bash
+gcloud auth login                                            # once, in your browser
+gcloud config set project my-project                         # or pass --project
 circuitflow deploy triage.py --provider gcp --region europe-west2
-circuitflow deploy triage.py --provider aws --region eu-west-1
-circuitflow deploy triage.py --provider azure --region westeurope
-circuitflow deploy triage.py --provider kubernetes --namespace bots
-circuitflow factory deploy my_factory.py --provider aws --enterprise
-circuitflow fleet deploy fleet.py --provider gcp --enterprise
+circuitflow factory deploy my_factory.py --provider gcp --job   # run-once: no idle bill
+gcloud run services delete triage-test --region europe-west2 --quiet   # cleanup (or use the printed cleanup)
 ```
 
-Sign in to your provider first (`aws sso login`, `gcloud auth login`,
-`az login`). Deploy builds the image and writes the provider's config
-(Dockerfile, Terraform, Helm values) into the bundle for you to review;
-`--dry-run` prints everything and changes nothing.
+Targets: `--project` (default: gcloud config), `--region` (default: gcloud
+config, else `us-central1`), `--service` via `--name`. APIs scale to zero.
+A factory as a standing service needs `--min-instances 1` (always-on,
+billed) or it sleeps between requests — `--job` runs one pass and stops.
+
+### Azure (Container Apps)
 
 ```bash
-circuitflow deploy triage.py --provider gcp --dry-run
+az login                                                       # once, in your browser
+circuitflow deploy triage.py --provider azure --location westeurope
+circuitflow deploy triage.py --provider azure --subscription <id> --resource-group my-rg
+az containerapp delete --name triage --resource-group triage-rg --yes   # cleanup
+az group delete --name triage-rg --yes                                  # if this deploy created the group
 ```
+
+Targets: `--subscription` (default: az default), `--resource-group`
+(default: `<service>-rg`, created if missing), `--environment` (default:
+`<service>-env`, created if missing), `--location` (default `eastus`).
+APIs scale to zero; factories need `--min-instances 1` to stay up.
+
+### AWS
+
+```bash
+aws sso login        # or: aws configure   (a deploy-capable keypair — an SES-only key cannot deploy)
+circuitflow deploy triage.py --provider aws --target lambda --region eu-west-2   # SAM: Lambda + HTTP API
+circuitflow factory deploy my_factory.py --provider aws --enterprise \
+  --execution-role <arn> --task-role <arn> --infrastructure-role <arn>            # ECS Express Mode
+sam delete --region eu-west-2                                                    # cleanup (lambda target)
+```
+
+Lambda target needs no roles from you (SAM creates the execution role).
+ECS Express Mode needs all three IAM role ARNs from your account — without
+them the files are written and the missing flags are named, nothing runs.
+
+### Kubernetes (any cluster)
+
+```bash
+kubectl config use-context my-cluster
+circuitflow deploy triage.py --provider kubernetes --namespace bots \
+  --image 123456789012.dkr.ecr.eu-west-2.amazonaws.com/triage:latest
+kubectl delete -n bots -f k8s.yaml        # cleanup (written into the bundle)
+```
+
+Targets: `--context`, `--namespace`, `--image` (a registry path you pushed
+to first — the placeholder image name warns until you pass a real one).
+Works on EKS/GKE/AKS/ACK/OKE/OpenShift and local clusters alike.
 
 ## Options
 
@@ -69,7 +118,16 @@ circuitflow deploy triage.py --provider gcp --dry-run
 | `--target`            | `fastapi` `flask` `django` `starlette` `lambda` `stdlib`   |
 | `--region`            | provider region, e.g. `eu-west-1`                        |
 | `--network`           | `public` (default) or `private` (no public endpoint)     |
-| `--enterprise`        | image to your registry + Terraform/Helm config to review |
+| `--project`           | GCP project (default: gcloud config)                    |
+| `--subscription`      | Azure subscription (default: az default)                |
+| `--resource-group`    | Azure resource group (default: `<name>-rg`)             |
+| `--environment`       | Azure Container Apps environment                        |
+| `--image`             | registry image path, e.g. ECR/GAR/ACR                    |
+| `--min-instances`     | warm instances (0 = scale to zero; factories need 1)     |
+| `--job`               | run-once job instead of a standing service              |
+| `--context`           | kubectl context                                          |
+| `--execution-role` etc. | AWS ECS Express IAM role ARNs                         |
+| `--enterprise`        | image to your registry + config files for review         |
 | `--offline`           | bundle image tarballs + chart; no network needed         |
 | `--machine`           | Circuitry cloud machine to deploy onto                   |
 | `--cpus`, `--sleep`   | machine size and idle minutes before sleep               |

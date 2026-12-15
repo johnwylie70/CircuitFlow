@@ -618,6 +618,18 @@ def _add_deploy_args(parser) -> None:
                         help="image to your registry + config files for review (external providers)")
     parser.add_argument("--offline", action="store_true",
                         help="bundle an offline image tarball instead of deploying")
+    parser.add_argument("--project", default=None, help="GCP project id (default: gcloud config)")
+    parser.add_argument("--subscription", default=None, help="Azure subscription id/name (default: az default)")
+    parser.add_argument("--resource-group", default=None, help="Azure resource group (default: <name>-rg)")
+    parser.add_argument("--environment", default=None, help="Azure Container Apps environment (default: <name>-env)")
+    parser.add_argument("--image", default=None, help="container image with registry, e.g. 123.dkr.ecr.eu-west-2.amazonaws.com/myapp:latest")
+    parser.add_argument("--min-instances", type=int, default=0, dest="min_instances",
+                        help="minimum warm instances/replicas (0 = scale to zero; factories need 1 to stay up)")
+    parser.add_argument("--job", action="store_true", help="run-once job instead of a standing service (factories)")
+    parser.add_argument("--context", default=None, help="kubectl context (kubernetes provider)")
+    parser.add_argument("--execution-role", default=None, help="AWS ECS Express execution role ARN")
+    parser.add_argument("--task-role", default=None, help="AWS ECS Express task role ARN")
+    parser.add_argument("--infrastructure-role", default=None, help="AWS ECS Express infrastructure role ARN")
     parser.add_argument("--out", default=None, help="bundle output directory (external providers)")
     parser.add_argument("--force", action="store_true", help="allow a non-empty output directory")
     parser.add_argument("--dry-run", action="store_true", dest="dry_run",
@@ -729,7 +741,12 @@ def _cmd_deploy(args, top: str) -> int:
         cloud.provider_deploy, kind=kind, file=file, provider=provider,
         target=args.target, entry=args.entry, region=args.region, name=args.name,
         namespace=args.namespace, out=args.out, dry_run=args.dry_run,
-        force=args.force, offline=args.offline, enterprise=args.enterprise)
+        force=args.force, offline=args.offline, enterprise=args.enterprise,
+        project=args.project, subscription=args.subscription,
+        resource_group=args.resource_group, environment=args.environment,
+        image=args.image, min_instances=args.min_instances, job=args.job,
+        context=args.context, execution_role=args.execution_role,
+        task_role=args.task_role, infrastructure_role=args.infrastructure_role)
 
 
 def main(argv: Optional[List[str]] = None) -> int:

@@ -698,6 +698,16 @@ def machine_logs(name: str, machine: Optional[str]) -> dict:
 
 # --------------------------------------------------------------------------
 # your-cloud providers (aws / gcp / azure / kubernetes)
+#
+# The shape, learned the hard way: a provider is never "just deploy". Every
+# one needs (1) its CLI installed, (2) a sign-in, (3) an account/project
+# picked, (4) a target service picked (or created), and (5) a cleanup path
+# that does notleave money running. provider_deploy does those in order:
+# discover READ-ONLY first (account, project, region), resolve the target
+# from flags > provider config > named error, write the bundle + provider
+# config files, and only then run the provider CLI — with the user's own
+# sign-in, never ours. The result JSON always carries the resolved
+# account/target and the exact cleanup command.
 # --------------------------------------------------------------------------
 
 DOCKERFILE_API = """FROM python:3.12-slim
@@ -709,7 +719,7 @@ CMD {cmd}
 """
 
 DOCKERFILE_FACTORY = """FROM python:3.12-slim
-RUN apt-get update && apt-get install -y --no-install-recommends git \\
+RUN apt-get update && apt-get install -y --no-install-recommends git \
  && rm -rf /var/lib/apt/lists/*
 RUN pip install --no-cache-dir "circuitflow[postgres]"
 WORKDIR /app
@@ -722,12 +732,85 @@ def _api_port(target: str) -> int:
     return DIALECT_PORTS.get(target, 8000)
 
 
+def _kind_port(kind: str, target: str) -> int:
+    if kind == "api":
+        return _api_port(target)
+    return 8000 if kind == "factory" else 8100
+
+
 def _api_cmd(target: str) -> str:
-    if target == "flask":
-        return '["python", "app.py"]'
-    if target == "stdlib":
+    if target in ("flask", "stdlib"):
         return '["python", "app.py"]'
     return '["python", "-m", "uvicorn", "app:app", "--host", "0.0.0.0", "--port", "%d"]' % _api_port(target)
+
+
+def _capture(argv: List[str], timeout: int = 60) -> str:
+    """Run a read-only discovery command; stdout stripped, or "" on any failure."""
+    try:
+        proc = subprocess.run(argv, capture_output=True, text=True, timeout=timeout)
+        return (proc.stdout or "").strip() if proc.returncode == 0 else ""
+    except Exception:
+        return ""
+
+
+def _run_provider_cli(cmd: List[str]) -> Tuple[int, str]:
+    try:
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=1800)
+    except OSError as exc:
+        return 127, str(exc)
+    out = (proc.stdout or "") + (proc.stderr or "")
+    return proc.returncode, out.strip()[-2000:]
+
+
+def _discover_gcp(project: Optional[str], region: Optional[str]) -> Dict[str, Any]:
+    cli = shutil.which("gcloud")
+    account = _capture([cli, "auth", "list", "--filter=status:ACTIVE", "--format=value(account)"]) if cli else ""
+    if not project and cli:
+        project = _capture([cli, "config", "get-value", "project"])
+    if not region and cli:
+        region = (_capture([cli, "config", "get-value", "run/region"])
+                  or _capture([cli, "config", "get-value", "compute/region"]))
+    return {"cli": cli, "account": account, "project": project or "",
+            "region": region or "us-central1"}
+
+
+def _discover_azure(subscription: Optional[str], location: Optional[str]) -> Dict[str, Any]:
+    cli = shutil.which("az")
+    account = ""
+    if cli and not subscription:
+        raw = _capture([cli, "account", "show", "--output", "json"])
+        try:
+            parsed = json.loads(raw) if raw else {}
+            subscription = parsed.get("id") or ""
+            account = parsed.get("name") or ""
+        except Exception:
+            pass
+    elif cli and subscription:
+        raw = _capture([cli, "account", "show", "--subscription", subscription, "--output", "json"])
+        try:
+            account = (json.loads(raw) if raw else {}).get("name") or ""
+        except Exception:
+            pass
+    return {"cli": cli, "account": account, "subscription": subscription or "",
+            "location": location or "eastus"}
+
+
+def _discover_aws(region: Optional[str]) -> Dict[str, Any]:
+    cli = shutil.which("aws")
+    account = ""
+    identity = ""
+    if cli:
+        raw = _capture([cli, "sts", "get-caller-identity", "--output", "json"])
+        try:
+            parsed = json.loads(raw) if raw else {}
+            account = parsed.get("Account") or ""
+            identity = parsed.get("Arn") or ""
+        except Exception:
+            pass
+        if not region:
+            region = _capture([cli, "configure", "get", "region"])
+    region = region or os.environ.get("AWS_REGION") or os.environ.get("AWS_DEFAULT_REGION") or "us-east-1"
+    return {"cli": cli, "account": account, "identity": identity, "region": region}
 
 
 def _k8s_yaml(name: str, image: str, port: int, factory: bool = False) -> str:
@@ -757,68 +840,27 @@ def _k8s_yaml(name: str, image: str, port: int, factory: bool = False) -> str:
     )
 
 
-def _provider_files(kind: str, file: str, provider: str, target: str,
-                    region: Optional[str], name: Optional[str],
-                    namespace: Optional[str]) -> Tuple[Dict[str, str], List[str], str, int]:
-    """Returns (extra files, deploy commands, display name, port)."""
-    stem = stem_of(file)
-    display = name or stem
-    if kind == "api":
-        port = _api_port(target)
-        dockerfile = DOCKERFILE_API.format(port=port, cmd=_api_cmd(target))
-    else:
-        port = 8000 if kind == "factory" else 8100
-        dockerfile = DOCKERFILE_FACTORY.format(stem=stem + ".py")
-    image = "circuitflow/%s:latest" % stem
-    if provider == "kubernetes":
-        files = {"k8s.yaml": _k8s_yaml(stem, image, port, factory=(kind != "api"))}
-        ns = namespace or "default"
-        cmds = [
-            "docker build -t %s ." % image,
-            "kubectl apply -n %s -f k8s.yaml" % ns,
-        ]
-        return files, cmds, display, port
-    if provider == "gcp":
-        region = region or "us-central1"
-        cmds = [
-            "gcloud run deploy %s --source . --region %s --port %d --quiet" % (display, region, port),
-        ]
-        return {"Dockerfile": dockerfile}, cmds, display, port
-    if provider == "azure":
-        region = region or "eastus"
-        cmds = [
-            "az containerapp up --name %s --resource-group %s --source . "
-            "--ingress external --target-port %d --location %s" % (display, display, port, region),
-        ]
-        return {"Dockerfile": dockerfile}, cmds, display, port
-    if provider == "aws":
-        if kind == "api" and target == "lambda":
-            files = {
-                "template.yaml": (
-                    "AWSTemplateFormatVersion: '2010-09-09'\nTransform: AWS::Serverless-2016-10-31\n"
-                    "Resources:\n  Api:\n    Type: AWS::Serverless::HttpApi\n"
-                    "    Properties:\n      Stage: Prod\n  Flow:\n    Type: AWS::Serverless::Function\n"
-                    "    Properties:\n      CodeUri: .\n      Handler: handler.handler\n"
-                    "      Runtime: python3.12\n    Events:\n      Any:\n"
-                    "        Type: HttpApi\n        Properties: {ApiId: !Ref Api, Path: /{proxy+}, Method: ANY}\n"
-                ),
-            }
-            return files, ["sam build", "sam deploy --guided"], display, port
-        cmds = [
-            "aws ecs create-express-gateway-service --service-name %s --primary-container "
-            "{\"image\": \"%s\", \"containerPort\": %d}" % (display, image, port),
-        ]
-        return {"Dockerfile": dockerfile}, cmds, display, port
-    raise CliError("Unknown provider %r (circuitry, aws, gcp, azure, kubernetes)." % provider)
+SAM_TEMPLATE = (
+    "AWSTemplateFormatVersion: '2010-09-09'\nTransform: AWS::Serverless-2016-10-31\n"
+    "Resources:\n  Api:\n    Type: AWS::Serverless::HttpApi\n"
+    "    Properties:\n      Stage: Prod\n  Flow:\n    Type: AWS::Serverless::Function\n"
+    "    Properties:\n      CodeUri: .\n      Handler: handler.handler\n"
+    "      Runtime: python3.12\n    Events:\n      Any:\n"
+    "        Type: HttpApi\n        Properties: {ApiId: !Ref Api, Path: /{proxy+}, Method: ANY}\n"
+)
 
 
-def _run_provider_cli(cmd: List[str]) -> Tuple[int, str]:
-    try:
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=1800)
-    except OSError as exc:
-        return 127, str(exc)
-    out = (proc.stdout or "") + (proc.stderr or "")
-    return proc.returncode, out.strip()[-2000:]
+def service_name_of(stem: str, override: Optional[str] = None) -> str:
+    """Provider-safe service name: lowercase alnum + dashes, ≤63 chars.
+
+    Stems are Python identifiers (underscores) for imports; Cloud Run,
+    Container Apps and Kubernetes names forbid them, so the deployed
+    service gets the dashed form. An explicit --name wins verbatim.
+    """
+    if override:
+        return override
+    dashed = re.sub(r"[^0-9a-z]+", "-", stem.lower()).strip("-")
+    return (dashed or "circuitflow")[:59].rstrip("-") or "circuitflow"
 
 
 def provider_deploy(kind: str, file: str, provider: str, target: str = "fastapi",
@@ -826,63 +868,206 @@ def provider_deploy(kind: str, file: str, provider: str, target: str = "fastapi"
                     name: Optional[str] = None, namespace: Optional[str] = None,
                     out: Optional[str] = None, dry_run: bool = False,
                     force: bool = False, offline: bool = False,
-                    enterprise: bool = False) -> dict:
+                    enterprise: bool = False,
+                    project: Optional[str] = None, subscription: Optional[str] = None,
+                    resource_group: Optional[str] = None, environment: Optional[str] = None,
+                    image: Optional[str] = None, min_instances: int = 0,
+                    job: bool = False, context: Optional[str] = None,
+                    execution_role: Optional[str] = None,
+                    task_role: Optional[str] = None,
+                    infrastructure_role: Optional[str] = None) -> dict:
     stem = stem_of(file)
-    source = Path(file).read_text(encoding="utf-8")
+    display = service_name_of(stem, name)
+    port = _kind_port(kind, target)
+    mode = "job" if job else "service"
+    warnings: List[str] = []
+    account = ""
+    resolved: Dict[str, Any] = {}
+    commands: List[str] = []
+    cleanup = ""
+    extra: Dict[str, str] = {}
+    image = image or ("circuitflow/%s:latest" % stem)
+
     if kind == "api":
         files = bundle_files(file, target, entry)
     else:
-        files = {stem + ".py": source, "requirements.txt": "circuitflow[postgres]\n"}
-    extra, commands, display, port = _provider_files(kind, file, provider, target, region, name, namespace)
+        files = {stem + ".py": Path(file).read_text(encoding="utf-8"),
+                 "requirements.txt": "circuitflow[postgres]\n"}
+
+    if provider == "gcp":
+        cfg = _discover_gcp(project, region)
+        account, resolved = cfg["account"], {"project": cfg["project"], "region": cfg["region"], "service": display}
+        if not cfg["cli"]:
+            warnings.append("gcloud is not installed (https://cloud.google.com/sdk/docs/install).")
+        elif not account:
+            warnings.append("gcloud is not signed in. Run `gcloud auth login` first.")
+        if not cfg["project"]:
+            warnings.append("No GCP project chosen. Pass --project PROJECT_ID (see `gcloud projects list`).")
+        proj_flag = " --project %s" % cfg["project"] if cfg["project"] else ""
+        if job:
+            commands = [
+                "gcloud run jobs create %s --source .%s --region %s --wait" % (display, proj_flag, cfg["region"]),
+                "gcloud run jobs execute %s --region %s%s --wait" % (display, cfg["region"], proj_flag),
+            ]
+            cleanup = "gcloud run jobs delete %s --region %s%s --quiet" % (display, cfg["region"], proj_flag)
+        else:
+            commands = ["gcloud run deploy %s --source .%s --region %s --port %d --min-instances %d --quiet"
+                        % (display, proj_flag, cfg["region"], port, min_instances)]
+            cleanup = "gcloud run services delete %s --region %s%s --quiet" % (display, cfg["region"], proj_flag)
+            if kind != "api" and min_instances == 0:
+                warnings.append("A factory/fleet SERVICE with --min-instances 0 sleeps between requests. "
+                                "For run-once work use --job; for always-on use --min-instances 1 (billed around the clock).")
+        dockerfile = (DOCKERFILE_API.format(port=port, cmd=_api_cmd(target)) if kind == "api"
+                      else DOCKERFILE_FACTORY.format(stem=stem + ".py"))
+        extra = {"Dockerfile": dockerfile}
+    elif provider == "azure":
+        cfg = _discover_azure(subscription, region)
+        account = cfg["account"]
+        rg = resource_group or ("%s-rg" % display)
+        env_name = environment or ("%s-env" % display)
+        resolved = {"subscription": cfg["subscription"], "resourceGroup": rg,
+                    "location": cfg["location"], "environment": env_name, "service": display}
+        if job:
+            raise CliError("Azure jobs need a registry image (--image with a pushed ACR/ECR/GAR image); "
+                           "job-from-source is not generated yet. Use --provider gcp --job, or deploy a service.")
+        if not cfg["cli"]:
+            warnings.append("Azure CLI is not installed (https://learn.microsoft.com/cli/azure/).")
+        elif not cfg["subscription"]:
+            warnings.append("Azure CLI is not signed in. Run `az login` first.")
+        sub_flag = " --subscription %s" % cfg["subscription"] if cfg["subscription"] else ""
+        commands = [
+            "az group create --name %s --location %s%s" % (rg, cfg["location"], sub_flag),
+            "az containerapp env create --name %s --resource-group %s --location %s%s"
+            % (env_name, rg, cfg["location"], sub_flag),
+            "az containerapp up --name %s --resource-group %s --environment %s --source . "
+            "--ingress external --target-port %d%s%s"
+            % (display, rg, env_name, port,
+               (" --min-replicas %d" % min_instances) if min_instances else "", sub_flag),
+        ]
+        cleanup = ("az containerapp delete --name %s --resource-group %s --yes%s && "
+                   "az group delete --name %s --yes%s (only if this deploy created the group)"
+                   % (display, rg, sub_flag, rg, sub_flag))
+        if kind != "api" and min_instances == 0:
+            warnings.append("An always-sleeping factory service may scale to zero between requests; "
+                            "pass --min-instances 1 for always-on (billed around the clock).")
+        dockerfile = (DOCKERFILE_API.format(port=port, cmd=_api_cmd(target)) if kind == "api"
+                      else DOCKERFILE_FACTORY.format(stem=stem + ".py"))
+        extra = {"Dockerfile": dockerfile}
+    elif provider == "aws":
+        cfg = _discover_aws(region)
+        account, resolved = cfg["account"], {"region": cfg["region"], "service": display, "identity": cfg["identity"]}
+        if not cfg["cli"]:
+            warnings.append("AWS CLI is not installed (https://aws.amazon.com/cli/).")
+        elif not account:
+            warnings.append("AWS CLI is not signed in. Run `aws sso login` or `aws configure` first.")
+        if kind == "api" and target == "lambda":
+            extra = {"template.yaml": SAM_TEMPLATE}
+            commands = ["sam build", "sam deploy --guided --region %s" % cfg["region"]]
+            cleanup = "sam delete --region %s" % cfg["region"]
+        else:
+            if not execution_role or not task_role or not infrastructure_role:
+                warnings.append("ECS Express Mode needs --execution-role, --task-role and "
+                                "--infrastructure-role ARNs (IAM roles your account provides); "
+                                "without them the commands below are a template to fill in, "
+                                "not runnable as-is.")
+            commands = ["aws ecs create-express-gateway-service --service-name %s --region %s "
+                        "--primary-container {\"image\": \"%s\", \"containerPort\": %d}"
+                        % (display, cfg["region"], image, port)]
+            if execution_role:
+                commands[0] += " --execution-role-arn %s" % execution_role
+            if task_role:
+                commands[0] += " --task-role-arn %s" % task_role
+            if infrastructure_role:
+                commands[0] += " --infrastructure-role-arn %s" % infrastructure_role
+            cleanup = "aws ecs delete-express-gateway-service --service-arn <arn-from-create> --region %s" % cfg["region"]
+            dockerfile = (DOCKERFILE_API.format(port=port, cmd=_api_cmd(target)) if kind == "api"
+                          else DOCKERFILE_FACTORY.format(stem=stem + ".py"))
+            extra = {"Dockerfile": dockerfile}
+    elif provider == "kubernetes":
+        ns = namespace or "default"
+        resolved = {"namespace": ns, "service": display, "image": image, "context": context or ""}
+        extra = {"k8s.yaml": _k8s_yaml(stem, image, port, factory=(kind != "api"))}
+        ctx_flag = " --context %s" % context if context else ""
+        commands = [
+            "docker build -t %s ." % image,
+            "docker push %s" % image,
+            "kubectl apply -n %s -f k8s.yaml%s" % (ns, ctx_flag),
+        ]
+        cleanup = "kubectl delete -n %s -f k8s.yaml%s" % (ns, ctx_flag)
+        if "/" not in image.split(":")[0] or image.startswith("circuitflow/"):
+            warnings.append("Image %s is a placeholder name — push it to a registry you control "
+                            "(ECR/GAR/ACR/Harbor) and re-run with --image <registry>/<name>:<tag>." % image)
+        if not _capture(["kubectl", "config", "current-context"] if not context else [shutil.which("kubectl") or "kubectl", "config", "current-context"]):
+            warnings.append("No kubectl context selected. Run `kubectl config use-context <cluster>` "
+                            "or pass --context.")
+    else:
+        raise CliError("Unknown provider %r (circuitry, aws, gcp, azure, kubernetes)." % provider)
+
+    readme = "# %s — deployed to %s\n\nAccount: %s\nTarget: %s\n\nCommands:\n\n```bash\n%s\n```\n\nCleanup:\n\n```bash\n%s\n```\n%s" % (
+        stem, provider, account or "(not signed in)", json.dumps(resolved), "\n".join(commands), cleanup,
+        ("\nWarnings:\n" + "\n".join("- " + w for w in warnings) + "\n") if warnings else "")
     files.update(extra)
-    readme = "# %s — deployed to %s\n\nCommands:\n\n```bash\n%s\n```\n" % (
-        stem, provider, "\n".join(commands))
     files["README.md"] = readme
     out_dir = Path(out or "./bundle")
     written = write_files(out_dir, files, force=force)
     result: Dict[str, Any] = {
-        "kind": kind, "provider": provider, "name": display, "port": port,
+        "kind": kind, "provider": provider, "mode": mode, "name": display, "port": port,
+        "account": account, "target": resolved, "image": image,
         "bundle": str(out_dir), "files": [Path(w).name for w in written],
-        "commands": commands,
+        "commands": commands, "cleanup": cleanup,
     }
+    if warnings:
+        result["warnings"] = warnings
     if offline:
         result["offline"] = True
         if not dry_run and shutil.which("docker"):
-            code, tail = _run_provider_cli(["docker", "build", "-t", "circuitflow/%s:latest" % stem, str(out_dir)])
+            code, tail = _run_provider_cli(["docker", "build", "-t", image, str(out_dir)])
             if code == 0:
-                code, tail = _run_provider_cli(["docker", "save", "-o", str(out_dir / (stem + ".tar")),
-                                                "circuitflow/%s:latest" % stem])
+                code, tail = _run_provider_cli(["docker", "save", "-o", str(out_dir / (stem + ".tar")), image])
             result["status"] = "prepared" if code == 0 else "error"
             result["output"] = tail
             if code != 0:
                 raise CliError("Offline image bundle failed: %s" % tail[-300:])
         else:
             result["status"] = "dry-run" if dry_run else "prepared"
-            result["output"] = "Build and save the image with: docker build -t circuitflow/%s:latest %s && docker save -o %s.tar circuitflow/%s:latest" % (
-                stem, out_dir, stem, stem)
+            result["output"] = "Build and save the image with: docker build -t %s %s && docker save -o %s.tar %s" % (
+                image, out_dir, stem, image)
         return result
     if dry_run:
         result["status"] = "dry-run"
         return result
-    cli_by_provider = {"gcp": "gcloud", "azure": "az", "aws": "sam", "kubernetes": "kubectl"}
-    cli = cli_by_provider.get(provider)
-    if provider == "aws" and target != "lambda":
-        cli = "aws"
-    if cli and shutil.which(cli):
-        argv = shlex.split(commands[0]) if provider != "kubernetes" else None
+    # Execute only with the provider CLI present AND signed in (discovery found
+    # an account where the provider reports one); otherwise the written files
+    # + commands are the deliverable, with the missing step named.
+    signed_in = bool(account) if provider in ("gcp", "azure", "aws") else True
+    cli_path = {"gcp": shutil.which("gcloud"), "azure": shutil.which("az"),
+                "aws": shutil.which("sam" if (kind == "api" and target == "lambda") else "aws"),
+                "kubernetes": shutil.which("kubectl")}.get(provider)
+    blockers = [w for w in warnings if "not installed" in w or "not signed in" in w or "No kubectl context" in w]
+    if cli_path and signed_in and not blockers:
         if provider == "kubernetes":
-            code, tail = _run_provider_cli(["kubectl", "apply", "-n", namespace or "default",
-                                            "-f", str(out_dir / "k8s.yaml")])
-        elif argv:
+            argv = ["kubectl", "apply", "-n", namespace or "default", "-f", str(out_dir / "k8s.yaml")]
+            if context:
+                argv.append("--context"); argv.append(context)
             code, tail = _run_provider_cli(argv)
+        elif provider == "aws" and kind == "api" and target == "lambda":
+            code, tail = _run_provider_cli(["sam", "deploy", "--guided", "--region", resolved["region"]])
         else:
-            code, tail = 0, ""
+            code, tail = _run_provider_cli(shlex.split(commands[0]))
+            if code == 0 and provider == "azure" and len(commands) > 1:
+                for cmd in commands[1:]:
+                    code, tail = _run_provider_cli(shlex.split(cmd))
+                    if code != 0:
+                        break
         result["status"] = "deployed" if code == 0 else "error"
         result["output"] = tail
+        url_match = re.search(r"https://[^^\s\"']+", tail or "")
+        if url_match and code == 0:
+            result["url"] = url_match.group(0)
         if code != 0:
-            raise CliError("Deploy command failed: %s" % tail[-300:])
+            raise CliError("Deploy command failed: %s" % (tail[:600] + ("…" if len(tail) > 600 else "")))
     else:
         result["status"] = "prepared"
-        result["output"] = ("Files written to %s. Deploy with:\n%s"
-                            % (out_dir, "\n".join(commands)))
+        result["output"] = ("Files written to %s. Deploy with:\n%s\nCleanup (when done):\n%s"
+                            % (out_dir, "\n".join(commands), cleanup))
     return result

@@ -112,20 +112,61 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="
 <span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> machine list</span>
 <span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> usage</span></code></pre></div>
 <h2 id="your-cloud-account">Your cloud account</h2>
+<p>Deploy runs in four steps, in this order: find your sign-in, pick the
+account/project/region, write the bundle + provider config, then run the
+provider’s own CLI with your sign-in. <code>--dry-run</code> stops after
+step three and prints the resolved account, target and commands. Nothing
+is created until you drop <code>--dry-run</code>.</p>
+<p>Every external deploy result names its cleanup command. Run it when
+done — services left running are billed around the clock (scale-to-zero
+APIs are the exception: they cost nothing asleep).</p>
+<h3 id="google-cloud-cloud-run">Google Cloud (Cloud Run)</h3>
 <div class="sourceCode" id="cb3"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> deploy triage.py <span class="at">--provider</span> gcp <span class="at">--region</span> europe-west2</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> deploy triage.py <span class="at">--provider</span> aws <span class="at">--region</span> eu-west-1</span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> deploy triage.py <span class="at">--provider</span> azure <span class="at">--region</span> westeurope</span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> deploy triage.py <span class="at">--provider</span> kubernetes <span class="at">--namespace</span> bots</span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> factory deploy my_factory.py <span class="at">--provider</span> aws <span class="at">--enterprise</span></span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> fleet deploy fleet.py <span class="at">--provider</span> gcp <span class="at">--enterprise</span></span></code></pre></div>
-<p>Sign in to your provider first (<code>aws sso login</code>,
-<code>gcloud auth login</code>, <code>az login</code>). Deploy builds
-the image and writes the provider’s config (Dockerfile, Terraform, Helm
-values) into the bundle for you to review; <code>--dry-run</code> prints
-everything and changes nothing.</p>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">gcloud</span> auth login                                            <span class="co"># once, in your browser</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">gcloud</span> config set project my-project                         <span class="co"># or pass --project</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> deploy triage.py <span class="at">--provider</span> gcp <span class="at">--region</span> europe-west2</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> factory deploy my_factory.py <span class="at">--provider</span> gcp <span class="at">--job</span>   <span class="co"># run-once: no idle bill</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="ex">gcloud</span> run services delete triage-test <span class="at">--region</span> europe-west2 <span class="at">--quiet</span>   <span class="co"># cleanup (or use the printed cleanup)</span></span></code></pre></div>
+<p>Targets: <code>--project</code> (default: gcloud config),
+<code>--region</code> (default: gcloud config, else
+<code>us-central1</code>), <code>--service</code> via
+<code>--name</code>. APIs scale to zero. A factory as a standing service
+needs <code>--min-instances 1</code> (always-on, billed) or it sleeps
+between requests — <code>--job</code> runs one pass and stops.</p>
+<h3 id="azure-container-apps">Azure (Container Apps)</h3>
 <div class="sourceCode" id="cb4"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> deploy triage.py <span class="at">--provider</span> gcp <span class="at">--dry-run</span></span></code></pre></div>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">az</span> login                                                       <span class="co"># once, in your browser</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> deploy triage.py <span class="at">--provider</span> azure <span class="at">--location</span> westeurope</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> deploy triage.py <span class="at">--provider</span> azure <span class="at">--subscription</span> <span class="op">&lt;</span>id<span class="op">&gt;</span> --resource-group my-rg</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="ex">az</span> containerapp delete <span class="at">--name</span> triage <span class="at">--resource-group</span> triage-rg <span class="at">--yes</span>   <span class="co"># cleanup</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="ex">az</span> group delete <span class="at">--name</span> triage-rg <span class="at">--yes</span>                                  <span class="co"># if this deploy created the group</span></span></code></pre></div>
+<p>Targets: <code>--subscription</code> (default: az default),
+<code>--resource-group</code> (default: <code>&lt;service&gt;-rg</code>,
+created if missing), <code>--environment</code> (default:
+<code>&lt;service&gt;-env</code>, created if missing),
+<code>--location</code> (default <code>eastus</code>). APIs scale to
+zero; factories need <code>--min-instances 1</code> to stay up.</p>
+<h3 id="aws">AWS</h3>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> sso login        <span class="co"># or: aws configure   (a deploy-capable keypair — an SES-only key cannot deploy)</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> deploy triage.py <span class="at">--provider</span> aws <span class="at">--target</span> lambda <span class="at">--region</span> eu-west-2   <span class="co"># SAM: Lambda + HTTP API</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> factory deploy my_factory.py <span class="at">--provider</span> aws <span class="at">--enterprise</span> <span class="dt">\</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--execution-role</span> <span class="op">&lt;</span>arn<span class="op">&gt;</span> --task-role <span class="op">&lt;</span>arn<span class="op">&gt;</span> --infrastructure-role <span class="op">&lt;</span>arn<span class="op">&gt;</span>            <span class="co"># ECS Express Mode</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="ex">sam</span> delete <span class="at">--region</span> eu-west-2                                                    <span class="co"># cleanup (lambda target)</span></span></code></pre></div>
+<p>Lambda target needs no roles from you (SAM creates the execution
+role). ECS Express Mode needs all three IAM role ARNs from your account
+— without them the files are written and the missing flags are named,
+nothing runs.</p>
+<h3 id="kubernetes-any-cluster">Kubernetes (any cluster)</h3>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">kubectl</span> config use-context my-cluster</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> deploy triage.py <span class="at">--provider</span> kubernetes <span class="at">--namespace</span> bots <span class="dt">\</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--image</span> 123456789012.dkr.ecr.eu-west-2.amazonaws.com/triage:latest</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="ex">kubectl</span> delete <span class="at">-n</span> bots <span class="at">-f</span> k8s.yaml        <span class="co"># cleanup (written into the bundle)</span></span></code></pre></div>
+<p>Targets: <code>--context</code>, <code>--namespace</code>,
+<code>--image</code> (a registry path you pushed to first — the
+placeholder image name warns until you pass a real one). Works on
+EKS/GKE/AKS/ACK/OKE/OpenShift and local clusters alike.</p>
 <h2 id="options">Options</h2>
 <table>
 <colgroup>
@@ -159,8 +200,44 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="
 endpoint)</td>
 </tr>
 <tr>
+<td><code>--project</code></td>
+<td>GCP project (default: gcloud config)</td>
+</tr>
+<tr>
+<td><code>--subscription</code></td>
+<td>Azure subscription (default: az default)</td>
+</tr>
+<tr>
+<td><code>--resource-group</code></td>
+<td>Azure resource group (default: <code>&lt;name&gt;-rg</code>)</td>
+</tr>
+<tr>
+<td><code>--environment</code></td>
+<td>Azure Container Apps environment</td>
+</tr>
+<tr>
+<td><code>--image</code></td>
+<td>registry image path, e.g. ECR/GAR/ACR</td>
+</tr>
+<tr>
+<td><code>--min-instances</code></td>
+<td>warm instances (0 = scale to zero; factories need 1)</td>
+</tr>
+<tr>
+<td><code>--job</code></td>
+<td>run-once job instead of a standing service</td>
+</tr>
+<tr>
+<td><code>--context</code></td>
+<td>kubectl context</td>
+</tr>
+<tr>
+<td><code>--execution-role</code> etc.</td>
+<td>AWS ECS Express IAM role ARNs</td>
+</tr>
+<tr>
 <td><code>--enterprise</code></td>
-<td>image to your registry + Terraform/Helm config to review</td>
+<td>image to your registry + config files for review</td>
 </tr>
 <tr>
 <td><code>--offline</code></td>

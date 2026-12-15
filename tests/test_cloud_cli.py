@@ -302,6 +302,84 @@ def test_print_token_from_file_and_env(creds_file, monkeypatch):
     assert cloud.print_token() == "cft_env"
 
 
+def test_service_name_of():
+    assert cloud.service_name_of("triage_test") == "triage-test"
+    assert cloud.service_name_of("My_Flow") == "my-flow"
+    assert cloud.service_name_of("x", override="given") == "given"
+    assert len(cloud.service_name_of("a" * 100)) <= 63
+
+
+def _fake_capture(mapping):
+    def capture(argv, timeout=60):
+        key = (argv[0].rsplit("/", 1)[-1],) + tuple(argv[1:])
+        return mapping.get(key, "")
+    return capture
+
+
+def test_provider_discovery_gcp_resolves_account_project(flow_file, tmp_path, monkeypatch):
+    monkeypatch.setattr(cloud.shutil, "which", lambda name: "/usr/bin/gcloud" if name == "gcloud" else None)
+    monkeypatch.setattr(cloud, "_capture", _fake_capture({
+        ("gcloud", "auth", "list", "--filter=status:ACTIVE", "--format=value(account)"): "me@example.com",
+        ("gcloud", "config", "get-value", "project"): "my-proj",
+        ("gcloud", "config", "get-value", "run/region"): "europe-west2",
+    }))
+    out = tmp_path / "out"
+    result = cloud.provider_deploy("api", flow_file, "gcp", out=str(out), dry_run=True)
+    assert result["account"] == "me@example.com"
+    assert result["target"] == {"project": "my-proj", "region": "europe-west2", "service": "triage"}
+    assert "gcloud run deploy triage --source . --project my-proj --region europe-west2" in result["commands"][0]
+    assert "gcloud run services delete triage" in result["cleanup"]
+    assert not result.get("warnings")
+
+
+def test_provider_gcp_factory_job_commands(tmp_path, monkeypatch):
+    monkeypatch.setattr(cloud.shutil, "which", lambda name: "/usr/bin/gcloud" if name == "gcloud" else None)
+    monkeypatch.setattr(cloud, "_capture", _fake_capture({
+        ("gcloud", "auth", "list", "--filter=status:ACTIVE", "--format=value(account)"): "me@example.com",
+        ("gcloud", "config", "get-value", "project"): "my-proj",
+    }))
+    factory = tmp_path / "my_factory.py"
+    factory.write_text("from circuitflow import factory\nf = factory(project='.')\n", encoding="utf-8")
+    result = cloud.provider_deploy("factory", str(factory), "gcp", region="eu-west-2",
+                                   job=True, project="p1", out=str(tmp_path / "out"), dry_run=True)
+    assert result["mode"] == "job"
+    assert any("run jobs create my-factory" in c for c in result["commands"])
+    assert "run jobs delete" in result["cleanup"]
+
+
+def test_provider_azure_not_signed_in_warns(flow_file, tmp_path, monkeypatch):
+    monkeypatch.setattr(cloud.shutil, "which", lambda name: "/usr/bin/az" if name == "az" else None)
+    monkeypatch.setattr(cloud, "_capture", _fake_capture({}))
+    result = cloud.provider_deploy("api", flow_file, "azure", region="westeurope",
+                                   out=str(tmp_path / "out"), dry_run=True)
+    assert any("az login" in w for w in result["warnings"])
+    assert result["target"]["resourceGroup"] == "triage-rg"
+    assert "az group create" in result["commands"][0]
+
+
+def test_provider_aws_missing_roles_warns_all_three(flow_file, tmp_path, monkeypatch):
+    monkeypatch.setattr(cloud.shutil, "which", lambda name: "/usr/bin/aws" if name == "aws" else None)
+    monkeypatch.setattr(cloud, "_capture", _fake_capture({
+        ("aws", "sts", "get-caller-identity", "--output", "json"):
+            '{"Account": "123456789012", "Arn": "arn:aws:iam::123456789012:user/tester"}',
+    }))
+    result = cloud.provider_deploy("factory", flow_file.replace("triage.py", "triage.py"), "aws",
+                                   out=str(tmp_path / "out"), dry_run=True)
+    assert result["account"] == "123456789012"
+    assert any("--infrastructure-role" in w for w in result["warnings"])
+
+
+def test_provider_kubernetes_yaml_parses(tmp_path):
+    import yaml  # noqa: PLC0415 - test-only import guard below
+    factory = tmp_path / "my_factory.py"
+    factory.write_text("from circuitflow import factory\nf = factory(project='.')\n", encoding="utf-8")
+    out = tmp_path / "out"
+    cloud.provider_deploy("factory", str(factory), "kubernetes", out=str(out), dry_run=True)
+    docs = list(yaml.safe_load_all((out / "k8s.yaml").read_text(encoding="utf-8")))
+    kinds = [d["kind"] for d in docs if d]
+    assert kinds == ["Deployment", "PersistentVolumeClaim", "Service"]
+
+
 def test_require_token_message(creds_file, monkeypatch):
     monkeypatch.delenv("CIRCUITFLOW_TOKEN", raising=False)
     with pytest.raises(cloud.CliError) as excinfo:
