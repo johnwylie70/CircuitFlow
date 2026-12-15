@@ -192,8 +192,12 @@ id="circuitflow-new-name---dir-dir"><code>circuitflow new NAME [--dir DIR]</code
 · <code>logout</code> · <code>whoami</code></h2>
 <p>Sign in to Circuitry cloud: opens the browser (Google or Apple), you
 approve the code, the CLI stores its token at
-<code>~/.circuitflow/credentials.json</code> (mode 0600). CI can skip
-login with <code>$CIRCUITFLOW_TOKEN</code>.</p>
+<code>~/.circuitflow/credentials.json</code> (mode 0600). Tokens expire
+after 90 days; re-running <code>login</code> revokes the token it
+replaces on this machine. List and revoke tokens in Circuitry Settings →
+CLI tokens. For CI, copy the token into your secret store as
+<code>CIRCUITFLOW_TOKEN</code> (see <a
+href="deploy.html#in-ci">Deploying</a>) — treat it like a password.</p>
 <h2 id="circuitflow-machine"><code>circuitflow machine …</code></h2>
 <p>Your Circuitry cloud machines:
 <code>create NAME [--cpus 1|2|4] [--sleep MIN]</code>,

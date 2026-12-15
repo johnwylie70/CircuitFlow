@@ -17,6 +17,8 @@ from __future__ import annotations
 
 import json
 import os
+import platform
+import socket
 import re
 import shlex
 import shutil
@@ -64,10 +66,22 @@ def save_creds(creds: Dict[str, Any]) -> None:
     path = creds_path()
     path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     path.write_text(json.dumps(creds, indent=2), encoding="utf-8")
-    try:
-        os.chmod(path, 0o600)
-    except OSError:
-        pass
+    if os.name == "posix":
+        # Repair, not just create: a pre-existing loose dir gets tightened too.
+        for target, mode in ((path.parent, 0o700), (path, 0o600)):
+            try:
+                os.chmod(target, mode)
+            except OSError:
+                pass
+    elif sys.platform == "win32":
+        # NTFS has no mode bits; strip inherited ACEs so other local users
+        # cannot read the token file. Best-effort: failure leaves defaults.
+        try:
+            subprocess.run(["icacls", str(path), "/inheritance:r",
+                            "/grant:r", "%USERNAME%:F"],
+                           capture_output=True, timeout=15)
+        except Exception:
+            pass
 
 
 def clear_creds() -> None:
@@ -131,9 +145,18 @@ def require_token() -> str:
 # login / logout / whoami
 # --------------------------------------------------------------------------
 
+def _device_name() -> str:
+    try:
+        host = socket.gethostname() or "unknown"
+    except Exception:
+        host = "unknown"
+    return "%s · %s" % (host, platform.system() or "unknown")
+
+
 def login(no_browser: bool = False, timeout_sec: int = 600) -> dict:
     base = api_base()
-    start = _request("POST", "/api/cli/device", {}, token="", base=base)
+    previous = current_token()
+    start = _request("POST", "/api/cli/device", {"device_name": _device_name()}, token="", base=base)
     url = str(start.get("verification_url") or "")
     code = str(start.get("user_code") or "")
     interval = float(start.get("interval") or 2)
@@ -157,20 +180,49 @@ def login(no_browser: bool = False, timeout_sec: int = 600) -> dict:
             if not token:
                 raise CliError("Approval finished but no token came back. Run `circuitflow login` again.")
             save_creds({"token": token, "api_url": base})
-            return {"status": "signed_in", "api_url": base}
+            # Re-login replaces: revoke the token this machine held before, so
+            # overwritten credentials do not stay valid forever. Best-effort —
+            # the new sign-in already succeeded either way.
+            replaced = False
+            if previous and previous != token:
+                try:
+                    _request("DELETE", "/api/cli/whoami", token=previous, base=base)
+                    replaced = True
+                except CliError:
+                    pass
+            return {"status": "signed_in", "api_url": base, "replaced_previous": replaced}
         if status in ("denied", "expired"):
             raise CliError("Sign-in %s before it was approved. Run `circuitflow login` again." % status)
     raise CliError("Sign-in timed out. Run `circuitflow login` again.")
 
 
 def logout() -> dict:
-    try:
-        if current_token():
-            _request("DELETE", "/api/cli/whoami")
-    except CliError:
-        pass  # local sign-out wins even if the server is unreachable
+    warnings: List[str] = []
+    revoked: List[str] = []
+    env_token = os.environ.get("CIRCUITFLOW_TOKEN") or None
+    file_token = load_creds().get("token")
+    candidates: List[Tuple[str, str]] = []
+    if env_token:
+        candidates.append(("environment token", str(env_token)))
+    if file_token and str(file_token) != env_token:
+        candidates.append(("stored token", str(file_token)))
+    for label, token in candidates:
+        try:
+            _request("DELETE", "/api/cli/whoami", token=token)
+            revoked.append(label)
+        except CliError as exc:
+            warnings.append(
+                "Could not revoke the %s (%s) — it stays valid until it expires "
+                "or you revoke it in Settings → CLI tokens." % (label, exc))
+    if env_token:
+        warnings.append(
+            "CIRCUITFLOW_TOKEN is set in your environment: unset it for this "
+            "shell to finish signing out (the stored token was cleared).")
     clear_creds()
-    return {"status": "signed_out"}
+    result: Dict[str, Any] = {"status": "signed_out", "revoked": revoked}
+    if warnings:
+        result["warnings"] = warnings
+    return result
 
 
 def whoami() -> dict:

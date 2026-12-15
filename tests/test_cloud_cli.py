@@ -215,6 +215,55 @@ def test_usage_account_and_single_machine(monkeypatch, creds_file):
     assert single["machine"]["costs"]["runningIdleUsdPerHour"] == 0.424
 
 
+def test_login_revokes_replaced_token(creds_file, monkeypatch):
+    cloud.save_creds({"token": "cft_old"})
+    seen = {}
+
+    def fake_request(method, path, body=None, token=None, base=None):
+        if method == "POST":
+            seen["device_name"] = (body or {}).get("device_name")
+            return {"device_code": "dev2", "user_code": "WXYZ-2345",
+                    "verification_url": "https://example.test/cli-auth?code=WXYZ-2345",
+                    "interval": 0}
+        if method == "DELETE":
+            seen["revoked_with"] = token
+            return {"ok": True}
+        return {"status": "approved", "token": "cft_new"}
+
+    monkeypatch.setattr(cloud, "_request", fake_request)
+    monkeypatch.setattr(cloud.time, "sleep", lambda _s: None)
+    out = cloud.login(no_browser=True)
+    assert out["replaced_previous"] is True
+    assert seen["revoked_with"] == "cft_old"
+    assert seen["device_name"] and "unknown" not in seen["device_name"]
+    assert cloud.load_creds()["token"] == "cft_new"
+
+
+def test_logout_warns_on_env_token_and_failed_revoke(creds_file, monkeypatch):
+    cloud.save_creds({"token": "cft_file"})
+    monkeypatch.setenv("CIRCUITFLOW_TOKEN", "cft_env")
+
+    def fake_request(method, path, body=None, token=None, base=None):
+        raise cloud.CliError("network down")
+
+    monkeypatch.setattr(cloud, "_request", fake_request)
+    out = cloud.logout()
+    assert out["revoked"] == []
+    assert any("environment token" in w for w in out["warnings"])
+    assert any("CIRCUITFLOW_TOKEN is set" in w for w in out["warnings"])
+    assert cloud.load_creds() == {}
+
+
+def test_save_creds_repairs_dir_permissions(creds_file):
+    if os.name != "posix":
+        return
+    creds_file.parent.mkdir(parents=True, exist_ok=True)
+    os.chmod(creds_file.parent, 0o755)
+    cloud.save_creds({"token": "cft_x"})
+    assert stat.S_IMODE(os.stat(creds_file.parent).st_mode) == 0o700
+    assert stat.S_IMODE(os.stat(creds_file).st_mode) == 0o600
+
+
 def test_require_token_message(creds_file, monkeypatch):
     monkeypatch.delenv("CIRCUITFLOW_TOKEN", raising=False)
     with pytest.raises(cloud.CliError) as excinfo:
