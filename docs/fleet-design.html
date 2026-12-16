@@ -200,12 +200,41 @@ different company) with physical devices, they get their <strong>own
 factory</strong> — their own board, their own logins, a pipeline that
 cannot build anything, only evaluate. Its report is the verdict the
 release waits for.</p>
+<h2 id="how-a-ticket-moves">How a ticket moves</h2>
+<p>Most of a ticket’s journey is yours to draw. A few moves the plant
+makes for you — and they are the whole of it:</p>
+<ul>
+<li><strong>The human gate sends finished work to Review.</strong> When
+a pass completes, the gate parks the ticket in Review. It is the only
+move the plant makes on a ticket’s own.</li>
+<li><strong>Stuck work goes to Triage.</strong> A station that cannot
+finish — a roadblock, a finding it cannot judge, retries exhausted —
+lands the ticket in Triage with its reason on the card; so does the work
+manager when it judges a ticket needs a person’s decision rather than
+more machine work. Triage is where automated work hands off to a
+human.</li>
+<li><strong>A person marks reviewed work Done — and that triggers the
+post-gate.</strong> Approving a ticket moves it to Done, and its arrival
+there is what runs the post-gate steps (integrate, deploy, release PR).
+Rejecting simply sends it back — also a designed move.</li>
+</ul>
+<p>Everything else — how a ticket reaches the gate, how it travels
+between lanes and factories, the custom lanes a team invents — is the
+team’s design, not the engine’s. The plant’s opinionated surface is
+those three moves; the rest is drawn.</p>
+<p>The two human-facing lanes have distinct jobs, and keeping them apart
+is what makes the board readable: <strong>Review</strong> is “approve
+this finished work” (the gate’s output); <strong>Triage</strong> is
+“decide what to do with this stuck work” (the automation handing off to
+you).</p>
 <h2 id="designing-a-factory-in-circuitry">Designing a factory in
 Circuitry</h2>
-<p>Factories are drawn, not hand-assembled. In Circuitry Studio a
-factory canvas holds the plant as nodes — Intake, stations, the human
-gate, post-gate steps — and the <strong>Python</strong> button generates
-the runnable file:</p>
+<p>Factories are drawn, not hand-assembled — or started from a pattern:
+the new-factory sheet ships the release, PR, migration, QA, and wired
+fleet-estate templates, each a rewritable starting point. In Circuitry
+Studio a factory canvas holds the plant as nodes — Intake, stations, the
+human gate, post-gate steps — and the <strong>Python</strong> button
+generates the runnable file:</p>
 <figure>
 <img src="assets/release-factory.png"
 alt="A release factory designed on the Circuitry canvas: stations, gate, and post-gate steps" />
