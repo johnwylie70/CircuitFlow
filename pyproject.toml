@@ -55,7 +55,8 @@ voice-local = ["sounddevice", "faster-whisper"]
 where = ["src"]
 
 [tool.setuptools.package-data]
-circuitflow = ["py.typed", "assets/logo-white.png", "assets/jira.png"]
+circuitflow = ["py.typed", "assets/logo-white.png", "assets/jira.png",
+               "assets/fleet/app.css", "assets/fleet/app.js"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

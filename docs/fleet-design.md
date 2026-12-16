@@ -17,7 +17,7 @@ Backlog, Triage, Queued, In Progress, Review, Done — plus any custom lanes
 a team creates for its own planning.
 
 A **fleet** is every factory a company runs. The **Fleet Manager** is the
-super-factory above them: it has its own board (the master board), its own
+super-factory above them: it has its own board (Specs & backlog), its own
 flow, and one job — coordinating factories that deliver *one product over
 many releases*.
 
@@ -147,9 +147,12 @@ fleet.serve_ui(port=8100)
 
 At runtime the Fleet Manager renders that designed flow live — factories
 as nodes around the manager hub, events travelling up, pushes travelling
-down, animated only while something is actually happening:
+down, animated only while something is actually happening. The Overview
+puts that map above **Needs attention**: everything parked in Triage,
+waiting at Review, offline, or awaiting delivery, grouped and one click
+from the ticket:
 
-![The Fleet Manager console: hub graph over backend, Android, and iOS factories, with the super-factory pipeline counts below](assets/fleet-overview.png)
+![The Fleet Manager Overview: the fleet map — factories around the manager hub — above the grouped Needs attention list](assets/fleet-overview.png)
 
 ## The boards you will live in
 
@@ -158,22 +161,24 @@ is the same board):
 
 ![The served factory board: Specs, Issues, Jira, Backlog, Triage, Queued, In Progress, Review, Approved, Shipped](assets/served-board.png)
 
-**The Fleet Manager console** — overview graph, super-factory pipeline,
-Attention queue, then per-factory lane strips with embedded board
-previews (full page):
+**The Fleet Manager Board** — the cross-factory working surface: every
+factory's tickets in one lane view, colour-coded by factory, with the
+route row above it and a detail drawer on click (edit, flag, move,
+comment, route, trail):
 
-![Fleet Manager console, full page: flow graph, super-factory pipeline, attention, master board, manager board, factories](assets/fleet-full.png)
+![The Fleet Manager Board: every factory's tickets in one lane view, colour-coded by factory, route row above, filter and drawer controls](assets/fleet-board.png)
 
-Two boards deserve naming, because they are easy to confuse:
+Two surfaces deserve naming, because they are easy to confuse:
 
-- The **master board** is the Fleet Manager's *own* factory board: the
-  manager's specs, release-coordination tickets, and decisions. It works
-  like any factory board (drag, edit, gate) because it is one.
-- The **Manager board** is the cross-factory working surface: every
-  factory's tickets in one lane view, colour-coded by factory, where the
-  manager routes work by dragging — into a manned team's Triage, into an
-  autonomous factory's Backlog, or as a handoff proposal onto another
-  factory's ticket.
+- **Specs & backlog** is the Fleet Manager's *own* board: the manager's
+  specs, release-coordination tickets, and decisions, plus the filing
+  queue of items waiting to reach a factory. It works like any factory
+  board (drag, edit, gate) because the manager is one.
+- **Board** is where the estate is worked: drag a card between lanes to
+  move it on its own factory, drop it on a factory in the route row to
+  send it there — into a manned team's Triage, into an autonomous
+  factory's Backlog, or as a handoff proposal onto another factory's
+  ticket.
 
 ## Scenarios: five ways companies actually run this
 
@@ -187,7 +192,7 @@ Fleet Manager when a second team or a second platform appears.
 
 ### 2. CTO release planning (staggered epic)
 
-Priya creates the epic on her master board — description, acceptance,
+Priya creates the epic under Releases — description, acceptance,
 per-factory slices (`backend → API v3`, `ios → 2.0`, `android → 1.4
 parity`). She defines a **lane shape** ("every factory grows a lane named
 for its version") and pushes it; each factory board gains its lane under
@@ -202,14 +207,14 @@ Backend's factory pushes its branch and opens the PR; its Notify Fleet
 node reports the release. The Fleet Manager's flow fans out: iOS and
 Android each receive a filed ticket in their release lane — when *they*
 are ready to pick it up, each on its own cadence. The epic's coordination
-ticket (on the master board) tracks the train until every slice reports
+ticket (on her Specs & backlog board) tracks the train until every slice reports
 done, then lands in Review for Priya's gate.
 
 ### 4. Manned-team coordination
 
 The iOS factory is manned by developers, so its Triage lane is a human
 assignment queue, not a failure lane. Priya drags an issue there from the
-Manager board; it arrives as a ticket reporting her as the reporter,
+Board; it arrives as a ticket reporting her as the reporter,
 awaiting acknowledgement. Unacknowledged assignments resurface in her
 Attention queue. The factory's plant does not claim manned Triage work —
 humans do, visibly.
@@ -226,13 +231,13 @@ acceptance line, evidence attached. **Pass:** the epic slice advances
 the origin factory's Triage (fix it) and onto the epic (stage reverts,
 Priya sees it at her gate) — and the release does not commit until QA
 passes. When Priya tests personally instead, the same pattern shrinks to
-a QA lane on her master board; the standalone QA factory is for when
+a QA lane on her own board; the standalone QA factory is for when
 testers are other people.
 
 ## Sharing specs: who writes what, where
 
-- **The manager/architect** owns epics and cross-factory specs on the
-  master board. These are the programme's source of truth.
+- **The manager/architect** owns epics (Releases) and cross-factory
+  specs (Specs & backlog). These are the programme's source of truth.
 - **A dev manning a station** can author a spec in their own factory to
   craft a feature; it starts local and is **shared up** to the epic when
   ready (provenance keeps the author/factory attached). Other factories

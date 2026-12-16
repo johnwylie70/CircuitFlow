@@ -87,6 +87,19 @@ def test_actions_flag_reorder_comment_and_move():
     trail_events = [row.get("event") for row in board.get("B")["trail"]]
     assert trail_events[-2:] == ["move", "fleet.action"]
 
+    # The grant covers moves INTO the queue. A shelf destination that merely
+    # needs the neutral "queued" state to clear a derived lane is not gated:
+    # Triage → Backlog must work without ticket.queue.
+    board.add({"id": "C", "title": "three", "state": "triage", "list": "Triage"})
+    shelf = apply_fleet_action(board, {"kind": "ticket.move", "ticket_id": "C",
+                                       "payload": {"to_list": "Backlog", "to_state": "queued"}})
+    assert shelf["status"] == "applied"
+    assert board.get("C")["list"] == "Backlog"
+    # A bare state move with no shelf target stays gated (conservative).
+    bare = apply_fleet_action(board, {"kind": "ticket.move", "ticket_id": "C",
+                                      "payload": {"to_state": "queued"}})
+    assert bare["status"] == "rejected"
+
 
 # -- the served factory surface ----------------------------------------------------
 
@@ -271,30 +284,44 @@ def test_fleet_manager_ui_and_connect_handshake(tmp_path):
         # The Fleet Manager now reads this factory back with the same key.
         summary = manager.sync_once()
         assert summary["factories"] == 1 and not summary["unreachable"]
+        # The console is one client-rendered shell over the JSON API: every
+        # route serves the same data-free document, and the snapshot carries
+        # the fleet.
         with urllib.request.urlopen(fleet_url + "/", timeout=5) as response:
             page = response.read().decode()
-        assert "Fleet Manager" in page and "backend" in page
-        # the visual console: flow graph, lane strips, board links/embeds
-        assert "<svg" in page and "Super-factory pipeline" in page
-        assert "id='board'" not in page  # overview is the dashboard now
-        with urllib.request.urlopen(fleet_url + "/master", timeout=5) as response:
-            master = response.read().decode()
-        assert "Fleet Manager board" in master and "fmNewForm" in master and "Done when" in master
-        with urllib.request.urlopen(fleet_url + "/board", timeout=5) as response:
-            board_page = response.read().decode()
-        assert "Manager board" in board_page and ".board-card" in board_page and "route-target" in board_page
-        with urllib.request.urlopen(fleet_url + "/releases", timeout=5) as response:
-            assert "Releases & epics" in response.read().decode()
-        with urllib.request.urlopen(fleet_url + "/keys", timeout=5) as response:
-            keys_page = response.read().decode()
-        assert "data-revoke" in keys_page and "ticket.queue" in keys_page
-        # Circuitry-style header + gap closures: revoke, messages, disable/remove
-        assert "wordmark" in page and "Fleet Manager" in page
-        assert "data-revoke" in keys_page and "Post message" not in page
-        with urllib.request.urlopen(fleet_url + "/messages", timeout=5) as response:
-            assert "Post message" in response.read().decode()
-        with urllib.request.urlopen(fleet_url + "/factories", timeout=5) as response:
-            assert "data-disable" in response.read().decode()
+        assert "Fleet Manager" in page and "id='app'" in page
+        assert "/assets/fleet/app.js" in page and "/assets/fleet/app.css" in page
+        for route in ("/attention", "/board", "/specs", "/master", "/releases",
+                      "/factories", "/messages", "/activity", "/keys"):
+            with urllib.request.urlopen(fleet_url + route, timeout=5) as response:
+                assert response.status == 200
+                assert "id='app'" in response.read().decode(), route
+
+        with urllib.request.urlopen(fleet_url + "/api/fleet/snapshot", timeout=5) as response:
+            snap = json.loads(response.read())
+        assert [f["factory_ref"] for f in snap["factories"]] == ["circuitflow:backend"]
+
+        # The shipped client is the real UX: no blocking prompt() dialogs and
+        # no full-page reloads anywhere in it.
+        with urllib.request.urlopen(fleet_url + "/assets/fleet/app.js", timeout=5) as response:
+            app_js = response.read().decode()
+        assert "prompt(" not in app_js and "location.reload" not in app_js
+        assert "confirmDlg" in app_js and "toast" in app_js
+        with urllib.request.urlopen(fleet_url + "/assets/fleet/app.css", timeout=5) as response:
+            assert response.status == 200 and len(response.read()) > 1000
+
+        # Login form is server-rendered (it exists before any session).
+        with urllib.request.urlopen(fleet_url + "/login", timeout=5) as response:
+            login = response.read().decode()
+        assert "password" in login and "/assets/fleet/app.css" in login
+
+        # The factory enable/disable pair is symmetric.
+        req = urllib.request.Request(
+            fleet_url + "/api/fleet/servers/circuitflow%3Abackend/enable",
+            data=b"{}", headers={"Content-Type": "application/json"}, method="POST")
+        with urllib.request.urlopen(req, timeout=5) as response:
+            assert json.loads(response.read()) == {"ok": True}
+
         with urllib.request.urlopen(fleet_url + "/healthz", timeout=5) as response:
             assert json.loads(response.read()) == {"ok": True}
     finally:

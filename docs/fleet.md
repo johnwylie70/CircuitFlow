@@ -63,46 +63,48 @@ any other factory.
 
 ## What the Fleet Manager shows you
 
-The Fleet Manager serves one overview page, in this order:
+The console is one app with eight pages in its top bar, and live health
+chips (online, stale, needing attention) beside them:
 
-- **Flow** — the configured fleet graph: factories as nodes, typed edges
-  (`depends_on`, `hands_off_to`, `notifies`) between them, evaluated from
-  live events.
-- **Factories** — the watchlist beside a factory × lane heatmap. Rows are
-  factories (mode, key, last-seen state); columns are lifecycle phases;
-  Triage and Review counts are highlighted where a human is needed. Each
-  row's URL opens that factory's own board.
-- **Attention** — tickets currently parked in Triage or at the gate on
-  any watchlisted factory: your working list across the estate.
-- **Fleet-owned backlog** — the central Specs/Backlog mirror, with an
-  add form (files into the chosen factory's Backlog on delivery).
-- **Act on a ticket** — choose a factory and ticket, then flag it
-  important (pinned to the top of its lane), move it to the top, move it
-  to Queued (where policy grants), or comment — attributed to you on the
-  ticket trail.
-- **Fleet Manager board** — the manager's own master board (Specs ·
-  Backlog · Triage · Queued · In Progress · Review · Done): the
-  super-factory's tickets live here. Release coordination tickets are
-  created by the flow itself (a release train's fan-out gets one board
-  ticket, In Progress while downstream factories walk, moving to
-  Review — the manager gate — when every filed downstream ticket
-  reports done). Drag its cards between lanes, edit them, or add your
-  own specs and tickets.
-- **Manager board** — the aggregated board as a working surface: drag a
-  card to another lane to move it on its own factory, drop a card on a
-  factory target to route it there (unfiled backlog reassigns; filed
-  work becomes a handoff proposal on both boards), and click a card for
-  its detail drawer (trail, flag, move to Queued, edit title/notes).
-- **Keys** — issued factory keys (factory, bound factory, state) and the
-  issue form; a new key is shown once.
-- **Add a factory server** — probe-by-URL registration.
+- **Overview** — the fleet map: factories as nodes around the manager
+  hub, events travelling up, pushes travelling down the typed edges
+  (`depends_on`, `hands_off_to`, `notifies`), animated only while
+  something is actually happening. Below it, **Needs attention** gathers
+  everything parked in Triage, everything waiting at Review, every
+  offline factory, and every action awaiting delivery — grouped,
+  counted, and one click from the ticket.
+- **Board** — every ticket across the estate in one lane view,
+  colour-coded by factory. Drag a card between lanes to move it on its
+  own factory (into Queued needs that factory's grant); drop it on a
+  factory in the route row to send it there; click a card for its
+  drawer — edit title and notes, flag important (pinned to the top of
+  the lane), move, comment, route it to another factory, read its
+  trail, or open it on the factory's own board.
+- **Specs & backlog** — the manager's system of record: its own board
+  (Specs · Backlog · Triage · Queued · In Progress · Review · Done)
+  where release-coordination tickets live — the flow creates one when a
+  release train fans out, and it reaches Review, the manager gate, when
+  every filed downstream ticket reports done — plus the **filing
+  queue**: items the manager owns that have not reached a factory yet
+  (add, edit, assign, delete).
+- **Releases** — epics and their per-factory slices, each slice walking
+  its own stages (planning → building → QA → integrated) at its own
+  pace; the commit gate opens when every slice is integrated. Lane
+  shapes live here too.
+- **Factories** — every factory's lane strip at a glance with an
+  embedded board preview, and the **Connections** section: register a
+  factory server by URL, disable or remove it.
+- **Messages** — write to a manned team against a factory and,
+  optionally, one of its tickets; the factory picks messages up on its
+  next contact.
 - **Activity** — the chronological event feed (claimed, parked, done,
-  triaged, released) across factories.
+  triaged, released) across factories, filterable by factory and kind.
+- **Keys** — issue and revoke factory keys; a new key is shown once.
 
 The same picture is available as JSON at `/api/fleet/snapshot` for your
-own dashboards. Open any factory's board address from the Factories list
-to work in that factory directly; anything the Fleet Manager changes
-there is attributed to you on the ticket trail.
+own dashboards. Open any factory's board address from its card to work
+in that factory directly; anything the Fleet Manager changes there is
+attributed to you on the ticket trail.
 
 ## Specs and backlog ownership
 
@@ -132,9 +134,10 @@ Every factory declares its execution mode, and the Fleet Manager obeys it:
 
 - **Manned** — humans do the work (for example, an iOS development team).
   Its Triage lane is a human assignment queue. Routing an issue there
-  from the Fleet Manager (Act on a ticket, or a `notifies` flow edge)
-  creates a real ticket on their board, reported by you, awaiting their
-  acknowledgement; unacknowledged assignments resurface in Attention.
+  from the Fleet Manager (drag it onto the factory on the Board, or via
+  a `notifies` flow edge) creates a real ticket on their board, reported
+  by you, awaiting their acknowledgement; unacknowledged assignments
+  resurface in Needs attention.
 - **Autonomous** — machines do the work, around the clock, on their own
   projects in parallel. You allocate at project, spec, and release-train
   level; each plant splits and claims its own backlog internally. Ticket
@@ -147,8 +150,9 @@ Routing work between factories follows one rule: **unclaimed,
 Fleet-owned backlog items can be reassigned outright; anything already
 Queued or in flight becomes a handoff proposal** — a linked ticket in the
 target's Backlog plus a trail note on the source — never a silent move.
-In the Fleet Manager UI today you route with the backlog and Act forms;
-the actions API underneath is the same operations.
+In the console you route by dragging a card onto a factory on the Board,
+or from the ticket's drawer; the actions API underneath is the same
+operations.
 Where several plants share one board (the Postgres board), nobody
 allocates tickets by hand at all: the plants claim competitively, and the
 Fleet Manager shows capacity and utilisation instead.

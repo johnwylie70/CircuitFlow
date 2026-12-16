@@ -2,10 +2,12 @@
 
 `FleetManager` is the declaration (`from circuitflow import FleetManager`);
 `FleetServer` is the served interface, in the same stdlib, single-process
-spirit as the factory board: an Overview (flow + factory x lane heatmap),
-an Attention list, aggregated board data, Servers & keys, the Fleet-owned
-backlog, messages, and the machine API factories use (enroll, heartbeat,
-event ingest, pending actions).
+spirit as the factory board. The console is a client-rendered shell
+(`fleet_ui.py` + assets/fleet/app.js) over the JSON API: one snapshot
+endpoint feeds every page (overview map, attention, the fleet board,
+specs & backlog, releases, factories, messages, activity, keys), and the
+machine API factories use (enroll, heartbeat, event ingest, pending
+actions) sits beside it.
 
 State is one sqlite file (registry, keys, deduped events, pending
 actions, messages, central backlog). Run one replica until the store is
@@ -33,13 +35,12 @@ from typing import Any, Dict, List, Optional
 from urllib.parse import parse_qs, urlparse
 
 from . import __version__ as _VERSION
+from . import fleet_ui
 from .debuglog import get_logger
 from .fleet import (DEFAULT_SCOPES, PROTOCOL, FleetError, RemoteFactory,
                     key_digest, new_factory_key, slugify)
 
 _log = get_logger("fleet")
-
-_LANES = ("specs", "backlog", "triage", "queued", "in-flight", "review", "done", "shipped")
 
 
 def _esc(value: Any) -> str:
@@ -1140,7 +1141,14 @@ class FleetServer:
                     self._json(200, {"ok": True})
                     return
                 if path == "/login":
-                    self._send(200, _page("Fleet Manager — log in", _login_page()))
+                    query = parse_qs(urlparse(self.path).query)
+                    self._send(200, fleet_ui.login_html(next_url=(query.get("next") or [""])[0]))
+                    return
+                if path == "/assets/fleet/app.css":
+                    self._send(200, fleet_ui.css(), "text/css; charset=utf-8")
+                    return
+                if path == "/assets/fleet/app.js":
+                    self._send(200, fleet_ui.js(), "text/javascript; charset=utf-8")
                     return
                 if path == "/api/fleet/stream":
                     # SSE push for browsers: the snapshot summary whenever
@@ -1153,29 +1161,27 @@ class FleetServer:
                     self.send_header("Cache-Control", "no-cache")
                     self.send_header("Connection", "keep-alive")
                     self.end_headers()
-                    def _fingerprint():
-                        snap0 = manager.snapshot()
-                        return json.dumps({
-                            "attention": len(snap0.get("attention") or []),
-                            "factories": len(snap0.get("factories") or []),
-                            "events": len(snap0.get("events") or []),
-                            "board": len(snap0.get("board") or []),
-                            "pending_actions": sum(1 for a in snap0.get("actions") or [] if a.get("status") == "pending"),
-                        }, sort_keys=True)
+                    def _summary(snap):
+                        # Counts, not content: any change the console should
+                        # notice moves one of these numbers.
+                        return {
+                            "attention": len(snap.get("attention") or []),
+                            "factories": len(snap.get("factories") or []),
+                            "events": len(snap.get("events") or []),
+                            "board": len(snap.get("board") or []),
+                            "backlog": len(snap.get("backlog") or []),
+                            "messages": len(snap.get("messages") or []),
+                            "epics": len(snap.get("epics") or []),
+                            "actions": len(snap.get("actions") or []),
+                            "pending_actions": sum(1 for a in snap.get("actions") or [] if a.get("status") == "pending"),
+                        }
                     try:
-                        last = _fingerprint()
+                        last = json.dumps(_summary(manager.snapshot()), sort_keys=True)
                     except Exception:
                         last = None
                     try:
                         while not server._stop.is_set():
-                            snap = manager.snapshot()
-                            summary = {
-                                "attention": len(snap.get("attention") or []),
-                                "factories": len(snap.get("factories") or []),
-                                "events": len(snap.get("events") or []),
-                                "board": len(snap.get("board") or []),
-                                "pending_actions": sum(1 for a in snap.get("actions") or [] if a.get("status") == "pending"),
-                            }
+                            summary = _summary(manager.snapshot())
                             fingerprint = json.dumps(summary, sort_keys=True)
                             if fingerprint != last:
                                 last = fingerprint
@@ -1198,17 +1204,14 @@ class FleetServer:
                         return
                     self._json(200, {"actions": manager.pending_actions(key["bound_ref"])})
                     return
-                _pages = {"/": "overview", "/master": "master", "/board": "board",
-                          "/factories": "factories", "/releases": "releases",
-                          "/messages": "messages", "/keys": "keys", "/activity": "activity",
-                          "/attention": "attention"}
-                if path in _pages:
-                    if self._role() is None and (manager.password or manager.users or manager.oidc):
-                        self._send(302, "")
-                        self.send_header("Location", "/login")
-                        self.end_headers()
-                        return
-                    self._send(200, _page("Fleet Manager", _overview(manager, _pages[path])))
+                # The console shell carries no fleet data — every route serves
+                # the same document and the client renders from the snapshot
+                # API, which enforces auth on its own. Unauthenticated visitors
+                # get the shell; the first API call redirects them to /login.
+                _console_routes = {"/", "/attention", "/board", "/specs", "/master",
+                                   "/releases", "/factories", "/messages", "/activity", "/keys"}
+                if path in _console_routes:
+                    self._send(200, fleet_ui.shell_html(name=manager.name, version=_VERSION))
                     return
                 self._send(404, "not found", "text/plain")
 
@@ -1226,13 +1229,17 @@ class FleetServer:
                     elif manager.password and hmac.compare_digest(given, manager.password):
                         role = "operator"
                     if role is None:
-                        self._send(401, _page("Fleet Manager — log in", _login_page("Wrong password.")))
+                        self._send(401, fleet_ui.login_html("Wrong password.",
+                                                            next_url=str(body.get("next") or "")))
                         return
                     token = secrets.token_hex(16)
                     with server._lock:
                         server._sessions[token] = role
+                    dest = str(body.get("next") or "")
+                    if not (dest.startswith("/") and not dest.startswith("//")):
+                        dest = "/"
                     self._send(302, "")
-                    self.send_header("Location", "/")
+                    self.send_header("Location", dest)
                     self.send_header("Set-Cookie", "fleet_session=%s; HttpOnly; Path=/; SameSite=Lax" % token)
                     self.end_headers()
                     return
@@ -1330,6 +1337,10 @@ class FleetServer:
                     elif path.startswith("/api/fleet/servers/") and path.endswith("/disable"):
                         ref = unquote_id(path[len("/api/fleet/servers/"):-len("/disable")])
                         server.store.set_factory_enabled(ref, False)
+                        self._json(200, {"ok": True})
+                    elif path.startswith("/api/fleet/servers/") and path.endswith("/enable"):
+                        ref = unquote_id(path[len("/api/fleet/servers/"):-len("/enable")])
+                        server.store.set_factory_enabled(ref, True)
                         self._json(200, {"ok": True})
                     elif path.startswith("/api/fleet/servers/") and path.endswith("/remove"):
                         ref = unquote_id(path[len("/api/fleet/servers/"):-len("/remove")])
@@ -1434,613 +1445,3 @@ class FleetServer:
 def unquote_id(segment: str) -> str:
     from urllib.parse import unquote
     return unquote(str(segment).strip("/").split("/")[0])
-
-
-def _page(title: str, body: str) -> str:
-    return ("<!doctype html><html lang='en'><head><meta charset='utf-8'>"
-            "<meta name='viewport' content='width=device-width,initial-scale=1'>"
-            "<title>" + _esc(title) + "</title><style>"
-            "body{font-family:system-ui,sans-serif;background:#0c0c0e;color:#d4d4d8;margin:0;line-height:1.5}"
-            ".wrap{padding:0 2rem 2rem}"
-            "header.topbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:1rem;padding:.55rem 1.2rem;background:#101013;border-bottom:1px solid #27272a}"
-            "header.topbar .logo{height:34px}"
-            ".wordmark{font-weight:700;font-size:1.25rem;background:linear-gradient(90deg,#06b6d4,#c084fc);-webkit-background-clip:text;background-clip:text;color:transparent}"
-            "header.topbar nav a{color:#a1a1aa;text-decoration:none;font-size:13px;margin-right:.8rem}header.topbar nav a:hover{color:#f4f4f5}"
-            ".topstats{margin-left:auto;color:#a1a1aa;font-size:13px}"
-            ".lanes.hide-empty .lane-col.empty{display:none}"
-            ".st-run{fill:#4ade80}.st-idle{fill:#fbbf24}.st-stale{fill:#f87171}"
-            "h1,h2{color:#f4f4f5}table{border-collapse:collapse;margin:.5rem 0 1.5rem}"
-            "th,td{border:1px solid #27272a;padding:.35rem .6rem;font-size:13px}"
-            "input,select,textarea{background:#27272a;color:#f4f4f5;border:1px solid #3f3f46;padding:.4rem}"
-            "button{background:#2563eb;color:#fff;border:0;padding:.45rem .8rem;border-radius:6px;cursor:pointer}"
-            ".bad{color:#f87171}.ok{color:#4ade80}.muted{color:#a1a1aa}.card{border:1px solid #27272a;border-radius:8px;padding:1rem;margin:1rem 0}"
-            "svg.graph{width:100%;height:auto;background:#0f0f12;border-radius:8px}"
-            ".edge{fill:none;stroke-width:2;stroke-dasharray:6 5}"
-            ".edge.hot{animation:dash .8s linear infinite}"
-            ".edge.notify{stroke:#38bdf8}.edge.handoff{stroke:#c084fc}"
-            "@keyframes dash{to{stroke-dashoffset:-26}}"
-            ".node rect{fill:#18181b;stroke:#3f3f46;rx:10}.node text{fill:#e4e4e7;font-size:13px}"
-            "@media (prefers-reduced-motion: reduce){.edge.hot{animation:none}}"
-            "svg.graph{max-width:100%;margin:0 auto;display:block}"
-            ".lanes{display:flex;gap:.4rem;overflow-x:auto}.lane-col{min-width:118px;flex:1;background:#121214;border:1px solid #27272a;border-radius:6px;padding:.4rem}"
-            ".lane-col h4{margin:.15rem 0 .4rem;font-size:11px;text-transform:uppercase;color:#a1a1aa}"
-            ".chip{display:block;background:#1f1f23;border:1px solid #2e2e35;border-radius:5px;padding:.3rem .45rem;margin:.25rem 0;font-size:12px;color:#e4e4e7;text-decoration:none}"
-            ".chip.flag{border-color:#f59e0b;color:#fcd34d}.cnt{font-weight:700;color:#f4f4f5}"
-            "iframe.board{width:100%;height:440px;border:1px solid #27272a;border-radius:8px;background:#0c0c0e}"
-            ".summary{display:flex;gap:1.2rem;flex-wrap:wrap}.summary b{font-size:1.3rem;color:#f4f4f5}"
-            ".openbtn{background:#27272a;color:#e4e4e7;text-decoration:none;padding:.35rem .6rem;border-radius:6px;font-size:12px}"
-            ".editor{display:grid;gap:.5rem;max-width:820px}.editor label{display:grid;gap:.25rem;font-size:12px;color:#a1a1aa}.editor textarea,.editor input,.editor select{width:100%;box-sizing:border-box}"
-            ".fbadge{color:#0c0c0e;font-weight:700;font-size:11px;border-radius:99px;padding:.1rem .45rem;vertical-align:middle}"
-            ".stagepill{font-size:11px;font-weight:700;border-radius:99px;padding:.1rem .5rem;background:#27272a;color:#a1a1aa}.stage-qa{background:#3b2d5c;color:#c4b5fd}.stage-integrated,.stage-done{background:#14532d;color:#86efac}.stage-building{background:#3f3305;color:#fcd34d}"
-            ".sfsteps{display:flex;gap:.4rem;flex-wrap:wrap;align-items:stretch}.sfstep{flex:1;min-width:118px;background:#121214;border:1px solid #27272a;border-radius:8px;padding:.55rem;text-align:center}.sfstep b{display:block;font-size:1.35rem;color:#f4f4f5}.sfstep span{font-size:11px;color:#a1a1aa;text-transform:uppercase}.sfarrow{align-self:center;color:#6366f1;font-size:1.1rem}"
-            ".board-card{cursor:grab}.board-card:active{cursor:grabbing}.lane-col.dragover{outline:2px dashed #38bdf8;outline-offset:-4px}"
-            ".route-target{display:inline-block;border:2px dashed;padding:.3rem .7rem;border-radius:99px;margin:.2rem;cursor:pointer;color:#e4e4e7}"
-            ".route-target.dragover{background:#1e293b}.fm-card{cursor:grab}.fm-lane.dragover{outline:2px dashed #c084fc;outline-offset:-4px}.drawer{border:1px solid #38bdf8;border-radius:8px;padding:.8rem;margin-top:.8rem;background:#101418}"
-            "</style></head><body>" + body + "</body></html>")
-
-
-def _login_page(error: str = "") -> str:
-    return ("<h1>Fleet Manager</h1>%s<form method='post' action='/login'>"
-            "<p><label>Username <input name='username' required></label></p>"
-            "<p><label>Password <input name='password' type='password' required></label></p>"
-            "<button type='submit'>Log in</button></form>"
-            % ("<p class='bad'>%s</p>" % _esc(error) if error else ""))
-
-
-def _overview(manager: FleetManager, page: str = "overview") -> str:
-    snap = manager.snapshot()
-    factories = snap["factories"]
-    flow = snap.get("flow") or {}
-    edges = flow.get("edges") or []
-
-    def short_id(ref: str) -> str:
-        return str(ref).split(":")[-1]
-
-    _FACTORY_COLORS = ("#38bdf8", "#c084fc", "#4ade80", "#fbbf24", "#fb7185",
-                       "#22d3ee", "#f59e0b", "#a3e635", "#f472b6", "#818cf8")
-
-    _color_index = {f["factory_ref"]: i for i, f in enumerate(factories)}
-
-    def factory_color(f: Dict[str, Any]) -> str:
-        idx = _color_index.get(str(f.get("factory_ref") or ""),
-                               sum(str(f.get("factory_ref") or "").encode("utf-8")))
-        return _FACTORY_COLORS[idx % len(_FACTORY_COLORS)]
-
-    def board_base(f: Dict[str, Any]) -> str:
-        info = f.get("info") or {}
-        return str(info.get("board_url") or f.get("base_url") or "").rstrip("/")
-
-    def lane_count(f: Dict[str, Any], lane: str) -> int:
-        by_list = {}
-        for k, v in ((f.get("lane_counts") or {}).get("by_list") or {}).items():
-            by_list[str(k).lower()] = v
-        return int(by_list.get(lane, 0))
-
-    def status_of(f: Dict[str, Any]) -> tuple:
-        if f.get("stale"):
-            return "stale", "STALE"
-        return ("run", "RUNNING") if (f.get("info") or {}).get("running") else ("idle", "IDLE")
-
-    # --- flow graph layout: layered by dependency depth, sized to content ---
-    by_short = {short_id(f["factory_ref"]): f for f in factories}
-    by_short.update({f["factory_ref"]: f for f in factories})
-    depth: Dict[str, int] = {f["factory_ref"]: 0 for f in factories}
-    for _ in range(len(factories) + 1):
-        changed = False
-        for e in edges:
-            src = by_short.get(str(e.get("from") or ""))
-            dst = by_short.get(str(e.get("to") or ""))
-            if src and dst and depth[dst["factory_ref"]] < depth[src["factory_ref"]] + 1:
-                depth[dst["factory_ref"]] = depth[src["factory_ref"]] + 1
-                changed = True
-        if not changed:
-            break
-    rows_at: Dict[int, int] = {}
-    pos: Dict[str, Any] = {}
-    for f in factories:
-        d = depth[f["factory_ref"]]
-        row = rows_at.get(d, 0)
-        rows_at[d] = row + 1
-        pos[f["factory_ref"]] = (70 + d * 290, 40 + row * 130)
-    max_x = max((x + 190 for x, _y in pos.values()), default=400) + 50
-    max_y = max((y + 60 for _x, y in pos.values()), default=200) + 40
-    released_from = set()
-    for e in snap.get("events") or []:
-        payload = e.get("payload") or {}
-        if str(e.get("kind") or payload.get("kind") or "").startswith("release."):
-            released_from.add(e.get("factory_ref") or payload.get("factory_ref"))
-
-    # --- hub-and-spoke graph: factories push events up to the Fleet
-    # Manager (its own super-factory pipeline); the manager pushes
-    # control (hands-off filings, notifies, actions) back down. Edge
-    # animation runs ONLY for ~2 minutes after real activity.
-    _now = time.time()
-    _hot_sources = set()
-    for _e in snap.get("events") or []:
-        _p = _e.get("payload") or {}
-        if str(_e.get("kind") or _p.get("kind") or "").startswith("release.") \
-                and _now - float(_e.get("at") or _p.get("at") or 0) < 120:
-            _hot_sources.add(_e.get("factory_ref") or _p.get("factory_ref"))
-    _hot_targets = {a.get("factory_ref") for a in snap.get("actions") or []
-                    if str((a.get("actor") or {}).get("id") or "") == "fleet-flow"
-                    and _now - float(a.get("created_at") or 0) < 120}
-    _outgoing = {str(e.get("from") or "") for e in edges}
-    _incoming = {str(e.get("to") or "") for e in edges}
-    # Sources-only factories sit left; anything receiving a push sits
-    # right (a factory that is both reports up from the right column).
-    _right = [f for f in factories if short_id(f["factory_ref"]) in _incoming
-              or f["factory_ref"] in _incoming]
-    _left = [f for f in factories if f not in _right]
-    pos: Dict[str, Any] = {}
-    for i, f in enumerate(_left):
-        pos[f["factory_ref"]] = (60, 50 + i * 110)
-    for i, f in enumerate(_right):
-        pos[f["factory_ref"]] = (880, 50 + i * 110)
-    _hub_x, _hub_y = 470, 200
-    vb_w, vb_h = 1150, max(420, max((y + 68 for _x, y in pos.values()), default=200) + 60)
-    _gradients = "".join(
-        '<linearGradient id="fg-%s" x1="0" y1="0" x2="1" y2="1">'
-        '<stop offset="0" stop-color="%s"/><stop offset="1" stop-color="#3f3f46"/></linearGradient>'
-        % (_esc(short_id(f["factory_ref"])), factory_color(f)) for f in factories)
-    graph_parts = [
-        '<svg class="graph" id="flowGraph" style="width:%dpx" viewBox="0 0 %d %d" role="img" aria-label="Fleet flow graph">' % (vb_w, vb_w, vb_h),
-        '<defs>'
-        '<marker id="arr-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4ade80"/></marker>'
-        '<marker id="arr-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c084fc"/></marker>'
-        '<marker id="arr-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#38bdf8"/></marker>'
-        '<marker id="arr-indigo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6366f1"/></marker>'
-        '<linearGradient id="fg-hub" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#06b6d4"/><stop offset="1" stop-color="#c084fc"/></linearGradient>'
-        '%s</defs>' % _gradients,
-    ]
-
-    _labels: List[str] = []
-
-    def _cubic(x1: int, y1: int, x2: int, y2: int):
-        mx = (x1 + x2) / 2
-        return mx, 0.125 * y1 + 0.375 * y1 + 0.375 * y2 + 0.125 * y2, mx
-
-    def _edge_path(x1: int, y1: int, x2: int, y2: int, stroke: str, marker: str, hot: bool, label: str, arc: int = 0):
-        mx, _my0, _m = _cubic(x1, y1, x2, y2)
-        mid_x = 0.125 * x1 + 0.375 * mx + 0.375 * mx + 0.125 * x2
-        mid_y = 0.125 * y1 + 0.375 * (y1 + arc) + 0.375 * (y2 + arc) + 0.125 * y2
-        label_w = len(label) * 7 + 16
-        _labels.append(
-            '<rect x="%.0f" y="%.0f" width="%d" height="18" rx="9" fill="#1f1f23" stroke="#3f3f46"/>'
-            '<text x="%.0f" y="%.0f" style="fill:#e4e4e7" font-size="11" text-anchor="middle">%s</text>'
-            % (mid_x - label_w / 2, mid_y - 26, label_w, mid_x, mid_y - 12, _esc(label)))
-        return ('<path class="edge%s" stroke="%s" marker-end="url(#%s)" d="M %d %d C %d %d, %d %d, %d %d"/>'
-                % (" hot" if hot else "", stroke, marker, x1, y1, mx, y1 + arc, mx, y2 + arc, x2, y2))
-
-    # event-up edges: EVERY factory reports up to the manager, animated
-    # only while its release activity is fresh (2 minutes)
-    for f in factories:
-        x, y = pos[f["factory_ref"]]
-        hot = f["factory_ref"] in _hot_sources
-        _from_right = f in _right
-        graph_parts.append(_edge_path(x + 210 if not _from_right else x - 4, y + 34,
-                                      _hub_x - 4 if not _from_right else _hub_x + 214, _hub_y + 34,
-                                      "#4ade80" if hot else "#6366f1",
-                                      "arr-green" if hot else "arr-indigo", hot, "events ↑",
-                                      arc=-36 if _from_right else -16))
-    # push-down edges: the configured flow, animated only while a push
-    # to that target is fresh
-    _KIND_COLORS = {"hands_off_to": ("#c084fc", "arr-purple"), "notifies": ("#38bdf8", "arr-blue")}
-    _STATUS_FILL = {"run": "#4ade80", "idle": "#fbbf24", "stale": "#f87171"}
-    for e in edges:
-        dst = by_short.get(str(e.get("to") or ""))
-        if not dst:
-            continue
-        x2, y2 = pos[dst["factory_ref"]]
-        kind = str(e.get("kind") or "depends_on")
-        color, marker = _KIND_COLORS.get(kind, ("#6366f1", "arr-indigo"))
-        hot = dst["factory_ref"] in _hot_targets
-        if hot:
-            color, marker = "#4ade80", "arr-green"
-        graph_parts.append(_edge_path(_hub_x + 210, _hub_y + 34, x2 - 4, y2 + 34,
-                                      color, marker, hot, kind, arc=36))
-
-    def _node(f: Dict[str, Any], x: int, y: int, hub: bool = False) -> str:
-        st, st_word = status_of(f) if not hub else ("run", "SUPER-FACTORY")
-        total = (f.get("lane_counts") or {}).get("total", 0) if not hub else len(factories)
-        color = "#06b6d4" if hub else factory_color(f)
-        grad = "fg-hub" if hub else "fg-%s" % _esc(short_id(f["factory_ref"]))
-        name = "Fleet Manager" if hub else (f.get("name") or f.get("factory_id"))
-        sub = ("%d factories" % total) if hub else ("%s · %s tickets" % (f.get("execution") or "", total))
-        return (
-            '<g class="node"><a href="#factory-%s">'
-            '<rect x="%d" y="%d" width="210" height="68" rx="12" fill="#151517" stroke="%s" stroke-width="1.5"/>'
-            '<rect x="%d" y="%d" width="40" height="40" rx="9" fill="url(#%s)"/>'
-            '<g transform="translate(%d,%d) scale(1.25)" fill="none" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"><path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/></g>'
-            '<circle cx="%d" cy="%d" r="5" style="fill:%s"/>'
-            '<text x="%d" y="%d" style="fill:#f4f4f5" font-size="15" font-weight="bold">%s</text>'
-            '<text x="%d" y="%d" style="fill:%s" font-size="10" letter-spacing="1">%s</text>'
-            '<text x="%d" y="%d" style="fill:#a1a1aa" font-size="11">%s</text></a></g>'
-            % (_esc(short_id(f["factory_ref"])) if not hub else "flow", x, y, color,
-               x + 10, y + 12, grad, x + 16, y + 16,
-               x + 186, y + 18, _STATUS_FILL[st],
-               x + 60, y + 28, _esc(name),
-               x + 60, y + 46, _STATUS_FILL[st], _esc(st_word),
-               x + 60, y + 62, _esc(sub)))
-
-    for f in factories:
-        x, y = pos[f["factory_ref"]]
-        graph_parts.append(_node(f, x, y))
-    graph_parts.append(_node(factories[0] if factories else {"factory_ref": "hub", "factory_id": "hub"},
-                             _hub_x, _hub_y, hub=True))
-    graph_parts.extend(_labels)
-    graph_parts.append("</svg>")
-    graph = "".join(graph_parts) if factories else "<p class='muted'>No factories yet — add one below.</p>"
-    legend = ("<p class='muted'><span style='color:#4ade80'>●</span> running &nbsp; "
-              "<span style='color:#fbbf24'>●</span> idle &nbsp; <span style='color:#f87171'>●</span> stale/offline &nbsp; "
-              "— animated edge = activity in the last 2 minutes (events up to the manager, pushes back down)</p>")
-
-    # --- attention incl. stale factories + pending actions --------------------
-    attention_rows = []
-    for a in snap.get("attention") or []:
-        t = a.get("ticket") or {}
-        attention_rows.append("<div>%s — %s <span class='muted'>%s</span></div>"
-                              % (_esc(a["factory_ref"]), _esc(t.get("title")), _esc(t.get("state"))))
-    for f in factories:
-        if f.get("stale"):
-            attention_rows.append("<div class='bad'>%s — factory stale (no contact recently)</div>"
-                                  % _esc(f["factory_ref"]))
-    pending = [a for a in snap.get("actions") or [] if a.get("status") == "pending"]
-    for a in pending:
-        attention_rows.append("<div>%s — awaiting delivery: %s <span class='muted'>%s</span></div>"
-                              % (_esc(a.get("factory_ref")), _esc(a.get("kind")), _esc(a.get("ticket_id") or "")))
-    _FM_LANES = (("specs", "Specs"), ("backlog", "Backlog"), ("triage", "Triage"),
-                 ("queued", "Queued"), ("in-flight", "In Progress"), ("review", "Review"), ("done", "Done"))
-    _fm_tickets = snap.get("board") or []
-    _fm_cols = []
-    _lane_names = [l for l, _ in _FM_LANES]
-    for _lane, _label in _FM_LANES:
-        _cards = []
-        for _t in _fm_tickets:
-            if str(_t.get("list") or "").lower() == _lane:
-                _idx = _lane_names.index(_lane)
-                _next = _FM_LANES[_idx + 1] if _idx + 1 < len(_FM_LANES) else None
-                _cards.append(
-                    "<div class='chip fm-card' draggable='true' data-fm='%s' data-lane='%s'>"
-                    "<b>%s</b> <span class='muted'>%s</span>"
-                    "<div><button type='button' data-fmedit='%s'>Edit</button>%s</div></div>"
-                    % (_esc(_t.get("id")), _esc(_lane), _esc(_t.get("title")),
-                       _esc((_t.get("fleet") or {}).get("train") or _t.get("kind") or ""),
-                       _esc(_t.get("id")),
-                       ("<button type='button' data-fmadvance='%s' data-next='%s'>→ %s</button>"
-                        % (_esc(_t.get("id")), _esc(_next[0]), _esc(_next[1]))) if _next else ""))
-        _fm_cols.append("<div class='lane-col fm-lane%s' data-fmlane='%s'><h4>%s <span class='cnt'>%d</span></h4>%s</div>"
-                        % (" empty" if not _cards else "", _esc(_lane), _esc(_label), len(_cards), "".join(_cards)))
-    master_board = (
-        "<div class='card' id='masterboard'><h2>Fleet Manager board</h2>"
-        "<p class='muted'>The manager's own master board — the super-factory's tickets: "
-        "release coordination, fan-out follow-ups, and anything the manager tracks across "
-        "factories. Drag cards between lanes; Review is the manager gate.</p>"
-        "<div class='lanes hide-empty'>%s</div>"
-        "<form id='fmNewForm' class='editor'><label>Title<input name='title' placeholder='Spec or ticket title' required></label>"
-        "<label>Kind<select name='kind'><option value='ticket'>Ticket</option><option value='spec'>Spec</option></select></label>"
-        "<label>Lane<select name='list'><option value='specs'>Specs</option><option value='backlog'>Backlog</option>"
-        "<option value='triage'>Triage</option><option value='queued'>Queued</option></select></label>"
-        "<label>Labels (comma-separated)<input name='labels' placeholder='e.g. release, checkout'></label>"
-        "<label>Notes / Done when… (acceptance criteria)<textarea name='notes' rows='6' placeholder='Write the spec out here: goal, scope, acceptance…'></textarea></label>"
-        "<button>Add to master board</button></form>"
-        "<script>window.FM_BOARD=%s;</script></div>"
-        % ("".join(_fm_cols), _esc(json.dumps(_fm_tickets))))
-    attention = "".join(attention_rows) or "<p class='muted'>Nothing needs attention.</p>"
-
-    # --- per-factory lane strips + embedded boards --------------------------
-    def ticket_chip(f: Dict[str, Any], t: Dict[str, Any]) -> str:
-        base = board_base(f)
-        href = "%s/?selected=%s" % (_esc(base), _esc(t.get("id"))) if base else "#"
-        cls = "chip flag" if t.get("important") else "chip"
-        star = " ★" if t.get("important") else ""
-        return '<a class="%s" style="border-left:4px solid %s" href="%s" target="_blank" rel="noopener">%s%s</a>' % (cls, factory_color(f), href, _esc(t.get("title") or t.get("id")), star)
-
-    factory_cards = []
-    for f in factories:
-        tickets = f.get("tickets") or []
-        cols = []
-        for lane in _LANES:
-            in_lane = [t for t in tickets if str(t.get("list") or t.get("state") or "").lower() == lane]
-            shown = "".join(ticket_chip(f, t) for t in in_lane[:3])
-            more = ("<span class='muted'>+%d more</span>" % (len(in_lane) - 3)) if len(in_lane) > 3 else ""
-            cols.append("<div class='lane-col%s'><h4>%s <span class='cnt'>%d</span></h4>%s%s</div>"
-                        % (" empty" if not in_lane else "", _esc(lane), lane_count(f, lane), shown, more))
-        info = f.get("info") or {}
-        base = board_base(f)
-        board_frame = ""
-        preview_note = ""
-        if base:
-            if info.get("auth_required"):
-                preview_note = "<span class='muted'>Opens the board login — the preview can't sign in for you.</span>"
-            board_frame = ("<details><summary>Factory board preview</summary>%s"
-                           "<iframe class='board' src='%s' title='%s board'></iframe></details>"
-                           % (preview_note, _esc(base), _esc(f.get("factory_ref"))))
-        factory_cards.append(
-            "<div class='card factory-card' id='factory-%s' style='border-left:5px solid %s'><h3>"
-            "<span style='color:%s'>●</span> %s <span class='muted'>%s · %s</span> "
-            "<a class='openbtn' href='%s' target='_blank' rel='noopener'>Open board ↗</a></h3>"
-            "<div class='lanes hide-empty'>%s</div>%s</div>"
-            % (_esc(short_id(f["factory_ref"])), factory_color(f), factory_color(f),
-               _esc(f.get("name") or f.get("factory_id")),
-               _esc(f.get("factory_ref")), _esc(f.get("execution") or ""),
-               _esc(base or "#"), "".join(cols), board_frame))
-
-    # --- manager board: draggable cards across lanes + factory routing ----
-    backlog_by_ticket = {str(b.get("ticket_id")): b.get("id") for b in snap.get("backlog") or [] if b.get("ticket_id")}
-    board_tickets_js = []
-    for f in factories:
-        for t in f.get("tickets") or []:
-            board_tickets_js.append({
-                "factory_ref": f["factory_ref"], "ticket_id": t.get("id"),
-                "title": t.get("title"), "notes": t.get("notes") or "",
-                "labels": t.get("labels") or [], "state": t.get("state"),
-                "list": t.get("list"), "important": bool(t.get("important")),
-                "trail": t.get("trail") or [],
-                "backlog_id": backlog_by_ticket.get(str(t.get("id"))) or "",
-                "board_url": board_base(f),
-            })
-    board_cols = []
-    for lane in _LANES:
-        cards = []
-        for f in factories:
-            for t in f.get("tickets") or []:
-                if str(t.get("list") or t.get("state") or "").lower() == lane:
-                    backlog_id = backlog_by_ticket.get(str(t.get("id"))) or ""
-                    cards.append(
-                        '<div class="chip board-card%s" draggable="true" data-factory="%s" '
-                        'data-ticket="%s" data-lane="%s" data-backlog="%s" style="border-left:4px solid %s">%s '
-                        '<span class="fbadge" style="background:%s">%s</span></div>'
-                        % (" flag" if t.get("important") else "", _esc(f["factory_ref"]),
-                           _esc(t.get("id")), _esc(lane), _esc(backlog_id), factory_color(f),
-                           _esc(t.get("title") or t.get("id")), factory_color(f),
-                           _esc(short_id(f["factory_ref"]))))
-        board_cols.append("<div class='lane-col drop-lane%s' data-lane='%s'><h4>%s <span class='cnt'>%d</span></h4>%s</div>"
-                          % (" empty" if not cards else "", _esc(lane), _esc(lane), len(cards), "".join(cards[:24])))
-    route_targets = "".join(
-        "<span class='route-target' data-target='%s' style='border-color:%s'>⇢ %s</span> "
-        % (_esc(f["factory_ref"]), factory_color(f), _esc(short_id(f["factory_ref"])))
-        for f in factories)
-
-    servers = "".join(
-        "<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>"
-        "<button type='button' data-disable='%s'>Disable</button> "
-        "<button type='button' data-remove='%s'>Remove</button></td></tr>"
-        % (_esc(f.get("factory_ref")), _esc(f.get("base_url")), _esc(f.get("execution")),
-           _esc(f.get("key_id") or ""), _esc(f.get("factory_ref")), _esc(f.get("factory_ref")))
-        for f in factories) or "<tr><td colspan='5' class='muted'>No factories yet — add one below.</td></tr>"
-    keys = "".join(
-        "<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>"
-        % (_esc(k.get("key_id")), _esc(k.get("factory_id")), _esc(k.get("bound_ref") or "—"),
-           _esc("enabled" if k.get("enabled") else "revoked"),
-           ("<button type='button' data-revoke='%s'>Revoke</button>" % _esc(k.get("key_id")))
-           if k.get("enabled") else "")
-        for k in snap.get("keys") or [])
-    backlog_rows = "".join(
-        "<div>%s — %s <span class='muted'>%s %s</span> "
-        "<button type='button' data-delbacklog='%s'>Delete</button></div>"
-        % (_esc(b.get("factory_ref")), _esc(b.get("title")), _esc(b.get("status")),
-           _esc(b.get("ticket_id") or ""), _esc(b.get("id")))
-        for b in snap.get("backlog") or []) or "<p class='muted'>Backlog is empty.</p>"
-    messages = "".join(
-        "<div><b>%s</b> <span class='muted'>%s %s</span> — %s</div>"
-        % (_esc(m.get("author")), _esc(m.get("factory_ref")), _esc(m.get("ticket_id") or ""), _esc(m.get("text")))
-        for m in reversed(snap.get("messages") or [])) or "<p class='muted'>No messages yet.</p>"
-    activity = "".join(
-        "<div><span class='muted'>%s</span> %s %s</div>"
-        % (_esc(e.get("kind") or (e.get("payload") or {}).get("kind")),
-           _esc(e.get("factory_ref") or (e.get("payload") or {}).get("factory_ref") or "?"),
-           _esc(e.get("ticket_id") or (e.get("payload") or {}).get("ticket_id") or ""))
-        for e in snap.get("events") or []) or "<p class='muted'>No events yet.</p>"
-    online = sum(1 for f in factories if not f.get("stale"))
-
-    # --- the Fleet Manager as its own factory: intake -> fan-out -> gate ---
-    _sf_events = snap.get("events") or []
-    _sf_trains = {str((e.get("payload") or {}).get("release_train") or "")
-                  for e in _sf_events if str(e.get("kind") or (e.get("payload") or {}).get("kind") or "").startswith("release.")}
-    _sf_trains.discard("")
-    _sf_actions = [a for a in snap.get("actions") or []
-                   if str((a.get("actor") or {}).get("id") or "") == "fleet-flow"]
-    _sf_targets = {a.get("factory_ref") for a in _sf_actions}
-    _sf_filed = [b for b in snap.get("backlog") or []
-                 if b.get("created_by") == "fleet-flow" and b.get("ticket_id")]
-    # logo embedded so the header wordmark renders even from a snapshot/file view
-    try:
-        from .board_server import _LOGO_PNG as _logo_png
-    except Exception:
-        _logo_png = None
-    logo_src = ("data:image/png;base64," + base64.b64encode(_logo_png).decode("ascii")) if _logo_png else "/logo.png"
-    _sf_stages = [
-        ("Intake", len(_sf_events)),
-        ("Release trains", len(_sf_trains)),
-        ("Fan-out actions", len(_sf_actions)),
-        ("Factories reached", len(_sf_targets)),
-        ("Filed downstream", len(_sf_filed)),
-        ("Manager gate", len(attention_rows)),
-    ]
-    stepper = "<div class='sfsteps'>" + "<div class='sfarrow'>→</div>".join(
-        "<div class='sfstep'><b>%d</b><span>%s</span></div>" % (count, _esc(label))
-        for label, count in _sf_stages) + "</div>"
-
-    _epic_rows = ""
-    for _ep in snap.get("epics") or []:
-        _slice_rows = "".join(
-            "<div style='margin:.3rem 0'><span class='fbadge' style='background:%s'>%s</span> "
-            "<span class='muted'>%s · lane %s</span> <span class='stagepill stage-%s'>%s</span></div>"
-            % (factory_color({"factory_ref": _sl.get("factory_ref")}), _esc(_sl.get("factory_ref")),
-               _esc(_sl.get("version") or "unversioned"), _esc(_sl.get("lane") or "—"),
-               _esc(_sl.get("stage")), _esc(_sl.get("stage"))) for _sl in _ep.get("slices") or [])
-        _gate = "ready to commit" if _ep.get("slices") and all(str(_s.get("stage")) in ("integrated", "done") for _s in _ep.get("slices")) else "blocked (slices not integrated)"
-        _epic_rows += ("<div class='card'><b>%s</b> <span class='muted'>train %s · %s</span>"
-                       "<p>%s</p><p class='muted'>Done when: %s</p>%s"
-                       "<p class='muted'>Gate: %s</p></div>"
-                       % (_esc(_ep.get("title")), _esc(_ep.get("train") or "—"), _esc(_ep.get("status")),
-                          _esc(_ep.get("description") or ""), _esc(_ep.get("acceptance") or "—"),
-                          _slice_rows, _esc(_gate)))
-    releases_html = (
-        "<div class='card' id='releases'><h2>Releases & epics</h2>"
-        "<p class='muted'>Epics are the shared bodies of work; each factory slice walks its "
-        "own stages (planning → building → qa → integrated). A slice reaches the gate only "
-        "when its QA ticket passes.</p>%s"
-        "<form id='epicForm' class='editor'><label>Epic title<input name='title' placeholder='e.g. Checkout payments overhaul' required></label>"
-        "<label>Release train<input name='train' placeholder='e.g. 2026.12'></label>"
-        "<label>Description<textarea name='description' rows='4' placeholder='What this epic is, for whom, and why now…'></textarea></label>"
-        "<label>Done when… (acceptance)<textarea name='acceptance' rows='3' placeholder='Acceptance criteria for the epic as a whole'></textarea></label>"
-        "<button>Create epic</button></form>"
-        "<form id='sliceForm' class='editor'><label>Epic<select name='epic_id' required>%s</select></label>"
-        "<label>Factory<select name='factory_ref' required>%s</select></label>"
-        "<label>Version<input name='version' placeholder='e.g. 2.0'></label>"
-        "<label>Lane (optional)<input name='lane' placeholder='e.g. 2026.12'></label>"
-        "<button>Add slice</button></form>"
-        "<h3>Lane shapes</h3>"
-        "<form id='shapeForm' class='editor'><label>Shape name<input name='name' required></label>"
-        "<label>Lanes (comma-separated)<input name='lanes' placeholder='e.g. 2026.12, QA' required></label>"
-        "<button>Save lane shape</button></form>"
-        "<div id='shapeApply'></div></div>"
-        % ((_epic_rows or "<p class='muted'>No epics yet.</p>"),
-           "".join("<option value='%s'>%s</option>" % (_esc(_ep.get("id")), _esc(_ep.get("title"))) for _ep in snap.get("epics") or []),
-           "".join("<option value='%s'>%s</option>" % (_esc(_f.get("factory_ref")), _esc(_f.get("factory_ref"))) for _f in factories)))
-
-    header = (
-        "<header class='topbar'><img class='logo' src='%s' alt='Circuitry'>"
-        "<span class='wordmark'>Fleet Manager</span>"
-        "<nav><a href='/'>Flow</a><a href='/attention'>Attention</a>"
-        "<a href='/master'>Master board</a><a href='/releases'>Releases</a><a href='/factories'>Factories</a><a href='/board'>Board</a>"
-        "<a href='/master#backlog'>Backlog</a><a href='/board#act'>Act</a><a href='/keys'>Keys</a>"
-        "<a href='/factories#servers'>Servers</a><a href='/messages'>Messages</a><a href='/activity'>Activity</a></nav>"
-        "<span class='topstats'>%d online · %d stale · %d attention · %d backlog</span>"
-        "<button type='button' id='syncBtn'>Sync now</button></header>"
-        % (logo_src, online, len(factories) - online, len(attention_rows), len(snap.get("backlog") or [])))
-
-    _sections = {
-        "flow": "<div class='card' id='flow'><h2>Flow "
-                "<button type='button' id='zoomOut'>−</button> <button type='button' id='zoomIn'>+</button></h2>" + graph + legend + "</div>",
-        "stepper": "<div class='card'><h2>Super-factory pipeline</h2>"
-                   "<p class='muted'>The Fleet Manager is its own factory: factory events in at Intake, "
-                   "the configured flow fans releases out to the factories that depend on them, "
-                   "and requests that need a human surface in Attention.</p>" + stepper + "</div>",
-        "releases": releases_html,
-        "attention": "<div class='card' id='attention'><h2>Attention</h2>" + attention + "</div>",
-        "master": master_board,
-        "act": ("<div class='card' id='act'><h2>Act on a ticket</h2>"
-                "<form id='actionForm'><input name='factory_ref' placeholder='factory ref' required> "
-                "<input name='ticket_id' placeholder='ticket id' required> "
-                "<select name='kind'><option value='ticket.flag'>Flag important</option>"
-                "<option value='ticket.reorder'>Move to top</option><option value='ticket.move'>Move to Queued</option>"
-                "<option value='ticket.comment'>Comment</option></select> "
-                "<input name='text' placeholder='comment / reason'> <button>Send action</button></form></div>"),
-        "board": ("<div class='card' id='board'><h2>Manager board</h2>"
-                  "<p class='muted'>Drag a card to another lane to move it on its own factory "
-                  "(moving into Queued needs that factory's grant). Drop a card on a factory "
-                  "below to route it there: unfiled backlog reassigns; filed work becomes a "
-                  "handoff proposal, never a silent steal. Click a card for detail.</p>"
-                  "<div>Route to: " + route_targets + "</div>"
-                  "<div class='lanes hide-empty'>" + "".join(board_cols) + "</div>"
-                  "<div id='ticketDrawer' class='drawer' hidden></div>"
-                  "<script>window.FLEET_TICKETS=" + _esc(json.dumps(board_tickets_js)) + ";</script></div>"),
-        "factories": ("<div class='card' id='factories'><h2>All factories "
-                      "<input id='ticketSearch' placeholder='Filter tickets…' size='18'> "
-                      "<label class='muted'><input type='checkbox' id='showEmpty'> show empty lanes</label></h2>"
-                      + "".join(factory_cards) + "</div>"),
-        "backlog": ("<div class='card' id='backlog'><h2>Fleet-owned backlog</h2>" + backlog_rows +
-                    "<form id='backlogForm'><input name='factory_ref' placeholder='factory ref' required> "
-                    "<input name='title' placeholder='Ticket title' required> <button>Add to backlog</button></form></div>"),
-        "messages": ("<div class='card'><h2>Messages</h2>" + messages +
-                     "<form id='messageForm'><input name='factory_ref' placeholder='factory ref' required> "
-                     "<input name='ticket_id' placeholder='ticket id (optional)'> "
-                     "<input name='text' placeholder='Message' required size='40'> <button>Post message</button></form></div>"),
-        "keys": ("<div class='card' id='keys'><h2>Keys</h2><table><tr><th>Key</th><th>Factory</th><th>Bound to</th><th>State</th><th></th></tr>"
-                 + keys + "</table>"
-                 "<form id='keyForm'><input name='factory_id' placeholder='factory id (e.g. backend)' required> "
-                 "<label class='muted'><input type='checkbox' name='scope' value='events:write' checked> events:write</label> "
-                 "<label class='muted'><input type='checkbox' name='scope' value='tickets:read' checked> tickets:read</label> "
-                 "<label class='muted'><input type='checkbox' name='scope' value='inbox:receive' checked> inbox:receive</label> "
-                 "<label class='muted'><input type='checkbox' name='scope' value='ticket.flag'> ticket.flag</label> "
-                 "<label class='muted'><input type='checkbox' name='scope' value='ticket.reorder'> ticket.reorder</label> "
-                 "<label class='muted'><input type='checkbox' name='scope' value='ticket.comment'> ticket.comment</label> "
-                 "<label class='muted'><input type='checkbox' name='scope' value='ticket.queue'> ticket.queue (move into Queued)</label> "
-                 "<button>Issue key</button></form><pre id='issuedKey'></pre></div>"),
-        "servers": ("<div class='card' id='servers'><h2>Add a factory server</h2>"
-                    "<form id='serverForm'><input name='url' placeholder='https://factory.example:8000' required size='44'> "
-                    "<input name='token' type='password' placeholder='factory key'> "
-                    "<input name='board_url' placeholder='board URL (optional, EServer editor)'> "
-                    "<button>Add &amp; probe</button></form>"
-                    "<table><tr><th>Ref</th><th>URL</th><th>Mode</th><th>Key</th><th></th></tr>" + servers + "</table></div>"),
-        "activity": "<div class='card' id='activity'><h2>Activity</h2>" + activity + "</div>",
-    }
-    _PAGES = {
-        "overview": ["flow", "stepper", "attention"],
-        "master": ["master", "backlog"],
-        "board": ["board", "act"],
-        "factories": ["factories", "servers"],
-        "releases": ["releases"],
-        "messages": ["messages"],
-        "keys": ["keys"],
-        "activity": ["activity"],
-        "attention": ["attention"],
-    }
-    _want = _PAGES.get(page, _PAGES["overview"])
-    return (header + "<div class='wrap'>"
-            + "".join(_sections[k] for k in _want)
-            + "</div>"
-        "<script>"
-        "async function postJSON(url,obj){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(obj||{})});if(!r.ok)throw new Error(await r.text());return r.json();}"
-        "document.getElementById('syncBtn')?.addEventListener('click',async e=>{e.target.disabled=true;await postJSON('/api/fleet/sync',{});location.reload();});"
-        "document.getElementById('serverForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);await postJSON('/api/fleet/servers',{url:f.get('url'),token:f.get('token')||undefined,board_url:f.get('board_url')||undefined});location.reload();});"
-        "document.getElementById('keyForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);const r=await postJSON('/api/fleet/keys',{factory_id:f.get('factory_id'),scopes:f.getAll('scope')});document.getElementById('issuedKey').textContent='Key (shown once): '+r.token+'\\nGive this to the factory operator for its config panel.';});"
-        "document.getElementById('backlogForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);await postJSON('/api/fleet/backlog',{factory_ref:f.get('factory_ref'),title:f.get('title')});location.reload();});"
-        "document.getElementById('messageForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);await postJSON('/api/fleet/messages',{factory_ref:f.get('factory_ref'),ticket_id:f.get('ticket_id'),text:f.get('text')});location.reload();});"
-        "document.getElementById('actionForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);const kind=f.get('kind');const payload=kind==='ticket.flag'?{important:true,pin_to_top:true}:kind==='ticket.reorder'?{pin_to_top:true}:kind==='ticket.move'?{to_list:'Queued',state:'queued'}:{text:f.get('text')};await postJSON('/api/fleet/actions',{factory_ref:f.get('factory_ref'),ticket_id:f.get('ticket_id'),kind,payload});location.reload();});"
-        "document.querySelectorAll('[data-revoke]').forEach(b=>b.addEventListener('click',async()=>{if(confirm('Revoke this key? The factory will disconnect.')){await postJSON('/api/fleet/keys/'+encodeURIComponent(b.dataset.revoke)+'/revoke',{});location.reload();}}));"
-        "document.querySelectorAll('[data-disable]').forEach(b=>b.addEventListener('click',async()=>{await postJSON('/api/fleet/servers/'+encodeURIComponent(b.dataset.disable)+'/disable',{});location.reload();}));"
-        "document.querySelectorAll('[data-remove]').forEach(b=>b.addEventListener('click',async()=>{if(confirm('Remove this factory from the watchlist?')){await postJSON('/api/fleet/servers/'+encodeURIComponent(b.dataset.remove)+'/remove',{});location.reload();}}));"
-        "document.querySelectorAll('[data-delbacklog]').forEach(b=>b.addEventListener('click',async()=>{if(confirm('Delete this backlog item?')){await postJSON('/api/fleet/backlog/'+encodeURIComponent(b.dataset.delbacklog)+'/delete',{});location.reload();}}));"
-        "document.getElementById('showEmpty')?.addEventListener('change',e=>{document.querySelectorAll('.lanes').forEach(el=>el.classList.toggle('hide-empty',!e.target.checked));});"
-        "document.getElementById('ticketSearch')?.addEventListener('input',e=>{const q=e.target.value.toLowerCase();document.querySelectorAll('.factory-card').forEach(card=>{let any=false;card.querySelectorAll('.chip').forEach(ch=>{const hit=!q||ch.textContent.toLowerCase().includes(q);ch.style.display=hit?'':'none';if(hit)any=true;});card.style.display=(!q||any)?'':'none';});});"
-        "(function(){const svg=document.getElementById('flowGraph');if(!svg)return;const base=svg.viewBox.baseVal;const bx=base.x,by=base.y,bw=base.width,bh=base.height;let steps=0;const apply=()=>{const scale=Math.pow(1.25,steps);const w=bw/scale,h=bh/scale;svg.setAttribute('viewBox',`${bx+(bw-w)/2} ${by+(bh-h)/2} ${w} ${h}`);};document.getElementById('zoomIn')?.addEventListener('click',()=>{steps=Math.min(8,steps+1);apply();});document.getElementById('zoomOut')?.addEventListener('click',()=>{steps=Math.max(-3,steps-1);apply();});svg.addEventListener('dblclick',()=>{steps=0;apply();});})();document.getElementById('epicForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);await postJSON('/api/fleet/epics',{title:f.get('title'),train:f.get('train'),description:f.get('description'),acceptance:f.get('acceptance')});location.reload();});document.getElementById('sliceForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);await postJSON('/api/fleet/epics/'+encodeURIComponent(f.get('epic_id'))+'/slices',{factory_ref:f.get('factory_ref'),version:f.get('version'),lane:f.get('lane')});location.reload();});document.getElementById('shapeForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);await postJSON('/api/fleet/lane-shapes',{name:f.get('name'),lanes:String(f.get('lanes')).split(',').map(x=>x.trim()).filter(Boolean)});location.reload();});fetch('/api/fleet/snapshot').then(r=>r.json()).then(d=>{document.querySelectorAll('select[name=factory_ref]').forEach(sel=>{(d.factories||[]).forEach(f=>{const o=document.createElement('option');o.value=f.factory_ref;o.textContent=f.factory_ref;sel.appendChild(o);});});}).catch(()=>{});fetch('/api/fleet/snapshot').then(r=>r.json()).then(d=>{const host=document.getElementById('shapeApply');if(!host)return;(d.lane_shapes||[]).forEach(sh=>{const b=document.createElement('button');b.type='button';b.textContent='Apply shape: '+sh.name+' → factories…';b.onclick=async()=>{const refs=prompt('Factory refs (comma-separated, e.g. circuitflow:ios, circuitflow:android)');if(!refs)return;await postJSON('/api/fleet/lane-shapes/'+encodeURIComponent(sh.id)+'/apply',{factory_refs:refs.split(',').map(x=>x.trim()).filter(Boolean)});location.reload();};host.appendChild(b);host.appendChild(document.createTextNode(' '));});}).catch(()=>{});if(window.EventSource){let reloadTimer=null;const es=new EventSource('/api/fleet/stream');let firstFrame=true;es.onmessage=()=>{if(firstFrame){firstFrame=false;return;}if(reloadTimer)return;reloadTimer=setTimeout(()=>location.reload(),800);};}"
-        "(function(){const LANE={specs:[\"Specs\",\"queued\"],backlog:[\"Backlog\",\"queued\"],triage:[\"Triage\",\"triage\"],queued:[\"Queued\",\"queued\"],\"in-flight\":[\"in-flight\",\"in-flight\"],review:[\"Review\",\"review\"],done:[\"Approved\",\"done\"],shipped:[\"Shipped\",\"done\"]};"
-        "const byId={};(window.FLEET_TICKETS||[]).forEach(t=>byId[t.factory_ref+\"|\"+t.ticket_id]=t);"
-        "let drag=null;"
-        "const esc=s=>(\"\"+(s==null?\"\":s)).replace(/</g,\"&lt;\");"
-        "document.querySelectorAll(\".board-card\").forEach(c=>{"
-        "c.addEventListener(\"dragstart\",e=>{drag={factory:c.dataset.factory,ticket:c.dataset.ticket,lane:c.dataset.lane,backlog:c.dataset.backlog};e.dataTransfer.effectAllowed=\"move\";try{e.dataTransfer.setData(\"text/plain\",c.dataset.ticket);}catch(_){}});"
-        "c.addEventListener(\"dragend\",()=>{drag=null;document.querySelectorAll(\".dragover\").forEach(x=>x.classList.remove(\"dragover\"));});"
-        "c.addEventListener(\"click\",()=>{const t=byId[c.dataset.factory+\"|\"+c.dataset.ticket];if(!t)return;const d=document.getElementById(\"ticketDrawer\");"
-        "const trail=(t.trail||[]).map(r=>\"<div class='muted'>\"+esc(r.station||r.event||\"\")+\" \u2014 \"+esc(r.text||r.summary||r.reason||\"\")+\"</div>\").join(\"\");"
-        "d.hidden=false;"
-        "d.innerHTML=\"<b>\"+esc(t.title)+\"</b> <span class='muted'>\"+esc(t.factory_ref)+\" \u00b7 \"+esc(t.ticket_id)+\" \u00b7 \"+esc(t.state)+\"</span><p>\"+esc(t.notes)+\"</p><div>\"+trail+\"</div>\""
-        "+\"<button type='button' id='drawerFlag'>Flag important</button> <button type='button' id='drawerQueue'>Move to Queued</button> \""
-        "+\"<button type='button' id='drawerEdit'>Edit title/notes</button> <a class='openbtn' target='_blank' href='\"+esc(t.board_url||\"#\")+\"/?selected=\"+encodeURIComponent(t.ticket_id)+\"'>Open on factory board \u2197</a>\";"
-        "document.getElementById(\"drawerFlag\").onclick=async()=>{await postJSON(\"/api/fleet/actions\",{factory_ref:t.factory_ref,ticket_id:t.ticket_id,kind:\"ticket.flag\",payload:{important:true,pin_to_top:true}});location.reload();};"
-        "document.getElementById(\"drawerQueue\").onclick=async()=>{await postJSON(\"/api/fleet/actions\",{factory_ref:t.factory_ref,ticket_id:t.ticket_id,kind:\"ticket.move\",payload:{to_list:\"Queued\",state:\"queued\"}});location.reload();};"
-        "document.getElementById(\"drawerEdit\").onclick=async()=>{const title=prompt(\"Title\",t.title);if(title==null)return;const notes=prompt(\"Notes\",t.notes||\"\");if(notes==null)return;await postJSON(\"/api/fleet/actions\",{factory_ref:t.factory_ref,ticket_id:t.ticket_id,kind:\"ticket.update\",payload:{title:title,notes:notes}});location.reload();};"
-        "d.scrollIntoView({behavior:\"smooth\",block:\"nearest\"});});});"
-        "document.querySelectorAll(\".drop-lane\").forEach(col=>{"
-        "col.addEventListener(\"dragover\",e=>{if(!drag)return;e.preventDefault();col.classList.add(\"dragover\");});"
-        "col.addEventListener(\"dragleave\",()=>col.classList.remove(\"dragover\"));"
-        "col.addEventListener(\"drop\",async e=>{e.preventDefault();col.classList.remove(\"dragover\");if(!drag)return;const lane=col.dataset.lane;"
-        "if(lane===drag.lane||lane===\"shipped\"){drag=null;return;}"
-        "const m=LANE[lane]||[lane,lane];"
-        "await postJSON(\"/api/fleet/actions\",{factory_ref:drag.factory,ticket_id:drag.ticket,kind:\"ticket.move\",payload:{to_list:m[0],state:m[1]}});"
-        "drag=null;location.reload();});});"
-        "document.querySelectorAll(\".route-target\").forEach(rt=>{"
-        "rt.addEventListener(\"dragover\",e=>{if(!drag)return;e.preventDefault();rt.classList.add(\"dragover\");});"
-        "rt.addEventListener(\"dragleave\",()=>rt.classList.remove(\"dragover\"));"
-        "rt.addEventListener(\"drop\",async e=>{e.preventDefault();rt.classList.remove(\"dragover\");if(!drag)return;const target=rt.dataset.target;const t=byId[drag.factory+\"|\"+drag.ticket];"
-        "if(drag.backlog){await postJSON(\"/api/fleet/backlog/\"+encodeURIComponent(drag.backlog)+\"/assign\",{factory_ref:target});}"
-        "else{await postJSON(\"/api/fleet/backlog\",{factory_ref:target,title:(t?t.title:\"ticket\")+\" (from \"+drag.factory+\")\",notes:\"Handoff proposed from \"+drag.factory+\" ticket \"+drag.ticket});"
-        "await postJSON(\"/api/fleet/actions\",{factory_ref:drag.factory,ticket_id:drag.ticket,kind:\"ticket.comment\",payload:{text:\"Handoff proposed to \"+target+\" via Fleet Manager board\"}});}"
-        "drag=null;location.reload();});});})();"
-        "(function(){const post=async(u,o)=>{const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o||{})});if(!r.ok)throw new Error(await r.text());return r.json();};"
-        "const laneState=l=>(l==='backlog'||l==='specs'||l==='queued')?'queued':l;"
-        "let dragId=null;"
-        "document.querySelectorAll('.fm-card').forEach(c=>{"
-        "c.addEventListener('dragstart',e=>{dragId=c.dataset.fm;try{e.dataTransfer.setData('text/plain',dragId);}catch(_){}});"
-        "c.addEventListener('click',e=>{if(e.target.tagName==='BUTTON')return;const t=(window.FM_BOARD||[]).find(x=>x.id===c.dataset.fm);if(!t)return;const title=prompt('Title',t.title);if(title==null)return;const notes=prompt('Notes',t.notes||'');if(notes==null)return;post('/api/fleet/board/'+encodeURIComponent(t.id)+'/update',{title:title,notes:notes}).then(()=>location.reload());});});"
-        "document.querySelectorAll('.fm-lane').forEach(col=>{"
-        "col.addEventListener('dragover',e=>{if(dragId){e.preventDefault();col.classList.add('dragover');}});"
-        "col.addEventListener('dragleave',()=>col.classList.remove('dragover'));"
-        "col.addEventListener('drop',async e=>{e.preventDefault();col.classList.remove('dragover');if(!dragId)return;const lane=col.dataset.fmlane;await post('/api/fleet/board/'+encodeURIComponent(dragId)+'/move',{to_list:lane,to_state:laneState(lane)});dragId=null;location.reload();});});"
-        "document.querySelectorAll('[data-fmadvance]').forEach(b=>b.addEventListener('click',async()=>{const lane=b.dataset.next;await post('/api/fleet/board/'+encodeURIComponent(b.dataset.fmadvance)+'/move',{to_list:lane,to_state:laneState(lane)});location.reload();}));"
-        "document.querySelectorAll('[data-fmedit]').forEach(b=>b.addEventListener('click',async()=>{const t=(window.FM_BOARD||[]).find(x=>x.id===b.dataset.fmedit);const title=prompt('Title',t?t.title:'');if(title==null)return;const notes=prompt('Notes',t?t.notes||'':'');if(notes==null)return;await post('/api/fleet/board/'+encodeURIComponent(b.dataset.fmedit)+'/update',{title:title,notes:notes});location.reload();}));"
-        "document.getElementById('fmNewForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);await post('/api/fleet/board/tickets',{title:f.get('title'),kind:f.get('kind'),list:f.get('list'),notes:f.get('notes'),labels:String(f.get('labels')||'').split(',').map(x=>x.trim()).filter(Boolean)});location.reload();});})();"
-        "</script>")

@@ -363,7 +363,12 @@ def apply_fleet_action(board: Any, action: Dict[str, Any], *,
         if kind == "ticket.move":
             to_list = str(payload.get("to_list") or payload.get("list") or "")
             to_state = str(payload.get("to_state") or payload.get("state") or "")
-            if str(to_list).lower() == "queued" or str(to_state).lower() == "queued":
+            # The grant covers moves INTO the factory's execution queue. A
+            # shelf destination (Backlog/Specs) that merely needs the neutral
+            # "queued" state to clear a derived lane is not a queue move.
+            dest_is_queued = (str(to_list).lower() == "queued"
+                              or (str(to_state).lower() == "queued" and not to_list))
+            if dest_is_queued:
                 if not allow_queue:
                     return {"status": "rejected", "reason": "this factory does not accept Fleet-to-Queued moves"}
             fields: Dict[str, Any] = {}
