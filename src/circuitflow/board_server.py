@@ -2338,6 +2338,16 @@ class BoardServer:
                     text("maxWorktrees", "Max worktrees", cfg.get("maxWorktrees") or "", kind="number", hint="Blank = unlimited", placeholder="Unlimited"),
                     text("maxThreads", "Max threads", cfg.get("maxThreads") if cfg.get("maxThreads") is not None else 10, kind="number", hint="Default 10; 1 = sequential"),
                     check("stationTrace", "Enable trace", cfg.get("stationTrace", True) is not False),
+                    "<div><h2>Lanes</h2>"
+                    + "<div class='hint'>Defined lanes are how the pipeline is set up: finished work parks in Review for approval, stuck work files to Triage, and routed tickets and fleet filings land in the lanes named here. System lanes: Specs · Backlog · Triage · Queued · In Progress · Review · Approved · Shipped.</div>"
+                    + "".join(
+                        "<form method='post' action='/lists' style='display:inline-block;margin:0 .3rem .3rem 0'>"
+                        "<input type='hidden' name='remove' value='%s'>"
+                        "<button class='btn' type='submit'>%s ✕</button></form>" % (_esc(name), _esc(name))
+                        for name in server.config.custom_lists())
+                    + "<form method='post' action='/lists' style='display:flex;gap:.4rem;max-width:300px'>"
+                    + "<input type='text' name='name' placeholder='New lane name' style='flex:1;background:#27272a;color:#f4f4f5;border:1px solid #3f3f46;border-radius:6px;padding:.4rem .6rem'>"
+                    + "<button class='btn-blue' type='submit'>Add lane</button></form></div>",
                     "<div><h2>Display</h2>"
                     + check("showTokenUsage", "Show token usage footer", cfg.get("showTokenUsage") is True)
                     + "<div class='hint'>A small tokens-in/out reading (e.g. 0.05m/1.25m) at the bottom of the board, aligned right.</div></div>",
@@ -2695,9 +2705,12 @@ class BoardServer:
                     self._redirect("/")
                     return
                 if path == "/lists":
+                    remove = str(form.get("remove") or "").strip()
                     name = str(form.get("name") or "").strip()
-                    if name:
-                        names = server.config.custom_lists()
+                    names = server.config.custom_lists()
+                    if remove:
+                        server.config.save({"customLists": [n for n in names if n != remove]})
+                    elif name:
                         if name not in names:
                             names.append(name)
                         server.config.save({"customLists": names})

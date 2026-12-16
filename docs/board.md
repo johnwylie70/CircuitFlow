@@ -36,6 +36,13 @@ open_tickets = list_tickets(board)
   approved), whatever lane they were dragged from.
 - **Shipped** — one card per push: what landed, as one record per batch.
 
+Beyond the system lanes, **defined (custom) lanes** are added in the
+board's own setup — the gear's **Lanes** section — and a plant's routing
+uses them: a Route-to-lane station parks finished work in a named lane,
+and a Listen trigger fires the plant when a ticket arrives in one. The
+lanes the pipeline moves through are therefore set up on the board, not
+buried in code.
+
 ## Displaying the board
 
 The served board has two presentations, switched from the header

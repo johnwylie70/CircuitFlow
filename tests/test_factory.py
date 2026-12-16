@@ -807,6 +807,33 @@ def test_served_board_trail_records_the_logged_in_user(tmp_path):
         thread.join(timeout=10)
 
 
+def test_served_board_config_panel_defines_lanes(tmp_path):
+    # The board's setup is where the pipeline is defined: the Lanes section
+    # lists the defined (custom) lanes, adds by form (no prompt()) and
+    # removes by form.
+    import urllib.parse
+    board = MemoryBoard()
+    plant, stop, thread = _start_served_plant(board, tmp_path, board_ui=True)
+    try:
+        with _get(plant.board_url + "/config") as response:
+            page = response.read().decode()
+        assert "<h2>Lanes</h2>" in page
+        assert "System lanes: Specs · Backlog" in page
+        _post(plant.board_url + "/lists",
+              data=urllib.parse.urlencode({"name": "Design review"}).encode())
+        with _get(plant.board_url + "/config") as response:
+            page = response.read().decode()
+        assert "Design review ✕" in page
+        _post(plant.board_url + "/lists",
+              data=urllib.parse.urlencode({"remove": "Design review"}).encode())
+        with _get(plant.board_url + "/config") as response:
+            page = response.read().decode()
+        assert "Design review ✕" not in page
+    finally:
+        stop.set()
+        thread.join(timeout=10)
+
+
 def test_served_board_config_panel_saves_renames_and_connects_provider_lanes(tmp_path):
     import json
     import urllib.parse

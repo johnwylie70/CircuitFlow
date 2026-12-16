@@ -125,6 +125,12 @@ gate / approved), whatever lane they were dragged from.</li>
 <li><strong>Shipped</strong> — one card per push: what landed, as one
 record per batch.</li>
 </ul>
+<p>Beyond the system lanes, <strong>defined (custom) lanes</strong> are
+added in the board’s own setup — the gear’s <strong>Lanes</strong>
+section — and a plant’s routing uses them: a Route-to-lane station parks
+finished work in a named lane, and a Listen trigger fires the plant when
+a ticket arrives in one. The lanes the pipeline moves through are
+therefore set up on the board, not buried in code.</p>
 <h2 id="displaying-the-board">Displaying the board</h2>
 <p>The served board has two presentations, switched from the header
 (<strong>Board</strong> / <strong>List</strong>, persisted in the
