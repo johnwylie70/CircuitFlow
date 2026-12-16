@@ -324,7 +324,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a hr
 <span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>    ]},</span>
 <span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>fleet.serve_ui(port<span class="op">=</span><span class="dv">8100</span>)</span></code></pre></div>
-<p>At runtime the Fleet Manager renders that designed flow live —
+<p>At runtime the Fleet Manager renders those peer relationships live —
 factories as nodes around the manager hub, events travelling up, pushes
 travelling down, animated only while something is actually happening.
 The Overview puts that map above <strong>Needs attention</strong>:
@@ -379,10 +379,10 @@ canvas’s generated manager, edges carrying their trigger and deploy
 tags:</p>
 <figure>
 <img src="assets/fleet-design.png"
-alt="The Fleet Manager Design page: the hub-and-spoke fleet graph with configured flow edges and review relationships in amber, above the list of grants awaiting a receiver" />
+alt="The Fleet Manager Design page: the hub-and-spoke fleet graph with the peers’ configured relationships — review lanes in amber — above the list of grants awaiting a receiver" />
 <figcaption aria-hidden="true">The Fleet Manager Design page: the
-hub-and-spoke fleet graph with configured flow edges and review
-relationships in amber, above the list of grants awaiting a
+hub-and-spoke fleet graph with the peers’ configured relationships —
+review lanes in amber — above the list of grants awaiting a
 receiver</figcaption>
 </figure>
 <div class="sourceCode" id="cb3"><pre
@@ -480,9 +480,9 @@ shared.</p>
 <h2 id="release-lifecycle-per-slice">Release lifecycle per slice</h2>
 <p><code>planning → building → PR/gate → QA → integrated → done</code></p>
 <p>Each factory slice walks it at its own pace. The gates that matter
-cross-factory are the flow edges: a slice cannot start its client work
-before the API slice’s PR event; a release cannot commit before its QA
-slice reports pass. Everything else is local autonomy.</p>
+cross-factory are the peer relationships: a slice cannot start its
+client work before the API slice’s PR event; a release cannot commit
+before its QA slice reports pass. Everything else is local autonomy.</p>
 <h2 id="security-and-topology-summary">Security and topology
 (summary)</h2>
 <p>One key per factory, issued by the Fleet Manager, used in both

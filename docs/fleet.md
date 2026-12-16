@@ -162,7 +162,7 @@ everything downstream of it:
   review; granting done there is the enterprise approval act — the gate
   that lets a release commit and the flow deploy.
 - **Deploy targets** live with the factory that pushes (its release
-  default), and a designed flow edge may carry an override that travels
+  default), and a designed relationship may carry an override that travels
   with the fan-out: the release pipeline deploys wherever the flow is
   designed to send it — staging, main, CI — never somewhere else.
 - The **Design** page draws all of it: the configured flow, the review
@@ -186,7 +186,7 @@ Every factory declares its execution mode, and the Fleet Manager obeys it:
 - **Manned** — humans do the work (for example, an iOS development team).
   Its Triage lane is a human assignment queue. Routing an issue there
   from the Fleet Manager (drag it onto the factory on the Board, or via
-  a `notifies` flow edge) creates a real ticket on their board, reported
+  a `notifies` relationship) creates a real ticket on their board, reported
   by you, awaiting their acknowledgement; unacknowledged assignments
   resurface in Needs attention.
 - **Autonomous** — machines do the work, around the clock, on their own
@@ -291,12 +291,12 @@ Inside each factory's own canvas, the Fleet palette gains seven nodes:
 URL, never a secret in code), **Send for review** (the walk finishes and
 the ticket parks for the peer's grant), **Wait for factory** (holds until
 the peer's ticket or release is done), **Notify fleet** (reports the
-release up), and **Hand off to factory** (reports it so the designed flow
-files the follow-up downstream). The two the estate adds to a factory's
-own walk: **Route to lane** (the walk ends and the ticket parks in a
-named lane — explicit parking without work, a custom lane becoming part
-of the pipeline) and **Listen** (the receive side: a ticket arriving in —
-or moving back into — the named lane becomes work for this factory). The
+release up), and **Hand off to factory** (reports it so the fleet's designed
+relationships file the follow-up downstream). The two the estate adds to a
+factory's own walk: **Route to lane** (the walk ends and the ticket parks in
+a named lane — explicit parking without work, a custom lane becoming part of
+the pipeline) and **Listen** (the receive side: a ticket arriving in — or
+moving back into — the named lane becomes work for this factory). The
 generator writes the real code for each: compact stations over the same
 protocol helpers the runtime uses, `triggers=[…]` for the Listen nodes,
 plus the factory's `fleet={…}` identity — peers, relationships and deploy
@@ -305,7 +305,7 @@ targets included.
 The code is the contract in both directions. The flow→code writer emits
 it; the code→flow reader parses a generated `FleetManager(…)` declaration
 — or a factory's `fleet={…}` — back into the canvas shapes: peers,
-relationships, flow edges with their trigger and deploy tags. A round trip
+relationships with their trigger and deploy tags. A round trip
 canvas → code → canvas loses nothing the writer carries, and dialects
 (langgraph, circuitflow, EServer) emit the same well-known factory config
 shape, so the Fleet Manager speaks to all of them over one protocol.

@@ -497,7 +497,7 @@
         (f.name || shortRef(f.factory_ref)) + " reports events to the Fleet Manager",
         fromRight ? -36 : -16));
     });
-    // pushes down: configured flow edges, labelled by kind
+    // pushes down: configured peer relationships, labelled by kind
     const KIND = { hands_off_to: ["#c084fc", "arr-purple"], notifies: ["#38bdf8", "arr-blue"] };
     edges.forEach(e => {
       const dst = byShort[String(e.to || "")];

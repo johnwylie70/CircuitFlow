@@ -111,8 +111,8 @@ the peers carry it.
 
 Both the architecture and the pipelines are designed visually in
 Circuitry Studio and generated as plain Python: the Fleet canvas draws
-factories and the typed flow between them (triggers, deploy targets,
-review relationships), the factory canvas draws each pipeline — stations,
+factories and the peer relationships between them (review grants,
+hand-offs, deploy targets), the factory canvas draws each pipeline — stations,
 gate, then-steps, and the fleet comm nodes (send for review, wait for
 factory, notify, hand off). The generated code is the contract in both
 directions: the writer emits it, the reader parses it back.

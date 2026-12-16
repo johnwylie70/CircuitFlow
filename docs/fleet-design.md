@@ -181,7 +181,7 @@ fleet = FleetManager(
 fleet.serve_ui(port=8100)
 ```
 
-At runtime the Fleet Manager renders that designed flow live — factories
+At runtime the Fleet Manager renders those peer relationships live — factories
 as nodes around the manager hub, events travelling up, pushes travelling
 down, animated only while something is actually happening. The Overview
 puts that map above **Needs attention**: everything parked in Triage,
@@ -222,7 +222,7 @@ with the grants still waiting on a receiver listed below the graph. It
 pairs with the declaration that produces it — the Fleet canvas's
 generated manager, edges carrying their trigger and deploy tags:
 
-![The Fleet Manager Design page: the hub-and-spoke fleet graph with configured flow edges and review relationships in amber, above the list of grants awaiting a receiver](assets/fleet-design.png)
+![The Fleet Manager Design page: the hub-and-spoke fleet graph with the peers' configured relationships — review lanes in amber — above the list of grants awaiting a receiver](assets/fleet-design.png)
 
 ```python
 fleet = FleetManager(
@@ -325,7 +325,7 @@ reports flow back up.** Lanes are local; epics are shared.
 `planning → building → PR/gate → QA → integrated → done`
 
 Each factory slice walks it at its own pace. The gates that matter
-cross-factory are the flow edges: a slice cannot start its client work
+cross-factory are the peer relationships: a slice cannot start its client work
 before the API slice's PR event; a release cannot commit before its QA
 slice reports pass. Everything else is local autonomy.
 
