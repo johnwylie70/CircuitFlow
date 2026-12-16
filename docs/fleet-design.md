@@ -52,26 +52,26 @@ report is the verdict the release waits for.
 
 ## How a ticket moves
 
-Most of a ticket's journey is yours to draw. A few moves the plant makes
-for you — and they are the whole of it:
+The plant moves a ticket on its own in exactly three situations. Every
+other move is yours:
 
-- **The human gate sends finished work to Review.** When a pass completes,
-  the gate parks the ticket in Review. It is the only move the plant makes
-  on a ticket's own.
-- **Stuck work goes to Triage.** A station that cannot finish — a
+- **Finished work parks in Review.** When a pass completes, the gate
+  parks the ticket there for a person to approve.
+- **Stuck work files to Triage.** A station that cannot finish — a
   roadblock, a finding it cannot judge, retries exhausted — lands the
   ticket in Triage with its reason on the card; so does the work manager
   when it judges a ticket needs a person's decision rather than more
   machine work. Triage is where automated work hands off to a human.
-- **A person marks reviewed work Done — and that triggers the post-gate.**
-  Approving a ticket moves it to Done, and its arrival there is what runs
-  the post-gate steps (integrate, deploy, release PR). Rejecting simply
-  sends it back — also a designed move.
+- **Approving runs the post-gate.** Marking reviewed work Done is a
+  human move — and its arrival in Done is what runs the post-gate steps
+  (integrate, deploy, release PR). Rejecting sends it back; both are
+  designed into the board.
 
-Everything else — how a ticket reaches the gate, how it travels between
-lanes and factories, the custom lanes a team invents — is the team's
-design, not the engine's. The plant's opinionated surface is those three
-moves; the rest is drawn.
+Those three are the plant's whole opinionated movement surface. The rest
+of a ticket's journey is the team's design, drawn on the canvas: how a
+ticket reaches the gate, how it travels between lanes and between
+factories, the custom lanes a team invents, and the nodes that route and
+listen.
 
 The two human-facing lanes have distinct jobs, and keeping them apart is
 what makes the board readable: **Review** is "approve this finished work"
