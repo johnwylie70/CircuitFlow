@@ -275,11 +275,26 @@ def test_fleet_manager_ui_and_connect_handshake(tmp_path):
             page = response.read().decode()
         assert "Fleet Manager" in page and "backend" in page
         # the visual console: flow graph, lane strips, board links/embeds
-        assert "<svg" in page and "Open board" in page and "Manager board" in page
-        assert ".board-card" in page and "route-target" in page and "ticketDrawer" in page
+        assert "<svg" in page and "Super-factory pipeline" in page
+        assert "Manager board" not in page  # overview is the dashboard now
+        with urllib.request.urlopen(fleet_url + "/master", timeout=5) as response:
+            master = response.read().decode()
+        assert "Fleet Manager board" in master and "fmNewForm" in master and "Done when" in master
+        with urllib.request.urlopen(fleet_url + "/board", timeout=5) as response:
+            board_page = response.read().decode()
+        assert "Manager board" in board_page and ".board-card" in board_page and "route-target" in board_page
+        with urllib.request.urlopen(fleet_url + "/releases", timeout=5) as response:
+            assert "Releases & epics" in response.read().decode()
+        with urllib.request.urlopen(fleet_url + "/keys", timeout=5) as response:
+            keys_page = response.read().decode()
+        assert "data-revoke" in keys_page and "ticket.queue" in keys_page
         # Circuitry-style header + gap closures: revoke, messages, disable/remove
         assert "wordmark" in page and "Fleet Manager" in page
-        assert "data-revoke" in page and "data-disable" in page and "Post message" in page
+        assert "data-revoke" in keys_page and "Post message" not in page
+        with urllib.request.urlopen(fleet_url + "/messages", timeout=5) as response:
+            assert "Post message" in response.read().decode()
+        with urllib.request.urlopen(fleet_url + "/factories", timeout=5) as response:
+            assert "data-disable" in response.read().decode()
         with urllib.request.urlopen(fleet_url + "/healthz", timeout=5) as response:
             assert json.loads(response.read()) == {"ok": True}
     finally:

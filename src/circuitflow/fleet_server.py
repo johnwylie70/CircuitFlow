@@ -1186,13 +1186,16 @@ class FleetServer:
                         return
                     self._json(200, {"actions": manager.pending_actions(key["bound_ref"])})
                     return
-                if path == "/":
-                    if self._role() is None and (manager.password or manager.users):
+                _pages = {"/": "overview", "/master": "master", "/board": "board",
+                          "/factories": "factories", "/releases": "releases",
+                          "/messages": "messages", "/keys": "keys", "/activity": "activity"}
+                if path in _pages:
+                    if self._role() is None and (manager.password or manager.users or manager.oidc):
                         self._send(302, "")
                         self.send_header("Location", "/login")
                         self.end_headers()
                         return
-                    self._send(200, _page("Fleet Manager", _overview(manager)))
+                    self._send(200, _page("Fleet Manager", _overview(manager, _pages[path])))
                     return
                 self._send(404, "not found", "text/plain")
 
@@ -1453,6 +1456,7 @@ def _page(title: str, body: str) -> str:
             "iframe.board{width:100%;height:440px;border:1px solid #27272a;border-radius:8px;background:#0c0c0e}"
             ".summary{display:flex;gap:1.2rem;flex-wrap:wrap}.summary b{font-size:1.3rem;color:#f4f4f5}"
             ".openbtn{background:#27272a;color:#e4e4e7;text-decoration:none;padding:.35rem .6rem;border-radius:6px;font-size:12px}"
+            ".editor{display:grid;gap:.5rem;max-width:820px}.editor label{display:grid;gap:.25rem;font-size:12px;color:#a1a1aa}.editor textarea,.editor input,.editor select{width:100%;box-sizing:border-box}"
             ".fbadge{color:#0c0c0e;font-weight:700;font-size:11px;border-radius:99px;padding:.1rem .45rem;vertical-align:middle}"
             ".sfsteps{display:flex;gap:.4rem;flex-wrap:wrap;align-items:stretch}.sfstep{flex:1;min-width:118px;background:#121214;border:1px solid #27272a;border-radius:8px;padding:.55rem;text-align:center}.sfstep b{display:block;font-size:1.35rem;color:#f4f4f5}.sfstep span{font-size:11px;color:#a1a1aa;text-transform:uppercase}.sfarrow{align-self:center;color:#6366f1;font-size:1.1rem}"
             ".board-card{cursor:grab}.board-card:active{cursor:grabbing}.lane-col.dragover{outline:2px dashed #38bdf8;outline-offset:-4px}"
@@ -1469,7 +1473,7 @@ def _login_page(error: str = "") -> str:
             % ("<p class='bad'>%s</p>" % _esc(error) if error else ""))
 
 
-def _overview(manager: FleetManager) -> str:
+def _overview(manager: FleetManager, page: str = "overview") -> str:
     snap = manager.snapshot()
     factories = snap["factories"]
     flow = snap.get("flow") or {}
@@ -1698,11 +1702,12 @@ def _overview(manager: FleetManager) -> str:
         "release coordination, fan-out follow-ups, and anything the manager tracks across "
         "factories. Drag cards between lanes; Review is the manager gate.</p>"
         "<div class='lanes hide-empty'>%s</div>"
-        "<form id='fmNewForm'><input name='title' placeholder='New spec / ticket title' required size='42'> "
-        "<select name='kind'><option value='ticket'>Ticket</option><option value='spec'>Spec</option></select> "
-        "<select name='list'><option value='specs'>Specs</option><option value='backlog'>Backlog</option>"
-        "<option value='triage'>Triage</option></select> "
-        "<textarea name='notes' rows='3' placeholder='Notes / Done when… (acceptance)' style='width:55%%;vertical-align:top'></textarea> "
+        "<form id='fmNewForm' class='editor'><label>Title<input name='title' placeholder='Spec or ticket title' required></label>"
+        "<label>Kind<select name='kind'><option value='ticket'>Ticket</option><option value='spec'>Spec</option></select></label>"
+        "<label>Lane<select name='list'><option value='specs'>Specs</option><option value='backlog'>Backlog</option>"
+        "<option value='triage'>Triage</option><option value='queued'>Queued</option></select></label>"
+        "<label>Labels (comma-separated)<input name='labels' placeholder='e.g. release, checkout'></label>"
+        "<label>Notes / Done when… (acceptance criteria)<textarea name='notes' rows='6' placeholder='Write the spec out here: goal, scope, acceptance…'></textarea></label>"
         "<button>Add to master board</button></form>"
         "<script>window.FM_BOARD=%s;</script></div>"
         % ("".join(_fm_cols), _esc(json.dumps(_fm_tickets))))
@@ -1866,7 +1871,7 @@ def _overview(manager: FleetManager) -> str:
         "<textarea name='acceptance' rows='3' placeholder='Done when… (acceptance)' style='width:60%%;vertical-align:top;margin-top:.3rem'></textarea> "
         "<button>Create epic</button></form>"
         "<form id='sliceForm'><input name='epic_id' placeholder='epic id' required> "
-        "<input name='factory_ref' placeholder='factory ref' required> "
+        "<select name='factory_ref' required><option value=''>Factory…</option></select> "
         "<input name='version' placeholder='version (2.0)'> <input name='lane' placeholder='lane (optional)'> "
         "<button>Add slice</button></form>"
         "<h3>Lane shapes</h3>"
@@ -1879,69 +1884,90 @@ def _overview(manager: FleetManager) -> str:
     header = (
         "<header class='topbar'><img class='logo' src='%s' alt='Circuitry'>"
         "<span class='wordmark'>Fleet Manager</span>"
-        "<nav><a href='#flow'>Flow</a><a href='#attention'>Attention</a>"
-        "<a href='#masterboard'>Master board</a><a href='#factories'>Factories</a><a href='#board'>Board</a>"
-        "<a href='#backlog'>Backlog</a><a href='#act'>Act</a><a href='#keys'>Keys</a>"
-        "<a href='#servers'>Servers</a><a href='#activity'>Activity</a></nav>"
+        "<nav><a href='/'>Flow</a><a href='/#attention'>Attention</a>"
+        "<a href='/master'>Master board</a><a href='/releases'>Releases</a><a href='/factories'>Factories</a><a href='/board'>Board</a>"
+        "<a href='/master#backlog'>Backlog</a><a href='/board#act'>Act</a><a href='/keys'>Keys</a>"
+        "<a href='/factories#servers'>Servers</a><a href='/messages'>Messages</a><a href='/activity'>Activity</a></nav>"
         "<span class='topstats'>%d online · %d attention · %d backlog</span>"
         "<button type='button' id='syncBtn'>Sync now</button></header>"
         % (logo_src, online, len(attention_rows), len(snap.get("backlog") or [])))
 
-    return (
-        header +
-        "<div class='wrap'>"
-        "<div class='card' id='flow'><h2>Flow "
-        "<button type='button' id='zoomOut'>−</button> <button type='button' id='zoomIn'>+</button></h2>%s%s</div>"
-        "<div class='card'><h2>Super-factory pipeline</h2>"
-        "<p class='muted'>The Fleet Manager is its own factory: factory events in at Intake, "
-        "the configured flow fans releases out to the factories that depend on them, "
-        "and requests that need a human surface in Attention.</p>%s</div>"
-        "%s"
-        "<div class='card' id='attention'><h2>Attention</h2>%s</div>"
-        "%s"
-        "<div class='card' id='act'><h2>Act on a ticket</h2>"
-        "<form id='actionForm'><input name='factory_ref' placeholder='factory ref' required> "
-        "<input name='ticket_id' placeholder='ticket id' required> "
-        "<select name='kind'><option value='ticket.flag'>Flag important</option>"
-        "<option value='ticket.reorder'>Move to top</option><option value='ticket.move'>Move to Queued</option>"
-        "<option value='ticket.comment'>Comment</option></select> "
-        "<input name='text' placeholder='comment / reason'> <button>Send action</button></form></div>"
-        "<div class='card' id='board'><h2>Manager board</h2>"
-        "<p class='muted'>Drag a card to another lane to move it on its own factory "
-        "(moving into Queued needs that factory's grant). Drop a card on a factory "
-        "below to route it there: unfiled backlog reassigns; filed work becomes a "
-        "handoff proposal, never a silent steal. Click a card for detail.</p>"
-        "<div>Route to: %s</div>"
-        "<div class='lanes hide-empty'>%s</div>"
-        "<div id='ticketDrawer' class='drawer' hidden></div>"
-        "<script>const FLEET_TICKETS=%s;</script></div>"
-        "<div class='card' id='factories'><h2>All factories "
-        "<input id='ticketSearch' placeholder='Filter tickets…' size='18'> "
-        "<label class='muted'><input type='checkbox' id='showEmpty'> show empty lanes</label></h2>%s</div>"
-        "<div class='card' id='backlog'><h2>Fleet-owned backlog</h2>%s"
-        "<form id='backlogForm'><input name='factory_ref' placeholder='factory ref' required> "
-        "<input name='title' placeholder='Ticket title' required> <button>Add to backlog</button></form></div>"
-        "<div class='card'><h2>Messages</h2>%s"
-        "<form id='messageForm'><input name='factory_ref' placeholder='factory ref' required> "
-        "<input name='ticket_id' placeholder='ticket id (optional)'> "
-        "<input name='text' placeholder='Message' required size='40'> <button>Post message</button></form></div>"
-        "<div class='card' id='keys'><h2>Keys</h2><table><tr><th>Key</th><th>Factory</th><th>Bound to</th><th>State</th><th></th></tr>%s</table>"
-        "<form id='keyForm'><input name='factory_id' placeholder='factory id (e.g. backend)' required> "
-        "<button>Issue key</button></form><pre id='issuedKey'></pre></div>"
-        "<div class='card' id='servers'><h2>Add a factory server</h2>"
-        "<form id='serverForm'><input name='url' placeholder='https://factory.example:8000' required size='44'> "
-        "<input name='token' type='password' placeholder='factory key'> "
-        "<input name='board_url' placeholder='board URL (optional, EServer editor)'> "
-        "<button>Add &amp; probe</button></form>"
-        "<table><tr><th>Ref</th><th>URL</th><th>Mode</th><th>Key</th><th></th></tr>%s</table></div>"
-        "<div class='card' id='activity'><h2>Activity</h2>%s</div>"
-        "</div>"
+    _sections = {
+        "flow": "<div class='card' id='flow'><h2>Flow "
+                "<button type='button' id='zoomOut'>−</button> <button type='button' id='zoomIn'>+</button></h2>" + graph + legend + "</div>",
+        "stepper": "<div class='card'><h2>Super-factory pipeline</h2>"
+                   "<p class='muted'>The Fleet Manager is its own factory: factory events in at Intake, "
+                   "the configured flow fans releases out to the factories that depend on them, "
+                   "and requests that need a human surface in Attention.</p>" + stepper + "</div>",
+        "releases": releases_html,
+        "attention": "<div class='card' id='attention'><h2>Attention</h2>" + attention + "</div>",
+        "master": master_board,
+        "act": ("<div class='card' id='act'><h2>Act on a ticket</h2>"
+                "<form id='actionForm'><input name='factory_ref' placeholder='factory ref' required> "
+                "<input name='ticket_id' placeholder='ticket id' required> "
+                "<select name='kind'><option value='ticket.flag'>Flag important</option>"
+                "<option value='ticket.reorder'>Move to top</option><option value='ticket.move'>Move to Queued</option>"
+                "<option value='ticket.comment'>Comment</option></select> "
+                "<input name='text' placeholder='comment / reason'> <button>Send action</button></form></div>"),
+        "board": ("<div class='card' id='board'><h2>Manager board</h2>"
+                  "<p class='muted'>Drag a card to another lane to move it on its own factory "
+                  "(moving into Queued needs that factory's grant). Drop a card on a factory "
+                  "below to route it there: unfiled backlog reassigns; filed work becomes a "
+                  "handoff proposal, never a silent steal. Click a card for detail.</p>"
+                  "<div>Route to: " + route_targets + "</div>"
+                  "<div class='lanes hide-empty'>" + "".join(board_cols) + "</div>"
+                  "<div id='ticketDrawer' class='drawer' hidden></div>"
+                  "<script>window.FLEET_TICKETS=" + _esc(json.dumps(board_tickets_js)) + ";</script></div>"),
+        "factories": ("<div class='card' id='factories'><h2>All factories "
+                      "<input id='ticketSearch' placeholder='Filter tickets…' size='18'> "
+                      "<label class='muted'><input type='checkbox' id='showEmpty'> show empty lanes</label></h2>"
+                      + "".join(factory_cards) + "</div>"),
+        "backlog": ("<div class='card' id='backlog'><h2>Fleet-owned backlog</h2>" + backlog_rows +
+                    "<form id='backlogForm'><input name='factory_ref' placeholder='factory ref' required> "
+                    "<input name='title' placeholder='Ticket title' required> <button>Add to backlog</button></form></div>"),
+        "messages": ("<div class='card'><h2>Messages</h2>" + messages +
+                     "<form id='messageForm'><input name='factory_ref' placeholder='factory ref' required> "
+                     "<input name='ticket_id' placeholder='ticket id (optional)'> "
+                     "<input name='text' placeholder='Message' required size='40'> <button>Post message</button></form></div>"),
+        "keys": ("<div class='card' id='keys'><h2>Keys</h2><table><tr><th>Key</th><th>Factory</th><th>Bound to</th><th>State</th><th></th></tr>"
+                 + keys + "</table>"
+                 "<form id='keyForm'><input name='factory_id' placeholder='factory id (e.g. backend)' required> "
+                 "<label class='muted'><input type='checkbox' name='scope' value='events:write' checked> events:write</label> "
+                 "<label class='muted'><input type='checkbox' name='scope' value='tickets:read' checked> tickets:read</label> "
+                 "<label class='muted'><input type='checkbox' name='scope' value='inbox:receive' checked> inbox:receive</label> "
+                 "<label class='muted'><input type='checkbox' name='scope' value='ticket.flag'> ticket.flag</label> "
+                 "<label class='muted'><input type='checkbox' name='scope' value='ticket.reorder'> ticket.reorder</label> "
+                 "<label class='muted'><input type='checkbox' name='scope' value='ticket.comment'> ticket.comment</label> "
+                 "<label class='muted'><input type='checkbox' name='scope' value='ticket.queue'> ticket.queue (move into Queued)</label> "
+                 "<button>Issue key</button></form><pre id='issuedKey'></pre></div>"),
+        "servers": ("<div class='card' id='servers'><h2>Add a factory server</h2>"
+                    "<form id='serverForm'><input name='url' placeholder='https://factory.example:8000' required size='44'> "
+                    "<input name='token' type='password' placeholder='factory key'> "
+                    "<input name='board_url' placeholder='board URL (optional, EServer editor)'> "
+                    "<button>Add &amp; probe</button></form>"
+                    "<table><tr><th>Ref</th><th>URL</th><th>Mode</th><th>Key</th><th></th></tr>" + servers + "</table></div>"),
+        "activity": "<div class='card' id='activity'><h2>Activity</h2>" + activity + "</div>",
+    }
+    _PAGES = {
+        "overview": ["flow", "stepper", "attention"],
+        "master": ["master", "backlog"],
+        "board": ["board", "act"],
+        "factories": ["factories", "servers"],
+        "releases": ["releases"],
+        "messages": ["messages"],
+        "keys": ["keys"],
+        "activity": ["activity"],
+    }
+    _want = _PAGES.get(page, _PAGES["overview"])
+    return (header + "<div class='wrap'>"
+            + "".join(_sections[k] for k in _want)
+            + "</div>"
         "<script>"
         "async function postJSON(url,obj){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(obj||{})});if(!r.ok)throw new Error(await r.text());return r.json();}"
         "document.getElementById('syncBtn')?.addEventListener('click',async e=>{e.target.disabled=true;await postJSON('/api/fleet/sync',{});location.reload();});"
-        "document.getElementById('serverForm').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);await postJSON('/api/fleet/servers',{url:f.get('url'),token:f.get('token')||undefined,board_url:f.get('board_url')||undefined});location.reload();});"
-        "document.getElementById('keyForm').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);const r=await postJSON('/api/fleet/keys',{factory_id:f.get('factory_id')});document.getElementById('issuedKey').textContent='Key (shown once): '+r.token+'\\nGive this to the factory operator for its config panel.';});"
-        "document.getElementById('backlogForm').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);await postJSON('/api/fleet/backlog',{factory_ref:f.get('factory_ref'),title:f.get('title')});location.reload();});"
+        "document.getElementById('serverForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);await postJSON('/api/fleet/servers',{url:f.get('url'),token:f.get('token')||undefined,board_url:f.get('board_url')||undefined});location.reload();});"
+        "document.getElementById('keyForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);const r=await postJSON('/api/fleet/keys',{factory_id:f.get('factory_id'),scopes:f.getAll('scope')});document.getElementById('issuedKey').textContent='Key (shown once): '+r.token+'\\nGive this to the factory operator for its config panel.';});"
+        "document.getElementById('backlogForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);await postJSON('/api/fleet/backlog',{factory_ref:f.get('factory_ref'),title:f.get('title')});location.reload();});"
         "document.getElementById('messageForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);await postJSON('/api/fleet/messages',{factory_ref:f.get('factory_ref'),ticket_id:f.get('ticket_id'),text:f.get('text')});location.reload();});"
         "document.getElementById('actionForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);const kind=f.get('kind');const payload=kind==='ticket.flag'?{important:true,pin_to_top:true}:kind==='ticket.reorder'?{pin_to_top:true}:kind==='ticket.move'?{to_list:'Queued',state:'queued'}:{text:f.get('text')};await postJSON('/api/fleet/actions',{factory_ref:f.get('factory_ref'),ticket_id:f.get('ticket_id'),kind,payload});location.reload();});"
         "document.querySelectorAll('[data-revoke]').forEach(b=>b.addEventListener('click',async()=>{if(confirm('Revoke this key? The factory will disconnect.')){await postJSON('/api/fleet/keys/'+encodeURIComponent(b.dataset.revoke)+'/revoke',{});location.reload();}}));"
@@ -1950,7 +1976,7 @@ def _overview(manager: FleetManager) -> str:
         "document.querySelectorAll('[data-delbacklog]').forEach(b=>b.addEventListener('click',async()=>{if(confirm('Delete this backlog item?')){await postJSON('/api/fleet/backlog/'+encodeURIComponent(b.dataset.delbacklog)+'/delete',{});location.reload();}}));"
         "document.getElementById('showEmpty')?.addEventListener('change',e=>{document.querySelectorAll('.lanes').forEach(el=>el.classList.toggle('hide-empty',!e.target.checked));});"
         "document.getElementById('ticketSearch')?.addEventListener('input',e=>{const q=e.target.value.toLowerCase();document.querySelectorAll('.factory-card').forEach(card=>{let any=false;card.querySelectorAll('.chip').forEach(ch=>{const hit=!q||ch.textContent.toLowerCase().includes(q);ch.style.display=hit?'':'none';if(hit)any=true;});card.style.display=(!q||any)?'':'none';});});"
-        "(function(){const svg=document.getElementById('flowGraph');if(!svg)return;const base=svg.viewBox.baseVal;const bx=base.x,by=base.y,bw=base.width,bh=base.height;let steps=0;const apply=()=>{const scale=Math.pow(1.25,steps);const w=bw/scale,h=bh/scale;svg.setAttribute('viewBox',`${bx+(bw-w)/2} ${by+(bh-h)/2} ${w} ${h}`);};document.getElementById('zoomIn')?.addEventListener('click',()=>{steps=Math.min(8,steps+1);apply();});document.getElementById('zoomOut')?.addEventListener('click',()=>{steps=Math.max(-3,steps-1);apply();});svg.addEventListener('dblclick',()=>{steps=0;apply();});})();document.getElementById('epicForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);await postJSON('/api/fleet/epics',{title:f.get('title'),train:f.get('train'),description:f.get('description'),acceptance:f.get('acceptance')});location.reload();});document.getElementById('sliceForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);await postJSON('/api/fleet/epics/'+encodeURIComponent(f.get('epic_id'))+'/slices',{factory_ref:f.get('factory_ref'),version:f.get('version'),lane:f.get('lane')});location.reload();});document.getElementById('shapeForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);await postJSON('/api/fleet/lane-shapes',{name:f.get('name'),lanes:String(f.get('lanes')).split(',').map(x=>x.trim()).filter(Boolean)});location.reload();});fetch('/api/fleet/snapshot').then(r=>r.json()).then(d=>{const host=document.getElementById('shapeApply');if(!host)return;(d.lane_shapes||[]).forEach(sh=>{const b=document.createElement('button');b.type='button';b.textContent='Apply shape: '+sh.name+' → factories…';b.onclick=async()=>{const refs=prompt('Factory refs (comma-separated, e.g. circuitflow:ios, circuitflow:android)');if(!refs)return;await postJSON('/api/fleet/lane-shapes/'+encodeURIComponent(sh.id)+'/apply',{factory_refs:refs.split(',').map(x=>x.trim()).filter(Boolean)});location.reload();};host.appendChild(b);host.appendChild(document.createTextNode(' '));});}).catch(()=>{});if(window.EventSource){let reloadTimer=null;const es=new EventSource('/api/fleet/stream');es.onmessage=()=>{if(reloadTimer)return;reloadTimer=setTimeout(()=>location.reload(),800);};}"
+        "(function(){const svg=document.getElementById('flowGraph');if(!svg)return;const base=svg.viewBox.baseVal;const bx=base.x,by=base.y,bw=base.width,bh=base.height;let steps=0;const apply=()=>{const scale=Math.pow(1.25,steps);const w=bw/scale,h=bh/scale;svg.setAttribute('viewBox',`${bx+(bw-w)/2} ${by+(bh-h)/2} ${w} ${h}`);};document.getElementById('zoomIn')?.addEventListener('click',()=>{steps=Math.min(8,steps+1);apply();});document.getElementById('zoomOut')?.addEventListener('click',()=>{steps=Math.max(-3,steps-1);apply();});svg.addEventListener('dblclick',()=>{steps=0;apply();});})();document.getElementById('epicForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);await postJSON('/api/fleet/epics',{title:f.get('title'),train:f.get('train'),description:f.get('description'),acceptance:f.get('acceptance')});location.reload();});document.getElementById('sliceForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);await postJSON('/api/fleet/epics/'+encodeURIComponent(f.get('epic_id'))+'/slices',{factory_ref:f.get('factory_ref'),version:f.get('version'),lane:f.get('lane')});location.reload();});document.getElementById('shapeForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);await postJSON('/api/fleet/lane-shapes',{name:f.get('name'),lanes:String(f.get('lanes')).split(',').map(x=>x.trim()).filter(Boolean)});location.reload();});fetch('/api/fleet/snapshot').then(r=>r.json()).then(d=>{document.querySelectorAll('select[name=factory_ref]').forEach(sel=>{(d.factories||[]).forEach(f=>{const o=document.createElement('option');o.value=f.factory_ref;o.textContent=f.factory_ref;sel.appendChild(o);});});}).catch(()=>{});fetch('/api/fleet/snapshot').then(r=>r.json()).then(d=>{const host=document.getElementById('shapeApply');if(!host)return;(d.lane_shapes||[]).forEach(sh=>{const b=document.createElement('button');b.type='button';b.textContent='Apply shape: '+sh.name+' → factories…';b.onclick=async()=>{const refs=prompt('Factory refs (comma-separated, e.g. circuitflow:ios, circuitflow:android)');if(!refs)return;await postJSON('/api/fleet/lane-shapes/'+encodeURIComponent(sh.id)+'/apply',{factory_refs:refs.split(',').map(x=>x.trim()).filter(Boolean)});location.reload();};host.appendChild(b);host.appendChild(document.createTextNode(' '));});}).catch(()=>{});if(window.EventSource){let reloadTimer=null;const es=new EventSource('/api/fleet/stream');es.onmessage=()=>{if(reloadTimer)return;reloadTimer=setTimeout(()=>location.reload(),800);};}"
         "(function(){const LANE={specs:[\"Specs\",\"queued\"],backlog:[\"Backlog\",\"queued\"],triage:[\"Triage\",\"triage\"],queued:[\"Queued\",\"queued\"],\"in-flight\":[\"in-flight\",\"in-flight\"],review:[\"Review\",\"review\"],done:[\"Approved\",\"done\"],shipped:[\"Shipped\",\"done\"]};"
         "const byId={};(window.FLEET_TICKETS||[]).forEach(t=>byId[t.factory_ref+\"|\"+t.ticket_id]=t);"
         "let drag=null;"
@@ -1996,10 +2022,5 @@ def _overview(manager: FleetManager) -> str:
         "col.addEventListener('drop',async e=>{e.preventDefault();col.classList.remove('dragover');if(!dragId)return;const lane=col.dataset.fmlane;await post('/api/fleet/board/'+encodeURIComponent(dragId)+'/move',{to_list:lane,to_state:laneState(lane)});dragId=null;location.reload();});});"
         "document.querySelectorAll('[data-fmadvance]').forEach(b=>b.addEventListener('click',async()=>{const lane=b.dataset.next;await post('/api/fleet/board/'+encodeURIComponent(b.dataset.fmadvance)+'/move',{to_list:lane,to_state:laneState(lane)});location.reload();}));"
         "document.querySelectorAll('[data-fmedit]').forEach(b=>b.addEventListener('click',async()=>{const t=(window.FM_BOARD||[]).find(x=>x.id===b.dataset.fmedit);const title=prompt('Title',t?t.title:'');if(title==null)return;const notes=prompt('Notes',t?t.notes||'':'');if(notes==null)return;await post('/api/fleet/board/'+encodeURIComponent(b.dataset.fmedit)+'/update',{title:title,notes:notes});location.reload();}));"
-        "document.getElementById('fmNewForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);await post('/api/fleet/board/tickets',{title:f.get('title'),kind:f.get('kind'),list:f.get('list'),notes:f.get('notes')});location.reload();});})();"
-        "</script>"
-        % (graph, legend, stepper, releases_html, attention, master_board, route_targets, "".join(board_cols),
-           _esc(json.dumps(board_tickets_js)).replace("\\u003c", "<"),
-           "".join(factory_cards), backlog_rows,
-           messages, keys, servers, activity)
-    )
+        "document.getElementById('fmNewForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);await post('/api/fleet/board/tickets',{title:f.get('title'),kind:f.get('kind'),list:f.get('list'),notes:f.get('notes'),labels:String(f.get('labels')||'').split(',').map(x=>x.trim()).filter(Boolean)});location.reload();});})();"
+        "</script>")
