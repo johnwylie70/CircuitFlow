@@ -1,7 +1,5 @@
 # API at a glance
 
-> [Docs](README.md) · [Tutorial](tutorial.md) · [API](api.md) · [Models](models.md) · [Agents](agents.md) · [Harness](harness.md) · [Knowledge](knowledge.md) · [Procedures](procedures.md) · [Flows](flows.md) · [Node functions](nodes.md) · [Factory](factory.md) · [Board](board.md) · [Issues](issues.md)
-
 
 Every public name in `circuitflow`, one line each. The linked page for
 each group has the long form with examples. `from circuitflow import ...`
@@ -15,7 +13,7 @@ covers the top block; the rest live under their modules.
 | `harness` | A coding step: brief, project folder, tool grants, exit ops | [Harness](harness.md) |
 | `station` | A harness with a role (exits/tools/brief preset); docstring = extra instructions | [Factory](factory.md) |
 | `manager` | Declare a custom lane allocator (validated plan) | [Factory](factory.md) |
-| `factory` | The plant: shortform declaration or `@factory` longform lane | [Factory](factory.md) / [Tutorial](tutorial.md) |
+| `factory` | The plant: shortform declaration or `@factory` longform lane | [Factory](factory.md) / [Examples](examples.md) |
 | `flow` | Marker: this function is a workflow (body is the structure) | [Flows](flows.md) |
 | `retry` / `RetryExhausted` | Bounded back-edge: verdict first, findings ride forward | [Flows](flows.md) |
 | `tool` / `Tool` / `define_tool` | A Python function as a model-callable tool | [Agents](agents.md) |
@@ -32,7 +30,7 @@ covers the top block; the rest live under their modules.
 | `CliModel` | A CLI coding agent as a model (`model_id=`, `effort=`) |
 | `OpenAICompatModel` / `OllamaModel` | Hosted/LAN and native-Ollama wires |
 | `AnthropicModel` / `GoogleModel` | Native Anthropic Messages and Google Gemini wires |
-| `voice` module | `VoiceSession` (turn/stream/feed with utterance endpointing + pause nudges); `voice_agent(model, brief=/context=/abilities=/tools=)` (`VoiceAgent`); `make_intent_step(model)`; `OpenAICompat`/`Deepgram`/`ElevenLabs`/`LocalWhisper` transcribers+synthesizers; `listen_local(session)` (`[voice-local]`); `voice_route`/`voice_event_route`/`voice_websocket` serve adapters; `voice_from_config(CONFIG, step)` |
+| `voice` | `VoiceSession`, `voice_agent`, `make_intent_step`, `voice_from_config`, `listen_local` (`[voice-local]`), `voice_route` / `voice_event_route` / `voice_websocket`, plus `OpenAICompat` / `Deepgram` / `ElevenLabs` / `LocalWhisper` adapters — see [Voice](voice.md) |
 | `find_executable` / `user_bin_dirs` / `clear_cache` | Where CLIs live, per platform |
 | `web_search` / `web_read` | Web lookup tools (harness `web` grant); providers via CONFIG `search` / env, Circuitry's keyless chain by default |
 | `Reply`, `ToolCall`, `Usage` | The reply shape every provider returns |
@@ -50,7 +48,7 @@ function is called). Call examples for all of these are on
 
 | Family | Functions |
 |---|---|
-| `http` | `post(url, method="POST", body=…, retries=/timeout=/idempotency_key=)` · `get/put/patch/delete(url, …)` · `request(method, url, …)` · `configure(CONFIG)` — JSON in/out; HTTP errors return `{error, status, data}` |
+| `http` | `post`, `get`, `put`, `patch`, `delete`, `request`, `configure(CONFIG)` — JSON in/out with `retries=`, `timeout=`, `idempotency_key=`; HTTP errors return `{error, status, data}` |
 | `gather` | `gather(*branch_results)` → list, in branch order |
 | `wait` | `seconds(n[, value])` · `until(iso[, value])` |
 | `file` | `read(path)` · `write(path, data)` (passes data through) |
@@ -58,22 +56,24 @@ function is called). Call examples for all of these are on
 | `save` | `files(dest, items)` — tabular rows save as one CSV |
 | `ui` | `confirm(prompt)` · `choice(options, prompt)` · `form(fields, prompt)` · `message(text)` · `file(prompt)` — prompts in a terminal, auto-decide headless, park under `--park` |
 | `vectorstore` | `search(store, query=, top_k=)` · `register(name, store)` · `configure(CONFIG)` · `get(name)` |
-| `mcp` | Consume: `tools(server_id, filter=)` → Tools · `register_server(id, command=)` or `register_server(id, url=, token_env=)` · `configure(CONFIG)` · `close_all()` · Create: `serve_stdio(tools)` — your functions as an MCP server over stdio |
+| `mcp` | `tools(server_id, filter=)`, `register_server(...)`, `configure(CONFIG)`, `close_all()`, `serve_stdio(tools)` |
 | `env` | `env(name, default=None)` |
 | `schedule` | `@schedule(cron=…)` / `@schedule(every=seconds)` / `@schedule(daily="HH:MM")` · `next_run(spec_or_fn)` |
 | `store` | `@store` — marks a retrieval helper (editor signal, inert at runtime) |
-| `imgops` `[images]` | `resize` · `rotate` · `flip` · `crop` · `convert` · `strip_metadata` · `watermark` · `layers` · `favicon_set` · `app_icon_set` · `canny` · `edge_detect` · `threshold` · `find_contours` · `detect_shapes` (returns `{type, imageData/outputExt/…}` shapes) |
+| `imgops` `[images]` | `resize`, `rotate`, `flip`, `crop`, `convert`, `strip_metadata`, `watermark`, `layers`, `favicon_set`, `app_icon_set`, `canny`, `edge_detect`, `threshold`, `find_contours`, `detect_shapes` |
 | `database` `[db]` | `query(sql, params, *, engine, file, dsn, retries=, retry_backoff=)` → rows · `execute(…)` → `{rowcount}` (sqlite works stdlib-only) |
 | `notify` | `send(text, channel="slack", *, webhook_url=, …)` — slack/discord/teams/telegram/email, credentials from env |
 | `vision` `[vision]` | `ocr(image)` → `{text, lines}` · `remove_background(image)` → PNG result |
 | `tovec` `[tovec]` | `to_svg(image)` → SVG result |
 | `pdf` `[docs]` | `render(html, base_url=)` → PDF bytes |
-| `serve` | `build_app`/`webhook_app`/`serve` (`[serve]`) · `flask_app`/`serve_flask` (`[flask]`) · `django_view`/`django_urls` (`[django]`) · `starlette_app` (`[starlette]`) · `lambda_handler` · `stdlib_handler`/`serve_stdlib` (no extra) — all: `token=`/`auth=` gate, POST JSON in, flow result out |
+| `serve` | `build_app`/`webhook_app`/`serve` (`[serve]`), `flask_app`/`serve_flask` (`[flask]`), `django_view`/`django_urls` (`[django]`), `starlette_app` (`[starlette]`), `lambda_handler`, `stdlib_handler`/`serve_stdlib` — all accept `token=`/`auth=` |
 | `report` | `report(data, *, model=, template=, format=, config=)` → document + `outputExt`/mime hints |
-| `stores` | `chroma_store(name, documents=, path=, description=)` (`[stores]`) · `qdrant_store(name, documents=, *, url=/path=, embed=, dim=)` (`[qdrant]`) · `pgvector_store(name, documents=, *, dsn, embed=, dim=)` (`[pgvector]`) · `register_engines()` (knowledge `engine="chroma"\|"qdrant"\|"pgvector"`) |
+| `stores` | `chroma_store` (`[stores]`), `qdrant_store` (`[qdrant]`), `pgvector_store` (`[pgvector]`), `register_engines()` |
 | `plugin` | `load_plugin(manifest, *, base_url=, token_env=)` → operations as callables (`api.get_issue(…)`) and `.tools`; `Plugin` class; manifest as dict/JSON/path/URL |
 
-## Run records — `circuitflow.runstore`
+## Run records
+
+Run persistence lives in `circuitflow.runstore`.
 
 | Name | What it is |
 |---|---|
@@ -127,7 +127,7 @@ The login form's username defaults to `operator`; set it once with
 beyond serving — pipeline, lanes, gate, models, worktree scope — are
 declaration arguments on `factory(...)` itself; see [Factory](factory.md).
 
-## Logging & debugging (opt-in)
+## Logging and debugging
 
 The library logs through stdlib `logging` under the `circuitflow`
 namespace and is **silent by default** (a NullHandler; nothing prints or
@@ -192,7 +192,4 @@ step-through remain Studio-side (see [Flows](flows.md) and
   surface — upstream frameworks churn underneath them. They are
   compat-tested per release; an upstream rename is absorbed by the
   bridge so user files do not change.
-- Doc-page examples double as contract tests: an example that stops
-  running is a stability regression caught in CI, not by a user.
-- Per-release changes are listed in `CHANGELOG.md` at the repository
-  root.
+- Per-release changes are listed in `CHANGELOG.md` at the repository root.

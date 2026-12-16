@@ -1,367 +1,159 @@
-# Fleet Manager: many factories, one place to run them
+# Fleet Manager: operating many factories
 
-A single factory is a plant with its own board. A **fleet** is every factory
-your company runs — across machines, servers, and clouds — looked after as
-one estate. The **Fleet Manager** is the central, enterprise-accepted way to
-run that estate: it watches every factory, owns the cross-factory picture,
-and gives the team manager one place to see health, unblock work, and
-coordinate releases. Each factory keeps running its own plant; the Fleet
-Manager coordinates, it never does a station's work for it.
+The **Fleet Manager** is the central control plane for running multiple factories across machines, teams, and clouds. Each factory continues to run its own plant and board; the Fleet Manager watches health, routes cross-team work, and coordinates releases without doing station work itself.
 
-```
-Head Office          ← the Fleet Manager: oversight, keys, flow
-└─ Fleet             ← factories for one system or department
-   └─ Factory        ← one plant, one board (its own server)
-      └─ Work Manager
+> **New to fleets?** Read [Fleet design & SDLC](fleet-design.md) first for the architecture, peer model, and team scenarios. This page is the operator's manual.
 
-Factory ──peers──> Factory ──peers──> …   ← sideways: handoffs, reviews, notifies
-```
+---
 
-Factories also connect sideways: **peers** — the other factories, and the
-Fleet Manager itself, that a team collaborates with. Peers are how an
-enterprise divides the work across factory teams: backend hands its API
-release to the iOS and Android teams, a reviewer's grant releases the
-sender's work, QA pulls slices and returns verdicts. The Fleet Manager
-watches those peer connections, routes them and gates them; it never
-replaces them.
+## Roles and default policy
 
-## Roles
-
-| Role | Who | Can |
+| Role | Who | Permissions |
 |---|---|---|
-| **Fleet Manager admin** | The team manager who owns the Fleet Manager server | Issue and revoke factory keys, edit the fleet flow, edit every spec and backlog, act on any factory |
-| **System lead** | Lead of one team (backend, iOS, Android…) | Edit their system's specs and backlog, route work, flag and reorder their factory's lanes |
-| **Contributor** | A developer on one team | Edit their own factory's backlog (on by default), comment, file tickets |
-| **Viewer / auditor** | Anyone who needs the picture | Read everything they're scoped to; change nothing |
-| **Factory key** | The factory server itself (a machine credential) | Report events to the Fleet Manager; receive scoped actions from it. One key per factory, usable in both directions |
+| **Fleet Manager admin** | Owner of the Fleet Manager server | Issue and revoke factory keys, edit the fleet flow, edit any spec or backlog, act on any factory |
+| **System lead** | Lead for a service or team | Edit their system's specs and backlog, route work, flag and reorder their factory's lanes |
+| **Contributor** | Developer on a team | Edit their own factory's backlog (on by default), comment, file tickets |
+| **Viewer / auditor** | Stakeholders needing visibility | Read everything within scope; make no changes |
+| **Factory key** | Machine credential for one factory | Report events up and receive scoped actions down (one key per factory) |
 
-The Fleet Manager holds **no human logins** for connected factories. It holds
-one service key per factory and uses that key to read the factory's board
-API and to post actions — never to impersonate a person. When a human acts
-through the Fleet Manager, their identity rides in the action and lands on
-the ticket's trail.
+The Fleet Manager stores **no human logins** for connected factories. It uses each factory's service key to read board state and post actions—never to impersonate a user. When a person acts through the Fleet Manager, their identity rides with the action onto the ticket trail.
 
-**Default policy** (per factory, set by an admin, displayed read-only on the
-factory's own config panel):
+**Default per-factory policy** (configured by an admin; displayed read-only on each factory's config panel):
 
 - Local backlog edits by the factory's own team: **on**
-- Fleet Manager filing tickets into the factory: **on** (always into Backlog)
-- Fleet Manager moving work into Queued: **off** until explicitly granted
-- Machine credential scopes: events, read, comment/flag/reorder — never keys, config, or other factories
-- Every action through the Fleet Manager is attributed on the ticket trail and in the Fleet Manager's activity feed.
+- Fleet Manager filing tickets into a factory's **Backlog**: **on**
+- Fleet Manager moving tickets straight into **Queued**: **off** until explicitly granted
+- Machine credential scopes: events, read, comment/flag/reorder—never keys, config, or sibling factories
+
+---
 
 ## Connecting a factory
 
-1. In the Fleet Manager, go to **Keys → Issue key** for the factory (for
-   example `backend-release`), choosing its scopes. The key is shown once.
-2. Open that factory's board, open the gear (factory config) panel →
-   **Fleet Manager**. Enter the Fleet Manager's address (its DNS name and
-   port, e.g. `https://fleet.corp.example:8100`) and the issued key, then
-   choose **Connect**. The Connect button only appears while the factory
-   is not connected.
-3. The factory registers itself, and the panel switches to the connected
-   state: its fleet identity, the Fleet Manager address, its key id and
-   scopes, and a Disconnect control. Revoking the key in the Fleet
-   Manager takes effect in both directions at once; the factory returns
-   to the disconnected state automatically.
+1. In the Fleet Manager console, open **Keys → Issue key**, select the factory (e.g., `api-release`), and choose its scopes. Copy the key—it is displayed once.
+2. Open that factory's board, click the **gear icon** (config panel) → **Fleet Manager**.
+3. Enter the Fleet Manager URL (e.g., `https://fleet.corp.example:8100`) and the issued key, then click **Connect**.
 
-The key is generated by the Fleet Manager, is unique to one factory, and
-is presented over TLS. On the factory it is stored server-side (never in
-the board config file the browser sees); on the Fleet Manager it lives in
-the secret store, masked in the UI. A key for one factory is worthless at
-any other factory.
+Once connected, the panel displays the factory's fleet identity, key ID, active scopes, and a **Disconnect** button. Revoking a key in the Fleet Manager disconnects both sides immediately.
 
-## What the Fleet Manager shows you
+Keys are transmitted over TLS, stored server-side on the factory (never exposed in browser-visible board config), and masked in the Fleet Manager's secret store. A key issued for one factory cannot be used by any other.
 
-The console is one app with eight pages in its top bar, and live health
-chips (online, stale, needing attention) beside them:
+---
 
-- **Overview** — the fleet map: factories as nodes around the manager
-  hub, events travelling up, pushes travelling down the typed edges
-  (`depends_on`, `hands_off_to`, `notifies`), animated only while
-  something is actually happening. Below it, **Needs attention** gathers
-  everything parked in Triage, everything waiting at Review, every
-  offline factory, and every action awaiting delivery — grouped,
-  counted, and one click from the ticket.
-- **Board** — every ticket across the estate in one lane view,
-  colour-coded by factory. Drag a card between lanes to move it on its
-  own factory (into Queued needs that factory's grant); drop it on a
-  factory in the route row to send it there; click a card for its
-  drawer — edit title and notes, flag important (pinned to the top of
-  the lane), move, comment, route it to another factory, read its
-  trail, or open it on the factory's own board.
-- **Design** — the fleet as designed: the hub-and-spoke graph in the
-  Circuitry node language, with the configured flow (kind, trigger,
-  deploy tags) and the declared review relationships in amber, plus the
-  grants still waiting on a receiver.
-- **Specs & backlog** — the manager's system of record: its own board
-  (Specs · Backlog · Triage · Queued · In Progress · Review · Done)
-  where release-coordination tickets live — the flow creates one when a
-  release train fans out, and it reaches Review, the manager gate, when
-  every filed downstream ticket reports done — plus the **filing
-  queue**: items the manager owns that have not reached a factory yet
-  (add, edit, assign, delete).
-- **Releases** — epics and their per-factory slices, each slice walking
-  its own stages (planning → building → QA → integrated) at its own
-  pace; the commit gate opens when every slice is integrated. Lane
-  shapes live here too.
-- **Factories** — every factory's lane strip at a glance with an
-  embedded board preview, and the **Connections** section: register a
-  factory server by URL, disable or remove it.
-- **Messages** — write to a manned team against a factory and,
-  optionally, one of its tickets; the factory picks messages up on its
-  next contact.
-- **Activity** — the chronological event feed (claimed, parked, done,
-  triaged, released) across factories, filterable by factory and kind.
-- **Keys** — issue and revoke factory keys; a new key is shown once.
+## Console pages
 
-The same picture is available as JSON at `/api/fleet/snapshot` for your
-own dashboards. Open any factory's board address from its card to work
-in that factory directly; anything the Fleet Manager changes there is
-attributed to you on the ticket trail.
+The Fleet Manager web UI provides live health chips (*online*, *stale*, *needing attention*) alongside nine views:
 
-## Specs and backlog ownership
+- **Overview** — Live hub-and-spoke map of factories and animated typed edges (`depends_on`, `hands_off_to`, `notifies`), above **Needs attention** (all tickets in Triage or Review, offline factories, and undelivered actions).
+- **Board** — Every factory's tickets in one color-coded lane view. Drag cards between lanes, drop cards onto a factory in the route row to hand them off, or open a card drawer to edit, flag important, comment, and inspect trails.
+- **Design** — Visualizes the configured fleet flow, peer review relationships (in amber), and pending review grants.
+- **Specs & backlog** — The Fleet Manager's own board (`Specs · Backlog · Triage · Queued · In Progress · Review · Done`) for release-coordination tickets and the filing queue of items not yet sent to a factory.
+- **Releases** — Epics, lane shapes, and per-factory slices moving independently through `planning → building → QA → integrated` toward a commit gate.
+- **Factories** — Per-factory lane strips with embedded board previews, plus **Connections** to register, disable, or remove factory servers.
+- **Messages** — Message threads attached to a factory, edge, or ticket; mirrored onto the target factory's ticket trail on next sync.
+- **Activity** — Chronological, filterable event feed (`claimed`, `parked`, `done`, `triaged`, `released`) across all factories.
+- **Keys** — Issue and revoke per-factory machine keys.
 
-When a factory is connected, the Fleet Manager is the system of record for
-**Specs** and **Backlog**; Queued onwards belongs to the factory. That is
-deliberate: planning survives a factory being down. A team lead can shape
-next sprint's backend backlog in the Fleet Manager while the backend
-factory server is restarted or offline; on reconnect the factory pulls
-its assigned backlog and carries on.
+The same live estate data is available as JSON at `/api/fleet/snapshot`.
 
-Teams keep editing their own backlog from their own factory board too —
-that permission is on by default — and the Fleet Manager mirrors those
-edits into its central backlog on every sync, so both views converge.
-The moment an item is promoted to Queued it becomes the factory's problem
-to run, and the Fleet Manager keeps a read-only copy plus the event trail.
+---
 
-If the Fleet Manager is unreachable, a connected factory keeps working
-from its last synced backlog. A factory can be set to *strict* mode
-(`fleetBacklogMode` in its board config): fleet-filed Backlog/Spec items
-then refuse local moves while the factory has been disconnected too long.
-The default *cached* mode lets local work continue and reconciles through
-the next sync.
+## Specs and backlog sync
 
-## Relationships, reviews, and where releases deploy
+While connected, the Fleet Manager is the system of record for **Specs** and **Backlog**; once a ticket enters **Queued**, the factory owns execution and the Fleet Manager keeps a read-only mirror plus its event trail.
 
-Factories declare **relationships** to peers — and to the Fleet Manager
-itself (`fleet:manager`) — in their fleet config: who receives, what kind
-(`review`, `handoff`, `notify`, `file`), which lane on their board the
-artifact lands in, and where releases travel. The declaration derives
-everything downstream of it:
+This split keeps planning resilient: leads can organize next sprint's backlog while a factory server is restarting or offline, and the factory pulls updates on reconnect. Local team backlog edits sync back to the Fleet Manager automatically.
 
-- A **review** relationship parks the sender's ticket when its walk
-  finishes (the canvas's *Send for review* node): the ticket rests in
-  Review marked for the peer, the Fleet Manager routes the request onto
-  the receiver's review lane — a lane seeded from the declaration, so the
-  right lanes appear without hand-editing board config — and the
-  receiver's grant (done on that review ticket) comes back as done on the
-  sender's ticket, with provenance, and releases the sender's release
-  then-steps.
-- The manager's own board grows a review lane per factory that sends for
-  review; granting done there is the enterprise approval act — the gate
-  that lets a release commit and the flow deploy.
-- **Deploy targets** live with the factory that pushes (its release
-  default), and a designed relationship may carry an override that travels
-  with the fan-out: the release pipeline deploys wherever the flow is
-  designed to send it — staging, main, CI — never somewhere else.
-- The **Design** page draws all of it: the configured flow, the review
-  relationships in amber, and the grants still waiting.
+If the Fleet Manager becomes unreachable, factories behave according to `fleetBacklogMode` in board config:
 
-### Dividing work across teams
+- **`cached` (default):** Local backlog and spec work continues normally and reconciles on reconnect.
+- **`strict`:** Fleet-filed Backlog and Spec items reject local moves if disconnected past the threshold.
 
-The enterprise divides the work; the peers carry it. A backend developer
-modded the API and is done: the factory's *Send for review* (or hand-off)
-node moves the work along the peer declaration — straight to the iOS and
-Android teams' review lanes, or to the Fleet Manager, who routes it to
-the tester and, on the verdict, back. Each artifact lands in the lane the
-receiver declared for it; each team acknowledges on its own board; each
-grant releases the sender's next step. No team waits on a meeting, and no
-work moves silently: every hop is on a trail.
+---
 
-## Coordinating people and machines
+## Peer relationships, reviews, and deploy targets
 
-Every factory declares its execution mode, and the Fleet Manager obeys it:
+Factories declare peer relationships (`review`, `handoff`, `notify`, `file`) toward sibling factories or the Fleet Manager itself (`fleet:manager`):
 
-- **Manned** — humans do the work (for example, an iOS development team).
-  Its Triage lane is a human assignment queue. Routing an issue there
-  from the Fleet Manager (drag it onto the factory on the Board, or via
-  a `notifies` relationship) creates a real ticket on their board, reported
-  by you, awaiting their acknowledgement; unacknowledged assignments
-  resurface in Needs attention.
-- **Autonomous** — machines do the work, around the clock, on their own
-  projects in parallel. You allocate at project, spec, and release-train
-  level; each plant splits and claims its own backlog internally. Ticket
-  routing into an autonomous factory files into its Backlog with full
-  provenance; direct-to-Queued needs the explicit grant above.
-- **Hybrid** — the plant claims Queued work, humans hold Triage and the
-  gate.
+- **Peer reviews:** A *Send for review* step parks the sender's ticket in **Review** and routes a review request onto a declared review lane on the receiver's board (or on the Fleet Manager's own board for enterprise sign-off). Marking that review ticket **Done** returns an attributed grant and releases the sender's post-gate steps.
+- **Deploy targets:** Each factory defines its default release target (`staging`, `main`, CI), which designed fleet edges can override per release fan-out.
 
-Routing work between factories follows one rule: **unclaimed,
-Fleet-owned backlog items can be reassigned outright; anything already
-Queued or in flight becomes a handoff proposal** — a linked ticket in the
-target's Backlog plus a trail note on the source — never a silent move.
-In the console you route by dragging a card onto a factory on the Board,
-or from the ticket's drawer; the actions API underneath is the same
-operations.
-Where several plants share one board (the Postgres board), nobody
-allocates tickets by hand at all: the plants claim competitively, and the
-Fleet Manager shows capacity and utilisation instead.
+---
 
-## How factories talk to each other
+## Execution modes and cross-factory routing
 
-Factories report lifecycle events to the Fleet Manager automatically —
-claimed, parked at the gate, done, triaged, and release events when their
-pipeline pushes a branch or opens a pull request (the Notify Fleet step in
-the factory's post-gate chain, configured per factory). The Fleet
-Manager's **flow** — the graph you design once — evaluates those events:
+Each factory declares its posture, and the Fleet Manager routes work accordingly:
 
-- `depends_on` edges: downstream work waits until the upstream ticket or
-  release is done; the claim gate enforces this, the Fleet Manager
-  visualises it.
-- `hands_off_to` edges: a release event upstream files the follow-up
-  ticket downstream (into Backlog, always) with links both ways.
-- `notifies` edges: release notes and messages posted to the target
-  factory's board trail.
+- **Manned** (e.g., a human-operated product team): Humans work the tickets; **Triage** serves as their assignment inbox. Unacknowledged assignments resurface in **Needs attention**.
+- **Autonomous**: Agents claim **Queued** work continuously. Routed tickets land in **Backlog** unless the factory grants direct-to-Queued permission.
+- **Hybrid**: Agents claim **Queued** work; humans manage **Triage** and the gate.
 
-Message threads live in the Fleet Manager against the factory, edge, or
-ticket they concern, and mirror onto factory boards as trail entries, so
-a conversation is visible from both sides. Behind the scenes everything
-is ordinary HTTPS:
-factories push events and poll for pending actions on their outbound
-connection, so a factory on a laptop or behind NAT participates fully —
-when it is offline, the Fleet Manager shows it stale, queues its actions,
-and the factory catches up on reconnect. If the Fleet Manager itself is
-down, factories keep releasing locally and queue their events; nothing is
-lost, and replay is deduplicated.
+**Routing rule:** Unclaimed, Fleet-owned backlog items can be reassigned directly. Any ticket already in **Queued** or **In Progress** becomes a **handoff proposal**—creating a linked ticket in the target's Backlog and a trail entry on the source—never a silent move.
 
-## Worked example: two release factories
+When multiple plants share a single [Postgres board](board.md#postgres-board-shared-deployments), claims are atomic and competitive, and the Fleet Manager reports aggregate capacity and utilization.
 
-Priya owns the company's Fleet Manager. The **Backend Release Factory**
-runs on a team server; the **Mobile Release Factory** (iOS and Android
-lanes) runs on a machine that is often off. Priya issues each factory its
-key; each operator connects their board in the config panel.
+---
 
-At 09:40 the backend ticket clears its human gate, the Integrate step
-merges, the branch is pushed, the release PR opens — and the factory's
-Notify Fleet step reports the release with its branch, PR link, and
-release train. The Fleet Manager marks Backend green for that train,
-satisfies the Backend → Mobile edge, and files “Align clients with
-backend PR” into Mobile's backlog. Mobile's machine is off until 15:00;
-the Fleet Manager shows it stale with the action queued. When it boots,
-it reconnects, pulls the ticket and the release note onto its board
-trail, and the dev drags it to Queued. Mobile's PR opens that evening and
-reports its release; with both required factories green, the flow marks
-Integration ready and notifies Priya. Nobody chased anybody by chat —
-the flow carried the coordination, and people only touched the two human
-gates in between.
+## Communication and offline resilience
 
-Operating an autonomous factory from the Fleet Manager: Priya opens the
-backend factory (through its key) and works its Triage lane — marking the
-customer-impacting failure **Important** (it pins to the top of the lane
-with a flag), reordering the rest beneath it, adding a note, and, because
-this factory grants Fleet-to-Queued, moving it to Queued. The plant
-claims it on its next pass; every step is attributed to Priya on the
-ticket trail.
+All communication runs over outbound HTTPS from each factory to the Fleet Manager, so factories on laptops or behind NAT participate without inbound firewall rules:
 
-## Designing the fleet in Circuitry
+- **Factory offline:** The Fleet Manager marks the factory *stale* and queues pending actions until it reconnects.
+- **Fleet Manager offline:** Factories continue releasing locally and queue events; replays are deduplicated on reconnect.
 
-Draw the fleet once in Circuitry Studio: a Fleet canvas whose nodes are
-factories and whose edges are typed (`depends_on`, `hands_off_to`,
-`notifies`). It generates plain, editable Python:
+To operate a connected factory remotely, open its board link from the Fleet Manager (or act via the Fleet Board): you can pin a Triage ticket **Important**, reorder the queue, add trail notes, and—if permitted—promote it to **Queued** with full user attribution.
+
+---
+
+## Defining fleets in Python (or Circuitry Studio)
+
+Declare a `FleetManager` in plain Python—or draw factories and typed edges (`depends_on`, `hands_off_to`, `notifies`) in Circuitry Studio to generate the same file:
 
 ```python
 from circuitflow import FleetManager
 
 fleet = FleetManager(
-    name="Acme systems",
+    name="Platform Engineering",
     servers=[
-        {"id": "backend", "url": "https://backend-factory.corp:8000"},
-        {"id": "mobile",  "url": "https://mobile-factory.corp:8000"},
+        {"id": "api", "url": "https://api-factory.internal:8000"},
+        {"id": "web", "url": "https://web-factory.internal:8000"},
     ],
-    flow={"edges": [
-        {"from": "backend", "to": "mobile", "kind": "hands_off_to"},
-    ]},
+    flow={
+        "edges": [
+            {"from": "api", "to": "web", "kind": "hands_off_to"},
+        ]
+    },
 )
-fleet.serve_ui(port=8100)
+
+if __name__ == "__main__":
+    fleet.serve_ui(port=8100)
 ```
 
-Inside each factory's own canvas, the Fleet palette gains seven nodes:
-**Fleet peer** (a named reference to another factory — its ref, key and
-URL, never a secret in code), **Send for review** (the walk finishes and
-the ticket parks for the peer's grant), **Wait for factory** (holds until
-the peer's ticket or release is done), **Notify fleet** (reports the
-release up), and **Hand off to factory** (reports it so the fleet's designed
-relationships file the follow-up downstream). The two the estate adds to a
-factory's own walk: **Route to lane** (the walk ends and the ticket parks in
-a named lane — explicit parking without work, a custom lane becoming part of
-the pipeline) and **Listen** (the receive side: a ticket arriving in — or
-moving back into — the named lane becomes work for this factory). The
-generator writes the real code for each: compact stations over the same
-protocol helpers the runtime uses, `triggers=[…]` for the Listen nodes,
-plus the factory's `fleet={…}` identity — peers, relationships and deploy
-targets included.
+Inside individual factory pipelines, Studio's Fleet palette also maps directly to Python helpers:
 
-The code is the contract in both directions. The flow→code writer emits
-it; the code→flow reader parses a generated `FleetManager(…)` declaration
-— or a factory's `fleet={…}` — back into the canvas shapes: peers,
-relationships with their trigger and deploy tags. A round trip
-canvas → code → canvas loses nothing the writer carries, and dialects
-(langgraph, circuitflow, EServer) emit the same well-known factory config
-shape, so the Fleet Manager speaks to all of them over one protocol.
+- **Cross-factory nodes:** *Fleet peer*, *Send for review*, *Wait for factory*, *Notify fleet*, and *Hand off to factory* compile to station functions over `circuitflow.fleet` alongside the factory's `fleet={...}` config.
+- **Lane routing nodes:** *Route to lane* parks finished tickets in a custom lane; *Listen* compiles to `triggers=[...]` to launch runs when tickets arrive in a named lane.
 
-## Running it in your infrastructure
+Generated files round-trip cleanly between code and canvas across dialects.
 
-Both factories and the Fleet Manager are long-lived Python services.
-Run them wherever Python services run — they are not serverless
-functions:
+---
 
-- **Virtual machines** (AWS EC2, Azure VMs, on-prem): a systemd service
-  per factory and for the Fleet Manager, restarting automatically.
-- **Containers on one host**: Docker Compose with `restart: unless-stopped`
-  and a persistent volume for each project's `.circuitflow` state.
-- **Kubernetes** (EKS, AKS, or your own): one replica per factory with a
-  persistent volume, the Fleet Manager as its own deployment, health
-  probes against `/healthz`, secrets from your secret store.
-- **Managed container services** (Azure Container Apps, AWS ECS/Fargate):
-  minimum one replica, persistent files or an external database for
-  state, ingress with your corporate certificates.
+## Running in production infrastructure
 
-State guidance: a single factory on one machine uses its local board
-file on a persistent volume. Anything replicated, rolling, or shared
-uses the Postgres board (`pip install circuitflow[postgres]`, one
-connection string for RDS, Azure Database for PostgreSQL, Cloud SQL,
-Neon, or Supabase) — its claim is atomic, so replicas cannot take the
-same ticket. The Fleet Manager's store follows the same rule: local
-sqlite for a single instance, or point it at Postgres with a
-`postgres://` DSN (`--db` / `store_path`) before you run it
-multi-replica. Copy-pasteable starting points live in
-[`examples/deploy/`](../examples/deploy): a factory Dockerfile and
-Compose file, systemd units for a factory and for the Fleet Manager,
-and a minimal Kubernetes manifest set with probes and persistent
-volumes. Keys, board passwords, and model credentials always come
-from the environment/secret store your platform injects — never from
-images or committed files. Terminate TLS at your ingress (ALB,
-Application Gateway, or your corporate CA), give every service a DNS
-name, and let security groups carry only the fleet ports between the
-Fleet Manager and your factories.
+Both factories and the Fleet Manager are long-lived Python services (not serverless functions):
 
-Upgrades are ordinary rolling restarts: tickets, parked gate passes, the
-Fleet Manager's registry, messages, and queued actions are all durable,
-events deduplicate on replay, and a factory that was down simply catches
-up. If you only remember one operational rule: **supervise the processes,
-persist the state, and let the health endpoints tell your platform when
-something needs attention** — the Fleet Manager's stale-factory view is
-your early-warning surface.
+- **VMs (EC2, Azure VMs, on-prem):** Run each factory and the Fleet Manager under `systemd`.
+- **Single-host containers:** Use Docker Compose with `restart: unless-stopped` and persistent volumes for `.circuitflow/` state.
+- **Kubernetes (EKS, AKS, GKE):** Run one deployment per factory (with a persistent volume) plus the Fleet Manager deployment, probing `/healthz`.
+- **Managed containers (ECS/Fargate, Azure Container Apps):** Keep at least one warm replica with persistent storage or an external database.
+
+**State storage:** Use local SQLite for single-instance setups. Switch to Postgres (`pip install circuitflow[postgres]`, `--db` / `store_path` with a `postgres://` DSN for the Fleet Manager) before running multi-replica or rolling deployments so ticket claims remain atomic.
+
+**Deploy templates:** Ready-to-edit starting points live in [`examples/deploy/`](../examples/deploy) (`Dockerfile.factory`, `docker-compose.yml`, `factory.service`, `fleet.service`, `kubernetes.yaml`). Inject keys, board passwords, and model API keys via your platform's secret store, terminate TLS at your ingress, and restrict fleet ports with security groups.
+
+Upgrades are rolling restarts: tickets, gate holds, messages, and queued actions persist durably and replay without duplicates.
+
+---
 
 ## Security model in one paragraph
 
-One key per factory, issued by a Fleet Manager admin, presented over TLS
-in both directions, scoped per factory, revocable and rotatable from the
-Fleet Manager (and severable from the factory's own panel). The key
-opens the fleet API only — reads, events, and the specific actions its
-scopes name — and never the board's human UI or configuration. Human
-actions performed through the Fleet Manager carry the human's identity
-end-to-end and are audited on both sides. A factory that is disconnected
-(or whose key is revoked) keeps working locally; it simply stops
-reporting and stops accepting Fleet Manager actions until reconnected.
+One key per factory, issued by a Fleet Manager admin, presented over TLS in both directions, scoped per factory, revocable and rotatable from the Fleet Manager (and severable from the factory's own panel). The key opens the fleet API only—reads, events, and the specific actions its scopes name—and never the board's human UI or configuration. Human actions performed through the Fleet Manager carry the human's identity end-to-end and are audited on both sides. A factory that is disconnected (or whose key is revoked) keeps working locally; it simply stops reporting and stops accepting Fleet Manager actions until reconnected.

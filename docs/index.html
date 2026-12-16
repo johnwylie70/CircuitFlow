@@ -45,19 +45,20 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <nav>
 <a href="index.html" class="on" aria-current="page">Docs home</a>
 <h3>Getting started</h3>
-<a href="tutorial.html">Tutorial: your first factory</a>
+<a href="tutorial.html">Tutorial: getting started</a>
 <a href="examples.html">Examples</a>
 <h3>Software factory</h3>
 <a href="factory.html">Factory</a>
 <a href="board.html">The board</a>
 <a href="issues.html">Jira and GitHub issues</a>
-<a href="fleet.html">Fleet Manager</a>
 <a href="fleet-design.html">Fleet design & SDLC</a>
+<a href="fleet.html">Fleet Manager</a>
 <h3>Agents and workflows</h3>
 <a href="agents.html">Agents</a>
 <a href="harness.html">Harness</a>
 <a href="voice.html">Voice</a>
 <a href="flows.html">Flows</a>
+<a href="dialects.html">Framework dialects</a>
 <a href="procedures.html">Procedures</a>
 <a href="nodes.html">Node functions</a>
 <h3>Models and knowledge</h3>
@@ -79,25 +80,25 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 </aside>
 <main>
 <h1 id="circuitflow-docs">CircuitFlow docs</h1>
-<p><strong>CircuitFlow</strong> is an agentic orchestration library for
-Python for building AI harnesses for coding pipelines or business
-process automation. Design Factories with a ticket management system or
-integrate with Jira or Github to automate fixes or implement features
-and have a pipeline that checks the work and ensures security and
-compliance is done on all work before a human review stage pending
-release.</p>
-<p>You can also visually design, debug and test workflows and factories
-in Circuitry Studio if you prefer and it generates the code too.</p>
+<p><strong>CircuitFlow</strong> is a plain-Python workflow library and a
+<strong>ready-made AI harness automation platform</strong>.</p>
+<p>Start with plain-Python <code>@flow</code> and <code>@agent</code>
+functions, spin up a <strong>deployable software factory</strong> on
+your own machine to turn tickets into reviewed PRs, or scale to a
+multi-team fleet with shared boards, Jira/GitHub integration, human
+approval gates, and centralized governance. Every piece is <strong>fully
+customizable Python</strong> you own—and if you prefer visual design,
+<strong>Circuitry Studio</strong> edits and generates the same files
+two-way.</p>
 <div class="sourceCode" id="cb1"><pre
 class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow</span></code></pre></div>
-<h2 id="a-workflow-is-plain-python">A workflow is plain Python</h2>
-<p>No builder, no state schema, no <code>compile()</code> step:
-<code>@flow</code> marks the entry function and the body <em>is</em> the
-execution — calls are steps, <code>if</code> is a branch,
-<code>return</code> ends it. (Graph-builder frameworks like LangGraph
-make you assemble a <code>StateGraph</code> object first; Circuitry
-generates that file for you when you choose that dialect — the native
-file never pays for the ceremony.)</p>
+<hr />
+<h2 id="workflows-are-plain-python">1. Workflows are plain Python</h2>
+<p>There is no graph builder, state schema, or <code>compile()</code>
+step. <code>@flow</code> marks an entry function, and the Python body
+<em>is</em> the execution: function calls are steps, <code>if</code> is
+a branch, <code>for</code> is a loop, and <code>return</code> ends the
+flow.</p>
 <div class="sourceCode" id="cb2"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> flow</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
@@ -120,88 +121,98 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a hr
 <span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> ticket[<span class="st">&quot;priority&quot;</span>] <span class="op">&gt;=</span> <span class="dv">3</span>:</span>
 <span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> page_oncall(ticket)</span>
 <span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> queue(ticket)</span></code></pre></div>
-<p>Run it traced and recorded, then inspect the run afterwards (<a
+<p>Run it with live event streaming and durable run records (<a
 href="enterprise.html">In production</a>):</p>
 <div class="sourceCode" id="cb3"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> run triage.py <span class="at">--input</span> <span class="st">&#39;{&quot;ticket_id&quot;: 7}&#39;</span>   <span class="co"># traced, recorded</span></span>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> run triage.py <span class="at">--input</span> <span class="st">&#39;{&quot;ticket_id&quot;: 7}&#39;</span>   <span class="co"># traced and recorded</span></span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> runs                                       <span class="co"># list recorded runs</span></span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> inspect <span class="op">&lt;</span>run-id<span class="op">&gt;</span>                           <span class="co"># one run, every node event</span></span></code></pre></div>
-<p>Open the same file in Circuitry Studio and it appears as a diagram
-beside the code — two-way editable: edit in the workflow editor or the
-code editor and the other view follows.</p>
-<h2 id="the-factory-is-plain-python">The factory is plain Python</h2>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> inspect <span class="op">&lt;</span>run-id<span class="op">&gt;</span>                           <span class="co"># inspect every node event</span></span></code></pre></div>
+<p>Open the same file in Circuitry Studio to edit the diagram and Python
+side by side—changes in either view update the other.</p>
+<hr />
+<h2 id="deployable-software-factories">2. Deployable software
+factories</h2>
+<p>A <strong>factory</strong> turns a ticket board into an automated
+engineering pipeline (<code>plan → build → validate → review</code>),
+isolates parallel work in git worktrees, loops failed checks back with
+findings, and pauses at a human gate before running release steps:</p>
 <div class="sourceCode" id="cb4"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> factory, station</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> factory</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>CONFIG <span class="op">=</span> {</span>
 <span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;models&quot;</span>: {</span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;claude-code&quot;</span>: {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;cli&quot;</span>, <span class="st">&quot;cli&quot;</span>: <span class="st">&quot;claude-code&quot;</span>,</span>
-<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>                        <span class="st">&quot;model&quot;</span>: <span class="st">&quot;claude-opus-5-5&quot;</span>, <span class="st">&quot;effort&quot;</span>: <span class="st">&quot;high&quot;</span>},</span>
-<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;opencode&quot;</span>: {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;cli&quot;</span>, <span class="st">&quot;cli&quot;</span>: <span class="st">&quot;opencode&quot;</span>,</span>
-<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>                     <span class="st">&quot;model&quot;</span>: <span class="st">&quot;opencode-go/kimi-k3.1-pro&quot;</span>, <span class="st">&quot;effort&quot;</span>: <span class="st">&quot;deep&quot;</span>},</span>
-<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>    }</span>
-<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>release_factory <span class="op">=</span> factory(</span>
-<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>    board<span class="op">=</span><span class="st">&quot;jira&quot;</span>, board_project<span class="op">=</span><span class="st">&quot;OPS&quot;</span>, project<span class="op">=</span><span class="st">&quot;/path/to/your-project&quot;</span>, model<span class="op">=</span><span class="st">&quot;claude-code&quot;</span>,</span>
-<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>    fallback_model<span class="op">=</span><span class="st">&quot;opencode&quot;</span>,</span>
-<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>    queue<span class="op">=</span>{<span class="st">&quot;status&quot;</span>: <span class="st">&quot;Ready for Factory&quot;</span>, <span class="st">&quot;label&quot;</span>: <span class="st">&quot;factory-ready&quot;</span>},</span>
-<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>    lanes<span class="op">=</span><span class="dv">3</span>, worktrees<span class="op">=</span><span class="va">True</span>,</span>
-<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>    pipeline<span class="op">=</span>[<span class="st">&quot;plan&quot;</span>, <span class="st">&quot;build&quot;</span>, <span class="st">&quot;validate&quot;</span>, <span class="st">&quot;review&quot;</span>],</span>
-<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>    loopbacks<span class="op">=</span>{<span class="st">&quot;validate&quot;</span>: <span class="st">&quot;build&quot;</span>, <span class="st">&quot;review&quot;</span>: <span class="st">&quot;build&quot;</span>},</span>
-<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>    gate<span class="op">=</span><span class="st">&quot;human&quot;</span>,</span>
-<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>    then<span class="op">=</span>[<span class="st">&quot;integrate&quot;</span>, <span class="st">&quot;deploy&quot;</span>, <span class="st">&quot;release-pr&quot;</span>],</span>
-<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a>release_factory.serve()</span></code></pre></div>
-<p>Standalone, <code>serve()</code> serves the ticket board itself in
-the browser — the same board as Circuitry’s, served by the Python
-process to manage the project:</p>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;claude-code&quot;</span>: {</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;provider&quot;</span>: <span class="st">&quot;cli&quot;</span>,</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;cli&quot;</span>: <span class="st">&quot;claude-code&quot;</span>,</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;model&quot;</span>: <span class="st">&quot;claude-opus-5-5&quot;</span>,</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;effort&quot;</span>: <span class="st">&quot;high&quot;</span>,</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>        },</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;opencode&quot;</span>: {</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;provider&quot;</span>: <span class="st">&quot;cli&quot;</span>,</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;cli&quot;</span>: <span class="st">&quot;opencode&quot;</span>,</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;model&quot;</span>: <span class="st">&quot;opencode-go/kimi-k3.1-pro&quot;</span>,</span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;effort&quot;</span>: <span class="st">&quot;deep&quot;</span>,</span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>        },</span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>release_factory <span class="op">=</span> factory(</span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a>    board<span class="op">=</span><span class="st">&quot;local&quot;</span>,</span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a>    project<span class="op">=</span><span class="st">&quot;/path/to/your-project&quot;</span>,</span>
+<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a>    model<span class="op">=</span><span class="st">&quot;claude-code&quot;</span>,</span>
+<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a>    fallback_model<span class="op">=</span><span class="st">&quot;opencode&quot;</span>,</span>
+<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a>    queue<span class="op">=</span>{<span class="st">&quot;status&quot;</span>: <span class="st">&quot;Ready for Factory&quot;</span>, <span class="st">&quot;label&quot;</span>: <span class="st">&quot;factory-ready&quot;</span>},</span>
+<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a>    lanes<span class="op">=</span><span class="dv">3</span>,</span>
+<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a>    worktrees<span class="op">=</span><span class="va">True</span>,</span>
+<span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a>    pipeline<span class="op">=</span>[<span class="st">&quot;plan&quot;</span>, <span class="st">&quot;build&quot;</span>, <span class="st">&quot;validate&quot;</span>, <span class="st">&quot;review&quot;</span>],</span>
+<span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a>    loopbacks<span class="op">=</span>{<span class="st">&quot;validate&quot;</span>: <span class="st">&quot;build&quot;</span>, <span class="st">&quot;review&quot;</span>: <span class="st">&quot;build&quot;</span>},</span>
+<span id="cb4-30"><a href="#cb4-30" aria-hidden="true" tabindex="-1"></a>    gate<span class="op">=</span><span class="st">&quot;human&quot;</span>,</span>
+<span id="cb4-31"><a href="#cb4-31" aria-hidden="true" tabindex="-1"></a>    then<span class="op">=</span>[<span class="st">&quot;integrate&quot;</span>, <span class="st">&quot;deploy&quot;</span>, <span class="st">&quot;release-pr&quot;</span>],</span>
+<span id="cb4-32"><a href="#cb4-32" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb4-33"><a href="#cb4-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-34"><a href="#cb4-34" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="va">__name__</span> <span class="op">==</span> <span class="st">&quot;__main__&quot;</span>:</span>
+<span id="cb4-35"><a href="#cb4-35" aria-hidden="true" tabindex="-1"></a>    release_factory.serve()</span></code></pre></div>
+<p>A single developer can run <code>release_factory.serve()</code>
+locally—the process hosts the ticket board directly in your browser
+(matching Circuitry’s board) and syncs with Jira or GitHub when
+configured (<a href="issues.html">Issues</a>):</p>
 <figure>
 <img src="assets/served-board.png"
 alt="The factory board served by serve() in the browser" />
 <figcaption aria-hidden="true">The factory board served by serve() in
 the browser</figcaption>
 </figure>
-<p>Alternatively, you can design in Circuitry Studio and it will
-generate the code: the factory canvas holds the plant as nodes — Intake,
-stations, the human gate, post-gate steps — two-way with the file
-above.</p>
+<p>If you prefer visual design in Circuitry Studio, the factory canvas
+generates and syncs two-way with the exact same Python file:</p>
 <figure>
 <img src="assets/release-factory.png"
 alt="The release factory designed in Circuitry Studio" />
 <figcaption aria-hidden="true">The release factory designed in Circuitry
 Studio</figcaption>
 </figure>
-<h2 id="many-factories-one-estate">Many factories, one estate</h2>
-<p>One factory serves one team or platform. A company runs many —
-backend on a team server, iOS on a dev’s machine, QA outsourced — and
-the <strong>Fleet Manager</strong> looks after the estate: the project
-lead’s or manager’s dashboard for health, attention, the cross-factory
-board and the approvals, coordinating teams without opening each
-board.</p>
-<p>Factories come in postures: <strong>manned</strong> (humans man the
-plan/build/ validate/review stations), <strong>autonomous</strong> (the
-plant claims and walks its own backlog), <strong>hybrid</strong> (the
-plant claims Queued; humans hold Triage and the gate), or
-<strong>QA-only</strong> — testers with their own board, taking slices
-and sending verdicts back.</p>
-<p>What connects them is <strong>peers</strong>: each factory declares
-the factories — and the Fleet Manager — it collaborates with, and work
-flows along those declarations. Backend’s API release hands off to the
-iOS and Android teams; a reviewer’s grant releases the sender’s work; QA
-pulls a slice from each team and returns verdicts. The enterprise
-divides the work; the peers carry it.</p>
-<p>The architecture and the pipelines are plain Python: the fleet
-declaration carries the peers and their relationships; each factory
-declaration carries its stations, gate and then-steps. Alternatively,
-you can design in Circuitry Studio and it will generate the code: the
-Fleet canvas draws factories and the peer relationships between them
-(review grants, hand-offs, deploy targets), the factory canvas draws
-each pipeline — stations, gate, then-steps, and the fleet comm nodes
-(send for review, wait for factory, notify, hand off). The generated
-code is the contract in both directions: the writer emits it, the reader
-parses it back.</p>
+<hr />
+<h2 id="scale-to-a-multi-factory-platform">3. Scale to a multi-factory
+platform</h2>
+<p>When multiple teams, repositories, or test labs need to coordinate,
+the <strong>Fleet Manager</strong> turns individual factories into one
+managed estate—giving engineering leads a single place for health,
+cross-factory boards, peer reviews, and release sign-off.</p>
+<p>Each factory keeps its own board, logins, and posture:</p>
+<ul>
+<li><strong>Autonomous:</strong> Agents claim <strong>Queued</strong>
+work and walk the pipeline continuously.</li>
+<li><strong>Manned:</strong> Developers claim and work tickets;
+<strong>Triage</strong> serves as their assignment inbox.</li>
+<li><strong>Hybrid:</strong> Agents handle <strong>Queued</strong> work
+while humans manage <strong>Triage</strong> and the gate.</li>
+<li><strong>QA-only:</strong> Testers run validation protocols on their
+own board and return pass/fail verdicts.</li>
+</ul>
+<p>Factories connect through declared <strong>peers</strong>
+(<code>review</code>, <code>handoff</code>, <code>notify</code>,
+<code>wait</code>) so completed work flows across teams with full audit
+trails—whether written in Python or designed on Studio’s Fleet
+canvas.</p>
 <figure>
 <img src="assets/fleet-design.png"
 alt="The Fleet Manager Design page: the fleet graph with the configured flow and the review relationships in amber" />
@@ -209,21 +220,19 @@ alt="The Fleet Manager Design page: the fleet graph with the configured flow and
 graph with the configured flow and the review relationships in
 amber</figcaption>
 </figure>
-<p>Start with <a href="fleet.html">Fleet Manager</a> and <a
-href="fleet-design.html">Fleet design &amp; SDLC</a>.</p>
+<p>Start with <a href="fleet-design.html">Fleet design &amp; SDLC</a> and
+<a href="fleet.html">Fleet Manager</a>.</p>
+<hr />
 <h2 id="install">Install</h2>
-<p>Python 3.9 or newer. The core library is standard-library only — this
-is the whole install for flows, agents, the harness and factories:</p>
+<p>Requires <strong>Python 3.9 or newer</strong>. The core library uses
+the Python standard library only—no external dependencies are needed for
+flows, agents, harnesses, or factories:</p>
 <div class="sourceCode" id="cb5"><pre
 class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow</span></code></pre></div>
-<p>Framework dialects and database boards are optional extras, installed
-only if you use them. The dialects are the integration surface:
-CircuitFlow — and Circuitry Studio, which generates the code — works
-with the agent/workflow frameworks a team already runs, legacy or
-preferred. Generate a workflow directly in their dialect (two-way with
-the canvas), run their graphs as factory lane bodies, or open their
-existing files in Studio: LangGraph, ADK, Microsoft Agent Framework,
-OpenAI Agents, BeeAI, CrewAI, LlamaIndex Workflows and Strands.</p>
+<p>Install optional extras only for Postgres-backed boards or
+third-party framework dialects (CircuitFlow and Circuitry Studio can
+generate, run, or import workflows in the frameworks your team already
+runs):</p>
 <div class="sourceCode" id="cb6"><pre
 class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;circuitflow[langgraph]&quot;</span>   <span class="co"># LangGraph lane graphs</span></span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;circuitflow[adk]&quot;</span>         <span class="co"># Google ADK workflows as lane bodies</span></span>
@@ -234,104 +243,96 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="
 <span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;circuitflow[llama]&quot;</span>       <span class="co"># LlamaIndex Workflows</span></span>
 <span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;circuitflow[strands]&quot;</span>     <span class="co"># Strands Agents (graph)</span></span>
 <span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;circuitflow[postgres]&quot;</span>    <span class="co"># Postgres-backed boards</span></span></code></pre></div>
-<p>From source instead: clone this repository and run
-<code>pip install -e .</code> (add the extras the same way, e.g.
-<code>pip install -e ".[langgraph,adk,maf,openai,beeai,crewai,llama,strands,postgres]"</code>).</p>
-<h2 id="getting-started">Getting started</h2>
+<p>To install from source, clone the repository and run
+<code>pip install -e .</code> (or
+<code>pip install -e ".[langgraph,postgres]"</code> with your chosen
+extras).</p>
+<hr />
+<h2 id="documentation-map">Documentation map</h2>
+<h3 id="getting-started">Getting started</h3>
 <ul>
-<li><a href="tutorial.html">Tutorial</a> — your first factory, step by
-step</li>
-<li><a href="examples.html">Examples</a> — complete runnable programs,
-each on its home page</li>
+<li><a href="tutorial.html">Tutorial</a> — build and run your first
+<code>@flow</code>, <code>@agent</code>, and <code>@harness</code></li>
+<li><a href="examples.html">Examples</a> — complete runnable programs</li>
 </ul>
-<h2 id="software-factory">Software factory</h2>
-<p>Ship software with a team of agents: intake from your board, parallel
-stations that plan/build/validate/review, and a human gate before
-release.</p>
+<h3 id="software-factory">Software factory</h3>
 <ul>
-<li><a href="factory.html">Factory</a> — the plant: boards, stations,
-lanes, human gate, the served board, framework dialect lane bodies</li>
-<li><a href="board.html">Board</a> — how a ticket moves: queued → in
-progress → review → approved/shipped, and triage when it can’t be
-resolved</li>
-<li><a href="issues.html">Issues</a> — Jira and GitHub tracking:
-connecting, credentials, and the mirror lanes</li>
-<li><a href="fleet.html">Fleet Manager</a> — many factories, one estate:
-the manager’s dashboard, peers and reviews, the Design page, keys and
-policy</li>
-<li><a href="fleet-design.html">Fleet design &amp; SDLC</a> — epics,
-release trains, QA gates: how the programme is designed and divided</li>
+<li><a href="factory.html">Factory</a> — boards, stations, lanes, human
+gates, and framework lane bodies</li>
+<li><a href="board.html">Board</a> — ticket lifecycle
+(<code>queued → in progress → review → approved/shipped</code>) and
+Triage</li>
+<li><a href="issues.html">Issues</a> — connecting Jira and GitHub issue
+tracking</li>
+<li><a href="fleet-design.html">Fleet design &amp; SDLC</a> — multi-team
+architecture, epics, release trains, and QA gates</li>
+<li><a href="fleet.html">Fleet Manager</a> — operator guide: keys,
+permissions, UI pages, and deployment</li>
 </ul>
-<h2 id="agents-and-workflows">Agents and workflows</h2>
-<p>Build the agents and workflows the factory — and everything else — is
-made of: model steps, coding-agent steps, plain-Python flows you can
-reuse as tools, and what every canvas node compiles to.</p>
+<h3 id="agents-and-workflows">Agents and workflows</h3>
 <ul>
 <li><a href="agents.html">Agents</a> — <code>@agent</code>, prompts,
 tools, <a href="agents.html#delegating-to-other-agents">delegation</a>, <a
-href="agents.html#guardrails">guardrails</a>, <a
-href="agents.html#sessions-and-memory">sessions and memory</a>, knowledge,
-procedures</li>
+href="agents.html#guardrails">guardrails</a>, and <a
+href="agents.html#sessions-and-memory">sessions/memory</a></li>
 <li><a href="harness.html">Harness</a> — <code>@harness</code>, briefs,
-project tools, exit operations, sessions and compaction, <a
+project tools, exit ops, compaction, and <a
 href="sandbox.html">sandboxing</a></li>
-<li><a href="voice.html">Voice</a> — speech in, agent (with tools)
-answers, speech out; turn-taking/nudges, remote event callers, local mic
-loop, provider adapters, the realtime boundary</li>
-<li><a href="flows.html">Flows</a> — <code>@flow</code>, control,
-branches, loops and the retry edge</li>
-<li><a href="procedures.html">Procedures</a> — <code>@proc</code>,
-schemas, when an agent should call one</li>
-<li><a href="nodes.html">Node functions</a> — every processing function
-behind an exported workflow (HTTP, files, pauses, OCR, images,
-documents, integrations), how to call each, and its pip extra</li>
+<li><a href="voice.html">Voice</a> — speech-to-speech agents, turn-taking,
+mic loop, and provider adapters</li>
+<li><a href="flows.html">Flows</a> — <code>@flow</code>, branching, loops,
+retries, and Studio sync</li>
+<li><a href="dialects.html">Framework dialects</a> — running LangGraph,
+ADK, BeeAI, CrewAI, LlamaIndex, and Strands inside factory lanes</li>
+<li><a href="procedures.html">Procedures</a> — <code>@proc</code>, tool
+schemas, and when agents should call them</li>
+<li><a href="nodes.html">Node functions</a> — built-in functions behind
+workflow nodes (HTTP, files, pauses, OCR, images, docs)</li>
 </ul>
-<h2 id="models-and-knowledge">Models and knowledge</h2>
+<h3 id="models-and-knowledge">Models and knowledge</h3>
 <ul>
-<li><a href="models.html">Models</a> — bindings, providers, credentials
-from the environment, CLI agents, <a
-href="models.html#costs-and-limits">costs and limits</a> (budgets,
-fallbacks), windows</li>
+<li><a href="models.html">Models</a> — bindings, providers, env
+credentials, CLI agents, <a
+href="models.html#costs-and-limits">costs/limits</a>, and windows</li>
 <li><a href="knowledge.html">Knowledge</a> — stores, <a
-href="knowledge.html#vector-engines-you-can-plug-in">vector engines you
-can plug in</a>, RAG gateways, wiring rules</li>
+href="knowledge.html#vector-engines-you-can-plug-in">vector engines</a>,
+and RAG gateways</li>
 </ul>
-<h2 id="in-production">In production</h2>
+<h3 id="in-production">In production</h3>
 <ul>
-<li><a href="enterprise.html">In production</a> — run records; <a
-href="enterprise.html#human-approval-pauses">human approval pauses</a>, <a
-href="enterprise.html#schedule-runner">schedule runner</a>, <a
-href="enterprise.html#reliability-kwargs">reliability kwargs</a>, <a
+<li><a href="enterprise.html">In production</a> — run records, <a
+href="enterprise.html#human-approval-pauses">approval pauses</a>, <a
+href="enterprise.html#schedule-runner">schedules</a>, <a
+href="enterprise.html#reliability-kwargs">retries</a>, <a
 href="enterprise.html#streaming">streaming</a>, <a
-href="enterprise.html#testing-and-evaluating">testing and evaluating</a>,
-<a href="enterprise.html#telemetry">telemetry</a>, <a
-href="enterprise.html#deploying-apis-and-workers">deploying: APIs,
-workers, bundles</a></li>
-<li><a href="deploy.html">Deploying</a> — Circuitry cloud machines,
-factories and APIs on your own cloud account</li>
-<li><a href="logging.html">Logging</a> — opt-in lib logging,
-examples-first: console, file, JSON, your database, event APIs, cloud
-sinks</li>
-<li><a href="debugging.html">Debugging</a> — Studio breakpoint debugging,
-the run log, and the opt-in lib logging</li>
+href="enterprise.html#testing-and-evaluating">evals</a>, <a
+href="enterprise.html#telemetry">telemetry</a>, and <a
+href="enterprise.html#deploying-apis-and-workers">serving/workers</a></li>
+<li><a href="deploy.html">Deploying</a> — Circuitry cloud machines and
+deploying to AWS, GCP, Azure, or Kubernetes</li>
+<li><a href="logging.html">Logging</a> — opt-in logging to console, files,
+JSON, databases, or cloud sinks</li>
+<li><a href="debugging.html">Debugging</a> — Studio breakpoints, run logs,
+and CLI event tracing</li>
 </ul>
-<h2 id="safety-and-governance">Safety and governance</h2>
+<h3 id="safety-and-governance">Safety and governance</h3>
 <ul>
-<li><a href="safety.html">Safety and governance</a> — secrets, access and
-approvals (board roles, OIDC), <a
-href="safety.html#guardrails-and-sandboxing">guardrails and
-sandboxing</a>, audit</li>
-<li><a href="sandbox.html">Sandboxing</a> — containing the harness shell:
-docker, OS-native backends per platform, sandbox services</li>
+<li><a href="safety.html">Safety and governance</a> — secrets, board
+roles, OIDC, <a href="safety.html#guardrails-and-sandboxing">guardrails
+and sandboxing</a>, and audit</li>
+<li><a href="sandbox.html">Sandboxing</a> — containing shell execution
+with Docker, OS sandboxes, or remote services</li>
 </ul>
-<h2 id="reference">Reference</h2>
+<h3 id="reference">Reference</h3>
 <ul>
-<li><a href="api.html">API</a> — every public name, one line each, plus
-the stability rule</li>
-<li><a href="cli.html">CLI reference</a> — run / resume / schedule / runs
-/ inspect / graph / new</li>
-<li><a href="migration.html">Coming from other frameworks</a> — LangGraph,
-CrewAI and friends, mapped</li>
+<li><a href="api.html">API</a> — every public symbol and the stability
+guarantee</li>
+<li><a href="cli.html">CLI reference</a> — <code>run</code>,
+<code>resume</code>, <code>schedule</code>, <code>runs</code>,
+<code>inspect</code>, <code>graph</code>, <code>new</code>,
+<code>deploy</code></li>
+<li><a href="migration.html">Coming from other frameworks</a> — mapping
+LangGraph, CrewAI, and other frameworks to CircuitFlow</li>
 </ul>
 
 </main>

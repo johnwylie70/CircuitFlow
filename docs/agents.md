@@ -1,7 +1,5 @@
 # Agents
 
-> [Docs](README.md) · [Tutorial](tutorial.md) · [API](api.md) · [Models](models.md) · [Agents](agents.md) · [Harness](harness.md) · [Knowledge](knowledge.md) · [Procedures](procedures.md) · [Flows](flows.md) · [Factory](factory.md) · [Board](board.md) · [Issues](issues.md)
-
 
 `@agent` turns a function into one model step: a prompt, some material, an
 optional set of tools, and a result. It has its own disposable context — it
@@ -22,16 +20,16 @@ including CLI agents and `models.probe()` for the exact model/effort names
 each CLI accepts).
 
 There are exactly two ways a workflow talks to a model here, and this
-page is one of them: `@agent` for a single step with a disposable
-context, and `@harness` (next page) for a working session — a standing
-brief, granted tools, several rounds of work. Everything conversational
-is one or the other, with whatever history you choose to hold. There is
-no third, chat-shaped link to learn. Underneath, both resolve the same
-bindings through `circuitflow.models`, which stays available for direct
-calls when you really do want raw messages out.
+page is one of them. `@agent` is a single step with a disposable
+context; `@harness` (next page) is a working session with a standing
+brief, granted tools, and several rounds of work. Everything
+conversational is one or the other, with whatever history you choose to
+hold. There is no third, chat-shaped link to learn. Underneath, both
+resolve the same bindings through `circuitflow.models`, which stays
+available for direct calls when you really do want raw messages out.
 
-- The **docstring is the prompt** — or keep prompts as versioned files
-  beside the step: `@agent(model="fast", prompt_file="prompts/classify.md")`
+- The **docstring is the prompt**. Keep prompts as versioned files beside
+  the step with `@agent(model="fast", prompt_file="prompts/classify.md")`
   (resolved relative to the function's file; precedence prompt_file >
   `system=` > docstring).
 - The **arguments are the material**: a single value is sent as JSON, several
@@ -100,8 +98,8 @@ tool result before the model sees it.
 ## Sessions and memory
 
 One `@agent` call is one session: its own context, nothing remembered
-from the last call (see the intro above). When a conversation must
-persist, hold it yourself — pass the history in, keep the reply:
+from the last call. When a conversation must persist, hold it yourself
+by passing the history in and keeping the reply:
 
 ```python
 history = [{"role": "user", "content": "I moved house."}]
@@ -192,24 +190,24 @@ def triage(input: dict) -> dict:
     return faq_agent(input)
 ```
 
-- **Direct call** — a step hands its material to a specialist `@agent`
-  (or `@proc`) and uses the result. Argument passing is the dict you
+- **Direct call:** a step hands its material to a specialist `@agent`
+  or `@proc` and uses the result. Argument passing is the dict you
   build; return values come back as that step's coerced result.
-- **Supervisor/router** — one `@agent` returns a label, code branches.
-  The routing decision stays readable (and resumable in a parked run)
+- **Supervisor/router:** one `@agent` returns a label, and code branches.
+  The routing decision stays readable, and resumable in a parked run,
   instead of hiding in a framework's handoff machinery.
-- **Parallel team** — `gather(...)` specialists and join their
-  results, or let a [factory](factory.md) run stations in parallel
-  lanes over a board. That is the multi-agent pattern at plant scale.
+- **Parallel team:** `gather(...)` specialists and join their results,
+  or let a [factory](factory.md) run stations in parallel lanes over a
+  board. That is the multi-agent pattern at plant scale.
 
 ## Knowledge
 
 Attach stores and the agent can look things up:
 
 ```python
-@agent(model="apple-intelligence", knowledge=["Kestrelwood Knowledge"])
+@agent(model="default", knowledge=["Product FAQ"])
 def write_reply(ticket: dict) -> str:
-    'Answer only from the shop knowledge you are given.'
+    'Answer only from the product knowledge you are given.'
 ```
 
 The store is announced in the prompt, a `search_<store>` tool is registered
@@ -219,7 +217,7 @@ models that cannot. See [Knowledge](knowledge.md).
 ## Procedures
 
 A function marked `@proc` in the same module becomes a `proc_<name>` tool
-automatically — the canvas's procedure behaviour, with no registration step:
+automatically: the canvas's procedure behaviour, with no registration step:
 
 ```python
 from circuitflow import proc

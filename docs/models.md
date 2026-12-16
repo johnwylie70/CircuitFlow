@@ -1,7 +1,5 @@
 # Models
 
-> [Docs](README.md) · [Tutorial](tutorial.md) · [API](api.md) · [Models](models.md) · [Agents](agents.md) · [Harness](harness.md) · [Knowledge](knowledge.md) · [Procedures](procedures.md) · [Flows](flows.md) · [Factory](factory.md) · [Board](board.md) · [Issues](issues.md)
-
 On this page: [Supported providers](#supported-providers) ·
 [Bindings](#a-binding-in-the-file) · [Credentials](#credentials) ·
 [Local/LAN](#local-and-lan-servers) · [CLI agents](#cli-agents) ·
@@ -13,7 +11,7 @@ the credential:
 ```python
 CONFIG = {
     "models": {
-        "default": {"provider": "openai", "model": "gpt-4o-mini"},
+        "fast": {"provider": "openai", "model": "gpt-4o-mini"},
         "builder": {"provider": "cli", "cli": "claude-code",
                     "model": "claude-opus-5-5", "effort": "high"},
     },
@@ -50,7 +48,7 @@ server — only the environment differs.
   [Credentials](#credentials)).
 - **Local and LAN servers** — no key unless the server asks for one:
   `ollama` on its native wire, and `local`, `lmstudio`, `vllm`, `llamacpp`
-  or any bare `base_url` on the OpenAI-compatible wire (Strata, a proxy, an
+  or any bare `base_url` on the OpenAI-compatible wire (vLLM, a proxy, an
   internal gateway — anything that speaks it).
 - **Apple Intelligence** — on-device only: there is no pip API for it,
   so a standalone binding named `apple-intelligence` fails with that
@@ -121,7 +119,7 @@ name one:
 A non-standard name is named, never carried:
 
 ```python
-"gateway": {"base_url": "llm.internal:443", "key": "ACME_LLM_KEY", "model": "internal-7b"}
+"gateway": {"base_url": "llm.internal:443", "key": "INTERNAL_LLM_KEY", "model": "internal-7b"}
 ```
 
 `key` is the name of an environment variable. A generated file never contains a
@@ -134,7 +132,7 @@ A bare `host:port` is accepted and defaults to `http://`:
 ```python
 "qwen":    {"base_url": "192.168.1.20:11434", "model": "qwen4"}          # OpenAI-compatible
 "qwen":    {"provider": "ollama", "base_url": "10.0.0.5:11434", "model": "qwen4"}  # native
-"strata":  {"base_url": "http://localhost:8080/v1", "model": "qwen4-35b"}
+"vllm":    {"base_url": "http://localhost:8080/v1", "model": "qwen4-35b"}
 ```
 
 A LAN server needs no key unless it wants one. Failures name the URL they

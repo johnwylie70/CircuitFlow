@@ -45,19 +45,20 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <nav>
 <a href="index.html">Docs home</a>
 <h3>Getting started</h3>
-<a href="tutorial.html">Tutorial: your first factory</a>
+<a href="tutorial.html">Tutorial: getting started</a>
 <a href="examples.html">Examples</a>
 <h3>Software factory</h3>
 <a href="factory.html">Factory</a>
 <a href="board.html" class="on" aria-current="page">The board</a>
 <a href="issues.html">Jira and GitHub issues</a>
-<a href="fleet.html">Fleet Manager</a>
 <a href="fleet-design.html">Fleet design & SDLC</a>
+<a href="fleet.html">Fleet Manager</a>
 <h3>Agents and workflows</h3>
 <a href="agents.html">Agents</a>
 <a href="harness.html">Harness</a>
 <a href="voice.html">Voice</a>
 <a href="flows.html">Flows</a>
+<a href="dialects.html">Framework dialects</a>
 <a href="procedures.html">Procedures</a>
 <a href="nodes.html">Node functions</a>
 <h3>Models and knowledge</h3>
@@ -79,15 +80,6 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 </aside>
 <main>
 <h1 id="the-board-how-a-ticket-moves">The board: how a ticket moves</h1>
-<blockquote>
-<p><a href="index.html">Docs</a> · <a href="tutorial.html">Tutorial</a> ·
-<a href="api.html">API</a> · <a href="models.html">Models</a> · <a
-href="agents.html">Agents</a> · <a href="harness.html">Harness</a> · <a
-href="knowledge.html">Knowledge</a> · <a
-href="procedures.html">Procedures</a> · <a href="flows.html">Flows</a> · <a
-href="factory.html">Factory</a> · <a href="board.html">Board</a> · <a
-href="issues.html">Issues</a></p>
-</blockquote>
 <p>The board is where work is picked, watched and disposed of. The plant
 claims only from <strong>Queued</strong>; everything else is the human’s
 curation surface and the trail of what happened. The same operations are
@@ -131,25 +123,22 @@ section — and a plant’s routing uses them: a Route-to-lane station parks
 finished work in a named lane, and a Listen trigger fires the plant when
 a ticket arrives in one. The lanes the pipeline moves through are
 therefore set up on the board, not buried in code.</p>
-<h2 id="displaying-the-board">Displaying the board</h2>
-<p>The served board has two presentations, switched from the header
-(<strong>Board</strong> / <strong>List</strong>, persisted in the
-project config): the kanban of vertical lanes, and a file-tree
-<strong>list</strong> where each lane is a folder and its tickets sit
-indented beneath it — same lanes, same order, same drag paths, just
-stacked. Lanes collapse in both (a collapsed lane is a shelf strip in
-Board mode, a bare folder header in List mode, and still a drop target
-either way). Tapping a lane selects it (new tickets land there); tapping
-the selected lane again toggles its expansion — the chevron always
-toggles immediately.</p>
-<p>Dragging works the same in both presentations. A mouse (or pen) drags
-a card immediately; on a touch screen, <strong>long-press a ticket to
-lift it</strong>, drag it over the destination lane (collapsed lanes
-included — the ticket appends there), and release. Order inside a lane
-rearranges the same way in list view. The header’s theme button toggles
-light / dark (persisted; in light theme the header bar stays dark when
-your OS is in dark mode). Circuitry’s own board follows the app theme
-instead.</p>
+<h2 id="displaying-and-interacting-with-the-board">Displaying and
+interacting with the board</h2>
+<p>Switch between <strong>Board</strong> (vertical Kanban lanes) and
+<strong>List</strong> (collapsible folder tree) in the header; the
+choice persists in project config.</p>
+<ul>
+<li><strong>Collapsible lanes:</strong> Click a lane header or chevron
+to collapse it into a strip; collapsed lanes still accept dropped
+cards.</li>
+<li><strong>Drag and drop:</strong> Drag cards immediately with a mouse
+or pen. On touch screens, <strong>long-press a card to lift it</strong>,
+drag over a lane (including collapsed lanes), and drop.</li>
+<li><strong>Themes:</strong> The served board header toggles light and
+dark themes (persisted locally); Circuitry Studio’s embedded board
+follows your app theme.</li>
+</ul>
 <h2 id="the-fields-that-order-the-work">The fields that order the
 work</h2>
 <p>Three ticket fields carry the relationships; the manager reads them
@@ -184,7 +173,7 @@ no <code>depends_on</code> rows gets judged from its trail and the board
 (reading code once for an unlinked question), and the conclusion is
 stamped back as grouping + reason — advisory over the deterministic
 floor, never instead of the user’s own rows. See <a
-href="factory.html#the-manager">Factory</a>.</p>
+href="factory.html#the-manager-manager">Factory</a>.</p>
 <h3 id="creating-a-spec-and-the-spec-ledger">Creating a spec, and the
 spec ledger</h3>
 <p>A spec is a board item with <code>kind: "spec"</code> in the Specs
@@ -273,7 +262,7 @@ failure files to Triage</td>
 <p>For the timestamped, whole-process story, opt into the debug log —
 <code>configure_logging("DEBUG", filename="…")</code> in code or
 <code>CIRCUITFLOW_LOG=DEBUG</code> in the environment (see <a
-href="api.html#logging--debugging-opt-in">API at a glance</a>).</p>
+href="api.html#logging-and-debugging">API at a glance</a>).</p>
 <h2 id="the-board-api-crud-and-move">The board API: CRUD and move</h2>
 <p>The same operations the served board’s UI performs are plain
 functions over any board object (<code>circuitflow.board</code>,

@@ -54,10 +54,7 @@ def intercept(turn):
 turns = listen_local(session, on_turn=[intercept, play_reply, log_turn])
 ```
 
-Pass one handler or a list — each is optional, each runs isolated
-(a failing handler logs a warning and never kills the others or the
-loop), and during listening they run on a thread so playback never
-blocks the mic (which is also what gates it, above):
+Pass one handler or a list. Each runs isolated (a failing handler logs a warning without interrupting the session), and during live listening handlers run on a background thread so playback does not block the microphone (see [Local microphone, local model](#local-microphone-local-model) on playback gating):
 
 - **play** the reply (above),
 - **log** every exchange (`calls.jsonl`, above),
@@ -402,11 +399,7 @@ Two more guards, because pauses are where voice goes wrong. If the
 caller pauses long (`nudge_ms`, default 2500) with an utterance still
 pending, `feed()` returns a **nudge** turn — a spoken "take your
 time — go on." — once per pending utterance, without ever calling
-your step with the fragment. And the built-in voice prompt instructs
-the agent itself not to answer or act on a clearly unfinished
-utterance if one ever reaches it: reply with a short nudge to
-continue instead. Belt and braces, because a misheard half-command
-acted on confidently is the worst outcome in voice.
+your step with the fragment. The built-in voice prompt also instructs the agent not to act on an unfinished utterance—replying with a short prompt to continue instead—preventing misheard half-commands from triggering tools.
 
 ## Utterances: questions, statements, commands
 
@@ -513,15 +506,13 @@ talk.onclick = () => {
 </script>
 ```
 
-That client logic ships as a dependency-free browser library,
-`clients/voice-client.js` in the repository — served with this docs
-site as `/voice-client.js`, or from a CDN once a release is tagged:
+This browser client ships as `clients/voice-client.js` in the repository (also served as `/voice-client.js` on this docs site):
 
 ```html
-<script src="https://cdn.jsdelivr.net/gh/johnwylie70/CircuitFlow@v1.0.0/clients/voice-client.js"></script>
+<script src="/voice-client.js"></script>
 <script>
   const voice = new CircuitFlowVoice({url: "/voice", transport: "ws"});
-  voice.greet();  // plays the configured greeting (below) on connect
+  voice.greet();  // plays the session's configured greeting on connect
   talkBtn.onclick = () => voice.startRecognition();
 </script>
 ```

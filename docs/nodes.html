@@ -45,19 +45,20 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <nav>
 <a href="index.html">Docs home</a>
 <h3>Getting started</h3>
-<a href="tutorial.html">Tutorial: your first factory</a>
+<a href="tutorial.html">Tutorial: getting started</a>
 <a href="examples.html">Examples</a>
 <h3>Software factory</h3>
 <a href="factory.html">Factory</a>
 <a href="board.html">The board</a>
 <a href="issues.html">Jira and GitHub issues</a>
-<a href="fleet.html">Fleet Manager</a>
 <a href="fleet-design.html">Fleet design & SDLC</a>
+<a href="fleet.html">Fleet Manager</a>
 <h3>Agents and workflows</h3>
 <a href="agents.html">Agents</a>
 <a href="harness.html">Harness</a>
 <a href="voice.html">Voice</a>
 <a href="flows.html">Flows</a>
+<a href="dialects.html">Framework dialects</a>
 <a href="procedures.html">Procedures</a>
 <a href="nodes.html" class="on" aria-current="page">Node functions</a>
 <h3>Models and knowledge</h3>
@@ -169,13 +170,10 @@ CSV</td>
 </tr>
 <tr>
 <td>MCP</td>
-<td>Consume: <code>mcp.tools(server_id, filter=[...])</code> — local
-stdio servers via <code>register_server(id, command=[...])</code>,
-remote Streamable-HTTP via
-<code>register_server(id, url=…, token_env=…)</code> or CONFIG,
-<code>close_all()</code> to stop them. Create:
-<code>mcp.serve_stdio([fn, ...])</code> exposes your functions as a
-server</td>
+<td>Consume: <code>mcp.tools(server_id, filter=[...])</code> via
+<code>register_server(...)</code> or CONFIG (<code>close_all()</code>
+stops servers).<br>Serve: <code>mcp.serve_stdio([fn, ...])</code>
+exposes Python functions as an MCP server</td>
 </tr>
 <tr>
 <td>Trigger (schedule)</td>
@@ -292,8 +290,8 @@ object described by the service’s OpenAPI manifest:</p>
 <div class="sourceCode" id="cb8"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.plugin <span class="im">import</span> load_plugin</span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>api <span class="op">=</span> load_plugin(<span class="st">&quot;acme-openapi.json&quot;</span>, token_env<span class="op">=</span><span class="st">&quot;ACME_API_KEY&quot;</span>)   <span class="co"># a Plugin</span></span>
-<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>issue <span class="op">=</span> api.get_issue(issue_id<span class="op">=</span><span class="dv">42</span>)                 <span class="co"># operations are callables</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>api <span class="op">=</span> load_plugin(<span class="st">&quot;openapi.json&quot;</span>, token_env<span class="op">=</span><span class="st">&quot;SERVICE_API_KEY&quot;</span>)   <span class="co"># a Plugin</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>issue <span class="op">=</span> api.get_issue(issue_id<span class="op">=</span><span class="dv">42</span>)                               <span class="co"># operations are callables</span></span>
 <span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>ticket <span class="op">=</span> api.create_issue(title<span class="op">=</span><span class="st">&quot;…&quot;</span>, labels<span class="op">=</span>[<span class="st">&quot;auto&quot;</span>])</span></code></pre></div>
 <p>Hand the same operations to an agent as tools with
 <code>tools=api.tools</code>. Every operation name comes from the
@@ -330,10 +328,11 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a h
 response-node shape honoured, 500 as <code>{"error": …}</code>. Details
 in <a href="enterprise.html#deploying-apis-and-workers">In
 production</a>.</p>
-<p>A few canvas nodes only <em>show</em> something — a chart, a web
-widget, a 3D view. In the editor they are presentation; there is nothing
-for a standalone program to execute, so they have no node function.
-Everything that <em>does</em> something has one, above.</p>
+<blockquote>
+<p><strong>Display-only Studio nodes:</strong> Visual-only canvas nodes
+(charts, web widgets, 3D views) have no standalone runtime function;
+every node that performs work maps to one of the functions above.</p>
+</blockquote>
 
 </main>
 </body>

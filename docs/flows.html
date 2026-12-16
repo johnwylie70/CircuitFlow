@@ -45,19 +45,20 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <nav>
 <a href="index.html">Docs home</a>
 <h3>Getting started</h3>
-<a href="tutorial.html">Tutorial: your first factory</a>
+<a href="tutorial.html">Tutorial: getting started</a>
 <a href="examples.html">Examples</a>
 <h3>Software factory</h3>
 <a href="factory.html">Factory</a>
 <a href="board.html">The board</a>
 <a href="issues.html">Jira and GitHub issues</a>
-<a href="fleet.html">Fleet Manager</a>
 <a href="fleet-design.html">Fleet design & SDLC</a>
+<a href="fleet.html">Fleet Manager</a>
 <h3>Agents and workflows</h3>
 <a href="agents.html">Agents</a>
 <a href="harness.html">Harness</a>
 <a href="voice.html">Voice</a>
 <a href="flows.html" class="on" aria-current="page">Flows</a>
+<a href="dialects.html">Framework dialects</a>
 <a href="procedures.html">Procedures</a>
 <a href="nodes.html">Node functions</a>
 <h3>Models and knowledge</h3>
@@ -79,140 +80,123 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 </aside>
 <main>
 <h1 id="flows">Flows</h1>
-<blockquote>
-<p><a href="index.html">Docs</a> · <a href="tutorial.html">Tutorial</a> ·
-<a href="api.html">API</a> · <a href="models.html">Models</a> · <a
-href="agents.html">Agents</a> · <a href="harness.html">Harness</a> · <a
-href="knowledge.html">Knowledge</a> · <a
-href="procedures.html">Procedures</a> · <a href="flows.html">Flows</a> · <a
-href="factory.html">Factory</a> · <a href="board.html">Board</a> · <a
-href="issues.html">Issues</a></p>
-</blockquote>
-<p>A flow is a Python function. Its calls are steps, its <code>if</code>
-is a branch, its <code>return</code> is the end. <code>@flow</code>
-marks it; the decorator adds nothing at run time, so
-<code>python triage.py</code> runs exactly the code you see.</p>
+<p>A flow is a plain Python function marked with <code>@flow</code>.
+Calls are steps, <code>if</code> is a branch, <code>for</code> is a
+loop, and <code>return</code> ends execution. Because <code>@flow</code>
+adds no runtime wrapper, <code>python triage.py</code> executes the
+exact code you wrote.</p>
 <div class="sourceCode" id="cb1"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> agent, flow</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="at">@agent</span>(model<span class="op">=</span><span class="st">&quot;fast&quot;</span>)</span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> classify(ticket: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="co">&#39;Is this ticket urgent, normal or spam?&#39;</span></span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="at">@flow</span></span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> triage(ticket_id: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    ticket <span class="op">=</span> load_ticket(ticket_id)</span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    severity <span class="op">=</span> classify(ticket)</span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> severity <span class="op">==</span> <span class="st">&quot;urgent&quot;</span>:</span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>        page_oncall(ticket)</span>
-<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">else</span>:</span>
-<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>        queue(ticket)</span>
-<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="op">**</span>ticket, <span class="st">&quot;severity&quot;</span>: severity}</span></code></pre></div>
-<h2 id="control-is-python">Control is Python</h2>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="at">@agent</span>(model<span class="op">=</span><span class="st">&quot;fast&quot;</span>)</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> classify(ticket: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="co">&#39;Is this ticket urgent, normal or spam?&#39;</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="at">@flow</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> triage(ticket_id: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    ticket <span class="op">=</span> load_ticket(ticket_id)</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    severity <span class="op">=</span> classify(ticket)</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> severity <span class="op">==</span> <span class="st">&quot;urgent&quot;</span>:</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>        page_oncall(ticket)</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>    <span class="cf">else</span>:</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>        queue(ticket)</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="op">**</span>ticket, <span class="st">&quot;severity&quot;</span>: severity}</span></code></pre></div>
+<h2 id="control-is-plain-python">Control is plain Python</h2>
 <ul>
-<li>a <strong>step</strong> is a call;</li>
-<li>a <strong>branch</strong> is an
-<code>if</code>/<code>elif</code>/<code>else</code>;</li>
-<li>a <strong>loop</strong> is a <code>for</code> over a
-collection;</li>
-<li>a <strong>fork</strong> is <code>gather(...)</code> when you want
-the branches to run at the same time;</li>
-<li>a <strong>return</strong> is the end of the flow.</li>
+<li><strong>Step:</strong> a function or <code>@agent</code> call</li>
+<li><strong>Branch:</strong> <code>if</code> / <code>elif</code> /
+<code>else</code></li>
+<li><strong>Loop:</strong> <code>for</code> over a collection</li>
+<li><strong>Fork / join:</strong> <code>gather(...)</code> to collect
+parallel branch results</li>
+<li><strong>End:</strong> <code>return</code></li>
 </ul>
-<p>There is no second language to learn and no graph builder to keep in
+<p>There is no DSL to learn and no separate graph builder to keep in
 sync.</p>
-<h2 id="steps-that-are-not-modelled">Steps that are not modelled</h2>
-<p>Nothing is hidden: a statement that is not a call to a decorated
-function is still a step the reader can see (a function call, an
-assignment, a piece of code). In the editor it is shown as opaque code,
-which is the faithful rendering — the file is the source of truth, and
-the diagram is a view of it.</p>
-<h2 id="reuse">Reuse</h2>
-<p>A flow is an ordinary function, so another flow can call it:</p>
+<h2 id="unmodeled-steps">Unmodeled steps</h2>
+<p>Statements that do not call a decorated function—such as plain helper
+calls or local assignments—remain visible in the file and appear as code
+blocks in Circuitry Studio. The Python file is always the source of
+truth; the diagram is a projection of it.</p>
+<h2 id="reusing-flows">Reusing flows</h2>
+<p>Because a flow is an ordinary function, one flow can call another
+directly:</p>
 <div class="sourceCode" id="cb2"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="at">@flow</span></span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> nightly() <span class="op">-&gt;</span> <span class="va">None</span>:</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> ticket <span class="kw">in</span> load_open_tickets():</span>
 <span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>        triage(ticket[<span class="st">&quot;id&quot;</span>])</span></code></pre></div>
-<p>For an agent to call a flow, mark it with <code>@proc</code> instead
-(see <a href="procedures.html">Procedures</a>) — that is what makes it a
-tool.</p>
-<h2 id="workflow-dialects-in-the-editor">Workflow dialects in the
-editor</h2>
-<p>In Circuitry Studio, a workflow’s generated Python has a dialect
-picker (the same picker the factory code view carries): CircuitFlow,
-LangGraph, Google ADK, Microsoft Agent Framework, OpenAI Agents SDK, or
-IBM BeeAI, CrewAI, LlamaIndex, or Strands. Every dialect is two-way —
-clicking a canvas node highlights its step in the code, placing the
-cursor in a step selects its canvas node, and editing a step (or the
-wiring) and applying updates the matching canvas node: code bodies,
-condition expressions, switch cases, agent prompts and edges all recover
-from the code.</p>
-<ul>
-<li>LangGraph: a <code>StateGraph</code> with node functions and
-conditional edges.</li>
-<li>Google ADK: one <code>@node</code> function per step over
-<code>ctx.state</code>, a <code>Workflow</code> with explicit
-<code>Edge</code>s (<code>pip install circuitflow[adk]</code> to run the
-generated file standalone beyond the editor).</li>
-<li>Microsoft Agent Framework: one <code>Executor</code> per step
-transforming a typed message, a <code>WorkflowBuilder</code> with
-switch-case routing (<code>pip install circuitflow[maf]</code>).</li>
-<li>OpenAI Agents SDK: one agent per step whose tool runs the step,
-sequenced in code by <code>run()</code> — no handoffs
-(<code>pip install circuitflow[openai]</code>, plus a model for the
-agents).</li>
-<li>IBM BeeAI: one step function per step over a pydantic
-<code>State</code>, routing by the returned step name
-(<code>Workflow.END</code> finishes)
-(<code>pip install circuitflow[beeai]</code>; Python
-&gt;=3.11,&lt;3.14).</li>
-<li>CrewAI: one router method per step on a <code>Flow[State]</code>
-subclass, routing by the returned label (<code>to_end</code> finishes)
-(<code>pip install circuitflow[crewai]</code>; Python
-&gt;=3.10,&lt;3.14).</li>
-<li>LlamaIndex: one <code>@step</code> method per step, routing by the
-returned event type (<code>StopEvent</code> finishes); the state rides
-on the events (<code>pip install circuitflow[llama]</code>).</li>
-<li>Strands: one executor class per step on a <code>GraphBuilder</code>,
-edges conditioned on the route the step left in the invocation state
-(<code>pip install circuitflow[strands]</code>).</li>
-</ul>
-<p>Loops iterate for real in every graph dialect, each in its runtime’s
-own mechanism (ADK’s dynamic driver, MAF’s advance cycle, the Agents
-SDK’s for-block in <code>run()</code>, BeeAI’s driver step calling the
-body steps, CrewAI’s driver method calling the body methods,
-LlamaIndex’s driver step with the body tail returning a back-event,
-Strands’ driver executor invoking the body executors); agent steps are
-real <code>@agent</code> functions wired to CONFIG stores.</p>
-<h2 id="what-is-not-built-yet">What is not built yet</h2>
-<ul>
-<li>Breakpoint/step-through debugging of Python flows is Studio-only.
-Standalone, <code>circuitflow run</code> traces every step boundary as
-NDJSON events and records the run
-(<code>runs</code>/<code>inspect</code> read them back), and a parked
-run can be resumed — see <a href="enterprise.html">In production</a> and
-<a href="cli.html">CLI reference</a>.</li>
-</ul>
-<p>The retry edge is a helper,
-<code>circuitflow.retry(step, judge, work)</code>: the verdict is
-checked first, then the cap (default 3 attempts), and the findings ride
-forward into the next lap’s work. Exhaustion raises
-<code>RetryExhausted</code> carrying the last result — the caller
-decides where it goes. Written out longhand it is the bounded loop every
-Python engineer already writes:</p>
+<p>If you want an <strong>agent</strong> to invoke a sub-flow as a tool,
+mark the function with <code>@proc</code> instead (see <a
+href="procedures.html">Procedures</a>).</p>
+<h2 id="retries">Retries</h2>
+<p>Use <code>circuitflow.retry(step, judge, work)</code> for bounded
+critique-and-retry loops. On each pass, <code>judge</code> checks the
+result; if it rejects, its findings are passed into the next attempt
+(<code>work["feedback"] = findings</code>) up to
+<code>max_attempts</code> (default <code>3</code>). Exhaustion raises
+<code>RetryExhausted</code> carrying the last result.</p>
 <div class="sourceCode" id="cb3"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> retry</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>draft <span class="op">=</span> retry(write, critique, state, max_attempts<span class="op">=</span><span class="dv">3</span>)</span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="co"># critique(result) -&gt; {&quot;passed&quot;: bool, &quot;findings&quot;: str}</span></span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="co"># on rejection the next lap&#39;s work carries work[&quot;feedback&quot;] = findings</span></span></code></pre></div>
-<p>A factory’s <code>loopbacks</code> run on this same contract inside a
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="co"># critique(result) -&gt; {&quot;passed&quot;: bool, &quot;findings&quot;: str}</span></span></code></pre></div>
+<p>Factory <code>loopbacks</code> run on this same contract inside a
 lane.</p>
+<h2 id="workflow-dialects-in-circuitry-studio">Workflow dialects in
+Circuitry Studio</h2>
+<p>In Circuitry Studio, the code view includes a dialect picker
+supporting <strong>CircuitFlow</strong>, <strong>LangGraph</strong>,
+<strong>Google ADK</strong>, <strong>Microsoft Agent Framework</strong>,
+<strong>OpenAI Agents SDK</strong>, <strong>IBM BeeAI</strong>,
+<strong>CrewAI</strong>, <strong>LlamaIndex</strong>, and
+<strong>Strands</strong>.</p>
+<p>Every dialect syncs two-way between the canvas and the file—selecting
+a node highlights its code, and editing conditions, prompts, or edges
+updates the canvas:</p>
 <ul>
-<li>Layout (<code>LAYOUT</code>) is the editor’s concern. Positions live
-in a deletable block at the bottom of a managed file; a generated file
-re-derives them when it is opened.</li>
+<li><strong>LangGraph:</strong> <code>StateGraph</code> with node
+functions and conditional edges
+(<code>pip install circuitflow[langgraph]</code>).</li>
+<li><strong>Google ADK:</strong> <code>@node</code> functions over
+<code>ctx.state</code> in a <code>Workflow</code> with explicit
+<code>Edge</code>s (<code>pip install circuitflow[adk]</code>).</li>
+<li><strong>Microsoft Agent Framework:</strong> <code>Executor</code>
+steps transforming typed messages in a <code>WorkflowBuilder</code>
+(<code>pip install circuitflow[maf]</code>).</li>
+<li><strong>OpenAI Agents SDK:</strong> One agent per step whose tool
+runs the step, sequenced in <code>run()</code>
+(<code>pip install circuitflow[openai]</code>).</li>
+<li><strong>IBM BeeAI:</strong> Step functions over a Pydantic
+<code>State</code>, routing by returned step name
+(<code>pip install circuitflow[beeai]</code>; Python
+<code>&gt;=3.11,&lt;3.14</code>).</li>
+<li><strong>CrewAI:</strong> Router methods on a
+<code>Flow[State]</code> subclass
+(<code>pip install circuitflow[crewai]</code>; Python
+<code>&gt;=3.10,&lt;3.14</code>).</li>
+<li><strong>LlamaIndex:</strong> <code>@step</code> methods routing via
+event types (<code>pip install circuitflow[llama]</code>).</li>
+<li><strong>Strands:</strong> Executor classes on a
+<code>GraphBuilder</code> with state-conditioned edges
+(<code>pip install circuitflow[strands]</code>).</li>
+</ul>
+<p>Loops execute natively in each runtime, and agent steps wire directly
+to <code>CONFIG</code> model bindings.</p>
+<h2 id="debugging-and-editor-layout">Debugging and editor layout</h2>
+<ul>
+<li><strong>Breakpoints:</strong> Step-through breakpoint debugging of
+Python flows is available in Circuitry Studio. When running standalone,
+<code>circuitflow run</code> streams per-node NDJSON events, records
+runs for <code>runs</code>/<code>inspect</code>, and supports pausing
+and resuming parked runs (see <a href="enterprise.html">In production</a>
+and <a href="cli.html">CLI reference</a>).</li>
+<li><strong>Canvas positions (<code>LAYOUT</code>):</strong> Visual node
+coordinates live in an optional <code>LAYOUT</code> block at the bottom
+of Studio-managed files. You can safely delete it; Studio re-derives
+positions the next time the file is opened.</li>
 </ul>
 
 </main>

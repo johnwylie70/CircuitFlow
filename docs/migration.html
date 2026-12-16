@@ -45,19 +45,20 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <nav>
 <a href="index.html">Docs home</a>
 <h3>Getting started</h3>
-<a href="tutorial.html">Tutorial: your first factory</a>
+<a href="tutorial.html">Tutorial: getting started</a>
 <a href="examples.html">Examples</a>
 <h3>Software factory</h3>
 <a href="factory.html">Factory</a>
 <a href="board.html">The board</a>
 <a href="issues.html">Jira and GitHub issues</a>
-<a href="fleet.html">Fleet Manager</a>
 <a href="fleet-design.html">Fleet design & SDLC</a>
+<a href="fleet.html">Fleet Manager</a>
 <h3>Agents and workflows</h3>
 <a href="agents.html">Agents</a>
 <a href="harness.html">Harness</a>
 <a href="voice.html">Voice</a>
 <a href="flows.html">Flows</a>
+<a href="dialects.html">Framework dialects</a>
 <a href="procedures.html">Procedures</a>
 <a href="nodes.html">Node functions</a>
 <h3>Models and knowledge</h3>
@@ -78,28 +79,34 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 </nav>
 </aside>
 <main>
-<h1 id="coming-from-langgraph-crewai-agents-frameworks">Coming from
-LangGraph, CrewAI, agents frameworks…</h1>
-<p>The short version: in CircuitFlow the graph <em>is</em> the Python.
-Nodes are functions, edges are calls, branches are <code>if</code>,
-loops are <code>for</code>, and the return value is the end. If your
-current code already looks like that, you are most of the way home; the
-mapping below covers the concepts that have different names or addresses
-here.</p>
+<h1 id="coming-from-langgraph-crewai-and-other-frameworks">Coming from
+LangGraph, CrewAI, and other frameworks</h1>
+<p>In CircuitFlow, the Python control flow <em>is</em> the graph:
+functions are nodes, calls are edges, <code>if</code> is a branch,
+<code>for</code> is a loop, and <code>return</code> ends execution.</p>
+<p><strong>Other frameworks (builder-style):</strong></p>
 <div class="sourceCode" id="cb1"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># LangGraph-flavoured sketch          # the same flow, plain Python</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="at">@agent</span>(model<span class="op">=</span><span class="st">&quot;fast&quot;</span>)                  <span class="op">@</span>agent(model<span class="op">=</span><span class="st">&quot;fast&quot;</span>)</span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> classify(ticket: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:    <span class="kw">def</span> classify(ticket: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="co">&#39;urgent, normal or spam?&#39;</span>             <span class="st">&#39;urgent, normal or spam?&#39;</span></span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> route(state):                     <span class="op">@</span>flow</span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    label <span class="op">=</span> classify(state)           <span class="kw">def</span> triage(ticket: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="st">&quot;page&quot;</span> <span class="cf">if</span> label <span class="op">==</span> <span class="st">&quot;urgent&quot;</span> <span class="cf">else</span> <span class="st">&quot;queue&quot;</span></span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>                                      label <span class="op">=</span> classify(ticket)</span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>                                      <span class="cf">if</span> label <span class="op">==</span> <span class="st">&quot;urgent&quot;</span>:</span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>                                          <span class="cf">return</span> page_oncall(ticket)</span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>                                      <span class="cf">return</span> queue(ticket)</span></code></pre></div>
-<h2 id="concept-map-all-of-them">Concept map (all of them)</h2>
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="at">@agent</span>(model<span class="op">=</span><span class="st">&quot;fast&quot;</span>)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> classify(ticket: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="co">&quot;&quot;&quot;Reply with urgent, normal, or spam.&quot;&quot;&quot;</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> route(state):</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    label <span class="op">=</span> classify(state)</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="st">&quot;page&quot;</span> <span class="cf">if</span> label <span class="op">==</span> <span class="st">&quot;urgent&quot;</span> <span class="cf">else</span> <span class="st">&quot;queue&quot;</span></span></code></pre></div>
+<p><strong>CircuitFlow (plain Python):</strong></p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="at">@agent</span>(model<span class="op">=</span><span class="st">&quot;fast&quot;</span>)</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> classify(ticket: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    <span class="co">&quot;&quot;&quot;Reply with urgent, normal, or spam.&quot;&quot;&quot;</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="at">@flow</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> triage(ticket: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    label <span class="op">=</span> classify(ticket)</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> label <span class="op">==</span> <span class="st">&quot;urgent&quot;</span>:</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> page_oncall(ticket)</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> queue(ticket)</span></code></pre></div>
+<hr />
+<h2 id="concept-map">Concept map</h2>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -107,146 +114,137 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a hr
 </colgroup>
 <thead>
 <tr>
-<th>Where you are</th>
-<th>Here</th>
+<th>Framework concept</th>
+<th>CircuitFlow equivalent</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Node / task / step function</td>
-<td>a plain function, or <code>@agent</code> for a model step</td>
+<td>Node / task / step</td>
+<td>A plain Python function, or <code>@agent</code> for a model
+call</td>
 </tr>
 <tr>
-<td>Graph edges, conditional edges</td>
-<td>calls, <code>if</code>/<code>return</code>, <code>for</code></td>
+<td>Graph edges &amp; conditional edges</td>
+<td>Function calls, <code>if</code> / <code>else</code>,
+<code>for</code>, <code>return</code></td>
 </tr>
 <tr>
-<td>Shared state dict / <code>TypedDict</code> state</td>
-<td>locals and return values; pass the dict explicitly</td>
+<td>Shared <code>StateGraph</code> / <code>TypedDict</code></td>
+<td>Local variables and explicit dict/return values</td>
 </tr>
 <tr>
 <td>Supervisor / router agent</td>
-<td>an <code>@agent</code> (or plain <code>if</code>) returning a label,
-then code branches — see <a href="agents.html">Agents</a></td>
+<td>An <code>@agent</code> returning a label, branched with
+<code>if</code> (<a href="agents.html">Agents</a>)</td>
 </tr>
 <tr>
-<td>Crew / role-playing agent config</td>
-<td><code>@agent</code> + a docstring prompt; roles are functions, not
-objects</td>
+<td>Crew / role-playing agent</td>
+<td><code>@agent</code> with a docstring prompt (<a
+href="agents.html">Agents</a>)</td>
 </tr>
 <tr>
 <td>Tool definition</td>
-<td>a function with a docstring (schema from the signature), or
-<code>Tool</code>/<code>@tool</code> — see <a
-href="agents.html#tools">Agents</a></td>
+<td>Plain function with docstring + type hints, or <code>Tool</code> /
+<code>@tool</code> (<a href="agents.html#tools">Agents</a>)</td>
 </tr>
 <tr>
 <td>Memory / sessions</td>
-<td>one call = one session; hold history yourself or via
-<code>chat</code> — see <a
-href="agents.html#sessions-and-memory">Agents</a>; harness compaction in
-<a href="harness.html">Harness</a></td>
+<td>Stateless per call; pass <code>history</code> list in, or use
+<code>@harness</code> compaction (<a href="harness.html">Harness</a>)</td>
 </tr>
 <tr>
 <td>Knowledge base / retriever</td>
-<td>a named store attached with <code>knowledge=[...]</code>, or called
-as <code>vectorstore.search(...)</code> — see <a
-href="knowledge.html">Knowledge</a></td>
+<td>Named store via <code>knowledge=[...]</code> or
+<code>vectorstore.search(...)</code> (<a
+href="knowledge.html">Knowledge</a>)</td>
 </tr>
 <tr>
 <td>Human-in-the-loop interrupt</td>
-<td><code>ui.*</code> in a parked run: <code>--park</code>, answer later
-with <code>resume</code> — see <a
-href="enterprise.html#human-approval-pauses">In production</a>; factory
-equivalent is <code>gate="human"</code></td>
+<td><code>ui.*</code> with <code>--park</code> and
+<code>circuitflow resume</code>, or <code>gate="human"</code> on a
+factory (<a href="enterprise.html#human-approval-pauses">In
+production</a>)</td>
 </tr>
 <tr>
 <td>Checkpointer / thread store</td>
-<td>run records (<code>circuitflow runs/inspect</code>,
-<code>RunStore</code> protocol) — the record of what ran; resume replays
-instead of restoring a stack</td>
+<td>Run records (<code>circuitflow runs</code> / <code>inspect</code>,
+<code>RunStore</code> protocol; resume replays from top)</td>
 </tr>
 <tr>
-<td>Streaming tokens/events</td>
-<td>runner <code>on_event</code> events (CLI NDJSON); spans via the
-telemetry sink</td>
+<td>Streaming tokens / events</td>
+<td><code>@agent(on_token=...)</code>, <code>on_event</code> / NDJSON
+CLI events, SSE serving</td>
 </tr>
 <tr>
-<td>Retry/timeout policy</td>
-<td>per-call kwargs (<code>retries=</code>, <code>timeout=</code>) +
-CONFIG defaults — see <a href="enterprise.html#reliability-kwargs">In
-production</a></td>
+<td>Retry / timeout policy</td>
+<td>Per-call kwargs (<code>retries=</code>, <code>timeout=</code>) +
+<code>CONFIG</code> defaults (<a
+href="enterprise.html#reliability-kwargs">In production</a>)</td>
 </tr>
 <tr>
-<td>Cron / trigger</td>
-<td><code>@schedule(...)</code> + <code>circuitflow schedule</code> —
-see <a href="enterprise.html#schedule-runner">In production</a></td>
+<td>Cron / scheduled trigger</td>
+<td><code>@schedule(...)</code> + <code>circuitflow schedule</code> (<a
+href="enterprise.html#schedule-runner">In production</a>)</td>
 </tr>
 <tr>
 <td>Webhook endpoint</td>
-<td><code>circuitflow.serve</code> dialects
-(FastAPI/Flask/Django/Starlette/Lambda/stdlib) with
-<code>token=</code>/<code>auth=</code></td>
+<td><code>circuitflow.serve</code> (FastAPI, Flask, Django, Starlette,
+Lambda, stdlib) with <code>token=</code> / <code>auth=</code></td>
 </tr>
 <tr>
 <td>Eval / test harness</td>
-<td><code>provider: "fake"</code> models +
-<code>circuitflow.evalkit.evaluate</code> — see <a
-href="enterprise.html#testing-and-evaluating">In production</a></td>
+<td><code>{"provider": "fake"}</code> +
+<code>circuitflow.evalkit.evaluate</code> (<a
+href="enterprise.html#testing-and-evaluating">In production</a>)</td>
 </tr>
 <tr>
-<td>Tracing</td>
-<td>run records + <code>./logging.md</code> handlers + optional
+<td>Logging &amp; tracing</td>
+<td>Run records + <a href="logging.html">Logging</a> handlers + optional
 OpenTelemetry sink</td>
 </tr>
 </tbody>
 </table>
-<h2 id="per-framework-notes">Per-framework notes</h2>
-<p><strong>LangGraph</strong> — your nodes become functions and your
-<code>add_edge</code> calls become the order you write them in. State
-you passed around explicitly stays explicit (it is just a dict
-parameter). Interrupts become parks. For a factory lane that must
-<em>be</em> a LangGraph graph, the library generates one
-(<code>build_lane_graph</code>) — you do not have to choose forever.</p>
-<p><strong>CrewAI / BeeAI / agents-as-objects frameworks</strong> — a
-“crew” is usually one function that calls agent steps in sequence; a
-“role” is a prompt docstring on an <code>@agent</code>. If you liked
-declarative task lists, note they buy little over the sequence written
-out — and written out is what reads best in a year.</p>
-<p><strong>LlamaIndex Workflows / event-driven engines</strong> —
-handlers become ordinary branches; if the event fan-out is the point,
-bridges generate the workflow for you, but the plain-Python shape is the
-default answer.</p>
-<p><strong>OpenAI Agents / ADK / Strands / MAF</strong> — agent objects
-map to <code>@agent</code> functions; handoffs are calls; guardrails and
-sessions are the plugs documented on <a href="safety.html">Safety</a> and
-<a href="agents.html">Agents</a>. Where a framework’s runtime is genuinely
-stronger for a lane (durable execution, a hosted control plane), the
-library bridges to it rather than re-implementing it worse — see <a
-href="factory.html">Factory</a> on dialect lane bodies.</p>
-<h2 id="what-deliberately-has-no-equivalent">What deliberately has no
-equivalent</h2>
+<hr />
+<h2 id="migration-notes-by-framework">Migration notes by framework</h2>
 <ul>
-<li><strong>A separate graph-definition file.</strong> The code is the
-definition; anything else would drift from it.</li>
-<li><strong>Hosted run persistence you must rent.</strong> Records are a
-sqlite file you own, behind a protocol your warehouse can
-implement.</li>
-<li><strong>Decoration for its own sake.</strong> <code>@flow</code> is
-a marker, steps are functions — nothing to learn beyond Python.</li>
-<li><strong>Realtime (duplex websocket) voice agents.</strong>
-Turn-based voice IS supported (<code>VoiceSession</code>: transcribe →
-step → synthesize — see <a href="voice.html">Voice</a>). What has no
-equivalent is the low-latency duplex transport itself (barge-in, live
-interruption): wrap your provider’s realtime API as a tool if a workflow
-needs it.</li>
-<li><strong>A2A / agent-to-agent wire protocols.</strong> Other agents
-reach yours as MCP servers (<code>mcp.serve_stdio</code>) or webhook
-endpoints (<code>circuitflow.serve</code>); there is no A2A server
-surface.</li>
-<li><strong>Generative frontend UI.</strong> Presentation is the
-editor’s half (Studio, the served board); the lib emits data and events,
-never components.</li>
+<li><strong>LangGraph:</strong> Your node functions stay functions;
+<code>add_edge</code> and conditional routers become ordinary Python
+order and <code>if</code> statements. If you want to keep an existing
+<code>StateGraph</code> inside a factory lane, see <a
+href="dialects.html#langgraph">Framework dialects</a>.</li>
+<li><strong>CrewAI / BeeAI:</strong> Replace declarative crew/task lists
+with a <code>@flow</code> calling <code>@agent</code> functions in
+sequence. The sequence stays readable as plain Python.</li>
+<li><strong>LlamaIndex Workflows:</strong> Event handlers become direct
+function calls and branches. Use the <a
+href="dialects.html#llamaindex-workflows">LlamaIndex bridge</a> if you
+want to run an existing event-driven workflow inside a factory
+lane.</li>
+<li><strong>OpenAI Agents / ADK / Strands / MAF:</strong> Agent objects
+map to <code>@agent</code> functions; handoffs are plain calls;
+guardrails and sessions plug in as decorators (<a
+href="agents.html">Agents</a>, <a href="safety.html">Safety</a>).</li>
+</ul>
+<hr />
+<h2 id="intentional-non-equivalents">Intentional non-equivalents</h2>
+<ul>
+<li><strong>Separate graph-definition files:</strong> The Python file is
+the definition; Circuitry Studio projects diagrams directly from it so
+code and canvas never drift.</li>
+<li><strong>Required hosted persistence:</strong> Run records live in
+local SQLite by default behind the <code>RunStore</code> protocol so you
+can plug in your own database.</li>
+<li><strong>Duplex realtime voice sockets:</strong> Turn-based voice is
+built in (<a href="voice.html">Voice</a>). For live barge-in over duplex
+WebSockets, wrap your provider’s realtime API as a tool inside a
+flow.</li>
+<li><strong>A2A wire protocols:</strong> Expose workflows to other
+agents as MCP servers (<code>mcp.serve_stdio</code>) or HTTP webhooks
+(<code>circuitflow.serve</code>).</li>
+<li><strong>Generative UI components:</strong> UI presentation lives in
+Circuitry Studio and the served factory board; the library emits
+structured data and events.</li>
 </ul>
 
 </main>

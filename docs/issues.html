@@ -45,19 +45,20 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <nav>
 <a href="index.html">Docs home</a>
 <h3>Getting started</h3>
-<a href="tutorial.html">Tutorial: your first factory</a>
+<a href="tutorial.html">Tutorial: getting started</a>
 <a href="examples.html">Examples</a>
 <h3>Software factory</h3>
 <a href="factory.html">Factory</a>
 <a href="board.html">The board</a>
 <a href="issues.html" class="on" aria-current="page">Jira and GitHub issues</a>
-<a href="fleet.html">Fleet Manager</a>
 <a href="fleet-design.html">Fleet design & SDLC</a>
+<a href="fleet.html">Fleet Manager</a>
 <h3>Agents and workflows</h3>
 <a href="agents.html">Agents</a>
 <a href="harness.html">Harness</a>
 <a href="voice.html">Voice</a>
 <a href="flows.html">Flows</a>
+<a href="dialects.html">Framework dialects</a>
 <a href="procedures.html">Procedures</a>
 <a href="nodes.html">Node functions</a>
 <h3>Models and knowledge</h3>
@@ -80,15 +81,6 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <main>
 <h1 id="jira-and-github-issue-tracking">Jira and GitHub issue
 tracking</h1>
-<blockquote>
-<p><a href="index.html">Docs</a> · <a href="tutorial.html">Tutorial</a> ·
-<a href="api.html">API</a> · <a href="models.html">Models</a> · <a
-href="agents.html">Agents</a> · <a href="harness.html">Harness</a> · <a
-href="knowledge.html">Knowledge</a> · <a
-href="procedures.html">Procedures</a> · <a href="flows.html">Flows</a> · <a
-href="factory.html">Factory</a> · <a href="board.html">Board</a> · <a
-href="issues.html">Issues</a></p>
-</blockquote>
 <p>In Circuitry, connect a tracker and its open issues appear in their
 own lane on the board — <strong>Issues</strong> for GitHub,
 <strong>Jira</strong> for Jira — between Specs and the working lanes.
@@ -100,9 +92,9 @@ arguments (the panel edits the same config file; panel values win per
 key):</p>
 <div class="sourceCode" id="cb1"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>factory(</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    board<span class="op">=</span><span class="st">&quot;local&quot;</span>, board_project<span class="op">=</span><span class="st">&quot;ORB&quot;</span>, project<span class="op">=</span><span class="st">&quot;/path/to/your-project&quot;</span>,</span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    github<span class="op">=</span>{<span class="st">&quot;enabled&quot;</span>: <span class="va">True</span>, <span class="st">&quot;repo&quot;</span>: <span class="st">&quot;orbitly/platform&quot;</span>, <span class="st">&quot;pollSeconds&quot;</span>: <span class="dv">60</span>},</span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    jira<span class="op">=</span>{<span class="st">&quot;enabled&quot;</span>: <span class="va">True</span>, <span class="st">&quot;site&quot;</span>: <span class="st">&quot;orbitly.atlassian.net&quot;</span>, <span class="st">&quot;project&quot;</span>: <span class="st">&quot;ORB&quot;</span>,</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    board<span class="op">=</span><span class="st">&quot;local&quot;</span>, board_project<span class="op">=</span><span class="st">&quot;PROJ&quot;</span>, project<span class="op">=</span><span class="st">&quot;/path/to/your-project&quot;</span>,</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    github<span class="op">=</span>{<span class="st">&quot;enabled&quot;</span>: <span class="va">True</span>, <span class="st">&quot;repo&quot;</span>: <span class="st">&quot;your-org/your-repo&quot;</span>, <span class="st">&quot;pollSeconds&quot;</span>: <span class="dv">60</span>},</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    jira<span class="op">=</span>{<span class="st">&quot;enabled&quot;</span>: <span class="va">True</span>, <span class="st">&quot;site&quot;</span>: <span class="st">&quot;your-org.atlassian.net&quot;</span>, <span class="st">&quot;project&quot;</span>: <span class="st">&quot;PROJ&quot;</span>,</span>
 <span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>          <span class="st">&quot;type&quot;</span>: <span class="st">&quot;Story&quot;</span>, <span class="st">&quot;statusMap&quot;</span>: {<span class="st">&quot;claimed&quot;</span>: <span class="st">&quot;In Progress&quot;</span>},</span>
 <span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>          <span class="st">&quot;watchStatuses&quot;</span>: [<span class="st">&quot;To Do&quot;</span>, <span class="st">&quot;In Progress&quot;</span>]},</span>
 <span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
@@ -118,8 +110,8 @@ the code repo is private but tickets live elsewhere, add extra repos
 Public repos sync unauthenticated; private repos use your
 <code>gh</code> token.</li>
 <li><strong>Jira</strong> — enable the lane and set the
-<strong>site</strong> (e.g. <code>acme.atlassian.net</code>),
-<strong>project</strong> key (e.g. <code>ORB</code>), issue
+<strong>site</strong> (e.g. <code>your-org.atlassian.net</code>),
+<strong>project</strong> key (e.g. <code>PROJ</code>), issue
 <strong>type</strong>, the statuses a claimed/in-progress ticket moves
 the issue to, and the <strong>watch statuses</strong> to mirror.</li>
 </ul>
@@ -128,9 +120,9 @@ the issue to, and the <strong>watch statuses</strong> to mirror.</li>
 config the panel edits (panel values win per key):</p>
 <div class="sourceCode" id="cb2"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>factory(</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    board<span class="op">=</span><span class="st">&quot;local&quot;</span>, board_project<span class="op">=</span><span class="st">&quot;ORB&quot;</span>, project<span class="op">=</span><span class="st">&quot;/path/to/your-project&quot;</span>,   <span class="co"># your own board object when running headless</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    github<span class="op">=</span>{<span class="st">&quot;enabled&quot;</span>: <span class="va">True</span>, <span class="st">&quot;repo&quot;</span>: <span class="st">&quot;orbitly/platform&quot;</span>, <span class="st">&quot;pollSeconds&quot;</span>: <span class="dv">60</span>},</span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    jira<span class="op">=</span>{<span class="st">&quot;enabled&quot;</span>: <span class="va">True</span>, <span class="st">&quot;site&quot;</span>: <span class="st">&quot;orbitly.atlassian.net&quot;</span>, <span class="st">&quot;project&quot;</span>: <span class="st">&quot;ORB&quot;</span>,</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    board<span class="op">=</span><span class="st">&quot;local&quot;</span>, board_project<span class="op">=</span><span class="st">&quot;PROJ&quot;</span>, project<span class="op">=</span><span class="st">&quot;/path/to/your-project&quot;</span>,   <span class="co"># your own board object when running headless</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    github<span class="op">=</span>{<span class="st">&quot;enabled&quot;</span>: <span class="va">True</span>, <span class="st">&quot;repo&quot;</span>: <span class="st">&quot;your-org/your-repo&quot;</span>, <span class="st">&quot;pollSeconds&quot;</span>: <span class="dv">60</span>},</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    jira<span class="op">=</span>{<span class="st">&quot;enabled&quot;</span>: <span class="va">True</span>, <span class="st">&quot;site&quot;</span>: <span class="st">&quot;your-org.atlassian.net&quot;</span>, <span class="st">&quot;project&quot;</span>: <span class="st">&quot;PROJ&quot;</span>,</span>
 <span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>          <span class="st">&quot;type&quot;</span>: <span class="st">&quot;Story&quot;</span>, <span class="st">&quot;statusMap&quot;</span>: {<span class="st">&quot;claimed&quot;</span>: <span class="st">&quot;In Progress&quot;</span>},</span>
 <span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>          <span class="st">&quot;watchStatuses&quot;</span>: [<span class="st">&quot;To Do&quot;</span>, <span class="st">&quot;In Progress&quot;</span>]},</span>
 <span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>

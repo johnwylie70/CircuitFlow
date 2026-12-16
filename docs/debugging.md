@@ -1,7 +1,5 @@
 # Debugging workflows and factories
 
-> [Docs](README.md) · [Tutorial](tutorial.md) · [API](api.md) · [Models](models.md) · [Agents](agents.md) · [Harness](harness.md) · [Knowledge](knowledge.md) · [Procedures](procedures.md) · [Flows](flows.md) · [Factory](factory.md) · [Board](board.md) · [Issues](issues.md) · [Debugging](debugging.md)
-
 A workflow or factory that misbehaves should be traceable end to end:
 what ran, in what order, what it decided, and where it gave up.
 Circuitry Studio and the CircuitFlow library split that job between
@@ -39,7 +37,7 @@ The log is the lib's run log in text form: sessions log their finish
 log each verdict, and factories log claims, pass outcomes, gate parks,
 spec splits, connection backoffs and board actions. It never logs
 prompts, ticket notes or credentials. Full reference:
-[Logging & debugging](api.md#logging--debugging-opt-in).
+[Logging and debugging](api.md#logging-and-debugging).
 
 ## On the served board
 
@@ -63,7 +61,7 @@ circuitflow runs                                       # every recorded run
 ```
 
 In library code the same events arrive through `on_event=` on
-`circuitflow.core.runner.run` (see [API](api.md#run-records--circuitflowrunstore)).
+`circuitflow.core.runner.run` (see [API](api.md#run-records)).
 Visual testing and breakpoint debugging of Python flows and factories
 live in Circuitry Studio, above; standalone, the live event stream,
 run records, parked-question inspection and this logging are the

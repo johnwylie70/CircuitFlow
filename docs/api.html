@@ -45,19 +45,20 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <nav>
 <a href="index.html">Docs home</a>
 <h3>Getting started</h3>
-<a href="tutorial.html">Tutorial: your first factory</a>
+<a href="tutorial.html">Tutorial: getting started</a>
 <a href="examples.html">Examples</a>
 <h3>Software factory</h3>
 <a href="factory.html">Factory</a>
 <a href="board.html">The board</a>
 <a href="issues.html">Jira and GitHub issues</a>
-<a href="fleet.html">Fleet Manager</a>
 <a href="fleet-design.html">Fleet design & SDLC</a>
+<a href="fleet.html">Fleet Manager</a>
 <h3>Agents and workflows</h3>
 <a href="agents.html">Agents</a>
 <a href="harness.html">Harness</a>
 <a href="voice.html">Voice</a>
 <a href="flows.html">Flows</a>
+<a href="dialects.html">Framework dialects</a>
 <a href="procedures.html">Procedures</a>
 <a href="nodes.html">Node functions</a>
 <h3>Models and knowledge</h3>
@@ -79,15 +80,6 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 </aside>
 <main>
 <h1 id="api-at-a-glance">API at a glance</h1>
-<blockquote>
-<p><a href="index.html">Docs</a> · <a href="tutorial.html">Tutorial</a> ·
-<a href="api.html">API</a> · <a href="models.html">Models</a> · <a
-href="agents.html">Agents</a> · <a href="harness.html">Harness</a> · <a
-href="knowledge.html">Knowledge</a> · <a
-href="procedures.html">Procedures</a> · <a href="flows.html">Flows</a> · <a
-href="nodes.html">Node functions</a> · <a href="factory.html">Factory</a> ·
-<a href="board.html">Board</a> · <a href="issues.html">Issues</a></p>
-</blockquote>
 <p>Every public name in <code>circuitflow</code>, one line each. The
 linked page for each group has the long form with examples.
 <code>from circuitflow import ...</code> covers the top block; the rest
@@ -133,7 +125,7 @@ instructions</td>
 <td>The plant: shortform declaration or <code>@factory</code> longform
 lane</td>
 <td><a href="factory.html">Factory</a> / <a
-href="tutorial.html">Tutorial</a></td>
+href="examples.html">Examples</a></td>
 </tr>
 <tr>
 <td><code>flow</code></td>
@@ -206,16 +198,15 @@ href="tutorial.html">Tutorial</a></td>
 <td>Native Anthropic Messages and Google Gemini wires</td>
 </tr>
 <tr>
-<td><code>voice</code> module</td>
-<td><code>VoiceSession</code> (turn/stream/feed with utterance
-endpointing + pause nudges);
-<code>voice_agent(model, brief=/context=/abilities=/tools=)</code>
-(<code>VoiceAgent</code>); <code>make_intent_step(model)</code>;
-<code>OpenAICompat</code>/<code>Deepgram</code>/<code>ElevenLabs</code>/<code>LocalWhisper</code>
-transcribers+synthesizers; <code>listen_local(session)</code>
-(<code>[voice-local]</code>);
-<code>voice_route</code>/<code>voice_event_route</code>/<code>voice_websocket</code>
-serve adapters; <code>voice_from_config(CONFIG, step)</code></td>
+<td><code>voice</code></td>
+<td><code>VoiceSession</code>, <code>voice_agent</code>,
+<code>make_intent_step</code>, <code>voice_from_config</code>,
+<code>listen_local</code> (<code>[voice-local]</code>),
+<code>voice_route</code> / <code>voice_event_route</code> /
+<code>voice_websocket</code>, plus <code>OpenAICompat</code> /
+<code>Deepgram</code> / <code>ElevenLabs</code> /
+<code>LocalWhisper</code> adapters — see <a
+href="voice.html">Voice</a></td>
 </tr>
 <tr>
 <td><code>find_executable</code> / <code>user_bin_dirs</code> /
@@ -264,10 +255,11 @@ production</a>.</p>
 <tbody>
 <tr>
 <td><code>http</code></td>
-<td><code>post(url, method="POST", body=…, retries=/timeout=/idempotency_key=)</code>
-· <code>get/put/patch/delete(url, …)</code> ·
-<code>request(method, url, …)</code> · <code>configure(CONFIG)</code> —
-JSON in/out; HTTP errors return <code>{error, status, data}</code></td>
+<td><code>post</code>, <code>get</code>, <code>put</code>,
+<code>patch</code>, <code>delete</code>, <code>request</code>,
+<code>configure(CONFIG)</code> — JSON in/out with <code>retries=</code>,
+<code>timeout=</code>, <code>idempotency_key=</code>; HTTP errors return
+<code>{error, status, data}</code></td>
 </tr>
 <tr>
 <td><code>gather</code></td>
@@ -307,12 +299,9 @@ park under <code>--park</code></td>
 </tr>
 <tr>
 <td><code>mcp</code></td>
-<td>Consume: <code>tools(server_id, filter=)</code> → Tools ·
-<code>register_server(id, command=)</code> or
-<code>register_server(id, url=, token_env=)</code> ·
-<code>configure(CONFIG)</code> · <code>close_all()</code> · Create:
-<code>serve_stdio(tools)</code> — your functions as an MCP server over
-stdio</td>
+<td><code>tools(server_id, filter=)</code>,
+<code>register_server(...)</code>, <code>configure(CONFIG)</code>,
+<code>close_all()</code>, <code>serve_stdio(tools)</code></td>
 </tr>
 <tr>
 <td><code>env</code></td>
@@ -332,13 +321,12 @@ at runtime)</td>
 </tr>
 <tr>
 <td><code>imgops</code> <code>[images]</code></td>
-<td><code>resize</code> · <code>rotate</code> · <code>flip</code> ·
-<code>crop</code> · <code>convert</code> · <code>strip_metadata</code> ·
-<code>watermark</code> · <code>layers</code> · <code>favicon_set</code>
-· <code>app_icon_set</code> · <code>canny</code> ·
-<code>edge_detect</code> · <code>threshold</code> ·
-<code>find_contours</code> · <code>detect_shapes</code> (returns
-<code>{type, imageData/outputExt/…}</code> shapes)</td>
+<td><code>resize</code>, <code>rotate</code>, <code>flip</code>,
+<code>crop</code>, <code>convert</code>, <code>strip_metadata</code>,
+<code>watermark</code>, <code>layers</code>, <code>favicon_set</code>,
+<code>app_icon_set</code>, <code>canny</code>, <code>edge_detect</code>,
+<code>threshold</code>, <code>find_contours</code>,
+<code>detect_shapes</code></td>
 </tr>
 <tr>
 <td><code>database</code> <code>[db]</code></td>
@@ -367,14 +355,13 @@ slack/discord/teams/telegram/email, credentials from env</td>
 <tr>
 <td><code>serve</code></td>
 <td><code>build_app</code>/<code>webhook_app</code>/<code>serve</code>
-(<code>[serve]</code>) · <code>flask_app</code>/<code>serve_flask</code>
-(<code>[flask]</code>) ·
+(<code>[serve]</code>), <code>flask_app</code>/<code>serve_flask</code>
+(<code>[flask]</code>),
 <code>django_view</code>/<code>django_urls</code>
-(<code>[django]</code>) · <code>starlette_app</code>
-(<code>[starlette]</code>) · <code>lambda_handler</code> ·
-<code>stdlib_handler</code>/<code>serve_stdlib</code> (no extra) — all:
-<code>token=</code>/<code>auth=</code> gate, POST JSON in, flow result
-out</td>
+(<code>[django]</code>), <code>starlette_app</code>
+(<code>[starlette]</code>), <code>lambda_handler</code>,
+<code>stdlib_handler</code>/<code>serve_stdlib</code> — all accept
+<code>token=</code>/<code>auth=</code></td>
 </tr>
 <tr>
 <td><code>report</code></td>
@@ -383,13 +370,10 @@ document + <code>outputExt</code>/mime hints</td>
 </tr>
 <tr>
 <td><code>stores</code></td>
-<td><code>chroma_store(name, documents=, path=, description=)</code>
-(<code>[stores]</code>) ·
-<code>qdrant_store(name, documents=, *, url=/path=, embed=, dim=)</code>
-(<code>[qdrant]</code>) ·
-<code>pgvector_store(name, documents=, *, dsn, embed=, dim=)</code>
-(<code>[pgvector]</code>) · <code>register_engines()</code> (knowledge
-<code>engine="chroma"\|"qdrant"\|"pgvector"</code>)</td>
+<td><code>chroma_store</code> (<code>[stores]</code>),
+<code>qdrant_store</code> (<code>[qdrant]</code>),
+<code>pgvector_store</code> (<code>[pgvector]</code>),
+<code>register_engines()</code></td>
 </tr>
 <tr>
 <td><code>plugin</code></td>
@@ -400,8 +384,8 @@ dict/JSON/path/URL</td>
 </tr>
 </tbody>
 </table>
-<h2 id="run-records-circuitflow.runstore">Run records —
-<code>circuitflow.runstore</code></h2>
+<h2 id="run-records">Run records</h2>
+<p>Run persistence lives in <code>circuitflow.runstore</code>.</p>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -577,7 +561,7 @@ once with <code>factory(board_username=…)</code> (or in the board’s
 config panel). Options beyond serving — pipeline, lanes, gate, models,
 worktree scope — are declaration arguments on <code>factory(...)</code>
 itself; see <a href="factory.html">Factory</a>.</p>
-<h2 id="logging-debugging-opt-in">Logging &amp; debugging (opt-in)</h2>
+<h2 id="logging-and-debugging">Logging and debugging</h2>
 <p>The library logs through stdlib <code>logging</code> under the
 <code>circuitflow</code> namespace and is <strong>silent by
 default</strong> (a NullHandler; nothing prints or writes). Turn it on
@@ -636,8 +620,6 @@ never renamed away).</li>
 fragile surface — upstream frameworks churn underneath them. They are
 compat-tested per release; an upstream rename is absorbed by the bridge
 so user files do not change.</li>
-<li>Doc-page examples double as contract tests: an example that stops
-running is a stability regression caught in CI, not by a user.</li>
 <li>Per-release changes are listed in <code>CHANGELOG.md</code> at the
 repository root.</li>
 </ul>

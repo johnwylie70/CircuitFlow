@@ -1,7 +1,5 @@
 # Harness
 
-> [Docs](README.md) · [Tutorial](tutorial.md) · [API](api.md) · [Models](models.md) · [Agents](agents.md) · [Harness](harness.md) · [Knowledge](knowledge.md) · [Procedures](procedures.md) · [Flows](flows.md) · [Factory](factory.md) · [Board](board.md) · [Issues](issues.md)
-
 
 A harness is a full coding agent rigged as one callable step. Point it
 at a project folder with a standing brief and a curated tool set, and it

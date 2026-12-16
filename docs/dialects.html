@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Framework dialects — CircuitFlow docs</title>
+<link rel="icon" href="assets/logo-white.png">
+<style>
+*{box-sizing:border-box} html,body{height:100%}
+body{margin:0;font-family:system-ui,sans-serif;background:#0c0c0e;color:#d4d4d8}
+aside{width:264px;border-right:1px solid #27272a;background:#101012;position:fixed;left:0;top:0;bottom:0;overflow-y:auto;padding:1rem .75rem;z-index:10}
+.brand{display:flex;align-items:center;gap:6px;margin:.25rem .5rem 1rem;text-decoration:none}
+.brand img{border-radius:4px}
+.wordmark{font-weight:700;font-size:18px;line-height:28px;background:linear-gradient(90deg,#06b6d4,#c084fc);-webkit-background-clip:text;background-clip:text;color:transparent}
+nav h3{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#71717a;margin:1rem .5rem .35rem}
+nav a{display:block;padding:.35rem .5rem;border-radius:6px;color:#a1a1aa;text-decoration:none;font-size:13px}
+nav a:hover{background:#27272a;color:#e4e4e7}
+nav a.on{background:rgba(144,170,228,.15);color:#90AAE4;font-weight:500}
+main{margin-left:264px;padding:2rem 2.5rem;max-width:1164px}
+main h1{font-size:1.7rem;color:#f4f4f5} main h2{color:#f4f4f5;border-bottom:1px solid #27272a;padding-bottom:.35rem;margin-top:2.2rem}
+main h3{color:#e4e4e7} main a{color:#90AAE4} main p,main li{line-height:1.65;color:#c8c8cc}
+main code{background:#27272a;border-radius:4px;padding:.1rem .35rem;font-size:.86em;color:#e4e4e7}
+main pre{background:#141416;border:1px solid #27272a;border-radius:8px;padding:1rem;overflow-x:auto}
+main pre code{background:none;padding:0;color:#e6edf3}
+.sourceCode .kw,.sourceCode .cf,.sourceCode .im{color:#ff7b72;font-weight:600}
+.sourceCode .st{color:#a5d6ff}
+.sourceCode .co{color:#8b949e;font-style:italic}
+.sourceCode .dv,.sourceCode .op,.sourceCode .on{color:#79c0ff}
+.sourceCode .at,.sourceCode .bu{color:#ffa657}
+.sourceCode .fu{color:#d2a8ff}
+.sourceCode .va{color:#e6edf3}
+.sourceCode .cn{color:#ffa657}
+.sourceCode .er{color:#ff7b72}
+main table{border-collapse:collapse;width:100%;margin:1rem 0}
+main th,main td{border:1px solid #27272a;padding:.45rem .7rem;text-align:left;font-size:.92em}
+main th{background:#18181b;color:#f4f4f5}
+main img{max-width:100%;border-radius:8px;border:1px solid #27272a}
+main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;color:#a1a1aa}
+@media (max-width:760px){aside{display:none} main{margin-left:0;padding:1.25rem}}
+</style>
+</head>
+<body>
+<aside>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<nav>
+<a href="index.html">Docs home</a>
+<h3>Getting started</h3>
+<a href="tutorial.html">Tutorial: getting started</a>
+<a href="examples.html">Examples</a>
+<h3>Software factory</h3>
+<a href="factory.html">Factory</a>
+<a href="board.html">The board</a>
+<a href="issues.html">Jira and GitHub issues</a>
+<a href="fleet-design.html">Fleet design & SDLC</a>
+<a href="fleet.html">Fleet Manager</a>
+<h3>Agents and workflows</h3>
+<a href="agents.html">Agents</a>
+<a href="harness.html">Harness</a>
+<a href="voice.html">Voice</a>
+<a href="flows.html">Flows</a>
+<a href="dialects.html" class="on" aria-current="page">Framework dialects</a>
+<a href="procedures.html">Procedures</a>
+<a href="nodes.html">Node functions</a>
+<h3>Models and knowledge</h3>
+<a href="models.html">Models</a>
+<a href="knowledge.html">Knowledge</a>
+<h3>In production</h3>
+<a href="enterprise.html">In production</a>
+<a href="deploy.html">Deploying</a>
+<a href="logging.html">Logging</a>
+<a href="debugging.html">Debugging</a>
+<h3>Safety and governance</h3>
+<a href="safety.html">Safety and governance</a>
+<a href="sandbox.html">Sandboxing</a>
+<h3>Reference</h3>
+<a href="cli.html">CLI reference</a>
+<a href="migration.html">Coming from other frameworks</a>
+<a href="api.html">API at a glance</a>
+</nav>
+</aside>
+<main>
+<h1 id="framework-dialects">Framework dialects</h1>
+<p>CircuitFlow runs plain Python natively, and also interoperates with
+major workflow and agent frameworks. You can:</p>
+<ol type="1">
+<li><strong>Drop any external graph into a factory lane</strong> using
+<code>run_graph(...)</code> or a dialect bridge</li>
+<li><strong>Use CircuitFlow stations (<code>@station</code>,
+<code>@harness</code>, CLI coding agents) as nodes</strong> inside your
+existing framework graph</li>
+<li><strong>Export Studio designs</strong> directly into your preferred
+framework dialect with two-way sync</li>
+</ol>
+<p>Every dialect keeps CircuitFlow’s board, intake, manager, worktrees,
+human gate, and post-gate steps around the lane while letting the
+framework run the lane body.</p>
+<hr />
+<h2 id="generic-graph-runner-run_graph">Generic graph runner
+(<code>run_graph</code>)</h2>
+<p>For any graph object exposing <code>invoke</code>,
+<code>ainvoke</code>, <code>run</code>, <code>run_async</code>, or a
+streaming interface, wrap it with <code>run_graph</code>:</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> factory, run_graph</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="at">@factory</span>(board<span class="op">=</span><span class="st">&quot;local&quot;</span>, gate<span class="op">=</span><span class="st">&quot;human&quot;</span>, name<span class="op">=</span><span class="st">&quot;release&quot;</span>)</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> release_lane(ticket):</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> run_graph(my_graph, ticket)</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>release <span class="op">=</span> release_lane   <span class="co"># call release.serve()</span></span></code></pre></div>
+<p><code>run_graph</code> bridges sync lanes and async graphs, maps
+ticket envelopes in and out (customize with <code>to_state=</code>,
+<code>from_state=</code>, <code>invoke=</code>), and forwards streaming
+chunks to <code>on_event=</code> and the ticket’s board trail.</p>
+<hr />
+<h2 id="langgraph">LangGraph</h2>
+<p>Install the extra:
+<code>pip install circuitflow[langgraph]</code></p>
+<ul>
+<li><strong>Short form:</strong> <code>build_lane_graph</code> and
+<code>run_lane_graph</code> assemble the <code>StateGraph</code>
+automatically from station names and <code>loopbacks</code>.</li>
+<li><strong>Long form (hand-written):</strong> Mix custom LangGraph
+nodes, checkpointers, and <code>Send</code> fan-out freely with
+<code>station_node</code> and <code>route_loopback</code>:</li>
+</ul>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> typing <span class="im">import</span> TypedDict</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> langgraph.graph <span class="im">import</span> END, START, StateGraph</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> factory, merge_station_result, stations</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.langgraph <span class="im">import</span> route_loopback, station_node</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ReleaseState(TypedDict, total<span class="op">=</span><span class="va">False</span>):</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>    work: <span class="bu">dict</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>    exit: <span class="bu">str</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>    findings: <span class="bu">str</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>    attempts: <span class="bu">dict</span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> score_risk(state):</span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">&quot;work&quot;</span>: {<span class="op">**</span>state[<span class="st">&quot;work&quot;</span>], <span class="st">&quot;risk&quot;</span>: <span class="st">&quot;high&quot;</span>}}</span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> step_build(state):</span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>    result <span class="op">=</span> stations.build(state[<span class="st">&quot;work&quot;</span>])</span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {</span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;work&quot;</span>: merge_station_result(state[<span class="st">&quot;work&quot;</span>], result, <span class="st">&quot;build&quot;</span>),</span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;exit&quot;</span>: result.get(<span class="st">&quot;exit&quot;</span>, <span class="st">&quot;complete&quot;</span>),</span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;findings&quot;</span>: result.get(<span class="st">&quot;findings&quot;</span>, <span class="st">&quot;&quot;</span>),</span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> step_validate(state):</span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>    result <span class="op">=</span> stations.validate(state[<span class="st">&quot;work&quot;</span>])</span>
+<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>    attempts <span class="op">=</span> <span class="bu">dict</span>(state[<span class="st">&quot;attempts&quot;</span>])</span>
+<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> result.get(<span class="st">&quot;exit&quot;</span>) <span class="op">==</span> <span class="st">&quot;send_back&quot;</span>:</span>
+<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a>        attempts[<span class="st">&quot;validate-&gt;build&quot;</span>] <span class="op">=</span> attempts.get(<span class="st">&quot;validate-&gt;build&quot;</span>, <span class="dv">0</span>) <span class="op">+</span> <span class="dv">1</span></span>
+<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {</span>
+<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;work&quot;</span>: merge_station_result(state[<span class="st">&quot;work&quot;</span>], result, <span class="st">&quot;validate&quot;</span>),</span>
+<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;exit&quot;</span>: result.get(<span class="st">&quot;exit&quot;</span>, <span class="st">&quot;complete&quot;</span>),</span>
+<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;findings&quot;</span>: result.get(<span class="st">&quot;findings&quot;</span>, <span class="st">&quot;&quot;</span>),</span>
+<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;attempts&quot;</span>: attempts,</span>
+<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1"></a>builder <span class="op">=</span> StateGraph(ReleaseState)</span>
+<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1"></a>builder.add_node(<span class="st">&quot;plan&quot;</span>, station_node(<span class="st">&quot;plan&quot;</span>))</span>
+<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1"></a>builder.add_node(<span class="st">&quot;risk&quot;</span>, score_risk)</span>
+<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1"></a>builder.add_node(<span class="st">&quot;build&quot;</span>, step_build)</span>
+<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1"></a>builder.add_node(<span class="st">&quot;validate&quot;</span>, step_validate)</span>
+<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1"></a>builder.add_edge(START, <span class="st">&quot;plan&quot;</span>)</span>
+<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1"></a>builder.add_edge(<span class="st">&quot;plan&quot;</span>, <span class="st">&quot;risk&quot;</span>)</span>
+<span id="cb2-49"><a href="#cb2-49" aria-hidden="true" tabindex="-1"></a>builder.add_edge(<span class="st">&quot;risk&quot;</span>, <span class="st">&quot;build&quot;</span>)</span>
+<span id="cb2-50"><a href="#cb2-50" aria-hidden="true" tabindex="-1"></a>builder.add_conditional_edges(</span>
+<span id="cb2-51"><a href="#cb2-51" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;validate&quot;</span>,</span>
+<span id="cb2-52"><a href="#cb2-52" aria-hidden="true" tabindex="-1"></a>    route_loopback(<span class="st">&quot;validate&quot;</span>, <span class="st">&quot;build&quot;</span>, retries<span class="op">=</span><span class="dv">3</span>, next_node<span class="op">=</span>END),</span>
+<span id="cb2-53"><a href="#cb2-53" aria-hidden="true" tabindex="-1"></a>    [<span class="st">&quot;build&quot;</span>, END],</span>
+<span id="cb2-54"><a href="#cb2-54" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb2-55"><a href="#cb2-55" aria-hidden="true" tabindex="-1"></a>lane_graph <span class="op">=</span> builder.<span class="bu">compile</span>()</span>
+<span id="cb2-56"><a href="#cb2-56" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-57"><a href="#cb2-57" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-58"><a href="#cb2-58" aria-hidden="true" tabindex="-1"></a><span class="at">@factory</span>(board<span class="op">=</span><span class="st">&quot;local&quot;</span>, gate<span class="op">=</span><span class="st">&quot;human&quot;</span>, name<span class="op">=</span><span class="st">&quot;release&quot;</span>)</span>
+<span id="cb2-59"><a href="#cb2-59" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> release_lane(ticket, stations):</span>
+<span id="cb2-60"><a href="#cb2-60" aria-hidden="true" tabindex="-1"></a>    final <span class="op">=</span> lane_graph.invoke({<span class="st">&quot;work&quot;</span>: ticket, <span class="st">&quot;exit&quot;</span>: <span class="st">&quot;&quot;</span>, <span class="st">&quot;findings&quot;</span>: <span class="st">&quot;&quot;</span>, <span class="st">&quot;attempts&quot;</span>: {}})</span>
+<span id="cb2-61"><a href="#cb2-61" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="op">**</span>final[<span class="st">&quot;work&quot;</span>], <span class="st">&quot;exit&quot;</span>: final[<span class="st">&quot;exit&quot;</span>] <span class="kw">or</span> <span class="st">&quot;complete&quot;</span>}</span>
+<span id="cb2-62"><a href="#cb2-62" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-63"><a href="#cb2-63" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-64"><a href="#cb2-64" aria-hidden="true" tabindex="-1"></a>release <span class="op">=</span> release_lane</span></code></pre></div>
+<p>Outside a factory lane, pass <code>project=</code> and
+<code>model=</code> directly to <code>station_node(...)</code> to run a
+CLI coding harness as a standalone LangGraph node.</p>
+<hr />
+<h2 id="google-adk">Google ADK</h2>
+<p>Install the extra: <code>pip install circuitflow[adk]</code></p>
+<p>Short form uses <code>build_lane_workflow</code> and
+<code>run_lane_workflow</code>. Long form uses <code>@node</code>
+functions over <code>ctx.state</code> with
+<code>station_event</code>:</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> google.adk.workflow <span class="im">import</span> DEFAULT_ROUTE, START, Edge, Workflow, node</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> stations</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.adk <span class="im">import</span> END_ROUTE, end_node, station_event</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="at">@node</span>(name<span class="op">=</span><span class="st">&quot;validate&quot;</span>)</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="cf">async</span> <span class="kw">def</span> step_validate(ctx):</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    result <span class="op">=</span> stations.validate(ctx.state[<span class="st">&quot;work&quot;</span>])</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> station_event(ctx, result, <span class="st">&quot;validate&quot;</span>, loopback<span class="op">=</span>(<span class="st">&quot;build&quot;</span>, <span class="dv">3</span>))</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>end <span class="op">=</span> end_node()</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>lane_workflow <span class="op">=</span> Workflow(</span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>    name<span class="op">=</span><span class="st">&quot;release&quot;</span>,</span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>    edges<span class="op">=</span>[</span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>        (START, step_build),</span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>        Edge(from_node<span class="op">=</span>step_build, to_node<span class="op">=</span>step_validate, route<span class="op">=</span>DEFAULT_ROUTE),</span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a>        Edge(from_node<span class="op">=</span>step_build, to_node<span class="op">=</span>end, route<span class="op">=</span>END_ROUTE),</span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a>        Edge(from_node<span class="op">=</span>step_validate, to_node<span class="op">=</span>step_build, route<span class="op">=</span><span class="st">&quot;build&quot;</span>),</span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a>        Edge(from_node<span class="op">=</span>step_validate, to_node<span class="op">=</span>end, route<span class="op">=</span>END_ROUTE),</span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a>    ],</span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<p><code>run_lane_workflow(lane_workflow, ticket)</code> executes the
+workflow inside an in-memory ADK session per ticket.</p>
+<hr />
+<h2 id="ibm-beeai">IBM BeeAI</h2>
+<p>Install the extra: <code>pip install circuitflow[beeai]</code>
+(requires Python <code>&gt;=3.11,&lt;3.14</code>)</p>
+<p>Short form uses <code>build_lane_workflow</code> and
+<code>run_lane_workflow</code>. Long form uses step functions routing by
+returned step name via <code>apply_station_result</code>:</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> beeai_framework.workflows <span class="im">import</span> Workflow</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> stations</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.beeai <span class="im">import</span> LaneState, apply_station_result</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> step_validate(state):</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>    result <span class="op">=</span> stations.validate(state.work)</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> apply_station_result(state, result, <span class="st">&quot;validate&quot;</span>, loopback<span class="op">=</span>(<span class="st">&quot;build&quot;</span>, <span class="dv">3</span>))</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>lane_workflow <span class="op">=</span> Workflow(schema<span class="op">=</span>LaneState, name<span class="op">=</span><span class="st">&quot;release&quot;</span>)</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>lane_workflow.add_step(<span class="st">&quot;build&quot;</span>, step_build)</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>lane_workflow.add_step(<span class="st">&quot;validate&quot;</span>, step_validate)</span></code></pre></div>
+<hr />
+<h2 id="crewai">CrewAI</h2>
+<p>Install the extra: <code>pip install circuitflow[crewai]</code>
+(requires Python <code>&gt;=3.10,&lt;3.14</code>)</p>
+<p>Short form uses <code>build_lane_workflow</code> and
+<code>run_lane_workflow</code>. Long form subclasses
+<code>Flow[LaneState]</code> with <code>@router</code> methods:</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> crewai.flow.flow <span class="im">import</span> Flow, router, start</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> stations</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.crewai <span class="im">import</span> LaneState, apply_station_result</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ReleaseFlow(Flow[LaneState]):</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">@start</span>()</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">@router</span>(<span class="st">&quot;to_build&quot;</span>)</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> build(<span class="va">self</span>):</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>        result <span class="op">=</span> stations.build(<span class="va">self</span>.state.work)</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> apply_station_result(<span class="va">self</span>.state, result, <span class="st">&quot;build&quot;</span>, next_name<span class="op">=</span><span class="st">&quot;validate&quot;</span>)</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">@router</span>(<span class="st">&quot;to_validate&quot;</span>)</span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> validate(<span class="va">self</span>):</span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>        result <span class="op">=</span> stations.validate(<span class="va">self</span>.state.work)</span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> apply_station_result(<span class="va">self</span>.state, result, <span class="st">&quot;validate&quot;</span>, loopback<span class="op">=</span>(<span class="st">&quot;build&quot;</span>, <span class="dv">3</span>))</span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>lane_flow <span class="op">=</span> ReleaseFlow()</span></code></pre></div>
+<hr />
+<h2 id="llamaindex-workflows">LlamaIndex Workflows</h2>
+<p>Install the extra: <code>pip install circuitflow[llama]</code></p>
+<p>Short form uses <code>build_lane_workflow</code> and
+<code>run_lane_workflow</code>. Long form subclasses
+<code>Workflow</code> with <code>@step</code> methods routing by event
+type:</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> workflows <span class="im">import</span> Workflow, step</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> workflows.events <span class="im">import</span> StopEvent</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> stations</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.llama <span class="im">import</span> apply_station_result, lane_event_cls</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>BuildEvent <span class="op">=</span> lane_event_cls(<span class="st">&quot;build&quot;</span>)</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>ValidateEvent <span class="op">=</span> lane_event_cls(<span class="st">&quot;validate&quot;</span>)</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>EVENTS <span class="op">=</span> {<span class="st">&quot;build&quot;</span>: BuildEvent, <span class="st">&quot;validate&quot;</span>: ValidateEvent}</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ReleaseWorkflow(Workflow):</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">@step</span></span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">async</span> <span class="kw">def</span> step_validate(<span class="va">self</span>, ev: ValidateEvent) <span class="op">-&gt;</span> BuildEvent <span class="op">|</span> StopEvent:</span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>        result <span class="op">=</span> stations.validate(ev.work)</span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> apply_station_result(ev, result, <span class="st">&quot;validate&quot;</span>, events<span class="op">=</span>EVENTS, loopback<span class="op">=</span>(<span class="st">&quot;build&quot;</span>, <span class="dv">3</span>))</span></code></pre></div>
+<hr />
+<h2 id="strands">Strands</h2>
+<p>Install the extra: <code>pip install circuitflow[strands]</code></p>
+<p>Short form uses <code>build_lane_workflow</code> and
+<code>run_lane_workflow</code>. Long form wires
+<code>StationExecutor</code> subclasses onto a
+<code>GraphBuilder</code>:</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> strands.multiagent.graph <span class="im">import</span> GraphBuilder</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> stations</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.strands <span class="im">import</span> StationExecutor, station_looped_back, station_proceeds</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ValidateNode(StationExecutor):</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>):</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>        <span class="bu">super</span>().<span class="fu">__init__</span>(<span class="st">&quot;validate&quot;</span>, loopback<span class="op">=</span>(<span class="st">&quot;build&quot;</span>, <span class="dv">3</span>))</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> run_station(<span class="va">self</span>, work):</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> stations.validate(work)</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>builder <span class="op">=</span> GraphBuilder()</span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>builder.add_node(ValidateNode(), node_id<span class="op">=</span><span class="st">&quot;validate&quot;</span>)</span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>builder.set_entry_point(<span class="st">&quot;build&quot;</span>)</span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a>builder.add_edge(<span class="st">&quot;validate&quot;</span>, <span class="st">&quot;build&quot;</span>, condition<span class="op">=</span>station_looped_back(<span class="st">&quot;validate&quot;</span>, <span class="st">&quot;build&quot;</span>, <span class="dv">3</span>))</span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a>builder.add_edge(<span class="st">&quot;validate&quot;</span>, <span class="st">&quot;review&quot;</span>, condition<span class="op">=</span>station_proceeds(<span class="st">&quot;validate&quot;</span>, has_loopback<span class="op">=</span><span class="va">True</span>))</span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a>lane_graph <span class="op">=</span> builder.build()</span></code></pre></div>
+<p>See <a href="migration.html">Coming from other frameworks</a> for
+concept-by-concept mapping into plain CircuitFlow Python.</p>
+
+</main>
+</body>
+</html>

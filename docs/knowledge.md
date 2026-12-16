@@ -1,7 +1,5 @@
 # Knowledge
 
-> [Docs](README.md) · [Tutorial](tutorial.md) · [API](api.md) · [Models](models.md) · [Agents](agents.md) · [Harness](harness.md) · [Knowledge](knowledge.md) · [Procedures](procedures.md) · [Flows](flows.md) · [Factory](factory.md) · [Board](board.md) · [Issues](issues.md)
-
 
 Wiring a store to an agent gives it three things, the same way the canvas does:
 
@@ -101,6 +99,8 @@ factory function is the whole contract:
 
 ```python
 from circuitflow import register_engine
+from circuitflow.knowledge import Chunk
+
 
 def my_engine(name, entry):
     import myvectordb
@@ -109,13 +109,17 @@ def my_engine(name, entry):
     class MyStore:
         name = name
         description = entry.get("description", "")
+
         def search(self, query, top_k=5):
-            return [Chunk(text=hit.text, source=hit.source, score=hit.score)
-                    for hit in collection.search(query, top_k)]
+            return [
+                Chunk(text=hit.text, source=hit.source, score=hit.score)
+                for hit in collection.search(query, top_k)
+            ]
 
     return MyStore()
 
-register_engine("mine", my_engine)   # CONFIG: {"engine": "mine", …}
+
+register_engine("mine", my_engine)   # CONFIG: {"engine": "mine", ...}
 ```
 
 The core stays standard-library, and the file names the engine rather
@@ -151,34 +155,7 @@ Knowledge(store, prefetch=True)   # always send the passages
 Knowledge(store, prefetch=False)  # never; the model must use the tool
 ```
 
-## Example: a store an agent searches
-
-The attached-store shape, whole: name the store in CONFIG, attach it,
-the agent gets one search tool named after it.
-
-```python
-CONFIG = {
-    "stores": {
-        "Product FAQ": {"engine": "memory", "documents": [
-            "Returns: 30 days, free postage, refund to the original card.",
-            "Delivery: orders before 2pm ship the same day.",
-        ], "description": "Returns, delivery times and sizing."},
-    },
-}
-
-
-@agent(model="default", knowledge=["Product FAQ"])
-def answer(ticket: dict) -> str:
-    'Answer from the shop knowledge. Quote policies exactly.'
-```
-
-A real deployment swaps that `memory` engine for `http` (your search
-service), `chroma` (`circuitflow[stores]`, embeds for you), `qdrant`
-(`circuitflow[qdrant]`) or `pgvector` (`circuitflow[pgvector]`, both
-take pre-vectorized documents or an `embed=` callable), or your own
-engine via `register_engine` — the agent and the tool
-(`search_product_faq`) do not change. See [Models](models.md) for bindings and [Node functions](nodes.md)
-for calling a store as a step (`vectorstore.search(...)`).
+A real deployment swaps `"engine": "memory"` for `"http"`, `"chroma"` (`circuitflow[stores]`), `"qdrant"` (`circuitflow[qdrant]`), `"pgvector"` (`circuitflow[pgvector]`), or a custom engine via `register_engine`—without changing the agent or its `search_<store>` tool. See [Models](models.md) for model bindings and [Node functions](nodes.md) for calling a store directly (`vectorstore.search(...)`).
 
 ## Pipeline shape
 

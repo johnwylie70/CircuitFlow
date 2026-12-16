@@ -1,19 +1,9 @@
 # Examples
 
-Examples live on their help pages — complete, runnable code where a
-reader can find it via the docs TOC — not only here. Files in this
-folder are the suite-run copies of those page examples (acceptance
-fixtures), kept in sync with the pages.
+Runnable scripts and deployment templates for CircuitFlow. For copy-pasteable starter programs, see [Examples](../docs/examples.md) and the [Tutorial](../docs/tutorial.md).
 
-Planned first five (each lands on its doc page first):
+## Contents
 
-1. `triage.py` — agent + branch (the docs home flow, runnable)
-2. `folders.py` — files → loop → save (the classic folder pipeline)
-3. `rag.py` — attached store + agent knowledge
-4. `slack_to_board.py` — two integrations, a loop, a schedule
-5. `langgraph_import.py` — an existing LangGraph file, untouched
-
-Interactive (not a suite fixture — needs a mic/key): `voice_demo.py` — the live
-voice demo from the Voice help page (greeting → mic → tool calls → spoken
-replies). Run `python examples/voice_demo.py --help`; `--debug` enables
-live endpointing diagnostics (off by default), `--no-play` silences replies.
+- [`voice_demo.py`](voice_demo.py) — Live voice agent demo (greeting, microphone or `--file` input, tool calls including a `@flow` used as a tool, and spoken replies). See [Voice](../docs/voice.md). Run `python examples/voice_demo.py --help` for flags (`--debug` for endpointing diagnostics, `--no-play` to silence audio playback).
+- [`triage-langgraph.py`](triage-langgraph.py) — Standard LangGraph `StateGraph` ticket-triage module (`TicketState`, RAG lookup, classification, and conditional routing) that runs unmodified and opens directly in Circuitry. See [Dialects](../docs/dialects.md) and [Migration](../docs/migration.md).
+- [`deploy/`](deploy/) — Ready-to-use deployment templates (`Dockerfile.factory`, `docker-compose.yml`, `factory.service`, `fleet.service`, and `kubernetes.yaml`). See [Deploying](../docs/deploy.md) and [Enterprise](../docs/enterprise.md).

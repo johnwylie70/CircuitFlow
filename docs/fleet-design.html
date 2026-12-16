@@ -45,19 +45,20 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <nav>
 <a href="index.html">Docs home</a>
 <h3>Getting started</h3>
-<a href="tutorial.html">Tutorial: your first factory</a>
+<a href="tutorial.html">Tutorial: getting started</a>
 <a href="examples.html">Examples</a>
 <h3>Software factory</h3>
 <a href="factory.html">Factory</a>
 <a href="board.html">The board</a>
 <a href="issues.html">Jira and GitHub issues</a>
-<a href="fleet.html">Fleet Manager</a>
 <a href="fleet-design.html" class="on" aria-current="page">Fleet design & SDLC</a>
+<a href="fleet.html">Fleet Manager</a>
 <h3>Agents and workflows</h3>
 <a href="agents.html">Agents</a>
 <a href="harness.html">Harness</a>
 <a href="voice.html">Voice</a>
 <a href="flows.html">Flows</a>
+<a href="dialects.html">Framework dialects</a>
 <a href="procedures.html">Procedures</a>
 <a href="nodes.html">Node functions</a>
 <h3>Models and knowledge</h3>
@@ -78,62 +79,59 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 </nav>
 </aside>
 <main>
-<h1
-id="designing-your-sdlc-with-factories-the-fleet-manager-design-guide">Designing
-your SDLC with factories: the Fleet Manager design guide</h1>
-<p><em>For engineering organisations adopting software
-factories.</em></p>
-<p>The big story is simple: <strong>a company’s software work is created
-as specs and tickets, and moved</strong> — across teams and factories —
-by people, by the Fleet Manager, and by automation. Work enters boards
-from wherever the organisation keeps it (drafted as a spec, filed by a
-person, mirrored in from Jira or GitHub); it flows to the dev or the
-team manning a station to action it, to testers with their own factory
-and devices, or to the manager manning the fleet for review; and any
-flow between teams and factories can be designed. What it is of value to
-an enterprise is the management of three things: the
-<strong>action</strong> — work moving and being acted on; the
-<strong>product</strong> — the specs, epics and slices each team ships;
-and the <strong>release</strong> — how it all comes together as a
-version: gated, and shipped on its release train. CircuitFlow is the
-tools and framework — completely customisable Python, open and
-pip-installable, extended by your team with its own stations and plants.
-Alternatively, you can design in Circuitry Studio — the full IDE and
-workflow design editor — and it will generate the code; the generated
-files are plain Python your team owns and edits. This guide is the
-design of that flow: how a board is set up, how a factory or the fleet
-is wired to talk to itself and its peers, how tickets move, and how the
-whole manages work flowing between teams. Read this before the <a
-href="fleet.html">Fleet Manager guide</a>; the two documents together are
-the complete design — this one explains the model and the scenarios,
-that one is the operating manual.</p>
-<h2 id="the-model-in-one-page">The model in one page</h2>
-<p>A <strong>factory</strong> is a plant and the board in front of it.
-The plant turns tickets into reviewed, integrated work: Intake claims
-from Queued, the stations walk each ticket, a human gate parks finished
-work, and post-gate steps land it. The <strong>board</strong> is where
-the team adds and judges work, and its lanes are defined in the board’s
-own setup — the gear’s Lanes section: the system lanes plus any custom
-lanes the team creates for its own planning. How a ticket moves through
-a factory is set out in <a href="#how-a-ticket-moves">How a ticket
-moves</a> below.</p>
-<p>A <strong>fleet</strong> is every factory a company runs, and the
-<strong>Fleet Manager</strong> is the desk above them: its own board for
-the programme’s specs and decisions, and the wiring that makes the
-factories talk to each other. Factories connect as
-<strong>peers</strong> through declared relationships — review,
-hand-off, notify, wait — so one team’s done work travels onto another
-team’s board, and the Manager routes, files and releases instead of
-factories wiring to each other directly. Epics, sprints and release
-slices are the teams’ own planning objects; the scenarios below use them
-as working knowledge, and the Manager sees the whole programme from
-above the boards.</p>
-<p>What the design gives a company is work flowing between teams as
-factories: each team keeps its own board, its own logins and its own
-pace; the estate divides the programme across them; and tickets move
-between teams along the declared relationships — not in lockstep, with
-an audit trail on every ticket saying how it travelled.</p>
+<h1 id="designing-your-sdlc-with-factories">Designing your SDLC with
+factories</h1>
+<p><em>An architecture and workflow guide for engineering teams adopting
+software factories.</em></p>
+<p><strong>CircuitFlow</strong> helps organizations turn specs and
+tickets into reviewed, shipped software across multiple teams and
+repositories. Each team runs its own <strong>factory</strong>; the
+<strong>Fleet Manager</strong> coordinates work, handoffs, and releases
+across all of them.</p>
+<p>Teams adopt it for control over three things:</p>
+<ul>
+<li><strong>Action</strong> — how tickets move between developers,
+stations, QA teams, and automated agents.</li>
+<li><strong>Product</strong> — how specs, epics, and per-platform slices
+are organized and tracked.</li>
+<li><strong>Release</strong> — how changes from separate teams are
+gated, verified, and shipped together on a release train.</li>
+</ul>
+<p>Everything is <strong>plain, customizable Python</strong>
+(<code>pip install circuitflow</code>) that your team owns and extends.
+If you prefer visual design, <strong>Circuitry Studio</strong> generates
+the exact same Python files from a canvas—and parses your edits back
+two-way.</p>
+<blockquote>
+<p><strong>Reading order:</strong> Start here for the concepts, team
+topologies, and scenarios. Then read the <a href="fleet.html">Fleet
+Manager guide</a> to configure keys, permissions, and
+infrastructure.</p>
+</blockquote>
+<hr />
+<h2 id="core-concepts">Core concepts</h2>
+<p>A fleet has three building blocks:</p>
+<pre class="text"><code>Fleet Manager          ← Central oversight: epics, cross-team routing, release gates
+└─ Factories           ← Independent team or service plants (e.g., API, client, QA)
+   └─ Peers            ← Declared sideways links: reviews, handoffs, notifications</code></pre>
+<ul>
+<li><strong>Factory:</strong> One team’s plant and ticket board. It
+pulls ready tickets from <strong>Queued</strong>, runs them through
+stations (or assigns them to people), parks finished work at a human
+gate, and runs post-gate steps (merge, deploy, open PR).</li>
+<li><strong>Peers:</strong> Declared relationships between factories
+(<code>review</code>, <code>handoff</code>, <code>notify</code>,
+<code>wait</code>). Peers let an upstream release trigger downstream
+work or pause for QA approval without teams coordinating in chat.</li>
+<li><strong>Fleet Manager:</strong> The coordination layer above the
+boards. It tracks epics and cross-factory specs, surfaces blockers,
+routes work between factories, and holds release gates—while each team
+keeps its own board, logins, and cadence.</li>
+</ul>
+<hr />
 <h2 id="factory-types">Factory types</h2>
+<p>Different teams run different pipelines. Every factory declares its
+own execution posture:</p>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -145,363 +143,396 @@ an audit trail on every ticket saying how it travelled.</p>
 <tr>
 <th>Type</th>
 <th>Pipeline</th>
-<th>Manned by</th>
-<th>Its board is for</th>
+<th>Operated by</th>
+<th>Primary purpose</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>Build factory</strong> (autonomous)</td>
-<td>Plan → Build → Validate → Review → Gate → Integrate/PR</td>
-<td>Nobody day-to-day; machines claim Queued work</td>
-<td>The plant’s own queue, driven by events and the manager’s
-routing</td>
+<td><strong>Build (autonomous)</strong></td>
+<td>Plan → Build → Validate → Review → Gate → Integrate</td>
+<td>Automated agents claiming from Queued</td>
+<td>Shipping code changes continuously behind a human gate</td>
 </tr>
 <tr>
-<td><strong>Build factory</strong> (manned)</td>
-<td>Same stations, humans claim and work tickets</td>
-<td>A dev team (e.g. iOS developers)</td>
-<td>The team’s working board; Triage is their assignment queue</td>
+<td><strong>Build (manned)</strong></td>
+<td>Same stations, claimed and worked by people</td>
+<td>A product engineering team</td>
+<td>Team execution board; <strong>Triage</strong> acts as their
+inbox</td>
 </tr>
 <tr>
 <td><strong>QA factory</strong></td>
-<td>Intake → Validate (device test protocol) → Review gate. <strong>No
-Build station</strong></td>
-<td>Testers — internal, or an outsourced device lab</td>
-<td>Test tickets, device/build evidence, QA reports</td>
+<td>Intake → Validate (test protocol) → Review gate</td>
+<td>Testers or an external device lab</td>
+<td>Verifying builds with device evidence and pass/fail verdicts</td>
 </tr>
 <tr>
-<td><strong>Fleet Manager</strong> (super-factory)</td>
-<td>Intake (factory events) → match release → fan out → collect →
-manager gate</td>
-<td>The team manager / architect</td>
-<td>Epic specs, release coordination tickets, decisions</td>
+<td><strong>Fleet Manager</strong></td>
+<td>Intake (factory events) → Fan-out → Collect → Gate</td>
+<td>Engineering manager / architect</td>
+<td>Coordinating epics, release trains, and cross-team approvals</td>
 </tr>
 </tbody>
 </table>
-<p>A QA factory deserves emphasis, because companies often ask whether
-testing is “a lane in the Fleet Manager” or “a station in each build
-factory.” It is neither: when testers are different people (or a
-different company) with physical devices, they get their <strong>own
-factory</strong> — their own board, their own logins, a pipeline that
-cannot build anything, only evaluate. Its report is the verdict the
-release waits for.</p>
-<h2 id="how-a-ticket-moves">How a ticket moves</h2>
-<p>The core premise is simple: <strong>specs and tickets are created,
-and moved.</strong> Work enters a board from wherever your organisation
-keeps it — drafted as a spec by the team or the Fleet Manager, filed by
-a person, or mirrored in from Jira or GitHub — and from there it moves
-to wherever the action is: to a dev, or the team manning a station to
-action the ticket; to testers with their own factory, devices and
-logins; or to the manager manning the fleet for review. The Fleet
-Manager and the plant’s automation move tickets as part of the design —
-filing follow-ups on peer boards, parking work for a peer’s grant,
-releasing a train — and people move them too: approving, triaging,
-dragging.</p>
-<p>Inside a factory, the plant adds exactly three moves of its own;
-every other move is yours:</p>
-<ul>
-<li><strong>Finished work parks in Review.</strong> When a pass
-completes, the gate parks the ticket there for a person to approve.</li>
-<li><strong>Stuck work files to Triage.</strong> A station that cannot
-finish — a roadblock, a finding it cannot judge, retries exhausted —
-lands the ticket in Triage with its reason on the card; so does the work
-manager when it judges a ticket needs a person’s decision rather than
-more machine work. Triage is where automated work hands off to a
-human.</li>
-<li><strong>Approving runs the post-gate.</strong> Marking reviewed work
-Done is a human move — and its arrival in Done is what runs the
-post-gate steps (integrate, deploy, release PR). Rejecting sends it
-back; both are designed into the board.</li>
-</ul>
-<p>Those three are the plant’s whole opinionated movement surface inside
-a factory. Between factories and across the estate, movement is declared
-and designed: peer relationships (review, hand-off, notify, wait), lane
-triggers, route-to-lane parking — any flow between teams and factories
-can be drawn, however your organisation divides the work.</p>
-<p>The two human-facing lanes have distinct jobs, and keeping them apart
-is what makes the board readable: <strong>Review</strong> is “approve
-this finished work” (the gate’s output); <strong>Triage</strong> is
-“decide what to do with this stuck work” (the automation handing off to
-you).</p>
-<h2 id="designing-a-factory-in-circuitry">Designing a factory in
-Circuitry</h2>
-<p>A factory is plain Python, written like any library use: a
-<code>factory(…)</code> declaration, a pipeline of role names, an
-<code>@station</code> where the project does something its own way — the
-<a href="tutorial.html">tutorial</a> builds one end to end. Alternatively,
-you can design in Circuitry Studio and it will generate the code: a
-factory canvas holds the plant as nodes — Intake, stations, the human
-gate, post-gate steps — the new-factory sheet ships the release, PR,
-migration, QA and wired fleet-estate templates as rewritable starting
-points.</p>
+<p><strong>Why QA gets its own factory:</strong> When testers are a
+separate team or device lab, QA should not be a lane inside a build
+factory or inside the Fleet Manager. Giving QA its own factory gives
+testers their own board, logins, and a pipeline that can only evaluate
+and report verdicts—never modify application code.</p>
+<hr />
+<h2 id="how-work-moves-inside-a-factory">How work moves inside a
+factory</h2>
+<p>Tickets enter a board from specs, manual entry, or synced trackers
+(<a href="issues.html">Jira and GitHub</a>). Custom lanes are configured
+in the board’s <strong>Lanes</strong> settings, and teams move cards
+freely during planning.</p>
+<p>Once a ticket is queued, the plant only makes <strong>three automated
+moves</strong>:</p>
+<ol type="1">
+<li><strong>Finished work → Review:</strong> When a ticket finishes the
+pipeline, the gate parks it in <strong>Review</strong> for human
+approval.</li>
+<li><strong>Stuck work → Triage:</strong> If a station hits a blocker,
+exhausts retries, or needs a human decision, the ticket moves to
+<strong>Triage</strong> with the reason attached.</li>
+<li><strong>Approved work → Post-gate:</strong> Moving a card out of
+Review to <strong>Approved / Done</strong> triggers post-gate steps
+(<code>integrate</code>, <code>deploy</code>, <code>release-pr</code>).
+Rejecting sends it back.</li>
+</ol>
+<blockquote>
+<p><strong>Keep these two lanes separate:</strong>
+<strong>Review</strong> means <em>“approve finished work.”</em>
+<strong>Triage</strong> means <em>“unblock stuck work or assign a
+decision.”</em></p>
+</blockquote>
+<hr />
+<h2 id="wiring-a-factory-into-a-fleet">Wiring a factory into a
+fleet</h2>
+<p>You define a factory in Python with <code>factory(...)</code>—or draw
+the nodes in Circuitry Studio and export the file:</p>
 <figure>
 <img src="assets/release-factory.png"
-alt="A release factory designed on the Circuitry canvas: stations, gate, and post-gate steps" />
-<figcaption aria-hidden="true">A release factory designed on the
-Circuitry canvas: stations, gate, and post-gate steps</figcaption>
+alt="A release factory on the Circuitry Studio canvas: intake, stations, human gate, and post-gate steps" />
+<figcaption aria-hidden="true">A release factory on the Circuitry Studio
+canvas: intake, stations, human gate, and post-gate steps</figcaption>
 </figure>
-<p>The generated file is plain Python your team owns and edits:</p>
-<div class="sourceCode" id="cb1"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> factory, station</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>CONFIG <span class="op">=</span> {</span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;models&quot;</span>: {</span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;claude-code&quot;</span>: {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;cli&quot;</span>, <span class="st">&quot;cli&quot;</span>: <span class="st">&quot;claude-code&quot;</span>,</span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>                        <span class="st">&quot;model&quot;</span>: <span class="st">&quot;claude-opus-5-5&quot;</span>, <span class="st">&quot;effort&quot;</span>: <span class="st">&quot;high&quot;</span>},</span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    }</span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> notify_fleet(work):</span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    <span class="co">&quot;&quot;&quot;Notify Fleet node: report this release to the Fleet Manager.&quot;&quot;&quot;</span></span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    <span class="im">import</span> os</span>
-<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    <span class="im">import</span> uuid <span class="im">as</span> _uuid</span>
-<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    <span class="im">from</span> circuitflow.fleet <span class="im">import</span> RemoteFactory</span>
-<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>    url <span class="op">=</span> os.environ.get(<span class="st">&quot;CIRCUITFLOW_FLEET_URL&quot;</span>, <span class="st">&quot;&quot;</span>)</span>
-<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="kw">not</span> url:</span>
-<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> {<span class="st">&quot;exit&quot;</span>: <span class="st">&quot;complete&quot;</span>, <span class="st">&quot;summary&quot;</span>: <span class="st">&quot;fleet notify skipped (CIRCUITFLOW_FLEET_URL unset)&quot;</span>}</span>
-<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>    <span class="cf">try</span>:</span>
-<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>        RemoteFactory(url, os.environ.get(<span class="st">&quot;CIRCUITFLOW_FLEET_TOKEN&quot;</span>) <span class="kw">or</span> <span class="va">None</span>).report_events([{</span>
-<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;event_id&quot;</span>: <span class="bu">str</span>(_uuid.uuid4()), <span class="st">&quot;kind&quot;</span>: <span class="st">&quot;release.pr_opened&quot;</span>,</span>
-<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;release_train&quot;</span>: <span class="bu">str</span>(work.get(<span class="st">&quot;release_train&quot;</span>) <span class="kw">or</span> <span class="st">&quot;&quot;</span>),</span>
-<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;artifacts&quot;</span>: work.get(<span class="st">&quot;artifacts&quot;</span>) <span class="kw">or</span> {},</span>
-<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;ticket_id&quot;</span>: work.get(<span class="st">&quot;id&quot;</span>) <span class="kw">or</span> work.get(<span class="st">&quot;ticket_id&quot;</span>),</span>
-<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>        }])</span>
-<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>    <span class="cf">except</span> <span class="pp">Exception</span> <span class="im">as</span> exc:  <span class="co"># the release exists; the fleet catches up</span></span>
-<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> {<span class="st">&quot;exit&quot;</span>: <span class="st">&quot;complete&quot;</span>, <span class="st">&quot;summary&quot;</span>: <span class="st">&quot;fleet notify deferred: </span><span class="sc">%s</span><span class="st">&quot;</span> <span class="op">%</span> exc}</span>
-<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">&quot;exit&quot;</span>: <span class="st">&quot;complete&quot;</span>, <span class="st">&quot;summary&quot;</span>: <span class="st">&quot;fleet notified&quot;</span>}</span>
-<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a>release_factory <span class="op">=</span> factory(</span>
-<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a>    board<span class="op">=</span><span class="st">&quot;local&quot;</span>, project<span class="op">=</span><span class="st">&quot;/path/to/your-project&quot;</span>, model<span class="op">=</span><span class="st">&quot;claude-code&quot;</span>,</span>
-<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a>    queue<span class="op">=</span>{<span class="st">&quot;status&quot;</span>: <span class="st">&quot;Ready for Factory&quot;</span>, <span class="st">&quot;label&quot;</span>: <span class="st">&quot;factory-ready&quot;</span>},</span>
-<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a>    lanes<span class="op">=</span><span class="dv">3</span>, worktrees<span class="op">=</span><span class="va">True</span>,</span>
-<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a>    pipeline<span class="op">=</span>[<span class="st">&quot;plan&quot;</span>, <span class="st">&quot;build&quot;</span>, <span class="st">&quot;validate&quot;</span>, <span class="st">&quot;review&quot;</span>],</span>
-<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a>    loopbacks<span class="op">=</span>{<span class="st">&quot;validate&quot;</span>: <span class="st">&quot;build&quot;</span>, <span class="st">&quot;review&quot;</span>: <span class="st">&quot;build&quot;</span>},</span>
-<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a>    gate<span class="op">=</span><span class="st">&quot;human&quot;</span>,</span>
-<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a>    then<span class="op">=</span>[<span class="st">&quot;integrate&quot;</span>, <span class="st">&quot;deploy&quot;</span>, <span class="st">&quot;release-pr&quot;</span>, notify_fleet],</span>
-<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a>    fleet<span class="op">=</span>{<span class="st">&quot;id&quot;</span>: <span class="st">&quot;backend&quot;</span>, <span class="st">&quot;system&quot;</span>: <span class="st">&quot;backend&quot;</span>},</span>
-<span id="cb1-38"><a href="#cb1-38" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb1-39"><a href="#cb1-39" aria-hidden="true" tabindex="-1"></a>release_factory.serve()</span></code></pre></div>
-<p>Three things to notice:</p>
-<ul>
-<li><strong>Notify Fleet is a node, not a webhook you bolt on.</strong>
-Drop it after the PR step; every release it makes reports itself to the
-Fleet Manager — branch, PR link, release train — with no model call
-involved.</li>
-<li><strong><code>fleet={…}</code> is identity, not plumbing.</strong>
-The factory declares who it is (<code>id</code>, <code>system</code>,
-execution mode, peers). Connection — Fleet Manager URL and the issued
-key — is entered once on the served board’s config panel by an operator
-(see the Fleet Manager guide).</li>
-<li><strong>The file is the deployment.</strong> Run it on a laptop, a
-VM under systemd, or in a container; each factory is one long-lived
-process with its own board port. The Fleet Manager guide’s deployment
-section covers the enterprise topologies (AWS/Azure/VM/Kubernetes).</li>
-</ul>
-<h2 id="designing-the-fleet-itself">Designing the fleet itself</h2>
-<p>Draw the fleet the same way: <strong>Factory</strong> nodes for each
-plant, a <strong>Fleet Manager</strong> hub node, and typed edges
-between factories (<code>depends_on</code> — wait for it;
-<code>hands_off_to</code> — when it releases, file the follow-up there;
-<code>notifies</code> — keep it informed). The same Python button
-generates the super-factory declaration:</p>
 <div class="sourceCode" id="cb2"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> FleetManager</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>fleet <span class="op">=</span> FleetManager(</span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    name<span class="op">=</span><span class="st">&quot;Acme systems&quot;</span>,</span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    servers<span class="op">=</span>[</span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>        {<span class="st">&quot;id&quot;</span>: <span class="st">&quot;backend&quot;</span>, <span class="st">&quot;system&quot;</span>: <span class="st">&quot;backend&quot;</span>,</span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>         <span class="st">&quot;url&quot;</span>: <span class="st">&quot;https://backend-factory.corp:8000&quot;</span>, <span class="st">&quot;token_env&quot;</span>: <span class="st">&quot;BACKEND_FLEET_TOKEN&quot;</span>},</span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>        {<span class="st">&quot;id&quot;</span>: <span class="st">&quot;ios&quot;</span>, <span class="st">&quot;system&quot;</span>: <span class="st">&quot;ios&quot;</span>,</span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>         <span class="st">&quot;url&quot;</span>: os.environ.get(<span class="st">&quot;IOS_FACTORY_URL&quot;</span>, <span class="st">&quot;&quot;</span>)},</span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>        {<span class="st">&quot;id&quot;</span>: <span class="st">&quot;android&quot;</span>, <span class="st">&quot;system&quot;</span>: <span class="st">&quot;android&quot;</span>,</span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>         <span class="st">&quot;url&quot;</span>: <span class="st">&quot;https://android-factory.corp:8000&quot;</span>},</span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>    ],</span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>    flow<span class="op">=</span>{<span class="st">&quot;edges&quot;</span>: [</span>
-<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>        {<span class="st">&quot;from&quot;</span>: <span class="st">&quot;backend&quot;</span>, <span class="st">&quot;to&quot;</span>: <span class="st">&quot;ios&quot;</span>, <span class="st">&quot;kind&quot;</span>: <span class="st">&quot;hands_off_to&quot;</span>},</span>
-<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>        {<span class="st">&quot;from&quot;</span>: <span class="st">&quot;backend&quot;</span>, <span class="st">&quot;to&quot;</span>: <span class="st">&quot;android&quot;</span>, <span class="st">&quot;kind&quot;</span>: <span class="st">&quot;hands_off_to&quot;</span>},</span>
-<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>    ]},</span>
-<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>fleet.serve_ui(port<span class="op">=</span><span class="dv">8100</span>)</span></code></pre></div>
-<p>At runtime the Fleet Manager renders those peer relationships live —
-factories as nodes around the manager hub, events travelling up, pushes
-travelling down, animated only while something is actually happening.
-The Overview puts that map above <strong>Needs attention</strong>:
-everything parked in Triage, waiting at Review, offline, or awaiting
-delivery, grouped and one click from the ticket:</p>
+class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> os</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> uuid</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> factory</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.fleet <span class="im">import</span> RemoteFactory</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>CONFIG <span class="op">=</span> {</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;models&quot;</span>: {</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;claude-code&quot;</span>: {</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;provider&quot;</span>: <span class="st">&quot;cli&quot;</span>,</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;cli&quot;</span>: <span class="st">&quot;claude-code&quot;</span>,</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;model&quot;</span>: <span class="st">&quot;claude-opus-5-5&quot;</span>,</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;effort&quot;</span>: <span class="st">&quot;high&quot;</span>,</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>        },</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> notify_fleet(work: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>    <span class="co">&quot;&quot;&quot;Post-gate step: report a release PR to the Fleet Manager.&quot;&quot;&quot;</span></span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>    url <span class="op">=</span> os.environ.get(<span class="st">&quot;CIRCUITFLOW_FLEET_URL&quot;</span>, <span class="st">&quot;&quot;</span>)</span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="kw">not</span> url:</span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> {<span class="st">&quot;exit&quot;</span>: <span class="st">&quot;complete&quot;</span>, <span class="st">&quot;summary&quot;</span>: <span class="st">&quot;fleet notify skipped (CIRCUITFLOW_FLEET_URL unset)&quot;</span>}</span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>    <span class="cf">try</span>:</span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>        client <span class="op">=</span> RemoteFactory(url, os.environ.get(<span class="st">&quot;CIRCUITFLOW_FLEET_TOKEN&quot;</span>) <span class="kw">or</span> <span class="va">None</span>)</span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>        client.report_events([{</span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;event_id&quot;</span>: <span class="bu">str</span>(uuid.uuid4()),</span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;kind&quot;</span>: <span class="st">&quot;release.pr_opened&quot;</span>,</span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;release_train&quot;</span>: <span class="bu">str</span>(work.get(<span class="st">&quot;release_train&quot;</span>) <span class="kw">or</span> <span class="st">&quot;&quot;</span>),</span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;artifacts&quot;</span>: work.get(<span class="st">&quot;artifacts&quot;</span>) <span class="kw">or</span> {},</span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;ticket_id&quot;</span>: work.get(<span class="st">&quot;id&quot;</span>) <span class="kw">or</span> work.get(<span class="st">&quot;ticket_id&quot;</span>),</span>
+<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>        }])</span>
+<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a>    <span class="cf">except</span> <span class="pp">Exception</span> <span class="im">as</span> exc:</span>
+<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Local release succeeded; the Fleet Manager catches up on reconnect.</span></span>
+<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> {<span class="st">&quot;exit&quot;</span>: <span class="st">&quot;complete&quot;</span>, <span class="st">&quot;summary&quot;</span>: <span class="ss">f&quot;fleet notify deferred: </span><span class="sc">{</span>exc<span class="sc">}</span><span class="ss">&quot;</span>}</span>
+<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">&quot;exit&quot;</span>: <span class="st">&quot;complete&quot;</span>, <span class="st">&quot;summary&quot;</span>: <span class="st">&quot;fleet notified&quot;</span>}</span>
+<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a>release_factory <span class="op">=</span> factory(</span>
+<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a>    board<span class="op">=</span><span class="st">&quot;local&quot;</span>,</span>
+<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a>    project<span class="op">=</span><span class="st">&quot;/path/to/your-project&quot;</span>,</span>
+<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a>    model<span class="op">=</span><span class="st">&quot;claude-code&quot;</span>,</span>
+<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1"></a>    queue<span class="op">=</span>{<span class="st">&quot;status&quot;</span>: <span class="st">&quot;Ready for Factory&quot;</span>, <span class="st">&quot;label&quot;</span>: <span class="st">&quot;factory-ready&quot;</span>},</span>
+<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1"></a>    lanes<span class="op">=</span><span class="dv">3</span>,</span>
+<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1"></a>    worktrees<span class="op">=</span><span class="va">True</span>,</span>
+<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1"></a>    pipeline<span class="op">=</span>[<span class="st">&quot;plan&quot;</span>, <span class="st">&quot;build&quot;</span>, <span class="st">&quot;validate&quot;</span>, <span class="st">&quot;review&quot;</span>],</span>
+<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1"></a>    loopbacks<span class="op">=</span>{<span class="st">&quot;validate&quot;</span>: <span class="st">&quot;build&quot;</span>, <span class="st">&quot;review&quot;</span>: <span class="st">&quot;build&quot;</span>},</span>
+<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1"></a>    gate<span class="op">=</span><span class="st">&quot;human&quot;</span>,</span>
+<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1"></a>    then<span class="op">=</span>[<span class="st">&quot;integrate&quot;</span>, <span class="st">&quot;deploy&quot;</span>, <span class="st">&quot;release-pr&quot;</span>, notify_fleet],</span>
+<span id="cb2-49"><a href="#cb2-49" aria-hidden="true" tabindex="-1"></a>    fleet<span class="op">=</span>{<span class="st">&quot;id&quot;</span>: <span class="st">&quot;api&quot;</span>, <span class="st">&quot;system&quot;</span>: <span class="st">&quot;api&quot;</span>},</span>
+<span id="cb2-50"><a href="#cb2-50" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb2-51"><a href="#cb2-51" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-52"><a href="#cb2-52" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="va">__name__</span> <span class="op">==</span> <span class="st">&quot;__main__&quot;</span>:</span>
+<span id="cb2-53"><a href="#cb2-53" aria-hidden="true" tabindex="-1"></a>    release_factory.serve()</span></code></pre></div>
+<p>Three design details to note:</p>
+<ul>
+<li><strong><code>notify_fleet</code> is just a post-gate step:</strong>
+No model call is needed. Whenever a release PR opens, it reports the
+branch, PR link, and release train upstream.</li>
+<li><strong><code>fleet={...}</code> is identity, not
+credentials:</strong> The code declares <em>who</em> the factory is
+(<code>id</code>, <code>system</code>, posture, peers). The Fleet
+Manager URL and issued key are entered once on the board’s config panel
+or via environment variables.</li>
+<li><strong>One file, any host:</strong> Run <code>serve()</code> on a
+laptop, a VM under <code>systemd</code>, or in Kubernetes. Each factory
+is an independent Python process with its own board port (see <a
+href="enterprise.html">In production</a>).</li>
+</ul>
+<hr />
+<h2 id="defining-the-fleet-manager">Defining the Fleet Manager</h2>
+<p>The Fleet Manager declares the factories in your estate and the typed
+edges connecting them:</p>
+<ul>
+<li><code>depends_on</code> — downstream work waits until the upstream
+factory finishes.</li>
+<li><code>hands_off_to</code> — an upstream release files a follow-up
+ticket on the target factory’s board.</li>
+<li><code>notifies</code> — posts release notes or alerts to another
+factory’s trail.</li>
+</ul>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> os</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> FleetManager</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>fleet <span class="op">=</span> FleetManager(</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    name<span class="op">=</span><span class="st">&quot;Platform Engineering&quot;</span>,</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    servers<span class="op">=</span>[</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>        {</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;id&quot;</span>: <span class="st">&quot;api&quot;</span>,</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;system&quot;</span>: <span class="st">&quot;api&quot;</span>,</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;url&quot;</span>: <span class="st">&quot;https://api-factory.internal:8000&quot;</span>,</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;token_env&quot;</span>: <span class="st">&quot;API_FLEET_TOKEN&quot;</span>,</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>        },</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>        {</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;id&quot;</span>: <span class="st">&quot;web&quot;</span>,</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;system&quot;</span>: <span class="st">&quot;web&quot;</span>,</span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;url&quot;</span>: os.environ.get(<span class="st">&quot;WEB_FACTORY_URL&quot;</span>, <span class="st">&quot;&quot;</span>),</span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>        },</span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>        {</span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;id&quot;</span>: <span class="st">&quot;qa&quot;</span>,</span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;system&quot;</span>: <span class="st">&quot;qa&quot;</span>,</span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;url&quot;</span>: <span class="st">&quot;https://qa-factory.internal:8000&quot;</span>,</span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a>        },</span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a>    ],</span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a>    flow<span class="op">=</span>{</span>
+<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;edges&quot;</span>: [</span>
+<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a>            {<span class="st">&quot;from&quot;</span>: <span class="st">&quot;api&quot;</span>, <span class="st">&quot;to&quot;</span>: <span class="st">&quot;web&quot;</span>, <span class="st">&quot;kind&quot;</span>: <span class="st">&quot;hands_off_to&quot;</span>},</span>
+<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a>            {<span class="st">&quot;from&quot;</span>: <span class="st">&quot;web&quot;</span>, <span class="st">&quot;to&quot;</span>: <span class="st">&quot;qa&quot;</span>, <span class="st">&quot;kind&quot;</span>: <span class="st">&quot;hands_off_to&quot;</span>},</span>
+<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a>        ]</span>
+<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1"></a>    },</span>
+<span id="cb3-30"><a href="#cb3-30" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb3-31"><a href="#cb3-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-32"><a href="#cb3-32" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="va">__name__</span> <span class="op">==</span> <span class="st">&quot;__main__&quot;</span>:</span>
+<span id="cb3-33"><a href="#cb3-33" aria-hidden="true" tabindex="-1"></a>    fleet.serve_ui(port<span class="op">=</span><span class="dv">8100</span>)</span></code></pre></div>
+<p>At runtime, the <strong>Overview</strong> page turns this declaration
+into a live topology map above <strong>Needs attention</strong>—a single
+inbox of every ticket parked in Review or Triage, offline factories, and
+pending deliveries across your estate:</p>
 <figure>
 <img src="assets/fleet-overview.png"
-alt="The Fleet Manager Overview: the fleet map — factories around the manager hub — above the grouped Needs attention list" />
-<figcaption aria-hidden="true">The Fleet Manager Overview: the fleet map
-— factories around the manager hub — above the grouped Needs attention
-list</figcaption>
+alt="Fleet Manager Overview showing factories around the manager hub and the Needs attention queue" />
+<figcaption aria-hidden="true">Fleet Manager Overview showing factories
+around the manager hub and the Needs attention queue</figcaption>
 </figure>
-<h2 id="the-boards-you-will-live-in">The boards you will live in</h2>
-<p><strong>A factory board</strong> (each factory serves its own;
-Circuitry’s editor board is the same board):</p>
+<hr />
+<h2 id="the-views-you-work-in">The views you work in</h2>
+<h3 id="factory-board-single-team">1. Factory board (single team)</h3>
+<p>Each factory serves its own ticket board (matching Circuitry Studio’s
+board). Teams curate <strong>Specs</strong> and
+<strong>Backlog</strong>, drag cards into <strong>Queued</strong>, and
+approve work in <strong>Review</strong>:</p>
 <figure>
 <img src="assets/served-board.png"
-alt="The served factory board: Specs, Issues, Jira, Backlog, Triage, Queued, In Progress, Review, Approved, Shipped" />
-<figcaption aria-hidden="true">The served factory board: Specs, Issues,
-Jira, Backlog, Triage, Queued, In Progress, Review, Approved,
-Shipped</figcaption>
+alt="Served factory board showing Specs, Issues, Jira, Backlog, Triage, Queued, In Progress, Review, Approved, and Shipped lanes" />
+<figcaption aria-hidden="true">Served factory board showing Specs,
+Issues, Jira, Backlog, Triage, Queued, In Progress, Review, Approved,
+and Shipped lanes</figcaption>
 </figure>
-<p><strong>The Fleet Manager Board</strong> — the cross-factory working
-surface: every factory’s tickets in one lane view, colour-coded by
-factory, with the route row above it and a detail drawer on click (edit,
-flag, move, comment, route, trail):</p>
+<h3 id="fleet-manager-board-cross-team">2. Fleet Manager Board
+(cross-team)</h3>
+<p>The Fleet Manager provides two distinct board views:</p>
+<ul>
+<li><strong>Board:</strong> Shows tickets from <em>every</em> factory in
+one color-coded lane view. Drag a card across lanes to update its
+factory, or drop it onto a factory in the route row above to hand it
+off.</li>
+<li><strong>Specs &amp; backlog:</strong> The Fleet Manager’s
+<em>own</em> board for programme-level specs, release-coordination
+tickets, and items queued for filing into downstream factories.</li>
+</ul>
 <figure>
 <img src="assets/fleet-board.png"
-alt="The Fleet Manager Board: every factory’s tickets in one lane view, colour-coded by factory, route row above, filter and drawer controls" />
-<figcaption aria-hidden="true">The Fleet Manager Board: every factory’s
-tickets in one lane view, colour-coded by factory, route row above,
-filter and drawer controls</figcaption>
+alt="Fleet Manager Board showing color-coded tickets across factories and the routing bar" />
+<figcaption aria-hidden="true">Fleet Manager Board showing color-coded
+tickets across factories and the routing bar</figcaption>
 </figure>
-<p>Two surfaces deserve naming, because they are easy to confuse:</p>
-<ul>
-<li><strong>Specs &amp; backlog</strong> is the Fleet Manager’s
-<em>own</em> board: the manager’s specs, release-coordination tickets,
-and decisions, plus the filing queue of items waiting to reach a
-factory. It works like any factory board (drag, edit, gate) because the
-manager is one.</li>
-<li><strong>Board</strong> is where the estate is worked: drag a card
-between lanes to move it on its own factory, drop it on a factory in the
-route row to send it there — into a manned team’s Triage, into an
-autonomous factory’s Backlog, or as a handoff proposal onto another
-factory’s ticket.</li>
-</ul>
-<p><strong>The Design page</strong> draws the architecture itself: the
-configured flow and the declared review relationships, in the Circuitry
-node language, with the grants still waiting on a receiver listed below
-the graph. It pairs with the declaration that produces it — the Fleet
-canvas’s generated manager, edges carrying their trigger and deploy
-tags:</p>
+<h3 id="fleet-design-relationships-and-review-gates">3. Fleet Design
+(relationships and review gates)</h3>
+<p>The <strong>Design</strong> page visualizes your configured fleet
+flow, active peer <strong>review</strong> relationships (highlighted in
+amber), and pending review grants:</p>
 <figure>
 <img src="assets/fleet-design.png"
-alt="The Fleet Manager Design page: the hub-and-spoke fleet graph with the peers’ configured relationships — review lanes in amber — above the list of grants awaiting a receiver" />
-<figcaption aria-hidden="true">The Fleet Manager Design page: the
-hub-and-spoke fleet graph with the peers’ configured relationships —
-review lanes in amber — above the list of grants awaiting a
-receiver</figcaption>
+alt="Fleet Manager Design page showing hub-and-spoke relationships and pending review grants" />
+<figcaption aria-hidden="true">Fleet Manager Design page showing
+hub-and-spoke relationships and pending review grants</figcaption>
 </figure>
-<div class="sourceCode" id="cb3"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>fleet <span class="op">=</span> FleetManager(</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    name<span class="op">=</span><span class="st">&quot;Acme systems&quot;</span>,</span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    servers<span class="op">=</span>[{<span class="st">&quot;id&quot;</span>: <span class="st">&quot;backend&quot;</span>, <span class="st">&quot;url&quot;</span>: os.environ.get(<span class="st">&quot;BACKEND_FACTORY_URL&quot;</span>, <span class="st">&quot;&quot;</span>)},</span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>             {<span class="st">&quot;id&quot;</span>: <span class="st">&quot;ios&quot;</span>, <span class="st">&quot;url&quot;</span>: os.environ.get(<span class="st">&quot;IOS_FACTORY_URL&quot;</span>, <span class="st">&quot;&quot;</span>)}],</span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    flow<span class="op">=</span>{<span class="st">&quot;edges&quot;</span>: [</span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>        {<span class="st">&quot;from&quot;</span>: <span class="st">&quot;backend&quot;</span>, <span class="st">&quot;to&quot;</span>: <span class="st">&quot;ios&quot;</span>, <span class="st">&quot;kind&quot;</span>: <span class="st">&quot;hands_off_to&quot;</span>,</span>
-<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>         <span class="st">&quot;on&quot;</span>: <span class="st">&quot;release.*&quot;</span>, <span class="st">&quot;deploy&quot;</span>: [<span class="st">&quot;staging&quot;</span>]},</span>
-<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    ]},</span>
-<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
-<p>and, inside the sending factory’s canvas, the <strong>Send for
-review</strong> node compiles to a real station — the walk finishes, the
-ticket parks for the peer’s grant, and the grant releases the release
-then-steps:</p>
+<p>You can attach trigger and deploy metadata to fleet edges, and use
+<code>send_for_review_station</code> inside a sending factory to pause
+release steps until a peer grants approval:</p>
 <div class="sourceCode" id="cb4"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> send_for_review(work):</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    <span class="im">from</span> circuitflow.fleet <span class="im">import</span> send_for_review_station</span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> send_for_review_station(<span class="st">&quot;circuitflow:ios&quot;</span>, lane<span class="op">=</span><span class="st">&quot;API review&quot;</span>)(work)</span></code></pre></div>
-<p>The code is the contract both ways: the reader parses a generated
-<code>FleetManager(…)</code> — or a factory’s
-<code>fleet={peers, relationships, deploy}</code> — back into the same
-canvas shapes, so peers, relationships and deploy targets survive a
-canvas → code → canvas round trip, in every dialect.</p>
-<h2 id="scenarios-five-ways-companies-actually-run-this">Scenarios: five
-ways companies actually run this</h2>
-<h3 id="solo-developer-one-factory-no-fleet-manager">1. Solo developer,
-one factory, no Fleet Manager</h3>
-<p>One dev, one factory, one custom lane named after the release
-(<code>board</code> → custom list <code>2.0</code>). They drag spec
-tickets into the lane, queue them when ready, and work the gate. The
-Fleet Manager adds nothing at this scale — which is fine; factories are
-valuable alone. Add the Fleet Manager when a second team or a second
-platform appears.</p>
-<h3 id="cto-release-planning-staggered-epic">2. CTO release planning
-(staggered epic)</h3>
-<p>Priya creates the epic under Releases — description, acceptance,
-per-factory slices (<code>backend → API v3</code>,
-<code>ios → 2.0</code>, <code>android → 1.4 parity</code>). She defines
-a <strong>lane shape</strong> (“every factory grows a lane named for its
-version”) and pushes it; each factory board gains its lane under its
-local name. iOS races ahead; Android joins the epic at <em>planning</em>
-stage weeks later. Nothing is in lockstep except the edges that
-genuinely order work (the API contract). Her C-level view is the epic:
-stage per factory, blockers, decisions awaiting her gate.</p>
-<h3 id="backend-first-fan-out">3. Backend-first fan-out</h3>
-<p>Backend’s factory pushes its branch and opens the PR; its Notify
-Fleet node reports the release. The Fleet Manager’s flow fans out: iOS
-and Android each receive a filed ticket in their release lane — when
-<em>they</em> are ready to pick it up, each on its own cadence. The
-epic’s coordination ticket (on her Specs &amp; backlog board) tracks the
-train until every slice reports done, then lands in Review for Priya’s
-gate.</p>
-<h3 id="manned-team-coordination">4. Manned-team coordination</h3>
-<p>The iOS factory is manned by developers, so its Triage lane is a
-human assignment queue, not a failure lane. Priya drags an issue there
-from the Board; it arrives as a ticket reporting her as the reporter,
-awaiting acknowledgement. Unacknowledged assignments resurface in her
-Attention queue. The factory’s plant does not claim manned Triage work —
-humans do, visibly.</p>
-<h3 id="device-qa-gate-outsourced-testing">5. Device QA gate (outsourced
-testing)</h3>
-<p>The QA factory is a separate deployment run by the test team:
-pipeline <code>Intake → Validate → Gate</code>, brief = the device test
-protocol (devices, OS versions, build under test, acceptance script).
-The flow routes each release slice to it automatically
-(<code>ios 2.0 slice → qa</code>). Testers work tickets on
-<em>their</em> board and exit with a QA report — verdict per acceptance
-line, evidence attached. <strong>Pass:</strong> the epic slice advances
-(tested → ready to commit). <strong>Fail:</strong> the finding is filed
-both back to the origin factory’s Triage (fix it) and onto the epic
-(stage reverts, Priya sees it at her gate) — and the release does not
-commit until QA passes. When Priya tests personally instead, the same
-pattern shrinks to a QA lane on her own board; the standalone QA factory
-is for when testers are other people.</p>
-<h2 id="sharing-specs-who-writes-what-where">Sharing specs: who writes
-what, where</h2>
+class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> os</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> FleetManager</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.fleet <span class="im">import</span> send_for_review_station</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>fleet <span class="op">=</span> FleetManager(</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    name<span class="op">=</span><span class="st">&quot;Platform Engineering&quot;</span>,</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>    servers<span class="op">=</span>[</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>        {<span class="st">&quot;id&quot;</span>: <span class="st">&quot;api&quot;</span>, <span class="st">&quot;url&quot;</span>: os.environ.get(<span class="st">&quot;API_FACTORY_URL&quot;</span>, <span class="st">&quot;&quot;</span>)},</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>        {<span class="st">&quot;id&quot;</span>: <span class="st">&quot;web&quot;</span>, <span class="st">&quot;url&quot;</span>: os.environ.get(<span class="st">&quot;WEB_FACTORY_URL&quot;</span>, <span class="st">&quot;&quot;</span>)},</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>    ],</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>    flow<span class="op">=</span>{</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;edges&quot;</span>: [</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>            {</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;from&quot;</span>: <span class="st">&quot;api&quot;</span>,</span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;to&quot;</span>: <span class="st">&quot;web&quot;</span>,</span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;kind&quot;</span>: <span class="st">&quot;hands_off_to&quot;</span>,</span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;on&quot;</span>: <span class="st">&quot;release.*&quot;</span>,</span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;deploy&quot;</span>: [<span class="st">&quot;staging&quot;</span>],</span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>            },</span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>        ]</span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a>    },</span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> send_for_review(work: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> send_for_review_station(<span class="st">&quot;circuitflow:web&quot;</span>, lane<span class="op">=</span><span class="st">&quot;API review&quot;</span>)(work)</span></code></pre></div>
+<p>Whether you edit this Python by hand or draw it in Circuitry Studio,
+the file is the single source of truth—peers, relationships, and deploy
+targets round-trip cleanly between code and canvas.</p>
+<hr />
+<h2 id="five-common-sdlc-patterns">Five common SDLC patterns</h2>
+<h3 id="solo-developer-single-factory">1. Solo developer, single
+factory</h3>
 <ul>
-<li><strong>The manager/architect</strong> owns epics (Releases) and
-cross-factory specs (Specs &amp; backlog). These are the programme’s
-source of truth.</li>
-<li><strong>A dev manning a station</strong> can author a spec in their
-own factory to craft a feature; it starts local and is <strong>shared
-up</strong> to the epic when ready (provenance keeps the author/factory
-attached). Other factories see that it exists and what it decided.</li>
-<li><strong>Per-factory slices</strong> are derived tickets: when a spec
-is assigned to a factory, it files into that factory’s backlog/release
-lane with a link back to the epic — each team then splits and runs it
-their way.</li>
+<li><strong>Setup:</strong> One local factory, no Fleet Manager, and a
+custom release lane (e.g., <code>2.0</code>).</li>
+<li><strong>How it works:</strong> Drag specs into the lane, move ready
+cards to Queued, and approve finished builds at the gate. Add the Fleet
+Manager only when a second team or platform enters the picture.</li>
 </ul>
-<p>The rule of thumb: <strong>epics and specs flow down and across;
-tickets and reports flow back up.</strong> Lanes are local; epics are
-shared.</p>
-<h2 id="release-lifecycle-per-slice">Release lifecycle per slice</h2>
-<p><code>planning → building → PR/gate → QA → integrated → done</code></p>
-<p>Each factory slice walks it at its own pace. The gates that matter
-cross-factory are the peer relationships: a slice cannot start its
-client work before the API slice’s PR event; a release cannot commit
-before its QA slice reports pass. Everything else is local autonomy.</p>
-<h2 id="security-and-topology-summary">Security and topology
-(summary)</h2>
-<p>One key per factory, issued by the Fleet Manager, used in both
-directions (reporting up, scoped actions down), revocable per factory;
-humans keep their own board logins, and actions through the Fleet
-Manager carry the human’s identity onto the factory’s trail. Factories
-that are offline (laptop-hosted, behind NAT) participate by polling:
-events queue locally and reconcile with deduplication on reconnect, so a
-factory going down never loses work or blocks the fleet. Full detail in
-the <a href="fleet.html#security-model-in-one-paragraph">Fleet Manager
-guide</a> and <a href="enterprise.html">Fleet deployment</a>.</p>
+<h3 id="staggered-cross-service-epic">2. Staggered cross-service
+epic</h3>
+<ul>
+<li><strong>Setup:</strong> An engineering lead defines one epic under
+<strong>Releases</strong> with per-factory slices (for example,
+<code>api → v3</code>, <code>web → 2.0</code>, <code>docs → 2.0</code>)
+and pushes a shared lane shape to every board.</li>
+<li><strong>How it works:</strong> Teams move at their own pace—one
+service can start weeks before another—while <code>depends_on</code>
+edges enforce real prerequisites like API contracts. Leadership tracks
+slice progress and blockers from one epic view.</li>
+</ul>
+<h3 id="upstream-first-release-fan-out">3. Upstream-first release
+fan-out</h3>
+<ul>
+<li><strong>Setup:</strong> A <code>hands_off_to</code> edge from an
+upstream factory (e.g., <code>api</code>) to downstream consumer
+factories (e.g., <code>web</code> and <code>cli</code>).</li>
+<li><strong>How it works:</strong> When the upstream factory opens its
+release PR, <code>notify_fleet</code> triggers the Fleet Manager to file
+follow-up tickets into each downstream factory’s release lane. Once
+every slice reports done, the coordination ticket lands in
+<strong>Review</strong> for final sign-off.</li>
+</ul>
+<h3 id="manned-team-task-routing">4. Manned-team task routing</h3>
+<ul>
+<li><strong>Setup:</strong> A team-operated factory configured as
+<strong>manned</strong>, where <strong>Triage</strong> is the team’s
+human assignment inbox.</li>
+<li><strong>How it works:</strong> A lead routes an issue from the Fleet
+Board into that factory. It arrives in the team’s Triage lane attributed
+to the sender and stays highlighted in <strong>Needs attention</strong>
+until someone acknowledges and claims it.</li>
+</ul>
+<h3 id="dedicated-qa-device-lab-gate">5. Dedicated QA / device-lab
+gate</h3>
+<ul>
+<li><strong>Setup:</strong> A standalone <strong>QA factory</strong>
+(<code>Intake → Validate → Review gate</code>) operated by internal
+testers or an outsourced device lab, using a device test protocol as its
+brief.</li>
+<li><strong>How it works:</strong> Release slices route to QA
+automatically. Testers run checks on real devices and submit a verdict
+with evidence:
+<ul>
+<li><strong>Pass:</strong> The epic slice advances to <em>ready to
+commit</em>.</li>
+<li><strong>Fail:</strong> Findings file back to the origin factory’s
+<strong>Triage</strong> and block the release until re-tested.</li>
+</ul></li>
+</ul>
+<p><em>(If you test everything yourself, skip the standalone QA factory
+and add a QA lane to your own board instead.)</em></p>
+<hr />
+<h2 id="ownership-and-release-lifecycle">Ownership and release
+lifecycle</h2>
+<p>Follow one rule of thumb for specs and tickets across a fleet:</p>
+<blockquote>
+<p><strong>Epics and cross-team specs flow down and across; tickets and
+status reports flow back up.</strong></p>
+</blockquote>
+<ul>
+<li><strong>Programme specs &amp; epics</strong> live in the Fleet
+Manager (<code>Releases</code> and
+<code>Specs &amp; backlog</code>).</li>
+<li><strong>Local specs</strong> authored inside a team factory can be
+shared up to an epic with full author provenance.</li>
+<li><strong>Per-factory slices</strong> are derived tickets linked back
+to the parent epic; each team splits and executes them locally.</li>
+</ul>
+<p>Every slice moves independently through the same lifecycle:</p>
+<pre class="text"><code>planning → building → PR / gate → QA → integrated → done</code></pre>
+<p>Only declared peer gates (such as waiting for an upstream API PR or a
+QA pass) synchronize teams; everything else stays autonomous.</p>
+<hr />
+<h2 id="security-resilience-at-a-glance">Security &amp; resilience at a
+glance</h2>
+<ul>
+<li><strong>Scoped machine keys:</strong> The Fleet Manager issues one
+TLS-authenticated, revocable key per factory. Disconnected factories
+keep running locally and never expose their internal config or human UI
+through the fleet key.</li>
+<li><strong>Attributed human actions:</strong> Every action taken
+through the Fleet Manager carries the human operator’s identity onto the
+destination ticket’s trail.</li>
+<li><strong>Offline-tolerant sync:</strong> Factories poll outbound over
+HTTPS, so laptops and NATed runners work seamlessly. Events queue
+locally when either side is offline and deduplicate on reconnect.</li>
+</ul>
+<p>For full security and deployment details, see the <a
+href="fleet.html#security-model-in-one-paragraph">Fleet Manager guide</a>
+and <a href="enterprise.html">In production</a>.</p>
+<hr />
 <h2 id="where-to-go-next">Where to go next</h2>
 <ul>
-<li>Operating the Fleet Manager day to day (keys, permissions, board
-semantics): <a href="fleet.html">Fleet Manager</a>.</li>
-<li>Designing one factory: <a href="factory.html">Factory</a> · <a
-href="board.html">The board</a>.</li>
-<li>Hosting in production (AWS/Azure/VM/Kubernetes, secrets, health): <a
-href="enterprise.html">In production</a>.</li>
+<li><strong>Operate the Fleet Manager:</strong> Keys, permissions,
+console pages, and infra topologies → <a href="fleet.html">Fleet
+Manager</a></li>
+<li><strong>Build a single factory:</strong> Plant setup, stations, and
+board lifecycle → <a href="factory.html">Factory</a> · <a
+href="board.html">The board</a> · <a href="examples.html">Examples</a></li>
+<li><strong>Run in production:</strong> Auth, run records, schedules,
+and cloud deployment → <a href="enterprise.html">In production</a></li>
 </ul>
 
 </main>

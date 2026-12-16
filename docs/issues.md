@@ -1,7 +1,5 @@
 # Jira and GitHub issue tracking
 
-> [Docs](README.md) · [Tutorial](tutorial.md) · [API](api.md) · [Models](models.md) · [Agents](agents.md) · [Harness](harness.md) · [Knowledge](knowledge.md) · [Procedures](procedures.md) · [Flows](flows.md) · [Factory](factory.md) · [Board](board.md) · [Issues](issues.md)
-
 
 In Circuitry, connect a tracker and its open issues appear in their
 own lane on the board — **Issues** for GitHub, **Jira** for Jira —
@@ -14,9 +12,9 @@ values win per key):
 
 ```python
 factory(
-    board="local", board_project="ORB", project="/path/to/your-project",
-    github={"enabled": True, "repo": "orbitly/platform", "pollSeconds": 60},
-    jira={"enabled": True, "site": "orbitly.atlassian.net", "project": "ORB",
+    board="local", board_project="PROJ", project="/path/to/your-project",
+    github={"enabled": True, "repo": "your-org/your-repo", "pollSeconds": 60},
+    jira={"enabled": True, "site": "your-org.atlassian.net", "project": "PROJ",
           "type": "Story", "statusMap": {"claimed": "In Progress"},
           "watchStatuses": ["To Do", "In Progress"]},
 )
@@ -32,7 +30,7 @@ Open the board's gear (factory config) → **Issue tracking**:
   into the one lane), and set the poll interval. Public repos sync
   unauthenticated; private repos use your `gh` token.
 - **Jira** — enable the lane and set the **site** (e.g.
-  `acme.atlassian.net`), **project** key (e.g. `ORB`), issue **type**, the
+  `your-org.atlassian.net`), **project** key (e.g. `PROJ`), issue **type**, the
   statuses a claimed/in-progress ticket moves the issue to, and the
   **watch statuses** to mirror.
 
@@ -43,9 +41,9 @@ the panel edits (panel values win per key):
 
 ```python
 factory(
-    board="local", board_project="ORB", project="/path/to/your-project",   # your own board object when running headless
-    github={"enabled": True, "repo": "orbitly/platform", "pollSeconds": 60},
-    jira={"enabled": True, "site": "orbitly.atlassian.net", "project": "ORB",
+    board="local", board_project="PROJ", project="/path/to/your-project",   # your own board object when running headless
+    github={"enabled": True, "repo": "your-org/your-repo", "pollSeconds": 60},
+    jira={"enabled": True, "site": "your-org.atlassian.net", "project": "PROJ",
           "type": "Story", "statusMap": {"claimed": "In Progress"},
           "watchStatuses": ["To Do", "In Progress"]},
 )

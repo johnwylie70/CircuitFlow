@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tutorial: your first factory — CircuitFlow docs</title>
+<title>Tutorial: getting started — CircuitFlow docs</title>
 <link rel="icon" href="assets/logo-white.png">
 <style>
 *{box-sizing:border-box} html,body{height:100%}
@@ -45,19 +45,20 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <nav>
 <a href="index.html">Docs home</a>
 <h3>Getting started</h3>
-<a href="tutorial.html" class="on" aria-current="page">Tutorial: your first factory</a>
+<a href="tutorial.html" class="on" aria-current="page">Tutorial: getting started</a>
 <a href="examples.html">Examples</a>
 <h3>Software factory</h3>
 <a href="factory.html">Factory</a>
 <a href="board.html">The board</a>
 <a href="issues.html">Jira and GitHub issues</a>
-<a href="fleet.html">Fleet Manager</a>
 <a href="fleet-design.html">Fleet design & SDLC</a>
+<a href="fleet.html">Fleet Manager</a>
 <h3>Agents and workflows</h3>
 <a href="agents.html">Agents</a>
 <a href="harness.html">Harness</a>
 <a href="voice.html">Voice</a>
 <a href="flows.html">Flows</a>
+<a href="dialects.html">Framework dialects</a>
 <a href="procedures.html">Procedures</a>
 <a href="nodes.html">Node functions</a>
 <h3>Models and knowledge</h3>
@@ -78,202 +79,175 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 </nav>
 </aside>
 <main>
-<h1 id="tutorial-your-first-factory">Tutorial: your first factory</h1>
-<blockquote>
-<p><a href="index.html">Docs</a> · <a href="tutorial.html">Tutorial</a> ·
-<a href="api.html">API</a> · <a href="models.html">Models</a> · <a
-href="agents.html">Agents</a> · <a href="harness.html">Harness</a> · <a
-href="knowledge.html">Knowledge</a> · <a
-href="procedures.html">Procedures</a> · <a href="flows.html">Flows</a> · <a
-href="factory.html">Factory</a> · <a href="board.html">Board</a> · <a
-href="issues.html">Issues</a></p>
-</blockquote>
-<p>In principle the setup is all simple: one file, a board, a pipeline,
-a gate, and <code>serve()</code>. This tutorial leads with that setup,
-shows the board it produces as the result, and explains the pipeline as
-the node workflow it is — then walks each piece in order.</p>
-<figure>
-<img src="assets/served-board.png"
-alt="The served ticket board — the result of the setup: Specs, Backlog, Triage, Queued, In Progress, Review, Approved and Shipped lanes" />
-<figcaption aria-hidden="true">The served ticket board — the result of
-the setup: Specs, Backlog, Triage, Queued, In Progress, Review, Approved
-and Shipped lanes</figcaption>
-</figure>
-<p>That board is the whole setup’s result. Its lanes are defined in its
-own setup — the gear opens the config panel: project folder, models,
-<strong>Lanes</strong> (where the defined, custom lanes are added),
-house rules and test strategies — and every card carries its history on
-its trail.</p>
-<p>The pipeline behind the board is a workflow of nodes: stations wired
-between intake and a human gate.</p>
-<figure>
-<img src="assets/release-factory.png"
-alt="The release factory drawn on a canvas — stations wired in a loop between intake and a human gate" />
-<figcaption aria-hidden="true">The release factory drawn on a canvas —
-stations wired in a loop between intake and a human gate</figcaption>
-</figure>
-<p>Alternatively, you can design in Circuitry Studio and it will
-generate the code: a factory doc in the editor holds the workflow as
-nodes, and the generator writes exactly the file below — two-way, so
-editing in the code editor moves the diagram and the other way
-round.</p>
-<h2 id="the-whole-setup-in-one-look">1. The whole setup in one look</h2>
+<h1 id="tutorial-getting-started">Tutorial: getting started</h1>
+<p>CircuitFlow lets you start with plain Python functions and
+progressively add AI agents, coding harnesses, and full automated
+factories as your needs grow.</p>
+<p>By the end of this guide, you will:</p>
+<ol type="1">
+<li>Build and trace a plain-Python <code>@flow</code></li>
+<li>Add an <code>@agent</code> step with a Python tool</li>
+<li>Understand when to step up to a <code>@harness</code> or a
+<code>factory</code></li>
+</ol>
+<hr />
+<h2 id="install-circuitflow">1. Install CircuitFlow</h2>
+<p>Requires <strong>Python 3.9 or newer</strong>. The core library uses
+the Python standard library only:</p>
 <div class="sourceCode" id="cb1"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> factory</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>release_factory <span class="op">=</span> factory(</span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    board<span class="op">=</span><span class="st">&quot;local&quot;</span>, project<span class="op">=</span><span class="st">&quot;/path/to/your-project&quot;</span>, model<span class="op">=</span><span class="st">&quot;claude-code&quot;</span>,</span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    queue<span class="op">=</span>{<span class="st">&quot;status&quot;</span>: <span class="st">&quot;Ready for Factory&quot;</span>, <span class="st">&quot;label&quot;</span>: <span class="st">&quot;factory-ready&quot;</span>},</span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    lanes<span class="op">=</span><span class="dv">2</span>, worktrees<span class="op">=</span><span class="va">True</span>,</span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    pipeline<span class="op">=</span>[<span class="st">&quot;plan&quot;</span>, <span class="st">&quot;build&quot;</span>, <span class="st">&quot;validate&quot;</span>, <span class="st">&quot;review&quot;</span>],</span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    loopbacks<span class="op">=</span>{<span class="st">&quot;validate&quot;</span>: <span class="st">&quot;build&quot;</span>, <span class="st">&quot;review&quot;</span>: <span class="st">&quot;build&quot;</span>},</span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    gate<span class="op">=</span><span class="st">&quot;human&quot;</span>,</span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    then<span class="op">=</span>[<span class="st">&quot;integrate&quot;</span>, <span class="st">&quot;deploy&quot;</span>, <span class="st">&quot;release-pr&quot;</span>],</span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="va">__name__</span> <span class="op">==</span> <span class="st">&quot;__main__&quot;</span>:</span>
-<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    release_factory.serve(port<span class="op">=</span><span class="dv">8765</span>)   <span class="co"># the board in your browser</span></span></code></pre></div>
-<p>Five moves: a board to read work from, a project and model to work
-in, a pipeline of stations, a human gate before release, and
-<code>serve()</code> — which puts the board above in your browser. The
-sections below add the pieces one at a time to one file,
-<code>my_factory.py</code>.</p>
-<h2 id="put-work-on-the-board">2. Put work on the board</h2>
-<p>A factory reads tickets from a board. The local board is a sqlite
-file in your project folder — no server to run, nothing to sign up
-for.</p>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow</span></code></pre></div>
+<hr />
+<h2 id="your-first-flow">2. Your first <code>@flow</code></h2>
+<p>A flow is an ordinary Python function marked with <code>@flow</code>.
+Calls are steps, <code>if</code> statements are branches,
+<code>for</code> loops iterate, and <code>return</code> ends
+execution.</p>
+<p>Create <code>triage.py</code>:</p>
 <div class="sourceCode" id="cb2"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.board <span class="im">import</span> SqliteBoard</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> flow</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>board <span class="op">=</span> SqliteBoard(<span class="st">&quot;.circuitflow/board.sqlite3&quot;</span>)</span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>board.add({</span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;id&quot;</span>: <span class="st">&quot;WEB-1&quot;</span>, <span class="st">&quot;title&quot;</span>: <span class="st">&quot;Export CSV includes hidden columns&quot;</span>,</span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;status&quot;</span>: <span class="st">&quot;Ready for Factory&quot;</span>, <span class="st">&quot;labels&quot;</span>: [<span class="st">&quot;factory-ready&quot;</span>],</span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div>
-<p>Three fields do the ordering work from here on:
-<code>depends_on</code> lists ticket ids that must be done before this
-one is claimed, <code>parent_id</code> links a ticket to the spec it was
-split from, and <code>order</code> is its position in its lane (dragging
-on the board stamps it; Queued claims follow it). The manager reads all
-three deterministically — and where they’re missing, it judges with AI
-instead (see <a href="factory.html#the-manager">Factory</a>).</p>
-<p>Larger work starts as a <strong>spec</strong> — abstract, never
-naming files — with a <code>lands_as</code> mode saying how it lands:
-<code>"shared"</code> (default; builds in your checkout alongside other
-work), <code>"branch"</code> (its own branch/worktree, merges alone when
-done — a complete epic), or <code>"experimental"</code> (an isolated
-spike that never merges until you promote it):</p>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> load_ticket(ticket_id: <span class="bu">int</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">&quot;id&quot;</span>: ticket_id, <span class="st">&quot;title&quot;</span>: <span class="st">&quot;Checkout is down&quot;</span>, <span class="st">&quot;priority&quot;</span>: <span class="dv">3</span>}</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> page_oncall(ticket: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="op">**</span>ticket, <span class="st">&quot;action&quot;</span>: <span class="st">&quot;paged-oncall&quot;</span>, <span class="st">&quot;severity&quot;</span>: <span class="st">&quot;urgent&quot;</span>}</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> queue(ticket: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="op">**</span>ticket, <span class="st">&quot;action&quot;</span>: <span class="st">&quot;queued&quot;</span>, <span class="st">&quot;severity&quot;</span>: <span class="st">&quot;normal&quot;</span>}</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a><span class="at">@flow</span></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> triage(<span class="bu">input</span>: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>    ticket <span class="op">=</span> load_ticket(<span class="bu">input</span>[<span class="st">&quot;ticket_id&quot;</span>])</span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> ticket[<span class="st">&quot;priority&quot;</span>] <span class="op">&gt;=</span> <span class="dv">3</span>:</span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> page_oncall(ticket)</span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> queue(ticket)</span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="va">__name__</span> <span class="op">==</span> <span class="st">&quot;__main__&quot;</span>:</span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(triage({<span class="st">&quot;ticket_id&quot;</span>: <span class="dv">7</span>}))</span></code></pre></div>
+<p>You can run it directly as Python, or launch it with the CLI to
+stream live events and record the run:</p>
 <div class="sourceCode" id="cb3"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>board.add({</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;id&quot;</span>: <span class="st">&quot;SPEC-1&quot;</span>, <span class="st">&quot;title&quot;</span>: <span class="st">&quot;Dark mode toggle&quot;</span>, <span class="st">&quot;kind&quot;</span>: <span class="st">&quot;spec&quot;</span>,</span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;list&quot;</span>: <span class="st">&quot;Specs&quot;</span>, <span class="st">&quot;state&quot;</span>: <span class="st">&quot;queued&quot;</span>, <span class="st">&quot;lands_as&quot;</span>: <span class="st">&quot;shared&quot;</span>,</span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;notes&quot;</span>: <span class="st">&quot;Goal</span><span class="ch">\n</span><span class="st">- a theme toggle</span><span class="ch">\n\n</span><span class="st">Done when</span><span class="ch">\n</span><span class="st">- the toggle switches the theme&quot;</span>,</span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div>
-<p>A small spec can run as one ticket; a big one splits from the served
-board’s <strong>Create backlog tickets</strong> action into ordered
-Backlog jobs. Drag tickets to <strong>Queued</strong> to let the plant
-pick them up. When a station hits a roadblock, the work manager absorbs
-it first — only decisions that need you reach Triage, with the manager’s
-question attached.</p>
-<h2 id="pick-the-model-the-stations-will-use">3. Pick the model the
-stations will use</h2>
-<p>Ask each CLI what it accepts, then bind it. (The probe section in <a
-href="models.html">Models</a> has the ten-line program;
-<code>claude-opus-5-5</code> at <code>high</code> effort is the
-configuration used here.)</p>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> triage.py</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> run triage.py <span class="at">--input</span> <span class="st">&#39;{&quot;ticket_id&quot;: 7}&#39;</span></span></code></pre></div>
+<p>Inspect recorded runs afterward:</p>
 <div class="sourceCode" id="cb4"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>CONFIG <span class="op">=</span> {</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;models&quot;</span>: {</span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;claude-code&quot;</span>: {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;cli&quot;</span>, <span class="st">&quot;cli&quot;</span>: <span class="st">&quot;claude-code&quot;</span>,</span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>                        <span class="st">&quot;model&quot;</span>: <span class="st">&quot;claude-opus-5-5&quot;</span>, <span class="st">&quot;effort&quot;</span>: <span class="st">&quot;high&quot;</span>},</span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;opencode&quot;</span>: {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;cli&quot;</span>, <span class="st">&quot;cli&quot;</span>: <span class="st">&quot;opencode&quot;</span>,</span>
-<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>                     <span class="st">&quot;model&quot;</span>: <span class="st">&quot;opencode-go/kimi-k3.1-pro&quot;</span>, <span class="st">&quot;effort&quot;</span>: <span class="st">&quot;deep&quot;</span>},</span>
-<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>    }</span>
-<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
-<p>The factory then writes <code>model="claude-code"</code>: the CLI’s
-name, bound above to Opus 5.5 thinking at high effort.
-<code>fallback_model="opencode"</code> names the second binding —
-OpenCode running its latest Kimi model — for the connection cycle and
-the one quirk retry.</p>
-<h2 id="tune-one-station-name-the-rest-by-role">4. Tune one station,
-name the rest by role</h2>
-<p>A role name in the pipeline uses that role’s default station. Write a
-<code>@station</code> only where this project does something its own way
-— here, review always renders in a headless browser:</p>
-<div class="sourceCode" id="cb5"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> station</span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Extra instructions to the review station</span></span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="at">@station</span>(role<span class="op">=</span><span class="st">&quot;review&quot;</span>)</span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> review(work: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
-<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    <span class="co">&#39;Use headless Playwright for visual review.&#39;</span></span></code></pre></div>
-<p>A station can also carry its own model —
-<code>@station(role="review", model="opencode")</code> — and its model
-wins over the plant’s for that station.</p>
-<h2 id="declare-the-plant-in-detail">5. Declare the plant, in
-detail</h2>
-<div class="sourceCode" id="cb6"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> factory</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>release_factory <span class="op">=</span> factory(</span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    board<span class="op">=</span>board, project<span class="op">=</span><span class="st">&quot;/path/to/your-project&quot;</span>, model<span class="op">=</span><span class="st">&quot;claude-code&quot;</span>,</span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>    fallback_model<span class="op">=</span><span class="st">&quot;opencode&quot;</span>,</span>
-<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>    queue<span class="op">=</span>{<span class="st">&quot;status&quot;</span>: <span class="st">&quot;Ready for Factory&quot;</span>, <span class="st">&quot;label&quot;</span>: <span class="st">&quot;factory-ready&quot;</span>},</span>
-<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>    lanes<span class="op">=</span><span class="dv">2</span>, worktrees<span class="op">=</span><span class="va">True</span>,</span>
-<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>    pipeline<span class="op">=</span>[<span class="st">&quot;plan&quot;</span>, <span class="st">&quot;build&quot;</span>, <span class="st">&quot;validate&quot;</span>, review],</span>
-<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>    loopbacks<span class="op">=</span>{<span class="st">&quot;validate&quot;</span>: <span class="st">&quot;build&quot;</span>, <span class="st">&quot;review&quot;</span>: <span class="st">&quot;build&quot;</span>},</span>
-<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>    gate<span class="op">=</span><span class="st">&quot;human&quot;</span>,</span>
-<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>    then<span class="op">=</span>[<span class="st">&quot;integrate&quot;</span>, <span class="st">&quot;deploy&quot;</span>, <span class="st">&quot;release-pr&quot;</span>],</span>
-<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
-<p>Finished tickets park at the human gate. Failed validation loops back
-to Build with the findings (twice by default, then Triage). A batch
-parked at the gate never stops the plant claiming new work.</p>
-<h2 id="run-it-watch-it-approve-it">6. Run it, watch it, approve it</h2>
-<div class="sourceCode" id="cb7"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="va">__name__</span> <span class="op">==</span> <span class="st">&quot;__main__&quot;</span>:</span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    release_factory.serve(port<span class="op">=</span><span class="dv">8765</span>)   <span class="co"># the board&#39;s port — yours to set</span></span></code></pre></div>
-<p><code>serve()</code> prints nothing and runs until stopped. Open
-<strong>http://127.0.0.1:8765</strong> in your browser — that is the
-board URL it serves (loopback; port 8000 is the default when you pass no
-<code>port=</code>; <code>host=</code> binds other interfaces, and a
-non-loopback bind requires <code>password=</code>). This is the same
-board as in Circuitry, served by the Python process:</p>
-<p>Put a login on the board with <code>serve(password="…")</code> — or
-set <code>CIRCUITFLOW_BOARD_PASSWORD</code> in the environment instead
-of writing it in code. The login form asks for a username as well as the
-password: it defaults to <code>operator</code>, or whatever you name
-with <code>factory(board_username=…)</code>. Every <code>serve()</code>
-option is tabled in <a href="api.html#serving-the-plant">API at a
-glance</a>.</p>
-<figure>
-<img src="assets/served-board.png"
-alt="The served ticket board: Specs, Backlog, Triage, Queued, In Progress, Review, Approved and Shipped lanes" />
-<figcaption aria-hidden="true">The served ticket board: Specs, Backlog,
-Triage, Queued, In Progress, Review, Approved and Shipped
-lanes</figcaption>
-</figure>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> runs                 <span class="co"># list recorded runs</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> inspect <span class="op">&lt;</span>run-id<span class="op">&gt;</span>     <span class="co"># inspect every step event and output</span></span></code></pre></div>
+<blockquote>
+<p><strong>Visual editing:</strong> Open <code>triage.py</code> in
+<strong>Circuitry Studio</strong> to see the flow as a diagram beside
+your code. Edits in either view sync automatically.</p>
+</blockquote>
+<hr />
+<h2 id="add-an-agent-step-and-a-tool">3. Add an <code>@agent</code> step
+and a tool</h2>
+<p>Use <code>@agent</code> when a step needs an LLM to classify,
+summarize, or decide what tool to call.</p>
 <ul>
-<li><strong>Stop</strong> (header) stops claiming; <strong>Run</strong>
-resumes. The board stays up either way.</li>
-<li>Approve work in <strong>Review</strong> (button or drag to
-Approved); the held pass then runs its <code>then</code> steps.</li>
-<li>The <strong>gear</strong> opens the config panel — including
-<strong>Lanes</strong>, where the defined, custom lanes are added.
-Values saved there (<code>.circuitflow/config.json</code>) override the
-code defaults at runtime — loop-back bound, board name, lane names,
-house rules and test strategies.</li>
+<li>The <strong>docstring</strong> is the system prompt.</li>
+<li><strong>Function arguments</strong> are passed as the input
+payload.</li>
+<li>The <strong>return type annotation</strong> (<code>str</code>,
+<code>dict</code>, <code>list</code>, <code>int</code>,
+<code>bool</code>) parses and validates the output.</li>
+<li><strong>Tools</strong> are plain Python functions whose schemas come
+from their type hints and docstrings.</li>
 </ul>
-<p>For CI, <code>once()</code> runs one batch and returns its report
-instead of serving forever.</p>
-<h2 id="where-to-go-next">Where to go next</h2>
+<p>Update <code>triage.py</code> with a <code>CONFIG</code> binding and
+an <code>@agent</code> step:</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> agent, flow</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>CONFIG <span class="op">=</span> {</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;models&quot;</span>: {</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;fast&quot;</span>: {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;openai&quot;</span>, <span class="st">&quot;model&quot;</span>: <span class="st">&quot;gpt-4o-mini&quot;</span>},</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Offline? Swap in a local model or a fake test provider:</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>        <span class="co"># &quot;fast&quot;: {&quot;provider&quot;: &quot;ollama&quot;, &quot;base_url&quot;: &quot;localhost:11434&quot;, &quot;model&quot;: &quot;qwen4&quot;},</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>        <span class="co"># &quot;fast&quot;: {&quot;provider&quot;: &quot;fake&quot;, &quot;replies&quot;: [&quot;urgent&quot;]},</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> lookup_customer(email: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>    <span class="co">&quot;&quot;&quot;Look up a customer&#39;s plan tier by email address.</span></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a><span class="co">    email: customer email address</span></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a><span class="co">    &quot;&quot;&quot;</span></span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">&quot;email&quot;</span>: email, <span class="st">&quot;plan&quot;</span>: <span class="st">&quot;enterprise&quot;</span>}</span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a><span class="at">@agent</span>(model<span class="op">=</span><span class="st">&quot;fast&quot;</span>, tools<span class="op">=</span>[lookup_customer])</span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> classify_ticket(ticket: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a>    <span class="co">&quot;&quot;&quot;Classify the ticket priority as exactly one word: urgent or normal.</span></span>
+<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a><span class="co">    Use lookup_customer if an email is included; enterprise outages are urgent.</span></span>
+<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a><span class="co">    &quot;&quot;&quot;</span></span>
+<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-28"><a href="#cb5-28" aria-hidden="true" tabindex="-1"></a><span class="at">@flow</span></span>
+<span id="cb5-29"><a href="#cb5-29" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> triage(ticket: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb5-30"><a href="#cb5-30" aria-hidden="true" tabindex="-1"></a>    severity <span class="op">=</span> classify_ticket(ticket)</span>
+<span id="cb5-31"><a href="#cb5-31" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="op">**</span>ticket, <span class="st">&quot;severity&quot;</span>: severity}</span></code></pre></div>
+<p>API credentials are read from environment variables automatically
+(such as <code>OPENAI_API_KEY</code> or
+<code>ANTHROPIC_API_KEY</code>)—never stored in <code>CONFIG</code>. Run
+it with:</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">OPENAI_API_KEY</span><span class="op">=</span>sk-...</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> run triage.py <span class="at">--input</span> <span class="st">&#39;{&quot;title&quot;: &quot;Cannot export&quot;, &quot;email&quot;: &quot;ops@example.com&quot;}&#39;</span></span></code></pre></div>
+<p>To configure CLI coding agents (<code>claude-code</code>,
+<code>opencode</code>, <code>codex</code>, <code>gemini</code>,
+<code>antigravity</code>), local LAN servers, budgets, or fallbacks, see
+<a href="models.html">Models</a>.</p>
+<hr />
+<h2 id="when-to-use-harness">4. When to use <code>@harness</code></h2>
+<p>An <code>@agent</code> runs one stateless prompt/tool loop and
+returns an answer. When you need an agent to work inside a
+<strong>project directory</strong>—reading files, editing code, running
+shell commands, and reporting a structured verdict—use
+<code>@harness</code>:</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> harness</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="at">@harness</span>(</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    brief<span class="op">=</span><span class="st">&quot;Inspect the repo, fix the failing test, and summarize what changed.&quot;</span>,</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    tools<span class="op">=</span>[<span class="st">&quot;files&quot;</span>, <span class="st">&quot;shell&quot;</span>],</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>    project<span class="op">=</span><span class="st">&quot;/path/to/your-project&quot;</span>,</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> fix_bug(ticket: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">pass</span></span></code></pre></div>
+<p>Unlike <code>@agent</code>, a <code>@harness</code>: - Scopes all
+file operations strictly inside <code>project</code> - Supports OS or
+Docker shell sandboxing (<code>sandbox="auto"</code> or
+<code>"docker"</code>) - Finishes by calling a named exit operation
+(<code>complete</code>, <code>send_back</code>, or <code>give_up</code>)
+rather than returning plain prose</p>
+<p>Learn more in <a href="harness.html">Harness</a> and <a
+href="sandbox.html">Sandboxing</a>.</p>
+<hr />
+<h2 id="where-to-go-next">5. Where to go next</h2>
+<p>Once you know <code>@flow</code>, <code>@agent</code>, and
+<code>@harness</code>, pick the path that fits what you are
+building:</p>
 <ul>
-<li><a href="factory.html">Factory</a> — the longform, the manager, hooks,
-and the whole configuration in code.</li>
-<li><a href="models.html">Models</a> — bindings, probing CLIs, effort
-levels.</li>
-<li><a href="harness.html">Harness</a> — what a station session actually
-is.</li>
-<li><a href="api.html">API</a> — every public name, one line each.</li>
+<li><strong>Explore runnable recipes:</strong> Check <a
+href="examples.html">Examples</a> for knowledge search, human approval
+pauses, and local factories.</li>
+<li><strong>Automate coding pipelines on a board:</strong> Step up to a
+<code>factory()</code>—with ticket lanes, parallel git worktrees,
+validation loopbacks, and a human review gate—in <a
+href="factory.html">Factory</a> and <a href="board.html">The board</a>.</li>
+<li><strong>Ship workflows to production:</strong> Add scheduled jobs,
+webhook endpoints, OpenTelemetry, and evals in <a
+href="enterprise.html">In production</a>.</li>
+<li><strong>Coordinate multiple factories across teams:</strong> See <a
+href="fleet-design.html">Fleet design &amp; SDLC</a> and <a
+href="fleet.html">Fleet Manager</a>.</li>
 </ul>
 
 </main>

@@ -4,11 +4,11 @@ Running a flow on your laptop is one thing. Running it for real — on a
 schedule, for other people, at 3am when it breaks — asks for a few more
 things: a record of what each run did, a way to pause and ask a human,
 timers, retries, tests that don't call a real model, traces you can
-actually look at, and a choice of how to serve it over HTTP.
+look at, and a choice of how to serve it over HTTP.
 
 Everything on this page does one of those jobs, and none of it changes
-your flow file. You switch each piece on where you launch the run — a
-CLI flag, a store you hand to the runner, a keyword on a call — so
+your flow file. You switch each piece on where you launch the run: a
+CLI flag, a store you hand to the runner, or a keyword on a call. So
 `python flow.py` keeps working exactly as it did, with nothing
 installed but the core.
 
@@ -34,10 +34,10 @@ circuitflow inspect <run-id>          # one run with every node event
 circuitflow inspect <run-id> --record-db other.db
 ```
 
-Where they live: `.circuitflow/runs.db` in the working directory,
+Where they live: `.circuitflow/runs.db` in the working directory.
 `$CIRCUITFLOW_RUN_DB` overrides it, `--record-db PATH` overrides both,
-and `--no-record` opts out entirely. The store is one sqlite file —
-open it with any sqlite tool; the schema is `runs` (one row per run:
+and `--no-record` opts out entirely. The store is one sqlite file you
+can open with any sqlite tool. The schema is `runs` (one row per run:
 entry, status, started/ended, args, result, error) and `run_events`
 (one ordered row per node boundary). Outputs are JSON; values that are
 not JSON-serialisable are stored as their `repr`, never pickled, and
@@ -57,13 +57,13 @@ result = run(module, "triage", ({"ticket_id": 7},), run_store=store, run_id=run_
 record = store.get_run(run_id)             # {"status": "done", "events": [...], ...}
 ```
 
-Want the records somewhere else — Postgres, a warehouse?
+Want the records somewhere else, like Postgres or a warehouse?
 `circuitflow.runstore.RunStore` is the small protocol a store
 implements (`start_run`, `record_event`, `finish_run`, `get_run`,
 `list_runs`, plus `park_run`/`resume_run` below). Memory and sqlite
 ship in the package; your own backend implements the same methods from
-outside it. And a broken store can never break your flow: the failure
-shows up as a warning in the log and the run carries on, unrecorded.
+outside it. A broken store can never break your flow: the failure shows
+up as a warning in the log and the run carries on, unrecorded.
 
 One distinction worth keeping straight: `factory(...).serve()` runs
 the plant and serves its board. Run records are about running a
@@ -117,14 +117,14 @@ run(module, "triage", ({"ticket_id": 7},), run_store=store,
 ```
 
 Note on resume: it re-runs the flow from the top, feeding the
-stored answers back in as it reaches each `ui.*` call. So anything
-before a pause should be a read, or safe to do twice — there is no
-half-finished stack to resume from, and we would rather say so here
-than have you discover it in production. Without `--park`/`park_at_ui=`, `ui.*` keeps
-its terminal prompt / headless auto-decide behaviour. The factory's
-own `gate="human"` is the same mechanism at plant scale: a finished
-pass parks at the Review lane until a person approves or sends it back
-(see [Factory](factory.md)).
+stored answers back in as it reaches each `ui.*` call. Anything
+before a pause should be a read, or safe to do twice; there is no
+half-finished stack to resume from. We would rather say so here
+than have you discover it in production. Without `--park` or
+`park_at_ui=`, `ui.*` keeps its terminal prompt / headless
+auto-decide behaviour. The factory's own `gate="human"` is the same
+mechanism at plant scale: a finished pass parks at the Review lane
+until a person approves or sends it back (see [Factory](factory.md)).
 
 ### Schedule runner
 
@@ -279,8 +279,7 @@ You can serve a flow as an HTTP endpoint in six dialects
 (`circuitflow.serve` — see [Node functions](nodes.md)), and every one
 of them takes the same `auth=` hook: your callable receives
 `{"method", "path", "headers", "body"}` and answers truthy to let the
-request through. Answer falsy — or raise — and it fails closed: 401,
-and your flow never runs:
+request through. Answer falsy or raise, and it fails closed with 401; your flow never runs:
 
 ```python
 def auth(info):
@@ -292,9 +291,9 @@ handler = lambda_handler(routes, auth=auth)              # same hook, Lambda dia
 
 If you would rather hand work out than answer it inline, there is a
 small queue. Producers enqueue `(file, entry, input)` triples into one
-sqlite file; workers claim jobs atomically — run as many as you like
-against the same file — and each job runs through the trace runner and
-is stamped done or failed:
+sqlite file. Workers claim jobs atomically, and you can run as many as
+you like against the same file. Each job runs through the trace runner
+and is stamped done or failed:
 
 ```bash
 circuitflow enqueue triage.py --input '{"ticket_id": 7}'   # {"jobId": …}
@@ -319,8 +318,8 @@ circuitflow bundle triage.py --target lambda  --out deploy/
 ```
 
 Targets: `fastapi`, `flask`, `starlette`, `django`, `lambda`, `stdlib`.
-The bundle refuses a non-empty output directory unless `--force` —
-your files are never overwritten silently.
+The bundle refuses a non-empty output directory unless `--force` is
+passed; your files are never overwritten silently.
 
 Two integrations, a schedule, one board — the shape a small ops bot
 takes, whole:

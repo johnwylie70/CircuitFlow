@@ -1,7 +1,5 @@
 # The board: how a ticket moves
 
-> [Docs](README.md) · [Tutorial](tutorial.md) · [API](api.md) · [Models](models.md) · [Agents](agents.md) · [Harness](harness.md) · [Knowledge](knowledge.md) · [Procedures](procedures.md) · [Flows](flows.md) · [Factory](factory.md) · [Board](board.md) · [Issues](issues.md)
-
 The board is where work is picked, watched and disposed of. The plant
 claims only from **Queued**; everything else is the human's curation
 surface and the trail of what happened. The same operations are plain
@@ -43,25 +41,13 @@ and a Listen trigger fires the plant when a ticket arrives in one. The
 lanes the pipeline moves through are therefore set up on the board, not
 buried in code.
 
-## Displaying the board
+## Displaying and interacting with the board
 
-The served board has two presentations, switched from the header
-(**Board** / **List**, persisted in the project config): the kanban of
-vertical lanes, and a file-tree **list** where each lane is a folder and
-its tickets sit indented beneath it — same lanes, same order, same drag
-paths, just stacked. Lanes collapse in both (a collapsed lane is a shelf
-strip in Board mode, a bare folder header in List mode, and still a drop
-target either way). Tapping a lane selects it (new tickets land there);
-tapping the selected lane again toggles its expansion — the chevron
-always toggles immediately.
+Switch between **Board** (vertical Kanban lanes) and **List** (collapsible folder tree) in the header; the choice persists in project config.
 
-Dragging works the same in both presentations. A mouse (or pen) drags a
-card immediately; on a touch screen, **long-press a ticket to lift it**,
-drag it over the destination lane (collapsed lanes included — the ticket
-appends there), and release. Order inside a lane rearranges the same way
-in list view. The header's theme button toggles light / dark (persisted;
-in light theme the header bar stays dark when your OS is in dark mode).
-Circuitry's own board follows the app theme instead.
+- **Collapsible lanes:** Click a lane header or chevron to collapse it into a strip; collapsed lanes still accept dropped cards.
+- **Drag and drop:** Drag cards immediately with a mouse or pen. On touch screens, **long-press a card to lift it**, drag over a lane (including collapsed lanes), and drop.
+- **Themes:** The served board header toggles light and dark themes (persisted locally); Circuitry Studio's embedded board follows your app theme.
 
 ## The fields that order the work
 
@@ -92,7 +78,7 @@ Missing links are the AI manager's job: a ticket with no parent and no
 `depends_on` rows gets judged from its trail and the board (reading code
 once for an unlinked question), and the conclusion is stamped back as
 grouping + reason — advisory over the deterministic floor, never instead
-of the user's own rows. See [Factory](factory.md#the-manager).
+of the user's own rows. See [Factory](factory.md#the-manager-manager).
 
 ### Creating a spec, and the spec ledger
 
@@ -155,7 +141,7 @@ Failures are never silent on the board:
 For the timestamped, whole-process story, opt into the debug log —
 `configure_logging("DEBUG", filename="…")` in code or
 `CIRCUITFLOW_LOG=DEBUG` in the environment (see
-[API at a glance](api.md#logging--debugging-opt-in)).
+[API at a glance](api.md#logging-and-debugging)).
 
 ## The board API: CRUD and move
 
