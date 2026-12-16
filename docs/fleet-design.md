@@ -13,10 +13,12 @@ factories can be designed. What it is of value to an enterprise is the
 management of three things: the **action** — work moving and being acted
 on; the **product** — the specs, epics and slices each team ships; and
 the **release** — how it all comes together as a version: gated, and
-shipped on its release train. CircuitFlow is the tools and framework underneath it — a
-completely customisable Python framework your team owns — and Circuitry
-Studio the full IDE and workflow design editor over it: draw the
-factories and the fleet, generate the code, two-way. This guide is the
+shipped on its release train. CircuitFlow is the tools and framework
+underneath it — completely customisable Python, open and pip-installable,
+extended by your team with its own stations and plants; Circuitry Studio
+is the full IDE and workflow design editor over it: draw the factories
+and the fleet, generate the code, two-way — the generated files are
+plain Python your team owns and edits. This guide is the
 design of that flow: how a board is set up,
 how a factory or the fleet is wired to talk to itself and its peers, how
 tickets move, and how the whole manages work flowing between teams. Read
