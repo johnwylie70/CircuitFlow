@@ -64,15 +64,21 @@ test_azure() {
   RG="cf-smoke-$STAMP"
   SVC="cf-smoke-$STAMP"
   note "azure: deploy $SVC to $RG/$LOC"
-  OUT=$("$PY" -m circuitflow deploy "$WORK/triage.py" --provider azure --location "$LOC" \
+  OUT=$("$PY" -m circuitflow deploy "$WORK/triage.py" --provider azure --region "$LOC" \
         --name "$SVC" --resource-group "$RG" --out "$WORK/azure" --force 2>&1)
   echo "$OUT" | tail -3
   URL=$(az containerapp show -n "$SVC" -g "$RG" --query properties.configuration.ingress.fqdn -o tsv 2>/dev/null)
   if [ -n "$URL" ] && curl -sf -m 30 "https://$URL/health" >/dev/null; then ok "azure health https://$URL/health"; else bad "azure health check ($URL)"; fi
   note "azure: delete group $RG"
   az group delete -n "$RG" --yes --no-wait >/dev/null 2>&1
-  sleep 5
-  LEFT=$(az group exists -n "$RG" 2>/dev/null)
+  LEFT="true"
+  # Container Apps environment deletion is slow (tens of minutes observed);
+  # poll long enough to not false-fail a deletion that is merely in flight.
+  for _ in $(seq 1 60); do
+    LEFT=$(az group exists -n "$RG" 2>/dev/null)
+    [ "$LEFT" = "false" ] && break
+    sleep 10
+  done
   [ "$LEFT" = "false" ] && ok "azure cleanup verified" || bad "azure group still deleting/gone-check failed"
 }
 
