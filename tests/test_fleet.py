@@ -54,6 +54,21 @@ def test_inbox_files_to_backlog_once_and_never_claims_from_there():
     assert board.ready({}) == []  # Backlog is shelf stock, never claimed
 
 
+def test_file_remote_ticket_seeds_the_sender_tail_as_arrived_rows():
+    # The contract's wire tail: the sender's pass/hop-level rows land on the
+    # filed ticket as arrived rows carrying their origin factory — the
+    # authorship/origin row (fleet.file) stays first.
+    board = MemoryBoard()
+    raw = _message()
+    raw["trail"] = [{"event": "routed", "lane": "QA"},
+                    {"event": "gate-dispose", "disposition": "done"}]
+    out = file_remote_ticket(board, raw)
+    trail = out["ticket"]["trail"]
+    assert trail[0]["event"] == "fleet.file"
+    assert [r["event"] for r in trail[1:]] == ["routed", "gate-dispose"]
+    assert all(r.get("origin") == "circuitflow:backend" for r in trail[1:])
+
+
 def test_inbox_rejects_queue_target_and_bad_tickets():
     board = MemoryBoard()
     bad = _message()

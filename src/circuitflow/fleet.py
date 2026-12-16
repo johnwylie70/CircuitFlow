@@ -374,6 +374,10 @@ def validate_inbox_message(raw: Any) -> Dict[str, Any]:
         "labels": [str(x) for x in (ticket.get("labels") or [])],
         "depends_on": [_normalise_dep(d) for d in (ticket.get("depends_on") or ticket.get("dependsOn") or [])],
         "hops": hops,
+        # The sender's pass/hop-level tail (the contract's wire tail): journey
+        # rows, not station-level rows. Seeded onto the filed ticket as arrived
+        # rows; empty when the sender carried none.
+        "trail": [r for r in (raw.get("trail") or []) if isinstance(r, dict)],
     }
 
 
@@ -410,6 +414,11 @@ def file_remote_ticket(board: Any, raw: Any) -> Dict[str, Any]:
         "trail": [{"event": "fleet.file", "from": msg["from_ref"],
                    "external_id": msg["external_id"], "at": time.time()}],
     }
+    # The sender's tail seeds the ticket as ARRIVED rows — immutable, carrying
+    # their origin factory (the audit contract: the journey record travels,
+    # the station-level rows stay home behind the origin link).
+    for row in msg.get("trail") or []:
+        ticket["trail"].append({**row, "origin": msg["from_ref"]})
     if msg["notes"]:
         ticket["notes"] = msg["notes"]
     return {"ticket": board.add(ticket), "deduped": False}

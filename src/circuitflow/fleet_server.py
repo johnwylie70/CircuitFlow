@@ -980,6 +980,7 @@ class FleetManager:
                 self.create_action(target_ref, "ticket.create", "", {
                     "from_ref": factory_ref, "external_id": item["id"],
                     "ticket": {"title": title, "notes": notes, "kind": "ticket"},
+                    "trail": [r for r in (event.get("trail") or []) if isinstance(r, dict)],
                 }, actor={"id": "fleet-flow", "via": "fleet-manager"}, backlog_id=item["id"])
             elif edge.get("kind") == "notifies":
                 text = str(edge.get("text") or "%s: %s" % (source_id, kind))
