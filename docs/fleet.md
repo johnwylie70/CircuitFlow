@@ -286,14 +286,19 @@ fleet = FleetManager(
 fleet.serve_ui(port=8100)
 ```
 
-Inside each factory's own canvas, the Fleet palette gains five nodes:
+Inside each factory's own canvas, the Fleet palette gains seven nodes:
 **Fleet peer** (a named reference to another factory — its ref, key and
 URL, never a secret in code), **Send for review** (the walk finishes and
 the ticket parks for the peer's grant), **Wait for factory** (holds until
 the peer's ticket or release is done), **Notify fleet** (reports the
 release up), and **Hand off to factory** (reports it so the designed flow
-files the follow-up downstream). The generator writes the real code for
-each: compact stations over the same protocol helpers the runtime uses,
+files the follow-up downstream). The two the estate adds to a factory's
+own walk: **Route to lane** (the walk ends and the ticket parks in a
+named lane — explicit parking without work, a custom lane becoming part
+of the pipeline) and **Listen** (the receive side: a ticket arriving in —
+or moving back into — the named lane becomes work for this factory). The
+generator writes the real code for each: compact stations over the same
+protocol helpers the runtime uses, `triggers=[…]` for the Listen nodes,
 plus the factory's `fleet={…}` identity — peers, relationships and deploy
 targets included.
 

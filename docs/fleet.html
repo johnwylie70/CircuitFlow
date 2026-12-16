@@ -403,17 +403,23 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a hr
 <span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>    ]},</span>
 <span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>fleet.serve_ui(port<span class="op">=</span><span class="dv">8100</span>)</span></code></pre></div>
-<p>Inside each factory’s own canvas, the Fleet palette gains five nodes:
-<strong>Fleet peer</strong> (a named reference to another factory — its
-ref, key and URL, never a secret in code), <strong>Send for
+<p>Inside each factory’s own canvas, the Fleet palette gains seven
+nodes: <strong>Fleet peer</strong> (a named reference to another factory
+— its ref, key and URL, never a secret in code), <strong>Send for
 review</strong> (the walk finishes and the ticket parks for the peer’s
 grant), <strong>Wait for factory</strong> (holds until the peer’s ticket
 or release is done), <strong>Notify fleet</strong> (reports the release
 up), and <strong>Hand off to factory</strong> (reports it so the
-designed flow files the follow-up downstream). The generator writes the
-real code for each: compact stations over the same protocol helpers the
-runtime uses, plus the factory’s <code>fleet={…}</code> identity —
-peers, relationships and deploy targets included.</p>
+designed flow files the follow-up downstream). The two the estate adds
+to a factory’s own walk: <strong>Route to lane</strong> (the walk ends
+and the ticket parks in a named lane — explicit parking without work, a
+custom lane becoming part of the pipeline) and <strong>Listen</strong>
+(the receive side: a ticket arriving in — or moving back into — the
+named lane becomes work for this factory). The generator writes the real
+code for each: compact stations over the same protocol helpers the
+runtime uses, <code>triggers=[…]</code> for the Listen nodes, plus the
+factory’s <code>fleet={…}</code> identity — peers, relationships and
+deploy targets included.</p>
 <p>The code is the contract in both directions. The flow→code writer
 emits it; the code→flow reader parses a generated
 <code>FleetManager(…)</code> declaration — or a factory’s
