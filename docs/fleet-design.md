@@ -12,8 +12,8 @@ manager manning the fleet for review; and any flow between teams and
 factories can be designed. What it is of value to an enterprise is the
 management of three things: the **action** — work moving and being acted
 on; the **product** — the specs, epics and slices each team ships; and
-the **release** — how it all comes together as a version, gated and
-trained. CircuitFlow is the tools and framework underneath it — a
+the **release** — how it all comes together as a version: gated, and
+shipped on its release train. CircuitFlow is the tools and framework underneath it — a
 completely customisable Python framework your team owns — and Circuitry
 Studio the full IDE and workflow design editor over it: draw the
 factories and the fleet, generate the code, two-way. This guide is the
