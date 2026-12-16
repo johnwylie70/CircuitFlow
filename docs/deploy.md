@@ -43,11 +43,17 @@ circuitflow usage
 
 ## Your cloud account
 
-Deploy runs in four steps, in this order: find your sign-in, pick the
-account/project/region, write the bundle + provider config, then run the
-provider's own CLI with your sign-in. `--dry-run` stops after step three
-and prints the resolved account, target and commands. Nothing is created
-until you drop `--dry-run`.
+Every provider follows the same shape:
+
+1. **Sign in** to the provider's CLI (per-provider commands below).
+2. **Pick the target** — account/project and region, by flag or by the
+   provider CLI's own config. `--dry-run` prints what was resolved.
+3. **Dry-run first** — writes the bundle (flow file, generated entrypoint,
+   requirements, Dockerfile/provider config, README with the exact
+   commands) and changes nothing.
+4. **Deploy** — the same command without `--dry-run` runs your provider
+   CLI with your sign-in. Scale-to-zero APIs cost nothing asleep.
+5. **Clean up** — every result names its cleanup command; run it when done.
 
 Every external deploy result names its cleanup command. Run it when done —
 services left running are billed around the clock (scale-to-zero APIs are

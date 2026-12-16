@@ -52,6 +52,7 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <a href="board.html">The board</a>
 <a href="issues.html">Jira and GitHub issues</a>
 <a href="fleet.html">Fleet Manager</a>
+<a href="fleet-design.html">Fleet design & SDLC</a>
 <h3>Agents and workflows</h3>
 <a href="agents.html">Agents</a>
 <a href="harness.html">Harness</a>
@@ -112,11 +113,22 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="
 <span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> machine list</span>
 <span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> usage</span></code></pre></div>
 <h2 id="your-cloud-account">Your cloud account</h2>
-<p>Deploy runs in four steps, in this order: find your sign-in, pick the
-account/project/region, write the bundle + provider config, then run the
-provider’s own CLI with your sign-in. <code>--dry-run</code> stops after
-step three and prints the resolved account, target and commands. Nothing
-is created until you drop <code>--dry-run</code>.</p>
+<p>Every provider follows the same shape:</p>
+<ol type="1">
+<li><strong>Sign in</strong> to the provider’s CLI (per-provider
+commands below).</li>
+<li><strong>Pick the target</strong> — account/project and region, by
+flag or by the provider CLI’s own config. <code>--dry-run</code> prints
+what was resolved.</li>
+<li><strong>Dry-run first</strong> — writes the bundle (flow file,
+generated entrypoint, requirements, Dockerfile/provider config, README
+with the exact commands) and changes nothing.</li>
+<li><strong>Deploy</strong> — the same command without
+<code>--dry-run</code> runs your provider CLI with your sign-in.
+Scale-to-zero APIs cost nothing asleep.</li>
+<li><strong>Clean up</strong> — every result names its cleanup command;
+run it when done.</li>
+</ol>
 <p>Every external deploy result names its cleanup command. Run it when
 done — services left running are billed around the clock (scale-to-zero
 APIs are the exception: they cost nothing asleep).</p>

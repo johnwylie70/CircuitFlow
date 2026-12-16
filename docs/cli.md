@@ -102,7 +102,7 @@ Your Circuitry cloud machines: `create NAME [--cpus 1|2|4] [--sleep MIN]`,
 `destroy NAME`, `shell NAME` (opens the machine's terminal in Circuitry),
 `disk NAME --size GB` (attach a drive at `~/data`; size is set once, billed
 on space used, on top of the 32 GB root disk). `create` takes `--disk GB`.
-See [Deploying](deploy.md).
+See [Deploying](deploy.md) for the shape of every deploy.
 
 ## `circuitflow deploy FILE` · `factory deploy` · `fleet deploy`
 
