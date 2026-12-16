@@ -94,8 +94,24 @@ def test_station_role_preset_carries_the_powers():
     assert station_obj.exits == ROLES["validate"]["exits"]
     assert "send_back" in station_obj.exits
     assert station_obj.tools == ROLES["validate"]["tools"]
-    with pytest.raises(ValueError, match="unknown station role"):
-        make_station("nope")
+
+
+def test_unknown_role_gets_the_default_harness_powers():
+    # Owner, 2026-12-16: "everything is a harness — we just tell the agent,
+    # it's just like typing it in chat." The registry seeds powers for the
+    # named roles; an unnamed one is still a harness session on the default
+    # mechanical set — the git ops (merge, pr, commit…) are told, not refused.
+    station_obj = make_station("merge")
+    assert station_obj.tools == ("read", "write", "list", "search", "shell")
+    assert "complete" in station_obj.exits and "give_up" in station_obj.exits
+    assert station_obj.title == "Merge"
+    # A tuned station over an unknown role carries its docstring as the extra
+    # instruction, exactly like a known role's.
+    @station(role="merge")
+    def merge(work: dict) -> dict:
+        """Merge the done tickets the way the repo's own guide says."""
+    assert merge.instructions.startswith("Merge the done tickets")
+    assert merge.spec()["role"] == "merge"
 
 
 def test_station_docstring_is_the_extra_instruction(tmp_path):

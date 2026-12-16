@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import inspect
 from pathlib import Path
-from typing import Any, Callable, Dict, Iterable, List, Optional
+from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
 from .debuglog import get_logger
 from .harness.api import harness as _harness
@@ -108,13 +108,32 @@ ROLES: Dict[str, Dict[str, Any]] = {
 }
 
 
+#: The default powerset for a role the lib does not know (owner, 2026-12-16:
+#: "everything is a harness — we just tell the agent, it's just like typing it
+#: in chat"). ROLES seeds the standing briefs and tuned powers for the named
+#: roles; an unnamed one is still a harness session — the full mechanical set
+#: (file + shell tools, the report/give-up exits) and a brief that says the
+#: project's own guide is the authority. The registry is a seed, not a gate.
+_DEFAULT_TOOLS: Tuple[str, ...] = ("read", "write", "list", "search", "shell")
+_DEFAULT_EXITS: Tuple[str, ...] = ("complete", "give_up", "file_ticket", "notify", "error")
+_DEFAULT_BRIEF = (
+    "Do what this station names, in the bound project folder, the way the "
+    "project's own guide (CLAUDE.md / AGENTS.md) says; absent one, the "
+    "obvious move. The exit is a TOOL CALL — put the report in the call; "
+    "give_up only for a CRITICAL blocker; file_ticket / notify when they apply."
+)
+
+
 def _role(role: str) -> Dict[str, Any]:
     try:
         return ROLES[role]
     except KeyError:
-        raise ValueError(
-            "unknown station role %r (roles: %s)" % (role, ", ".join(sorted(ROLES)))
-        ) from None
+        return {
+            "title": role.replace("-", " ").replace("_", " ").title(),
+            "exits": _DEFAULT_EXITS,
+            "tools": _DEFAULT_TOOLS,
+            "brief": _DEFAULT_BRIEF,
+        }
 
 
 class Station:
@@ -192,7 +211,7 @@ class Station:
             if candidate.is_file():
                 brief_file = str(candidate)
         if brief_file is None:
-            brief = ROLES[self.role]["brief"]
+            brief = _role(self.role)["brief"]
         # A harness session over the decorating function (its globals carry
         # CONFIG/model resolution); a default station has no function, so
         # borrow this module's globals with a placeholder-shaped callable.
