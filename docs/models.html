@@ -280,8 +280,11 @@ is remembered for the process. Override with
 <code>CIRCUITFLOW_&lt;TOOL&gt;_PATH</code>, add directories with
 <code>CIRCUITFLOW_BIN_DIRS</code>.</p>
 <p>A CLI agent brings its own tools, login and context management. The
-library does not pass tool schemas to it and does not compact for
-it.</p>
+library does not pass tool schemas to it and does not compact for it.
+With a cloud or local model, CircuitFlow’s own harness owns the turn
+loop and compacts the session — the same agent harness used in Circuitry
+Studio. Binding a CLI agent swaps that managed loop for the CLI’s
+own.</p>
 <h3 id="picking-the-clis-model-and-effort">Picking the CLI’s model and
 effort</h3>
 <p>Model and effort names differ per CLI, so ask the CLI itself:</p>

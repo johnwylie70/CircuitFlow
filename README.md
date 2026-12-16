@@ -129,7 +129,7 @@ When you outgrow a single machine or team, the same code scales into a multi-fac
 |---|---|
 | `@flow` | Plain-Python workflow orchestration: functions are steps, `if` branches, `for` loops. |
 | `@agent` | Single model call with docstring prompt, tools, knowledge stores, and typed output—using API models, local Ollama, or CLI coding agents. |
-| `@harness` | Headless coding-agent step scoped to a project folder with file/shell tools, a standing brief, and named exit operations. |
+| `@harness` | Headless coding-agent step scoped to a project folder with file/shell tools, a standing brief, and named exit operations. Cloud/local models run on CircuitFlow's managed turn loop with context compaction (the same agent harness as Circuitry Studio); CLI coding agents delegate to the CLI's own loop. |
 | `factory` / `@factory` | Continuous plant over a ticket board with parallel lanes, worktrees, loopbacks, human gates, and release steps. |
 | `@station` / `@manager` | Customizable station roles and lane-allocation policies inside a factory. |
 | `@proc` / `@tool` | Expose any workflow or Python function as an agent-callable tool. |

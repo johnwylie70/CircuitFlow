@@ -8,15 +8,16 @@ rounds — then finishes through a named exit operation (`complete`,
 `fail`, …) and hands back a result and a trace. Whatever called it
 decides how to show them.
 
-It drives whichever engine you bind in `model=`. By default that is
-CircuitFlow's own harness loop over any model — cloud, local, or a CLI
-coding agent used as the model. Or bind an external coding agent
-directly and the harness delegates the whole job to it, brief and
-project folder and all: Claude Code, OpenCode, Codex, Gemini CLI,
-Antigravity, Qwen Code and DeepSeek Harness (`dsh`) are built in, and
-any other CLI goes in with a custom `command=`. Same step shape either
-way — brief in, work done, exit verdict out (see
-[CLI agents](#cli-agents) below and [Models](models.md)).
+It drives whichever engine you bind in `model=`. With a cloud or local
+model, that is CircuitFlow's own harness: it manages the turn loop and
+handles context compaction, the same agent harness used in Circuitry
+Studio. Bind an external coding agent directly instead — Claude Code,
+OpenCode, Codex, Gemini CLI, Antigravity, Qwen Code and DeepSeek Harness
+(`dsh`) are built in, and any other CLI goes in with a custom
+`command=` — and the harness delegates the whole job to it, brief,
+project folder and all. Same step shape either way: brief in, work
+done, exit verdict out (see [CLI agents](#cli-agents) below and
+[Models](models.md)).
 
 Harnesses are the hands; CircuitFlow is the level above them. A
 [factory](factory.md) takes a body of work — a ticket off the board, a
@@ -131,15 +132,17 @@ run.
 
 ## CLI agents
 
-A harness whose model is a CLI coding agent — built-ins are Claude Code,
-OpenCode, Codex, Gemini CLI, Antigravity, Qwen Code and DeepSeek Harness
-(`dsh`), plus any CLI named by `command=` — is delegated wholesale: the
-CLI brings its own tools, loop and memory, so no tool schemas are sent
-and the session does not compact. The final text becomes the `complete`
-summary. Step and time limits still apply. Which of the CLI's models to
-run, and at what effort, is the binding's `model`/`effort` —
-`models.probe()` lists the exact names each CLI accepts (see
-[Models](models.md)).
+With a cloud or local model, CircuitFlow's harness owns the turn loop
+and compacts the session as the window fills (see [Sessions and
+compaction](#sessions-and-compaction)). A harness whose model is a CLI
+coding agent — built-ins are Claude Code, OpenCode, Codex, Gemini CLI,
+Antigravity, Qwen Code and DeepSeek Harness (`dsh`), plus any CLI named
+by `command=` — is delegated wholesale instead: the CLI brings its own
+tools, loop and memory, so no tool schemas are sent and the session does
+not compact. The final text becomes the `complete` summary. Step and
+time limits still apply. Which of the CLI's models to run, and at what
+effort, is the binding's `model`/`effort` — `models.probe()` lists the
+exact names each CLI accepts (see [Models](models.md)).
 
 ## Limits
 

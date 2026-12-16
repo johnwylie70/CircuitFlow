@@ -145,6 +145,8 @@ def fix_bug(ticket: dict) -> dict:
     pass
 ```
 
+With a cloud or local model, `@harness` runs on CircuitFlow's built-in harness, which manages the turn loop and handles context compaction—the same agent harness used in Circuitry Studio. Bind a CLI coding agent as the model and the harness delegates to that CLI instead.
+
 Unlike `@agent`, a `@harness`:
 - Scopes all file operations strictly inside `project`
 - Supports OS or Docker shell sandboxing (`sandbox="auto"` or `"docker"`)

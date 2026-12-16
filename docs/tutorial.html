@@ -221,6 +221,11 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a hr
 <span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> fix_bug(ticket: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
 <span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">pass</span></span></code></pre></div>
+<p>With a cloud or local model, <code>@harness</code> runs on
+CircuitFlow’s built-in harness, which manages the turn loop and handles
+context compaction—the same agent harness used in Circuitry Studio. Bind
+a CLI coding agent as the model and the harness delegates to that CLI
+instead.</p>
 <p>Unlike <code>@agent</code>, a <code>@harness</code>: - Scopes all
 file operations strictly inside <code>project</code> - Supports OS or
 Docker shell sandboxing (<code>sandbox="auto"</code> or

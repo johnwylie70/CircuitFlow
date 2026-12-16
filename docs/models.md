@@ -174,7 +174,10 @@ Windows), and the answer is remembered for the process. Override with
 `CIRCUITFLOW_<TOOL>_PATH`, add directories with `CIRCUITFLOW_BIN_DIRS`.
 
 A CLI agent brings its own tools, login and context management. The library
-does not pass tool schemas to it and does not compact for it.
+does not pass tool schemas to it and does not compact for it. With a cloud
+or local model, CircuitFlow's own harness owns the turn loop and compacts
+the session — the same agent harness used in Circuitry Studio. Binding a
+CLI agent swaps that managed loop for the CLI's own.
 
 ### Picking the CLI's model and effort
 

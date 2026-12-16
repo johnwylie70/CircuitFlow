@@ -168,7 +168,7 @@ To install from source, clone the repository and run `pip install -e .` (or `pip
 - [Harness](harness.md) — `@harness`, briefs, project tools, exit ops, compaction, and [sandboxing](sandbox.md)
 - [Voice](voice.md) — speech-to-speech agents, turn-taking, mic loop, and provider adapters
 - [Flows](flows.md) — `@flow`, branching, loops, retries, and Studio sync
-- [Framework dialects](dialects.md) — running LangGraph, ADK, BeeAI, CrewAI, LlamaIndex, and Strands inside factory lanes
+- [Framework dialects](dialects.md) — running LangGraph, ADK, Microsoft Agent Framework, OpenAI Agents, BeeAI, CrewAI, LlamaIndex, and Strands inside factory lanes
 - [Procedures](procedures.md) — `@proc`, tool schemas, and when agents should call them
 - [Node functions](nodes.md) — built-in functions behind workflow nodes (HTTP, files, pauses, OCR, images, docs)
 
