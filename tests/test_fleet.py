@@ -746,3 +746,51 @@ def test_manager_review_lane_grant_releases_sender(tmp_path):
         assert reviews and reviews[0]["status"] == "granted"
     finally:
         stop_b.set(); thread_b.join(timeout=10)
+
+
+def test_generated_review_station_round_trip(tmp_path):
+    """The canvas-compiled shape, end to end: a pipeline station that
+    exits "review" parks the ticket, reports review.requested up, the
+    Fleet Manager routes it to the peer's review lane, and the peer's
+    grant releases the parked ticket."""
+    from circuitflow.fleet import send_for_review_station
+    manager = FleetManager(store_path=tmp_path / "fleet.db")
+    backend_issued = manager.issue_key("backend")["token"]
+    ios_issued = manager.issue_key("ios")["token"]
+    backend_board = MemoryBoard([{"id": "T-1", "title": "Payments retry storm",
+                                  "state": "queued", "list": "Queued", "status": "Ready",
+                                  "labels": ["go"]}])
+    plant_b = factory(board=backend_board, project=str(tmp_path / "b"),
+                      queue={"status": "Ready", "label": "go"}, lanes=1,
+                      pipeline=[_complete, send_for_review_station("circuitflow:ios")],
+                      fleet={"id": "backend", "system": "backend"})
+    stop_b, thread_b = _serve(plant_b, fleet_token=backend_issued)
+    ios_board = MemoryBoard()
+    plant_i = _plant(ios_board, tmp_path / "i", "ios",
+                     relationships=[{"peer": "backend", "kind": "review"}])
+    stop_i, thread_i = _serve(plant_i, fleet_token=ios_issued)
+    try:
+        manager.register_server(plant_b.board_url, backend_issued)
+        manager.register_server(plant_i.board_url, ios_issued)
+        # The serving plant claims and walks T-1: the review station parks it.
+        assert wait_for(lambda: (backend_board.get("T-1") or {}).get("state") == "review")
+        parked = backend_board.get("T-1") or {}
+        assert parked["state"] == "review"
+        assert (parked.get("fleet") or {}).get("review_pending") == "circuitflow:ios"
+        # The plant reported the request up on its own event log.
+        events = plant_b._fleet_events.since(0)["events"]
+        requested = [e for e in events if e.get("kind") == "review.requested"]
+        assert requested and requested[0]["peer"] == "circuitflow:ios"
+        # Feed that event up: the review lands on iOS's seeded lane.
+        for event in requested:
+            manager.ingest_event("circuitflow:backend", event)
+        assert wait_for(lambda: any(t.get("fleet", {}).get("review") for t in ios_board.list()))
+        review_t = [t for t in ios_board.list() if t.get("fleet", {}).get("review")][0]
+        assert review_t["list"] == "Review from backend"
+        # iOS grants: done on the review ticket releases the parked ticket.
+        ios_board.update(review_t["id"], state="done")
+        manager.sync_once()
+        assert wait_for(lambda: (backend_board.get("T-1") or {}).get("state") == "done")
+    finally:
+        stop_b.set(); stop_i.set()
+        thread_b.join(timeout=10); thread_i.join(timeout=10)

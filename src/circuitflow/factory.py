@@ -1972,6 +1972,13 @@ class Factory:
             if exit_name == "error":
                 return {"status": "triage", "envelope": current,
                         "reason": "%s error: %s" % (key, result.get("message") or result.get("reason", ""))}
+            if exit_name == "review":
+                # The canvas's Send for Review station: the walk is finished,
+                # but the ticket parks for a peer's grant, not for this
+                # factory's gate. _run_ticket turns this into the park.
+                return {"status": "review", "envelope": current,
+                        "review": result.get("review") if isinstance(result.get("review"), dict) else {},
+                        "reason": ""}
             return {"status": "triage", "envelope": current,
                     "reason": "%s ended with unsupported exit %r" % (key, exit_name)}
         return {"status": "complete", "envelope": current, "reason": ""}
@@ -2015,6 +2022,13 @@ class Factory:
                 "summary": result.get("summary", ""), "findings": result.get("findings", "")} ]
             if exit_name == "complete" or exit_name in ("notify", "attach", "file_ticket"):
                 return {"status": "complete", "envelope": merged, "reason": ""}
+            if exit_name == "review":
+                # The canvas's Send for Review station: the walk finished,
+                # but the ticket parks for a peer's grant, not for this
+                # factory's gate. _run_ticket turns this into the park.
+                return {"status": "review", "envelope": merged,
+                        "review": result.get("review") if isinstance(result.get("review"), dict) else {},
+                        "reason": ""}
             if exit_name == "give_up":
                 return {"status": "triage", "envelope": merged,
                         "reason": "lane gave up: %s" % result.get("reason", "")}
@@ -2202,10 +2216,12 @@ class Factory:
             # Manager routes the review to the peer, and the peer's grant
             # lands back as done. It is not the human gate, so it must not
             # hold the pass or run the then-steps yet.
-            _review_req = final.get("review") if isinstance(final.get("review"), dict) else None
+            _review_req = outcome.get("review") if isinstance(outcome.get("review"), dict) else None
+            if _review_req is None and isinstance(final.get("review"), dict):
+                _review_req = final["review"]
             _trail_rows = final.get("trail") or []
             _last_exit = str(_trail_rows[-1].get("exit") or "") if _trail_rows and isinstance(_trail_rows[-1], dict) else ""
-            if outcome["status"] == "complete" and (_review_req is not None or _last_exit == "review"):
+            if outcome["status"] in ("complete", "review") and (_review_req is not None or _last_exit == "review"):
                 peer = str((_review_req or {}).get("peer") or "")
                 lane = str((_review_req or {}).get("lane") or "")
                 fleet_meta = dict(ticket.get("fleet")) if isinstance(ticket.get("fleet"), dict) else {}

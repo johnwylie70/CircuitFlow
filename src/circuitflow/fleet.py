@@ -710,6 +710,50 @@ def send_for_review_station(peer: str = "", *, lane: str = "") -> Callable[[Dict
     return send_for_review
 
 
+def wait_for_factory_station(peers: Optional[Dict[str, Dict[str, str]]] = None, *,
+                             timeout: float = 3600.0, interval: float = 5.0) -> Callable[[Dict[str, Any]], Dict[str, Any]]:
+    """A station that holds a pass until each cross-factory dependency —
+    the work ticket's ``depends_on`` rows naming a peer factory — reads
+    done on the peer's board. ``peers`` maps ``{factory_ref_or_id:
+    {"url", "token_env"}}``; the canvas's Fleet peer nodes supply it.
+    Unreachable peers wait (never crash a claim); a timeout sends the
+    ticket back with a named roadblock rather than passing silently."""
+    def wait_for_factory(work: Dict[str, Any]) -> Dict[str, Any]:
+        work = work if isinstance(work, dict) else {}
+        ticket = work.get("ticket") if isinstance(work.get("ticket"), dict) else {}
+        deps = [d for d in (work.get("depends_on") or ticket.get("depends_on") or [])
+                if isinstance(d, dict)]
+        if not deps:
+            return {"exit": "complete", "summary": "no cross-factory waits"}
+        peer_map = peers or {}
+        deadline = time.time() + timeout
+        for dep in deps:
+            ref = str(dep.get("factory_ref") or dep.get("factory") or "")
+            tid = str(dep.get("ticket_id") or dep.get("ticket") or "")
+            peer = peer_map.get(ref) or peer_map.get(ref.split(":")[-1]) or {}
+            url = str(peer.get("url") or "")
+            if not url or not tid:
+                return {"exit": "send_back",
+                        "summary": "wait for factory: peer %s is not declared" % (ref or "?")}
+            token = os.environ.get(str(peer.get("token_env") or "")) or None
+            remaining = deadline - time.time()
+            if remaining <= 0:
+                return {"exit": "send_back",
+                        "summary": "wait for factory: %s %s timed out" % (ref, tid)}
+            try:
+                checked = RemoteFactory(url, token, timeout=10.0).wait_ticket(
+                    tid, states=("done",), timeout=remaining, interval=interval)
+            except Exception as exc:
+                return {"exit": "send_back",
+                        "summary": "wait for factory: %s unreachable (%s)" % (ref, exc)}
+            if str(checked.get("state") or "").lower() != "done":
+                return {"exit": "send_back",
+                        "summary": "wait for factory: %s %s not done yet" % (ref, tid)}
+        return {"exit": "complete", "summary": "cross-factory waits satisfied"}
+    wait_for_factory.__name__ = "wait_for_factory"
+    return wait_for_factory
+
+
 def parse_registry_file(path: Any) -> List[Dict[str, Any]]:
     """fleet.json: a list of {url, token_env|token, name?} server entries."""
     data = json.loads(Path(path).expanduser().read_text(encoding="utf-8"))
