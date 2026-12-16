@@ -43,11 +43,13 @@ gate and report around the lane interior; only the interior is yours.
 
 from __future__ import annotations
 
+import importlib.util
 import inspect
 import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import threading
@@ -60,6 +62,8 @@ from typing import Any, Callable, Dict, Iterable, List, Optional
 
 from .board import MemoryBoard, PostgresBoard, SqliteBoard, check_board
 from .board_server import BoardConfig, BoardServer
+from .fleet import (FleetError, FleetEventLog, RemoteFactory, apply_fleet_action,
+                    fleet_info, load_fleet_credential, normalise_fleet_config)
 from .harness.api import harness as _harness
 from .models.base import AuthError, CircuitFlowError, ModelReplyError, ProviderDown, RateLimit
 from .tools import define_tool
@@ -74,6 +78,25 @@ class _PlantStopped(Exception):
     """The plant was stopped mid-retry: the ticket stays in its lane, unfiled."""
 
 
+def _usage_amounts(usage: Any) -> Dict[str, int]:
+    """One run's reported usage → {"input", "output"} (junk/absent → zeros).
+
+    Accepts the shapes the runtime produces: a harness result's
+    {"prompt", "completion"}, a Usage object's fields, or a custom
+    station's {"inputTokens", "outputTokens"}. Only REAL provider counts
+    ever arrive here — estimates are never recorded as fact."""
+    def _n(*names: str) -> int:
+        for name in names:
+            value = usage.get(name) if isinstance(usage, dict) else getattr(usage, name, None)
+            if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0:
+                return int(value)
+        return 0
+    if usage is None:
+        return {"input": 0, "output": 0}
+    return {"input": _n("input", "prompt_tokens", "promptTokens", "prompt", "input_tokens", "inputTokens"),
+            "output": _n("output", "completion_tokens", "completionTokens", "completion", "output_tokens", "outputTokens")}
+
+
 def _is_infra_failure(exc: Exception) -> bool:
     """Connection/provider failures ride the cycle; model quirks don't.
 
@@ -82,6 +105,38 @@ def _is_infra_failure(exc: Exception) -> bool:
     quirk (no-exit, empty reply, step limit), which is terminal after one retry.
     """
     return isinstance(exc, (ProviderDown, RateLimit, AuthError, ConnectionError, TimeoutError))
+
+
+def _probe_capabilities(models: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """What this plant can actually do at startup (owner, 2026-12-15):
+    a deployed/server plant cannot assume a browser exists. Probes for a
+    chromium binary and Playwright, and checks whether the review/visualqa
+    presets grant any browser tool — visual review is only "available"
+    when BOTH a browser runtime and a station tool grant exist. Where
+    they don't, Review is told to pass on visual (complete stating there
+    is no visual surface) instead of giving up for lack of a browser:
+    capability varies by deployment and by model binding (a CLI model
+    with a configured browser MCP is a different factory's answer)."""
+    binary = next((shutil.which(n) for n in
+                   ("chromium", "chromium-browser", "google-chrome", "google-chrome-stable", "chrome", "msedge")
+                   if shutil.which(n)), None)
+    try:
+        playwright = importlib.util.find_spec("playwright") is not None
+    except Exception:
+        playwright = False
+    review_tools = ROLES.get("review", {}).get("tools", ()) if "ROLES" in globals() else ()
+    station_browser = any(("browser" in t or "playwright" in t or "screenshot" in t) for t in review_tools)
+    return {
+        "browser_binary": binary,
+        "playwright": playwright,
+        "station_browser_tools": station_browser,
+        "visual_review_available": bool(station_browser and (binary or playwright)),
+        # The bindings in force: capability is per-model-configuration —
+        # changing manager/station models changes what tools a station
+        # can actually use (a CLI model may carry its own browser MCP;
+        # the plant only counts what IT grants).
+        "models": models or {},
+    }
 from .stations import ROLES, Station, make_station, resolve_station, station_key
 
 
@@ -98,6 +153,43 @@ def _parent_of(ticket: Dict[str, Any]) -> Optional[str]:
 
 def _deps_of(ticket: Dict[str, Any]) -> List[str]:
     return [str(d) for d in (ticket.get("depends_on") or ticket.get("dependsOn") or [])]
+
+
+#: The spec's LANDS-AS selector (user data on the spec card, like dependsOn):
+#: "shared" builds in the main checkout and ships with the plant; "branch"
+#: is a complete epic on its own feature branch/worktree that merges alone;
+#: "experimental" is isolated like branch but never auto-merges — only the
+#: user promoting the spec (to branch/shared) lets it land. The selector is
+#: authoritative over manager/factory worktree policy; the manager may
+#: suggest, never flip it.
+LANDS_AS_VALUES = ("shared", "branch", "experimental")
+
+
+def _lands_as_value(record: Dict[str, Any]) -> Optional[str]:
+    value = record.get("lands_as") or record.get("landsAs")
+    return str(value) if str(value) in LANDS_AS_VALUES else None
+
+
+def _lands_as_of(ticket: Dict[str, Any], board: Any = None) -> Optional[str]:
+    """The selector for a ticket: its own, else its parent spec's."""
+    own = _lands_as_value(ticket)
+    if own:
+        return own
+    parent = _parent_of(ticket)
+    if board is not None and parent:
+        try:
+            spec = board.get(parent)
+        except Exception:
+            spec = None
+        if spec:
+            return _lands_as_value(spec)
+    return None
+
+
+def _worktree_decision_for_lands(lands: str, feature_key: Any) -> Any:
+    if lands == "shared":
+        return False  # False = work in the main checkout (see ensure_worktree)
+    return {"key": str(feature_key), "scope": "spec", "lands_as": lands}
 
 
 class DefaultManager:
@@ -126,6 +218,9 @@ class DefaultManager:
     def _worktree_decision(self, ticket: Dict[str, Any], feature_id: str, members: int = 1) -> Any:
         if not self.worktrees:
             return False
+        lands = _lands_as_value(ticket)
+        if lands:
+            return _worktree_decision_for_lands(lands, feature_id)
         if self.worktree_scope == "release":
             return {"scope": "release"}
         # Shared per feature: a feature's tickets build in ONE tree (they
@@ -314,6 +409,10 @@ MANAGER_INSTRUCTIONS = (
     "comment per ticket for its report log. Then call complete."
     "\n\nNEVER BLOCK THE PLANT: if the evidence does not support a judgment, leave the ticket ungrouped (each ungrouped "
     "ticket is its own lane) rather than guessing. A missing plan is survivable; a wrong one is not."
+    "\n\nGROUPING CRITERION (bench-hardened, parity with Circuitry): sharing a WORD or topic in titles is NOT a "
+    "relationship. Group ungrouped tickets only when one consumes another's output (its notes build on/require "
+    "the other's work), or their notes describe the same code being built on in sequence. A ticket that merely "
+    "mentions the same topic as a feature stays ungrouped."
 )
 
 #: The spec-split brief, mirroring Circuitry's spec-split harness prompts.
@@ -431,14 +530,242 @@ def _manager_groups_from_schedule(features: Any, valid_ids: Any) -> List[Dict[st
     return groups
 
 
+_CLUSTER_STOPWORDS = {
+    "task", "ticket", "work", "item", "update", "add", "the", "and", "for", "with", "from", "this",
+    "that", "when", "then", "into", "over", "back", "needs", "need",
+}
+
+
+def _candidate_clusters(items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Lexical candidate clusters over ungrouped tickets (parity with
+    Circuitry's candidateClusters): rare-token overlap as attention
+    scaffolding for the manager session — suggestions to verify by
+    consumption, never decisions."""
+    if len(items) < 2:
+        return []
+
+    def tokens_of(t: Dict[str, Any]) -> set:
+        text = ("%s %s" % (t.get("title", ""), t.get("notes") or "")).lower()
+        return {tok for tok in re.findall(r"[a-z][a-z0-9-]{3,}", text) if tok not in _CLUSTER_STOPWORDS}
+
+    per_item = [tokens_of(t) for t in items]
+    df: Dict[str, int] = {}
+    for toks in per_item:
+        for tok in toks:
+            df[tok] = df.get(tok, 0) + 1
+    parent = {t["id"]: t["id"] for t in items}
+
+    def find(x: str) -> str:
+        root = x
+        while parent[root] != root:
+            root = parent[root]
+        while parent[x] != root:
+            parent[x], x = root, parent[x]
+        return root
+
+    token_items: Dict[str, List[str]] = {}
+    for ticket, toks in zip(items, per_item):
+        for tok in toks:
+            if 2 <= df.get(tok, 0) <= 6:
+                token_items.setdefault(tok, []).append(ticket["id"])
+    for ids in token_items.values():
+        for other in ids[1:]:
+            ra, rb = find(ids[0]), find(other)
+            if ra != rb:
+                parent[ra] = rb
+    by_root: Dict[str, List[str]] = {}
+    for ticket in items:
+        by_root.setdefault(find(ticket["id"]), []).append(ticket["id"])
+    clusters = []
+    for members in by_root.values():
+        if len(members) < 2:
+            continue
+        toks = sorted({tok for tid in members
+                       for tok in per_item[[t["id"] for t in items].index(tid)]
+                       if 2 <= df.get(tok, 0) <= 6})
+        clusters.append({"members": members, "tokens": toks})
+    return clusters
+
+
+def _classify_roadblock(reason: str, role: str = "station") -> Dict[str, Any]:
+    """THE LINE MANAGER classifier (parity with Circuitry): a station
+    roadblock is classified before it can reach the user. Allocation
+    errors and transient infra resolve internally (bounded retries);
+    ticket-defect/external reach Triage WITH the manager's question."""
+    r = " %s " % str(reason or "").lower()
+    if re.search(r"provider|503|502|timed?\s*out|timeout|connection|rate limit|too many requests|credit|model unavailable|offline|overloaded|quota", r):
+        return {"class": "infra", "action": "retry",
+                "note": "transient infrastructure failure — retry a fresh pass (fallback model rides the chain)"}
+    # External before allocation: "permission denied pushing to the
+    # release branch" is blocked on access, not allocation (bench finding).
+    if re.search(r"credential|api key|access token|permission denied|waiting for (approval|access)|customer must|external (service|approval)|sign-off|sign off", r):
+        return {"class": "external", "action": "triage",
+                "note": "needs something only the customer can provide",
+                "question": "The %s station is blocked on access/approval outside the project. What should be provided, and by whom?" % role}
+    if re.search(r"worktree|branch|checkout|checked out|fork|wrong (folder|directory|tree|lane)|lane (wrong|conflict)|file locked|locked by|conflict.*parallel|parallel.*conflict|prerequisite|missing dependency|depends on", r):
+        return {"class": "allocation", "action": "reallocate",
+                "note": "allocation error (workspace/branch/order) — re-batch under manager allocation, no customer input needed"}
+    return {"class": "ticket-defect", "action": "triage",
+            "note": "the ticket as written cannot be executed — needs a customer decision",
+            "question": "The %s station could not complete this ticket: %s. What should change — the ticket text, "
+                        "the reference material it needs, or the acceptance criteria?" % (role, str(reason or "")[:200])}
+
+
+def _git_changed_files(root: Any) -> List[str]:
+    """Files git saw change under root (machinery fact for ledger/lease
+    when a station reports no structured files). Best-effort []."""
+    if not root:
+        return []
+    try:
+        out = subprocess.run(["git", "-C", str(root), "status", "--porcelain", "--untracked-files=all"],
+                             capture_output=True, text=True, timeout=30).stdout or ""
+    except Exception:
+        return []
+    files = []
+    for line in out.splitlines():
+        path = line[3:].strip().strip('"') if len(line) > 3 else ""
+        if " -> " in path:
+            path = path.rsplit(" -> ", 1)[-1].strip().strip('"')
+        if path and not path.endswith("/"):
+            files.append(path)
+    return files
+
+
+LINE_MANAGER_BRIEF = (
+    "You are the factory's LINE MANAGER. A station has reported a roadblock. Classify it into exactly one class:\n"
+    "- \"allocation\": the work is fine but was allocated wrong (workspace/branch/lane/order/prerequisite) — it will be re-allocated internally.\n"
+    "- \"infra\": transient infrastructure (provider down, timeout, quota/credits) — it will be retried from a fresh pass.\n"
+    "- \"ticket-defect\": the ticket as written cannot be executed (missing, ambiguous or conflicting) — it reaches the customer with your question.\n"
+    "- \"external\": needs something only the customer can provide (credentials, access, approval) — it reaches the customer with your question.\n"
+    "ONE classify call submits your verdict. When in doubt between allocation and ticket-defect, ask: could a different lane, branch, order or fresh pass plausibly fix this without the customer? If yes, allocation."
+)
+
+_CLASSIFY_SCHEMA: Dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "class": {"type": "string", "enum": ["allocation", "infra", "ticket-defect", "external"]},
+        "note": {"type": "string"},
+        "question": {"type": "string"},
+    },
+    "required": ["class", "note"],
+}
+
+
+def _verdict_from_classify_payload(payload: Any) -> Optional[Dict[str, Any]]:
+    """Validate a classifier payload (parity): class drives the action."""
+    if not isinstance(payload, dict):
+        return None
+    mapping = {"allocation": "reallocate", "infra": "retry",
+               "ticket-defect": "triage", "external": "triage"}
+    cls = str(payload.get("class") or "")
+    action = mapping.get(cls)
+    note = str(payload.get("note") or "").strip()[:300]
+    if not action or not note:
+        return None
+    verdict: Dict[str, Any] = {"class": cls, "action": action, "note": note}
+    question = str(payload.get("question") or "").strip()[:600]
+    if question:
+        verdict["question"] = question
+    return verdict
+
+
+def _ledger_owner(board: Any, ticket: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """The record carrying this ticket's ledger: its parent spec, itself
+    for a spec, else the ticket (provisional ledger for orphans)."""
+    if ticket.get("kind") == "spec":
+        return ticket
+    parent = _parent_of(ticket)
+    if parent:
+        try:
+            spec = board.get(parent)
+        except Exception:
+            spec = None
+        if spec:
+            return spec
+    try:
+        return board.get(ticket["id"]) or ticket
+    except Exception:
+        return ticket
+
+
+def _render_ledger_slice(ledger: Any, budget: int = 1600) -> str:
+    """The bounded slice a lane envelope carries (parity with Circuitry's
+    renderLedgerSlice): latest related files + recent roadblocks."""
+    entries = [e for e in (ledger or []) if isinstance(e, dict)]
+    if not entries:
+        return ""
+    latest: Dict[str, Dict[str, Any]] = {}
+    for e in entries:
+        if e.get("kind") == "file" and e.get("file"):
+            latest.pop(e["file"], None)
+            latest[e["file"]] = e
+    lines = ["SPEC LEDGER — shared memory stamped by earlier tickets on this spec "
+             "(related files and roadblocks already discovered; verify a listed file "
+             "only if it differs from what you expect — do not rediscover the project):"]
+    for e in list(latest.values())[-24:]:
+        lines.append("- %s (%s, ticket %s)" % (e["file"], e.get("station", ""), e.get("ticket_id", "")))
+    for e in [x for x in entries if x.get("kind") == "roadblock"][-3:]:
+        lines.append("! roadblock (%s): %s" % (e.get("station", ""), str(e.get("text", ""))[:220]))
+    return "\n".join(lines)[:budget]
+
+
+def _stamp_spec_ledger(board: Any, ticket: Dict[str, Any], final: Dict[str, Any], reason: str = "", root: Any = None) -> None:
+    """Executor-stamped at lane exit (parity): files from station artifacts
+    + any roadblock land on the spec's ledger. Single writer — the plant."""
+    owner = _ledger_owner(board, ticket)
+    if not owner or "id" not in owner:
+        return
+    incoming: List[Dict[str, Any]] = []
+    for station, art in (final.get("artifacts") or {}).items():
+        if not isinstance(art, dict):
+            continue
+        files = list(art.get("files") or [])
+        for nested_key in ("for_build", "for_check"):
+            nested = art.get(nested_key)
+            if isinstance(nested, dict):
+                files += list(nested.get("files") or [])
+        for f in files:
+            if isinstance(f, str) and f:
+                incoming.append({"kind": "file", "file": f, "station": str(station),
+                                 "ticket_id": ticket["id"], "at": time.time()})
+    # Machinery fact (live stations often report no structured files):
+    # what git itself saw change in the project this lane.
+    if root:
+        station = "build" if "build" in (final.get("artifacts") or {}) else "station"
+        for path in _git_changed_files(root):
+            incoming.append({"kind": "file", "file": path, "station": station,
+                             "ticket_id": ticket["id"], "at": time.time()})
+    if reason:
+        trail = final.get("trail") or []
+        station = str(trail[-1].get("station") or "station") if trail and isinstance(trail[-1], dict) else "station"
+        incoming.append({"kind": "roadblock", "text": str(reason)[:300], "station": station,
+                         "ticket_id": ticket["id"], "at": time.time()})
+    if not incoming:
+        return
+    merged = [dict(e) for e in (owner.get("ledger") or []) if isinstance(e, dict)]
+    for e in incoming:
+        if e["kind"] == "file":
+            merged = [x for x in merged if not (x.get("kind") == "file" and x.get("file") == e["file"])]
+        merged.append(e)
+    board.update(owner["id"], ledger=merged[-200:])
+
+
 def _render_manager_turn(batch: List[Dict[str, Any]], trails: Dict[str, str],
-                         board_state: str, lane_count: int, scope: str) -> str:
+                         board_state: str, lane_count: int, scope: str,
+                         settled: str = "", candidates: str = "") -> str:
     lines = ["THE BATCH (%d claimable tickets) — judge what is related and what must run in order:" % len(batch)]
     for ticket in batch:
         rows = ("\n  depends_on: %s" % ", ".join(_deps_of(ticket))) if _deps_of(ticket) else ""
         trail = ("\n  TRAIL (what happened before):\n" + "\n".join("    " + l for l in trails.get(ticket["id"], "").splitlines())) if trails.get(ticket["id"]) else ""
         lines.append("- [%s] %s%s\n  notes: %s%s" % (
             ticket["id"], ticket.get("title", ""), rows, str(ticket.get("notes") or "(none)")[:400], trail))
+    if settled:
+        lines += ["", "ALREADY SETTLED BY THE ROWS AND SPEC PARENTING (law — do not regroup, reorder or "
+                      "second-guess these; judge only the tickets they do not cover):", settled]
+    if candidates:
+        lines += ["", "CANDIDATE CLUSTERS OVER THE UNGROUPED (suggestions only — verify each by consumption "
+                      "per the grouping criterion; a shared word is NOT a relationship, and independents "
+                      "appear here too):", candidates]
     lines += ["",
               "LANES AVAILABLE: %d. Features beyond the lanes queue behind them; within a feature the walk is sequential." % lane_count,
               "WORKTREE SCOPE POLICY: %s (a feature shares one worktree; the name you give becomes the branch)." % scope,
@@ -452,7 +779,8 @@ class _ManagerSession:
     def __init__(self, factory: "Factory") -> None:
         self.factory = factory
 
-    def plan(self, ready: List[Dict[str, Any]], done_ids: frozenset) -> Optional[Dict[str, Any]]:
+    def plan(self, ready: List[Dict[str, Any]], done_ids: frozenset,
+             floor: Optional[List[Dict[str, Any]]] = None) -> Optional[Dict[str, Any]]:
         factory = self.factory
         model = self._model()
         if model is None or len(ready) < 2:
@@ -484,8 +812,24 @@ class _ManagerSession:
         board_state = "\n".join(
             "%s (%d):\n%s" % (lane, len(titles), "\n".join("  - " + t for t in titles))
             for lane, titles in by_lane.items())
+        # The settled floor (bench parity): groups the deterministic core
+        # formed from >=2-member features ride the turn as law; candidate
+        # clusters scaffold the ungrouped remainder.
+        settled_ids: set = set()
+        settled_lines: List[str] = []
+        for assignment in floor or []:
+            feature = assignment.get("feature") or {}
+            members = feature.get("members") or []
+            if len(members) >= 2:
+                settled_ids.update(members)
+                settled_lines.append("- %s: %s — %s" % (feature.get("id"), ", ".join(members), feature.get("reason", "")))
+        candidates = _candidate_clusters([t for t in ready if t["id"] not in settled_ids])
         turn = _render_manager_turn(ready, trails, board_state,
-                                    factory._effective_lanes(), factory._worktree_scope())
+                                    factory._effective_lanes(), factory._worktree_scope(),
+                                    settled="\n".join(settled_lines),
+                                    candidates="\n".join(
+                                        "- %s (shared: %s)" % (", ".join(c["members"]), ", ".join(c["tokens"][:6]))
+                                        for c in candidates))
 
         def target(work: Dict[str, Any]) -> Dict[str, Any]:
             return work
@@ -498,7 +842,8 @@ class _ManagerSession:
         try:
             runner = _harness(model=model, brief=MANAGER_BRIEF, context=MANAGER_INSTRUCTIONS,
                               tools=tools, exits=["complete"], project=str(factory._project_root()))(target)
-            runner({"batch": [t["id"] for t in ready], "turn": turn})
+            result = runner({"batch": [t["id"] for t in ready], "turn": turn})
+            factory._record_token_usage(result.get("usage") if isinstance(result, dict) else None)
         except Exception as exc:
             _log.debug("manager session failed; deterministic floor stands: %s", str(exc)[:300])
             return None
@@ -651,12 +996,14 @@ class Factory:
         max_worktrees: Optional[int] = None,
         max_threads: Optional[int] = None,
         station_trace: Optional[bool] = None,
+        show_token_usage: Optional[bool] = None,
         lane_names: Optional[Dict[str, str]] = None,
         github: Optional[Dict[str, Any]] = None,
         jira: Optional[Dict[str, Any]] = None,
         splitter: Optional[Callable[[Dict[str, Any]], List[Dict[str, Any]]]] = None,
         spec_split_brief_file: Optional[str] = None,
         config: Optional[Dict[str, Any]] = None,
+        fleet: Optional[Dict[str, Any]] = None,
     ) -> None:
         # Every config-panel field has a code equivalent here (the declaration
         # defaults); board-edited config in the project overrides operational
@@ -689,11 +1036,26 @@ class Factory:
         self.max_worktrees = max_worktrees
         self.max_threads = max_threads
         self.station_trace = station_trace
+        self.show_token_usage = show_token_usage
         self.lane_names = lane_names
         self.github = github
         self.jira = jira
         self.splitter = splitter
         self.spec_split_brief_file = spec_split_brief_file
+        #: Fleet identity (id/system/execution/tags + policy flags). The
+        #: builder default names it after the factory; the board panel /
+        #: Fleet Manager enrollment may refine operational fields later.
+        self.fleet = normalise_fleet_config(fleet, self.name)
+        self._fleet_events = FleetEventLog()
+        self._fleet_reported_seq = 0
+        self._fleet_actions_seen: set = set()
+        self._fleet_paused_cb: Optional[Callable[[], bool]] = None
+        self._cross_dep_cache: Dict[str, Any] = {}
+        # The token tally (the board footer's in/out): in-memory totals,
+        # seeded from the persisted record on first use, written back on
+        # every recorded run — see _record_token_usage.
+        self._token_lock = threading.Lock()
+        self._token_usage: Optional[Dict[str, int]] = None
         if config is None:  # the declaration file's CONFIG, when constructed there
             try:
                 caller_globals = sys._getframe(1).f_globals
@@ -747,8 +1109,21 @@ class Factory:
 
     # -- declaration introspection (the writer's contract) ------------------
 
+    def capabilities(self) -> Dict[str, Any]:
+        """Startup capability inventory: what this plant's stations can
+        actually use here (browser tooling today; the board agent's tool
+        list is the natural extension). Surfaced in describe() and logged
+        at start so a deployed plant never silently assumes a browser."""
+        def _name(v: Any) -> str:
+            return v if isinstance(v, str) else str(getattr(v, "name", type(v).__name__))
+        return _probe_capabilities(models={
+            "model": _name(self.model), "utility_model": _name(self.utility_model),
+            "fallback_model": _name(self.fallback_model) if self.fallback_model else None,
+        })
+
     def describe(self) -> Dict[str, Any]:
         return {
+            "capabilities": self.capabilities(),
             "name": self.name,
             "board_name": self.board_name,
             "board_username": self.board_username,
@@ -764,9 +1139,11 @@ class Factory:
                 "cloudTestStrategy": self.cloud_test_strategy, "environment": self.environment,
                 "worktreeScope": self.worktree_scope, "maxWorktrees": self.max_worktrees,
                 "maxThreads": self.max_threads, "stationTrace": self.station_trace,
+                "showTokenUsage": self.show_token_usage, "tokenUsage": self.token_usage(),
                 "laneNames": self.lane_names,
                 "integrations": {"github": self.github, "jira": self.jira},
             },
+            "fleet": dict(self.fleet),
             "board": self.board_spec if isinstance(self.board_spec, str) else type(self.board_spec).__name__,
             "project": self.project,
             "queue": self.queue,
@@ -843,6 +1220,46 @@ class Factory:
         if configured is not None:
             return configured
         return code_value if code_value is not None else default
+
+    # -- token tally ---------------------------------------------------------
+    # Every model run the plant drives (stations, manager, line manager,
+    # spec splits) adds its REAL reported usage to one cumulative count,
+    # persisted as `tokenUsage` in the project config the served board
+    # reads — so the footer survives restarts and the board panel's
+    # `showTokenUsage` switch (code default: show_token_usage=) gates it.
+
+    def token_usage(self) -> Dict[str, int]:
+        """The cumulative tokens in/out this factory has spent."""
+        with self._token_lock:
+            if self._token_usage is None:
+                try:
+                    self._token_usage = BoardConfig(self._config_path()).token_usage()
+                except Exception:
+                    self._token_usage = {"input": 0, "output": 0}
+            return dict(self._token_usage)
+
+    def _record_token_usage(self, usage: Any) -> Dict[str, int]:
+        """Add one run's usage to the tally and persist it. A run with no
+        reported usage (or zeros) changes nothing — no file write."""
+        amounts = _usage_amounts(usage)
+        if not amounts["input"] and not amounts["output"]:
+            return self.token_usage()
+        with self._token_lock:
+            if self._token_usage is None:
+                try:
+                    self._token_usage = BoardConfig(self._config_path()).token_usage()
+                except Exception:
+                    self._token_usage = {"input": 0, "output": 0}
+            self._token_usage = {"input": self._token_usage["input"] + amounts["input"],
+                                 "output": self._token_usage["output"] + amounts["output"]}
+            try:
+                BoardConfig(self._config_path()).save({"tokenUsage": dict(self._token_usage)})
+            except OSError:
+                pass  # the in-memory tally still stands; the next run retries the write
+            return dict(self._token_usage)
+
+    def _effective_show_token_usage(self) -> bool:
+        return self._effective("showTokenUsage", self.show_token_usage, False) is True
 
     _PICKER_KEYS = {"main": "model", "utility": "utilityModel", "fallback": "fallbackModel"}
 
@@ -1025,6 +1442,37 @@ class Factory:
                     seen.add(ticket["id"])
                     changed = True
 
+    def _classify_roadblock_model(self, ticket: Dict[str, Any], reason: str) -> Optional[Dict[str, Any]]:
+        """Utility-model roadblock classification (bench-gated): one
+        harness session, one `classify` verdict. None on any failure —
+        the deterministic classifier is the floor."""
+        try:
+            model = _ManagerSession(self)._model()
+            if model is None:
+                return None
+            submitted: Dict[str, Any] = {}
+
+            def classify(**kwargs: Any) -> str:
+                if not submitted:
+                    submitted.update(kwargs)
+                return "Verdict received. End your reply now."
+
+            def target(work: Dict[str, Any]) -> Dict[str, Any]:
+                return work
+
+            tools = [define_tool(classify, name="classify",
+                                 description="Submit the roadblock verdict in ONE call.",
+                                 parameters=_CLASSIFY_SCHEMA)]
+            runner = _harness(model=model, brief=LINE_MANAGER_BRIEF,
+                              context="Call classify ONCE with your verdict, then call complete.",
+                              tools=tools, exits=["complete"],
+                              project=str(self._root))(target)
+            result = runner({"turn": "Ticket: %s\nRoadblock: %s" % (ticket.get("title", ticket["id"]), reason)})
+            self._record_token_usage(result.get("usage") if isinstance(result, dict) else None)
+            return _verdict_from_classify_payload(submitted)
+        except Exception:
+            return None
+
     def _split_spec(self, spec: Dict[str, Any]) -> List[str]:
         """File an approved spec's jobs to Backlog (the split, minimal default).
 
@@ -1084,6 +1532,7 @@ class Factory:
                 "title": title,
                 "kind": "ticket", "list": "Backlog", "state": "queued",
                 "status": spec.get("status"), "labels": list(spec.get("labels") or []),
+                "lands_as": spec.get("lands_as") or spec.get("landsAs"),
                 "priority": spec.get("priority"), "parent_id": spec["id"],
                 "depends_on": deps, "order": base_order + len(filed),
                 "notes": draft.get("notes", ""),
@@ -1194,9 +1643,10 @@ class Factory:
                           context=SPEC_SPLIT_INSTRUCTIONS,
                           tools=self._board_tools() + [split, create],
                           exits=["complete"], project=str(self._project_root()))(target)
-        runner({"spec_id": spec["id"], "title": spec.get("title", ""),
+        result = runner({"spec_id": spec["id"], "title": spec.get("title", ""),
                 "notes": spec.get("notes") or "",
                 "instruction": "Read the board, plan the split, call split once, then complete."})
+        self._record_token_usage(result.get("usage") if isinstance(result, dict) else None)
         if not called["split"]:
             raise CircuitFlowError(
                 "spec split session ended without calling split (the model filed nothing)")
@@ -1227,6 +1677,7 @@ class Factory:
                    digest or "(empty apart from this spec)"))
         reply = model.complete([{"role": "system", "content": brief},
                                 {"role": "user", "content": turn}])
+        self._record_token_usage(getattr(reply, "usage", None))
         text = (reply.text or "").strip()
         start = min([i for i in (text.find("{"), text.find("[")) if i >= 0], default=-1)
         if start < 0:
@@ -1244,24 +1695,28 @@ class Factory:
     def _call_station_once(self, item: Any, work: Dict[str, Any], project: Path,
                            model_override: Any = None) -> Dict[str, Any]:
         if isinstance(item, Station):
-            return item(work, project=project,
+            result = item(work, project=project,
                         model=self._resolved_model(model_override or self._effective_model()),
                         max_steps=self._effective_max_steps(), max_duration=self._effective_max_duration(),
                         extra_tools=self._board_tools())
-        if isinstance(item, str):
+        elif isinstance(item, str):
             station_obj = self._role_stations.get(item)
             if station_obj is None:
                 station_obj = make_station(item)
                 self._role_stations[item] = station_obj
-            return station_obj(work, project=project,
+            result = station_obj(work, project=project,
                                model=self._resolved_model(model_override or self._effective_model()),
                                 max_steps=self._effective_max_steps(),
                                 max_duration=self._effective_max_duration(),
                                 extra_tools=self._board_tools())
-        result = item(work)
-        if isinstance(result, dict):
-            return result
-        return {"exit": "complete", "result": result}
+        else:
+            result = item(work)
+            if not isinstance(result, dict):
+                result = {"exit": "complete", "result": result}
+        # TOKEN TALLY: a station result's reserved `usage` (stripped from
+        # the envelope by merge_station_result) is the plant's to count.
+        self._record_token_usage(result.get("usage") if isinstance(result, dict) else None)
+        return result
 
     def _stopped(self) -> bool:
         return self._stop.is_set() or (self._watcher_stop is not None and self._watcher_stop.is_set())
@@ -1403,6 +1858,11 @@ class Factory:
                 work["plan_for_build"] = plan_artifact.get("for_build", plan_artifact)
             if key in ("validate", "review") and plan_artifact:
                 work["plan_for_check"] = plan_artifact.get("for_check", plan_artifact)
+            if key in ("review", "visualqa") and not self.capabilities()["visual_review_available"]:
+                work["visual_note"] = (
+                    "No browser tooling in this plant (capability probe: no station browser grant "
+                    "and/or no chromium/playwright installed). If this ticket has no visual surface, "
+                    "complete stating so — do not give up for lack of a browser.")
             prior = [e for e in incoming.get("trail") or []
                      if isinstance(e, dict) and e.get("station") == key]
             if prior:
@@ -1430,6 +1890,49 @@ class Factory:
             new_artifacts[key] = {"status": exit_name,
                                   **{k: v for k, v in result.items() if k not in _ENTRY_RESERVED}}
             current["artifacts"] = new_artifacts
+            # THE LEASE (parity): Plan's file map stamps the ticket lease;
+            # Build's exit is audited against it (shared-checkout safety).
+            if key == "plan" and exit_name in ("complete", "notify", "attach", "file_ticket"):
+                lease_files = list(result.get("files") or [])
+                for_b = result.get("for_build")
+                if isinstance(for_b, dict):
+                    lease_files += list(for_b.get("files") or [])
+                if lease_files:
+                    current["lease"] = lease_files
+                    try:
+                        self._board.update(current["id"], lease=list(lease_files))
+                    except Exception:
+                        pass
+            if key == "build" and exit_name == "complete":
+                lease_files = list(plan_artifact.get("files") or [])
+                for_b = plan_artifact.get("for_build")
+                if isinstance(for_b, dict):
+                    lease_files += list(for_b.get("files") or [])
+                if not lease_files:
+                    lease_files = list(incoming.get("lease") or [])
+                if not lease_files:
+                    # Fallback: the spec ledger's footprint from earlier tickets.
+                    owner = _ledger_owner(self._board, incoming)
+                    lease_files = [e["file"] for e in (owner or {}).get("ledger") or []
+                                   if isinstance(e, dict) and e.get("kind") == "file" and e.get("file")]
+                    if lease_files:
+                        # Persist the fallback lease so it is visible/auditable on the ticket.
+                        try:
+                            if not (self._board.get(current["id"]) or {}).get("lease"):
+                                self._board.update(current["id"], lease=list(lease_files))
+                        except Exception:
+                            pass
+                touched = list(dict.fromkeys([*(result.get("files") or []), *_git_changed_files(project)]))
+                outside = [f for f in touched if f not in lease_files] if lease_files else []
+                if outside:
+                    try:
+                        self._board.update(current["id"], trail={
+                            "event": "lease-violation", "station": "manager",
+                            "text": "[lease] Build touched files outside Plan's lease (shared checkout): %s. "
+                                    "Named here so parallel lanes can see the footprint." % ", ".join(outside),
+                            "at": time.time()})
+                    except Exception:
+                        pass
             if exit_name == "complete" or exit_name in ("notify", "attach", "file_ticket"):
                 if exit_name == "file_ticket" and result.get("title"):
                     self._board.add({
@@ -1550,10 +2053,15 @@ class Factory:
         if dest.exists():
             return dest
         branch = "factory/%s%s" % (key, ("-" + slug) if slug else "")
-        result = subprocess.run(
-            ["git", "-C", str(self._root), "worktree", "add", "-b", branch, str(dest), "HEAD"],
+        # Reuse-or-create: a kept branch from an earlier pass (tree removed,
+        # branch retained) reattaches without -b instead of failing.
+        exists = subprocess.run(
+            ["git", "-C", str(self._root), "rev-parse", "--verify", "--quiet", "refs/heads/%s" % branch],
             capture_output=True, text=True,
-        )
+        ).returncode == 0
+        add = (["git", "-C", str(self._root), "worktree", "add", str(dest), branch] if exists else
+               ["git", "-C", str(self._root), "worktree", "add", "-b", branch, str(dest), "HEAD"])
+        result = subprocess.run(add, capture_output=True, text=True)
         if result.returncode != 0:
             with self._lock:
                 self._wt_counts.pop(str(dest), None)
@@ -1648,6 +2156,8 @@ class Factory:
                 "attempts": {},
                 "findings": None,
                 "pass_id": pass_id,
+                "spec_ledger": _render_ledger_slice((_ledger_owner(board, ticket) or {}).get("ledger")),
+                "capabilities": self.capabilities(),
             }
             board_cfg = self._load_config()
             rules = board_cfg.get("houseRules") or self.house_rules
@@ -1681,6 +2191,10 @@ class Factory:
 
             outcome = self._run_lane(envelope, project, ensure_worktree if self.worktrees else None)
             final = outcome["envelope"]
+            try:
+                _stamp_spec_ledger(board, ticket, final, outcome.get("reason", ""), root=self._root)
+            except Exception:
+                pass  # the ledger must never stop the plant
             if outcome["status"] == "complete" and self.gate == "human":
                 board.update(ticket["id"], state="review",
                              trail={"event": "gate-park", "pass_id": pass_id, "at": time.time()})
@@ -1691,12 +2205,49 @@ class Factory:
                 if worktree is not None and not shared_tree:
                     self._release_worktree(worktree)
                 return {"status": "done", "envelope": final, "reason": ""}
-            board.update(ticket["id"], state="triage",
-                         trail={"event": "triage", "reason": outcome.get("reason", ""), "pass_id": pass_id, "at": time.time()})
-            self._triage_dependents(ticket["id"])
-            if worktree is not None and not shared_tree:
-                self._release_worktree(worktree)
-            return {"status": "triage", "envelope": final, "reason": outcome.get("reason", "")}
+            # THE LINE MANAGER: classify before the user ever sees this.
+            # Scope: give_up surrenders + loopback-exhausted send_backs —
+            # an `error` exit keeps its older contract (files to Triage
+            # with the message verbatim; provider outages ride the
+            # connection cycle separately).
+            _trail = final.get("trail") or []
+            _last_exit = str(_trail[-1].get("exit") or "") if _trail and isinstance(_trail[-1], dict) else ""
+            if _last_exit not in ("give_up", "send_back"):
+                board.update(ticket["id"], state="triage",
+                             trail={"event": "triage", "reason": outcome.get("reason", ""), "pass_id": pass_id, "at": time.time()})
+                self._triage_dependents(ticket["id"])
+                if worktree is not None and not shared_tree:
+                    self._release_worktree(worktree)
+                return {"status": "triage", "envelope": final, "reason": outcome.get("reason", "")}
+            reason_text = str(outcome.get("reason", ""))
+            # LLM classifier over the deterministic floor (bench-gated;
+            # any failure leaves the floor standing).
+            verdict = self._classify_roadblock_model(ticket, reason_text) or _classify_roadblock(reason_text)
+            retries = int(ticket.get("roadblock_retries") or 0)
+            if verdict["action"] != "triage" and retries >= 2:
+                verdict = {**verdict, "action": "triage",
+                           "note": verdict["note"] + " (manager retry budget exhausted after %d internal retries)" % retries,
+                           "question": verdict.get("question") or "This ticket has already been re-allocated %d times without success. Should its scope, workspace or acceptance change?" % retries}
+            manager_note = "[from manager] Roadblock classified as %s — %s" % (verdict["class"], verdict["note"])
+            if verdict["action"] == "triage":
+                if verdict.get("question"):
+                    manager_note += "\nManager question: %s" % verdict["question"]
+                board.update(ticket["id"], state="triage",
+                             trail={"event": "triage", "station": "manager", "text": manager_note,
+                                    "reason": reason_text, "pass_id": pass_id, "at": time.time()})
+                self._triage_dependents(ticket["id"])
+                if worktree is not None and not shared_tree:
+                    self._release_worktree(worktree)
+                return {"status": "triage", "envelope": final, "reason": reason_text}
+            requeue: Dict[str, Any] = {"state": "queued", "list": "queued", "roadblock_retries": retries + 1}
+            if verdict["class"] == "allocation":
+                requeue["worktree"] = None
+                requeue["worktree_decision"] = None
+                if worktree is not None and not shared_tree:
+                    self._release_worktree(worktree)
+            board.update(ticket["id"], trail={"event": "manager", "station": "manager", "text": manager_note,
+                                              "reason": reason_text, "pass_id": pass_id, "at": time.time()}, **requeue)
+            return {"status": "requeued", "envelope": final, "reason": reason_text}
         except _PlantStopped:
             # Stop released a held connection cycle: the ticket stays in its
             # lane (in flight), unfiled — never triaged for an outage.
@@ -1780,6 +2331,20 @@ class Factory:
                 key = station_key(item, resolve_station(item))
                 role = item.role if isinstance(item, Station) else item if isinstance(item, str) else key
                 if role == "integrate":
+                    # EXPERIMENTAL never auto-merges: its tree lands only
+                    # when the user promotes the spec (Lands-as → branch or
+                    # shared). Held here, named, until then.
+                    experimental = sorted({
+                        _parent_of(board.get(tid) or {}) or tid
+                        for tid in approved
+                        if _lands_as_of(board.get(tid) or {}, board) == "experimental"})
+                    if experimental:
+                        then_results.append({"station": key, "exit": "held",
+                                             "summary": "integrate-held: experimental feature(s) %s "
+                                                        "are not promoted — set Lands as to Branch or "
+                                                        "Shared on the spec to land them"
+                                                        % ", ".join(experimental)})
+                        continue
                     # THE LAST-MEMBER RULE: a feature's tree merges only when
                     # its last member is Done — a sibling still walking (or
                     # live elsewhere) holds the merge, never partial.
@@ -1813,6 +2378,14 @@ class Factory:
             "held_at_gate": held,
             "at": time.time(),
         }
+        for tid, outcome in outcomes.items():
+            status = str(outcome.get("status") or "")
+            kind = {"done": "ticket.done", "gate": "ticket.review",
+                    "triage": "ticket.triage", "requeued": "ticket.requeued"}.get(status)
+            if kind:
+                self._fleet_emit(kind, tid, pass_id=pass_id, reason=outcome.get("reason", ""))
+        self._fleet_emit("pass.completed", None, pass_id=pass_id,
+                         tickets=report["tickets"], held_at_gate=held)
         board.report(report)
         return report
 
@@ -1832,7 +2405,7 @@ class Factory:
                          "feature": {"id": spec["id"], "members": [spec["id"]],
                                      "order": len(plan), "reason": "spec draft"},
                          "worktree": False})  # drafting a spec needs no tree
-        ready = board.ready(self.queue)
+        ready = [t for t in board.ready(self.queue) if self._cross_deps_met(t)]
         overlay_comments: List[Dict[str, Any]] = []
         if ready and len(plan) < free_lanes:
             if isinstance(self.manager, DefaultManager):
@@ -1844,11 +2417,28 @@ class Factory:
                 # there is something to judge; a failed/absent session
                 # leaves the floor standing (advisory contract).
                 eligible = [t for t in ready if set(_deps_of(t)).issubset(set(done_ids))]
-                overlay = _ManagerSession(self).plan(eligible, done_ids)
+                overlay = _ManagerSession(self).plan(eligible, done_ids, ticket_plan)
                 if overlay and overlay.get("groups"):
                     ticket_plan = self._merge_manager_overlay(ticket_plan, overlay, eligible)
                     overlay_comments = overlay.get("comments") or []
             plan += _validate_plan(ticket_plan, ready, free_lanes - len(plan))
+            # THE SELECTOR OVERRIDES (lands-as is user data on the spec):
+            # whatever the manager/floor decided, the spec's Lands-as wins —
+            # shared builds in the main checkout, branch/experimental get
+            # their feature tree. Spec drafts keep their no-tree claim.
+            ready_by_id = {t["id"]: t for t in ready}
+            for assignment in plan:
+                record = ready_by_id.get(assignment["ticket_id"])
+                if not record or record.get("kind") == "spec":
+                    continue
+                lands = _lands_as_of(record, board)
+                if not lands:
+                    continue
+                feature = assignment.get("feature") or {}
+                key = feature.get("id") or _parent_of(record) or record["id"]
+                assignment["worktree"] = _worktree_decision_for_lands(lands, key)
+                if isinstance(feature, dict):
+                    feature["lands_as"] = lands
         elif not plan:
             return []
         batch: List[Dict[str, Any]] = []
@@ -1862,6 +2452,7 @@ class Factory:
             board.update(ticket["id"], trail={"event": "claimed", "pass_id": pass_id, "at": time.time(),
                                               "lane": assignment.get("lane")}, **fields)
             batch.append(board.get(ticket["id"]) or ticket)
+            self._fleet_emit("ticket.claimed", ticket["id"], pass_id=pass_id)
         for comment in overlay_comments:
             target_id = str(comment.get("itemId"))
             if any(t["id"] == target_id for t in batch):
@@ -1872,15 +2463,24 @@ class Factory:
 
     def _merge_manager_overlay(self, floor: List[Dict[str, Any]], overlay: Dict[str, Any],
                                eligible: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-        """Manager groups stand where they cover; the floor keeps the rest."""
+        """Bench-hardened merge (parity with Circuitry's mergeWithDeterministic):
+        the deterministic floor is LAW — groups formed from user rows and
+        spec parenting are never broken or replaced (a rushed live session
+        regrouped them by title topic: 46% false links on the big-mixed
+        bench, 2026-12-15). The overlay judges only tickets the floor left
+        ungrouped (standalone floor assignments are not settled groups)."""
         eligible_ids = {t["id"] for t in eligible}
-        by_id = {t["id"]: t for t in eligible}
+        settled: set = set()
+        for assignment in floor:
+            members = (assignment.get("feature") or {}).get("members") or []
+            if len(members) >= 2:
+                settled.update(members)
         merged: List[Dict[str, Any]] = []
         covered: set = set()
         lane = 0
         for group in overlay.get("groups") or []:
-            members = [m for m in group["members"] if m in eligible_ids]
-            if not members:
+            members = [m for m in group["members"] if m in eligible_ids and m not in settled]
+            if len(members) < 2:
                 continue
             scope = self._worktree_scope()
             if not self.worktrees:
@@ -1916,6 +2516,7 @@ class Factory:
         self._stop.clear()
         self._executor = ThreadPoolExecutor(max_workers=self.lanes, thread_name_prefix="circuitflow-%s" % self.name)
         self._running = True
+        _log.info("factory %s capabilities: %s", self.name, self.capabilities())
 
     def _serving(self, board_ui: Optional[bool], host: str, password: Optional[str],
                  has_users: bool = False) -> Optional[str]:
@@ -1954,6 +2555,127 @@ class Factory:
         self._watcher_stop = None
         self._running = False
 
+    # -- fleet reporting ---------------------------------------------------------
+
+    def _fleet_emit(self, kind: str, ticket_id: Optional[str] = None, **payload: Any) -> Dict[str, Any]:
+        return self._fleet_events.append(kind, ticket_id, **payload)
+
+    def fleet_event(self, kind: str, ticket_id: Optional[str] = None, **payload: Any) -> Dict[str, Any]:
+        """Record a lifecycle event for the Fleet Manager (then-steps and
+        hooks call this; the plant's own seams emit claimed/done/review/
+        triage/pass events automatically)."""
+        return self._fleet_emit(kind, ticket_id, **payload)
+
+    def report_release(self, kind: str = "pr_opened", *, release_train: str = "",
+                       branch: str = "", pr_url: str = "", commit: str = "",
+                       ticket_id: Optional[str] = None, **extra: Any) -> Dict[str, Any]:
+        """The post-gate release signal a Notify Fleet step sends: the
+        branch pushed and/or the PR opened, for a named release train."""
+        short = str(kind).lower().replace("release.", "")
+        event_kind = {"branch_pushed": "release.branch_pushed", "branch": "release.branch_pushed",
+                      "pr_opened": "release.pr_opened", "pr": "release.pr_opened",
+                      "opened": "release.pr_opened", "pushed": "release.pushed"}.get(short,
+                                                                                      "release.%s" % short)
+        artifacts = {"branch": branch, "pr_url": pr_url, "commit": commit, **extra}
+        return self._fleet_emit(event_kind, ticket_id, release_train=release_train,
+                                artifacts={k: v for k, v in artifacts.items() if v != ""})
+
+    def _fleet_descriptor(self, url: Optional[str] = None) -> Dict[str, Any]:
+        from . import __version__ as _version
+        board = self._board if self._board is not None else MemoryBoard()
+        paused = False
+        if self._fleet_paused_cb is not None:
+            try:
+                paused = bool(self._fleet_paused_cb())
+            except Exception:
+                paused = False
+        return fleet_info(board, self.fleet, running=self._running, paused=paused,
+                          url=url, version=_version)
+
+    def _fleet_sync_once(self) -> bool:
+        """One push/pull round with the Fleet Manager, when connected.
+        Queued events wait in the log; pending actions are applied and
+        acked. Never raises: the plant keeps working locally."""
+        if self._board is None:
+            return False
+        try:
+            cfg = self._load_config()
+            manager_url = str(cfg.get("fleetManagerUrl") or "").rstrip("/")
+            token = load_fleet_credential(self._config_path()).get("token")
+            if not manager_url or not token:
+                return False
+            remote = RemoteFactory(manager_url, str(token), timeout=5.0)
+            try:
+                remote.heartbeat()
+                if time.time() - getattr(self, "_fleet_last_saved", 0.0) > 30:
+                    self._fleet_last_saved = time.time()
+                    BoardConfig(self._config_path()).save({"fleetLastSyncAt": time.time()})
+            except Exception:
+                pass
+            pending = self._fleet_events.since(self._fleet_reported_seq)
+            if pending.get("events"):
+                remote.report_events(pending["events"])
+                self._fleet_reported_seq = int(pending.get("seq") or self._fleet_reported_seq)
+            scopes = [str(s) for s in (cfg.get("fleetScopes") or [])]
+            allow_queue = bool(self.fleet.get("allow_fleet_queue")) or "ticket.queue" in scopes
+            for action in remote.pending_actions():
+                action_id = str(action.get("action_id") or "")
+                if action_id and action_id in self._fleet_actions_seen:
+                    result = {"status": "applied", "deduped": True}
+                else:
+                    if action_id:
+                        self._fleet_actions_seen.add(action_id)
+                    result = apply_fleet_action(self._board, action, allow_queue=allow_queue)
+                try:
+                    remote.ack_action(action_id, result)
+                except Exception:
+                    pass
+            return True
+        except Exception as exc:
+            _log.debug("fleet sync deferred: %s", exc)
+            return False
+
+    def _fleet_sync_loop(self, stop: threading.Event) -> None:
+        while not stop.wait(1.0):
+            self._fleet_sync_once()
+
+    def _cross_deps_met(self, ticket: Dict[str, Any]) -> bool:
+        """Cross-factory depends_on gate: dict entries
+        {factory_ref|factory, ticket_id} must read done (or parked at
+        review, which counts as finished for claiming) on their peer.
+        Unreachable peers mean 'wait', never 'crash the claim'."""
+        deps = [d for d in (ticket.get("depends_on") or ticket.get("dependsOn") or [])
+                if isinstance(d, dict)]
+        if not deps:
+            return True
+        peers = {}
+        for peer in self.fleet.get("peers") or []:
+            if isinstance(peer, dict):
+                peers[str(peer.get("ref") or "")] = peer
+                peers[str(peer.get("id") or "")] = peer
+        for dep in deps:
+            ref = str(dep.get("factory_ref") or dep.get("factory") or "")
+            tid = str(dep.get("ticket_id") or dep.get("ticket") or "")
+            peer = peers.get(ref) or peers.get(ref.split(":")[-1])
+            if peer is None or not peer.get("url") or not tid:
+                return False
+            cache_key = "%s:%s" % (ref, tid)
+            cached = self._cross_dep_cache.get(cache_key)
+            if cached and time.time() - cached[0] < 5.0:
+                if not cached[1]:
+                    return False
+                continue
+            token = os.environ.get(str(peer.get("token_env") or "")) or None
+            try:
+                remote_ticket = RemoteFactory(str(peer["url"]), token, timeout=3.0).ticket(tid)
+                met = str(remote_ticket.get("state") or "").lower() in ("done", "review")
+            except Exception:
+                met = False
+            self._cross_dep_cache[cache_key] = (time.time(), met)
+            if not met:
+                return False
+        return True
+
     def once(self) -> Dict[str, Any]:
         """One batch, end to end, then return its report (the CI mode)."""
         self._begin()
@@ -1973,7 +2695,8 @@ class Factory:
               users: Optional[Dict[str, Any]] = None,
               oidc: Optional[Dict[str, Any]] = None,
               board_ui: Optional[bool] = None,
-              start_paused: bool = False) -> Dict[str, Any]:
+              start_paused: bool = False,
+              fleet_token: Optional[str] = None) -> Dict[str, Any]:
         """Run the plant until stopped: watch, claim, allocate, walk, gate.
 
         Keeps claiming while passes wait at the gate. Stops on Ctrl-C or
@@ -1993,7 +2716,19 @@ class Factory:
                                          has_users=bool(users) or bool(oidc))
         watcher_stop = stop_event or threading.Event()
         self._watcher_stop = watcher_stop
+        # SIGTERM is the platform's stop signal (systemd/K8s/managed
+        # containers): turn it into the same graceful stop as Ctrl-C.
+        _old_sigterm = None
+        try:
+            if threading.current_thread() is threading.main_thread():
+                _old_sigterm = signal.getsignal(signal.SIGTERM)
+                signal.signal(signal.SIGTERM, lambda *_a: watcher_stop.set())
+        except (ValueError, OSError, RuntimeError):
+            _old_sigterm = None
         paused = threading.Event()
+        self._fleet_paused_cb = paused.is_set
+        threading.Thread(target=self._fleet_sync_loop, args=(watcher_stop,),
+                         name="circuitflow-fleet-sync", daemon=True).start()
         if start_paused:
             paused.set()
         self._begin()
@@ -2006,6 +2741,12 @@ class Factory:
                     merged = {**self.lane_names, **seeded.lane_names()}
                     if merged != seeded.lane_names():
                         seeded.save({"laneNames": merged})
+                if self.show_token_usage is not None:
+                    # The code declaration seeds the footer switch once;
+                    # the board panel's value wins from then on.
+                    seeded = BoardConfig(self._config_path())
+                    if seeded.get("showTokenUsage") is None:
+                        seeded.save({"showTokenUsage": self.show_token_usage})
                 server = BoardServer(self._board,
                                      password=(serving_password or None) if serving_password != "users" else None,
                                      users=users, oidc=oidc,
@@ -2015,7 +2756,11 @@ class Factory:
                                      is_paused=paused.is_set, board_name=self.board_name,
                                      username=self.board_username,
                                      station_names=[key for key, _ in self._pipeline],
-                                     on_spec_split=self.run_spec_split)
+                                     on_spec_split=self.run_spec_split,
+                                     fleet_config=self.fleet,
+                                     fleet_descriptor=self._fleet_descriptor,
+                                     fleet_events=self._fleet_events,
+                                     fleet_token=fleet_token)
                 try:
                     served_url = server.start(host, 8000 if port is None else port)
                 except OSError as exc:
@@ -2050,6 +2795,11 @@ class Factory:
         finally:
             served_url = served_url or self.board_url
             watcher_stop.set()
+            if _old_sigterm is not None:
+                try:
+                    signal.signal(signal.SIGTERM, _old_sigterm)
+                except (ValueError, OSError, RuntimeError):
+                    pass
             self._finish()
         reports = self._board.reports() if self._board else []
         return {"passes": passes, "reports": reports, "board_url": served_url}
@@ -2090,12 +2840,14 @@ def factory(
     max_worktrees: Optional[int] = None,
     max_threads: Optional[int] = None,
     station_trace: Optional[bool] = None,
+    show_token_usage: Optional[bool] = None,
     lane_names: Optional[Dict[str, str]] = None,
     github: Optional[Dict[str, Any]] = None,
     jira: Optional[Dict[str, Any]] = None,
     splitter: Optional[Callable[[Dict[str, Any]], List[Dict[str, Any]]]] = None,
     spec_split_brief_file: Optional[str] = None,
     config: Optional[Dict[str, Any]] = None,
+    fleet: Optional[Dict[str, Any]] = None,
 ) -> Any:
     """Declare a plant (shortform), or decorate a lane subflow (longform).
 
@@ -2124,9 +2876,9 @@ def factory(
             local_test_strategy=local_test_strategy, cloud_test_strategy=cloud_test_strategy,
             environment=environment, worktree_scope=worktree_scope,
             max_worktrees=max_worktrees, max_threads=max_threads,
-            station_trace=station_trace, lane_names=lane_names,
+            station_trace=station_trace, show_token_usage=show_token_usage, lane_names=lane_names,
             github=github, jira=jira, splitter=splitter,
-            spec_split_brief_file=spec_split_brief_file, config=config,
+            spec_split_brief_file=spec_split_brief_file, config=config, fleet=fleet,
         )
 
     # Decorator use (`@factory(board=...)` over a lane body) has neither a

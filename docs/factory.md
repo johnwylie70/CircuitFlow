@@ -5,14 +5,14 @@
 On this page: [The shape](#the-shape) · [The manager](#the-manager) ·
 [A worked example](#a-worked-example-jira--release-target-output) ·
 [What the runtime does](#what-the-runtime-does-with-it) · [The board](#the-board) ·
-[What it compiles to](#what-it-compiles-to) · [Status](#status-and-remaining-slices)
+[What it compiles to](#what-it-compiles-to) · [Fleet Manager](fleet.md)
 
 The whole shape in one declaration — the shortform; the longform and
 every knob are below under [The shape](#the-shape):
 
 ```python
 release_factory = factory(
-    board="jira", queue={"status": "Ready for Factory", "label": "factory-ready"},
+    board="local", queue={"status": "Ready for Factory", "label": "factory-ready"},
     lanes=3, worktrees=True,
     pipeline=["plan", "build", "validate", "review"],
     loopbacks={"validate": "build", "review": "build"},
@@ -29,7 +29,7 @@ the same as Python.
 
 ![The release factory designed in Circuitry Studio](assets/release-factory.png)
 
-Status: the runner core is implemented — the shortform declaration and the
+The runner core — the shortform declaration and the
 longform lane body, board claim/allocate/walk, loop-backs with bounds, the
 per-pass gate hold, `then` steps, worktree lanes, `once()` and `serve()`, over
 the local (sqlite), memory, or a custom board. Standalone, `serve()` also
@@ -44,18 +44,21 @@ policy, connection settings — persisted to the project's
 lanes, lanes you collapse to shelf strips, drag to rearrange, resize,
 and double-click to rename, and a preview pane with details/report/
 trace — behind a login when `serve(password=…)` is set. GitHub/Jira
-lanes appear when those integrations are connected in config. Not yet:
-the station monitor and run-log parity slices, the Jira/GitHub mirroring
-adapters behind those lanes, and the AI-backed manager
-session (a custom manager callable works today; `@manager` declares its
-model/brief for that path). Nothing here needs a real task to use its
-mechanics — stations are harness sessions, testable with a scripted model.
+lanes appear when those integrations are connected in config. The
+AI-backed manager session is implemented (utility-model overlay over
+the deterministic floor, bench-graded — see [The manager](#the-manager)).
+In Circuitry those lanes mirror live provider issues (see
+[Issues](issues.md)); standalone, the same lanes carry the mirror
+entries filed on the board, and dragging one onto a lane promotes it
+like any other card. Nothing here needs a real task to use its
+mechanics — stations are harness sessions, testable with a scripted
+model.
 
 ## The shape
 
 ```python
 release_factory = factory(
-    board="jira", queue={"status": "Ready for Factory", "label": "factory-ready"},
+    board="local", queue={"status": "Ready for Factory", "label": "factory-ready"},
     lanes=3, worktrees=True,
     pipeline=["plan", "build", "validate", "review"],
     loopbacks={"validate": "build", "review": "build"},
@@ -120,7 +123,9 @@ body, below under "Naming and the service loop".
   `fallback_model`, `max_steps`, `max_duration`, `loopback_retries`,
   `maximize_throughput`, `house_rules`, `local_test_strategy`,
   `cloud_test_strategy`, `environment`, `worktree_scope`, `max_worktrees`,
-  `max_threads`, `station_trace`, `lane_names`, `board_name`, and
+  `max_threads`, `station_trace`, `show_token_usage` (the board footer's
+  opt-in tokens-in/out reading, e.g. `0.05m/1.25m` at the bottom-right),
+  `lane_names`, `board_name`, and
   `board_project` (the external board's project key, e.g. Jira's `OPS` —
   distinct from `project`, the folder) — so the
   declaration in code is the whole default configuration. Per-picker model
@@ -265,12 +270,22 @@ def review(work: dict) -> dict:
 A factory's scheduler is its own role: what work is ready, how many lanes, what
 goes on each, what waits, and where a worktree is created.
 
-**It is an AI role by default**, because a board is not guaranteed to be clean.
-Well-formed tickets — parent, acceptance, dependencies, type — can be scheduled
-deterministically. Real boards have orphans, vague titles, duplicates and
-missing links, and those need judgement. A default manager runs when a
-factory declares none; declare one when the policy needs to say something
-specific.
+**It runs as a deterministic floor with an AI overlay**, because a board
+is not guaranteed to be clean. Well-formed tickets — parent, acceptance,
+dependencies — are scheduled by the floor from rows and spec parenting,
+no model involved; the utility-model session (when a model is bound)
+judges only what the floor left ungrouped, and a missing or failed
+session never stalls the plant. Measured on the manager bench
+(Strata qwen4-35b, 2026-12-15): small/medium boards grade at 100%
+recall / 0% false links; at 24-ticket scale the session's effort varies
+run to run, which is why the floor is law and the overlay may only
+group tickets the floor left alone. A default manager runs when a
+factory declares none; declare one when the policy needs to say
+something specific. The manager is also the stations' **line manager**:
+a station give-up is classified by it first (allocation error →
+re-allocated internally, transient infra → retried from a fresh pass,
+ticket defect/external → Triage *with the manager's question*) — the
+user only sees roadblocks that need a customer decision.
 
 ```python
 @manager(model="fast", brief_file="manager/policy.md")
@@ -300,12 +315,18 @@ def schedule(work: dict) -> dict:
   configurable — see [Models](models.md#web-search)).
 - **The fields it reads.** `depends_on` (ticket ids that must be done first —
   the claim waits on them, and they fix the order), `parent_id` (the spec a
-  ticket was split from — siblings are one feature, one worktree), and
-  `order` (the ticket's position in its lane, stamped by board drags;
+  ticket was split from — siblings are one feature), `lands_as` (the spec's
+  selector: `"shared"` builds in the main checkout under Plan's file lease,
+  `"branch"` on its own feature worktree, `"experimental"` isolated and
+  never auto-merged until promoted — see [Board](board.md#the-fields-that-order-the-work)),
+  and `order` (the ticket's position in its lane, stamped by board drags;
   Queued claims follow it). Where they're missing, judgement is the AI
   manager's: trails, board state, one read-only code look for an unlinked
   question, then a grouping stamped with its reason — advisory over the
   deterministic floor, so a missing plan never stalls a clean board.
+  Each spec also carries a **ledger** (files touched, roadblocks hit,
+  executor-stamped at station exits) that later tickets and the manager
+  read instead of rediscovering the project.
 - **The policy lives in a file** — priorities, release rules, lane limits,
   house constraints — so the factory file stays short.
 
@@ -351,7 +372,7 @@ CONFIG = {
 }
 
 release_factory = factory(
-    board="jira", board_project="OPS", project="/path/to/your-project", model="claude-code",
+    board="local", board_project="OPS", project="/path/to/your-project", model="claude-code",
     fallback_model="opencode",
     queue={"status": "Ready for Factory", "label": "factory-ready"},
     lanes=3, worktrees=True,
@@ -747,14 +768,13 @@ walk ends with the exit restored for the plant to triage. Inside a
 lane the executors call through the plant's station proxy, exactly as
 in the other dialects.
 
-## Status and remaining slices
+## What ships
 
-Implemented: the runner core (shortform + longform, manager validation,
-loop-backs, gate hold, `then`, worktrees, reports), the board protocol
-with local/sqlite and custom boards, the served browser board, the
-full code↔panel configuration, and the factory writer in Circuitry —
-the factory editor's Python button generating all the code styles
-above. Next slices, in order: the Jira/GitHub
-board adapters, the AI-backed manager session, git tools beyond
-worktrees, browser captures for review stations (see the plan's §31),
-and the factory code reader in Circuitry (code → canvas).
+The runner core (shortform + longform, manager validation, loop-backs,
+gate hold, `then`, worktrees, reports), the board protocol with
+local/sqlite, Postgres, and custom boards, the served browser board,
+the full code↔panel configuration, the AI-backed manager session over
+its deterministic floor, and the factory writer in Circuitry — the
+factory editor's Python button generating all the code styles above.
+Fleets of these factories are coordinated by the
+[Fleet Manager](fleet.md) (see also [Fleet design & SDLC](fleet-design.md)).

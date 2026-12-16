@@ -604,7 +604,8 @@ def _add_deploy_args(parser) -> None:
                         choices=["fastapi", "flask", "starlette", "django", "lambda", "stdlib"],
                         help="serve dialect for an API deploy (default: fastapi)")
     parser.add_argument("--entry", default=None, help="entry function (default: the @flow, else main)")
-    parser.add_argument("--region", default=None, help="provider region, e.g. eu-west-1")
+    parser.add_argument("--region", "--location", default=None, dest="region",
+                        help="provider region/location, e.g. eu-west-1 / westeurope")
     parser.add_argument("--name", default=None, help="deployment/machine name")
     parser.add_argument("--namespace", default=None, help="kubernetes namespace")
     parser.add_argument("--machine", default=None, help="Circuitry cloud machine (circuitry provider)")
@@ -746,7 +747,8 @@ def _cmd_deploy(args, top: str) -> int:
         resource_group=args.resource_group, environment=args.environment,
         image=args.image, min_instances=args.min_instances, job=args.job,
         context=args.context, execution_role=args.execution_role,
-        task_role=args.task_role, infrastructure_role=args.infrastructure_role)
+        task_role=args.task_role, infrastructure_role=args.infrastructure_role,
+        network=args.network)
 
 
 def main(argv: Optional[List[str]] = None) -> int:

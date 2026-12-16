@@ -1002,6 +1002,39 @@ def test_served_board_preview_panel_details_report_comment_and_update(tmp_path):
         thread.join(timeout=10)
 
 
+def test_served_board_lands_as_selector_on_specs(tmp_path):
+    import urllib.parse
+
+    board = MemoryBoard([ticket("S1", title="Epic sprocket", kind="spec", list="specs", lands_as="branch")])
+    plant, stop, thread = _start_served_plant(board, tmp_path, board_ui=True)
+    try:
+        # The card carries the lands chip; the preview carries the selector
+        # with the current value selected.
+        with _get(plant.board_url) as response:
+            page = response.read().decode()
+        assert "chip lands" in page and ">branch</span>" in page
+        with _get(plant.board_url + "/?selected=S1&tab=details") as response:
+            page = response.read().decode()
+        assert "name='lands_as'" in page
+        assert "<option value='branch' selected>Branch</option>" in page
+        # Changing it over HTTP lands on the record (validated values only).
+        _post(plant.board_url + "/tickets/S1/update",
+              data=urllib.parse.urlencode({"lands_as": "experimental"}).encode())
+        assert board.get("S1")["lands_as"] == "experimental"
+        _post(plant.board_url + "/tickets/S1/update",
+              data=urllib.parse.urlencode({"lands_as": "bogus"}).encode())
+        assert board.get("S1")["lands_as"] == "experimental"
+        # The composer stamps it at creation for specs.
+        _post(plant.board_url + "/tickets",
+              data=urllib.parse.urlencode({"title": "New epic", "target": "specs",
+                                           "kind": "spec", "lands_as": "shared"}).encode())
+        created = [t for t in board.list() if t.get("title") == "New epic"]
+        assert created and created[0]["lands_as"] == "shared"
+    finally:
+        stop.set()
+        thread.join(timeout=10)
+
+
 def test_served_board_pause_stops_claiming_but_board_stays_up(tmp_path):
     board = MemoryBoard([ticket("T1")])
     plant, stop, thread = _start_served_plant(board, tmp_path, board_ui=True)
@@ -1685,6 +1718,23 @@ def test_station_board_tools_search_the_board(tmp_path):
     assert any("T1" in m for m in tool_messages)
 
 
+def test_candidate_clusters_scaffold_attention():
+    # Parity with Circuitry's candidateClusters: rare shared tokens cluster,
+    # stopwords/ubiquitous words do not.
+    from circuitflow.factory import _candidate_clusters
+
+    clusters = _candidate_clusters([
+        ticket("n1", title="Task alpha", notes="issues auth tokens at sign-in"),
+        ticket("n2", title="Task beta", notes="guard the page using tokens"),
+        ticket("n3", title="notes", notes="refresh tokens before expiry"),
+        ticket("x1", title="Write release notes"),
+    ])
+    token_cluster = next(c for c in clusters if "n1" in c["members"])
+    assert {"n2", "n3"} <= set(token_cluster["members"])
+    assert "tokens" in token_cluster["tokens"]
+    assert _candidate_clusters([ticket("x1", title="Task update work item")]) == []
+
+
 def test_manager_session_overlay_groups_and_comments(tmp_path):
     scripted = ScriptedModel(
         Reply(text="", tool_calls=[ToolCall(id="s1", name="schedule", arguments={
@@ -1707,6 +1757,29 @@ def test_manager_session_overlay_groups_and_comments(tmp_path):
     assert any(e.get("station") == "manager" and "chained by manager" in str(e.get("text")) for e in a["trail"])
     # B was grouped behind A on the same feature: not claimed in this batch.
     assert board.get("B")["state"] == "queued"
+
+
+def test_manager_overlay_cannot_break_a_settled_floor_chain(tmp_path):
+    # Bench-hardened merge (parity with Circuitry): a session that regroups
+    # settled tickets by topic must not overwrite the user-row chain.
+    scripted = ScriptedModel(
+        Reply(text="", tool_calls=[ToolCall(id="s1", name="schedule", arguments={
+            "features": [{"name": "sprocket-topic", "members": ["X", "Y", "Z"], "reason": "same sprocket topic"}],
+        })]),
+        Reply(text="", tool_calls=[ToolCall(id="s2", name="complete", arguments={"summary": "planned"})]),
+    )
+    board = MemoryBoard([
+        ticket("X", title="Sprocket foundation", parent_id="SPEC-1"),
+        ticket("Y", title="Sprocket dependent", parent_id="SPEC-1"),
+        ticket("Z", title="Sprocket polishing (independent)"),
+    ])
+    plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=2,
+                    pipeline=[fake("build", complete())], utility_model=scripted)
+    plant.once()
+    x = board.get("X")
+    # The floor chain stands whole; Z was not false-linked into it.
+    assert x["thread_group"]["members"] == ["X", "Y"]
+    assert board.get("Z")["thread_group"]["members"] == ["Z"]
 
 
 def test_board_crud_and_move_api(tmp_path):
@@ -1745,6 +1818,303 @@ def test_move_ticket_falls_back_to_update_without_board_move():
     moved = move_ticket(board, "B", before_id="A")
     assert moved["order"] == 0
     assert [t["id"] for t in board.list("queued")] == ["B", "A"]
+
+
+def test_factory_works_end_to_end_on_an_invented_project(tmp_path):
+    # THE SANDBOX RUN (owner, 2026-12-15): a complete plant walk over an
+    # invented project in a temp folder — never a real repo. Scripted
+    # stations (mechanics), seeded board covering every Lands-as mode, a
+    # dependency chain, and a roadblock with a dependent. Asserts the
+    # whole shape: claims → walks → gate → integrate holds → ledger travel.
+    _init_git(tmp_path)
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "shared.ts").write_text("// invented fixture code\n")
+    board = MemoryBoard([
+        ticket("SPEC-SHARED", kind="spec", list="done", state="done", lands_as="shared"),
+        ticket("A", title="Shared step one", parent_id="SPEC-SHARED"),
+        ticket("B", title="Shared step two", parent_id="SPEC-SHARED", depends_on=["A"]),
+        ticket("SPEC-BRANCH", kind="spec", list="done", state="done", lands_as="branch"),
+        ticket("C", title="Branch epic ticket", parent_id="SPEC-BRANCH"),
+        ticket("SPEC-EXP", kind="spec", list="done", state="done", lands_as="experimental"),
+        ticket("D", title="Experimental spike", parent_id="SPEC-EXP", depends_on=["C"]),
+        ticket("R", title="Roadblock ticket", parent_id="SPEC-SHARED"),
+        ticket("S", title="Dependent of roadblock", depends_on=["R"]),
+    ])
+    built: List[Dict[str, Any]] = []
+    integrated: List[Dict[str, Any]] = []
+
+    def plan(work):
+        return {"exit": "complete", "summary": "planned", "files": ["src/shared.ts"]}
+
+    def build(work):
+        built.append(dict(work))
+        if work.get("id") == "R":
+            return {"exit": "give_up", "reason": "the reference asset does not exist anywhere in the project"}
+        return {"exit": "complete", "summary": "built", "files": ["src/shared.ts"]}
+
+    def integrate(work):
+        integrated.append(work)
+        return {"exit": "complete", "summary": "merged"}
+
+    plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=2,
+                    worktrees=True,
+                    pipeline=[fake("plan", plan), fake("build", build)],
+                    then=[fake("integrate", integrate)],
+                    gate="human", gate_handler=approve)
+    reports = []
+    terminal = {"A", "B", "C", "D", "R", "S"}
+    for _ in range(8):
+        reports.append(plant.once())
+        if all((board.get(t) or {}).get("state") in ("done", "triage") for t in terminal):
+            break
+
+    # End states: happy paths done, roadblock + its dependent triaged.
+    for tid in ("A", "B", "C", "D"):
+        assert board.get(tid)["state"] == "done", tid
+    assert board.get("R")["state"] == "triage"
+    assert board.get("S")["state"] == "triage"
+
+    # Workspace decisions came from the specs' selectors.
+    assert board.get("A")["worktree_decision"] is False  # shared: main checkout
+    assert board.get("C")["worktree_decision"]["lands_as"] == "branch"
+    assert board.get("D")["worktree_decision"]["lands_as"] == "experimental"
+
+    # The ledger travelled: A's files stamped on the shared spec, and B's
+    # build envelope carried the slice (no rediscovery).
+    spec_ledger = board.get("SPEC-SHARED")["ledger"]
+    assert any(e.get("kind") == "file" and e.get("file") == "src/shared.ts" for e in spec_ledger)
+    assert any(e.get("kind") == "roadblock" for e in spec_ledger)
+    b_build = next(w for w in built if w.get("id") == "B")
+    assert "src/shared.ts" in b_build.get("spec_ledger", "")
+
+    # Integrate held every pass it saw: pass 1 by the last-member rule
+    # (B still live behind A), pass 2 by the experimental D. The merge
+    # station itself never ran — held whole, never partial. (The promoted
+    # experimental merges in test_experimental_feature_is_held_… above.)
+    then_results = [t for r in reports for t in r.get("then", [])]
+    assert then_results and all(t["exit"] == "held" for t in then_results)
+    assert any("experimental" in t.get("summary", "") for t in then_results)
+    assert integrated == []
+
+
+def test_line_manager_reallocates_an_allocation_roadblock_internally(tmp_path):
+    # A give_up caused by allocation (wrong branch checked out) goes back
+    # to Queued under the manager — the user never sees Triage — and the
+    # next pass completes it.
+    from circuitflow.factory import _classify_roadblock
+
+    assert _classify_roadblock("the wrong branch is checked out", "build")["action"] == "reallocate"
+    assert _classify_roadblock("provider 503, connection timed out", "plan")["class"] == "infra"
+    defect = _classify_roadblock("the named asset does not exist anywhere", "build")
+    assert defect["action"] == "triage" and "What should change" in defect["question"]
+
+    _init_git(tmp_path)
+    board = MemoryBoard([ticket("ALLOC")])
+    attempts = {"build": 0}
+
+    def build(work):
+        attempts["build"] += 1
+        if attempts["build"] == 1:
+            return {"exit": "give_up", "reason": "the wrong branch is checked out in this worktree"}
+        return {"exit": "complete", "summary": "built on retry"}
+
+    plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=1,
+                    worktrees=True,
+                    pipeline=[fake("plan", complete("planned")), fake("build", build)],
+                    gate="human", gate_handler=approve)
+    first = plant.once()
+    assert first["tickets"]["ALLOC"] == "requeued"
+    assert board.get("ALLOC")["state"] == "queued"  # NOT triage: manager resolved it
+    assert board.get("ALLOC")["roadblock_retries"] == 1
+    assert any("classified as allocation" in str(e.get("text") or "") for e in board.get("ALLOC")["trail"])
+    plant.once()
+    assert board.get("ALLOC")["state"] == "done"
+
+
+def test_capability_probe_reports_visual_availability_honestly(tmp_path):
+    # A deployed plant must not assume a browser: the probe reports the
+    # chromium/playwright/tool-grant truth, describe() carries it, and a
+    # review station on a browser-less plant is told to pass on visual.
+    from circuitflow.factory import _probe_capabilities
+
+    caps = _probe_capabilities(models={"model": "strata", "utility_model": "strata", "fallback_model": None})
+    assert {"browser_binary", "playwright", "station_browser_tools", "visual_review_available", "models"} <= set(caps)
+    assert caps["models"]["model"] == "strata"
+    assert caps["visual_review_available"] is False  # no preset grants browser tools today
+    plant = factory(board=MemoryBoard([ticket()]), project=str(tmp_path), queue=QUEUE, lanes=1,
+                    pipeline=[fake("build", complete())])
+    assert plant.describe()["capabilities"]["visual_review_available"] is False
+
+    seen: List[Dict[str, Any]] = []
+
+    def review(work):
+        seen.append(dict(work))
+        return {"exit": "complete", "summary": "no visual surface"}
+
+    plant = factory(board=MemoryBoard([ticket("T1")]), project=str(tmp_path), queue=QUEUE, lanes=1,
+                    pipeline=[fake("review", review)])
+    plant.once()
+    assert "No browser tooling" in seen[0].get("visual_note", "")
+
+
+def test_ledger_stamps_git_derived_files_when_station_reports_none(tmp_path):
+    # Live stations often return no structured `files` (the Strata sandbox
+    # run: ledger would have been empty). The plant stamps what git saw.
+    _init_git(tmp_path)
+    board = MemoryBoard([ticket("T1")])
+
+    def build(work):
+        (tmp_path / "src").mkdir(exist_ok=True)
+        (tmp_path / "src" / "real.ts").write_text("export const x = 1\n")
+        return {"exit": "complete", "summary": "built (no files field)"}
+
+    plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=1,
+                    pipeline=[fake("build", build)])
+    plant.once()
+    ledger = board.get("T1").get("ledger") or []
+    assert any(e.get("kind") == "file" and e.get("file") == "src/real.ts" for e in ledger)
+
+
+def test_lease_stamps_from_plan_and_audits_build_outside_it(tmp_path):
+    # THE LEASE (parity): Plan's file map stamps the ticket lease; Build
+    # files outside it are named on the trail (shared-checkout audit).
+    board = MemoryBoard([ticket("T1")])
+
+    def plan(work):
+        return {"exit": "complete", "summary": "planned", "files": ["src/planned.ts"]}
+
+    def build(work):
+        return {"exit": "complete", "summary": "built", "files": ["src/planned.ts", "src/extra.ts"]}
+
+    plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=1,
+                    pipeline=[fake("plan", plan), fake("build", build)])
+    plant.once()
+    assert board.get("T1")["lease"] == ["src/planned.ts"]
+    assert any(e.get("event") == "lease-violation" and "src/extra.ts" in str(e.get("text") or "")
+               for e in board.get("T1")["trail"])
+
+
+def test_line_manager_classifies_loopback_exhaustion_too(tmp_path):
+    # An exhausted send_back (not just give_up) reaches the line manager:
+    # allocation cause → requeued internally, never Triage.
+    _init_git(tmp_path)
+    board = MemoryBoard([ticket("EXH")])
+
+    def validate(work):
+        return {"exit": "send_back", "findings": "the wrong branch is checked out in this worktree"}
+
+    plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=1,
+                    worktrees=True,
+                    pipeline=[fake("plan", complete("planned")), fake("build", complete("built")),
+                              fake("validate", validate)],
+                    loopbacks={"validate": "build"})
+    report = plant.once()
+    assert report["tickets"]["EXH"] == "requeued"
+    assert board.get("EXH")["state"] == "queued"
+    assert board.get("EXH")["roadblock_retries"] == 1
+    assert any("classified as allocation" in str(e.get("text") or "") for e in board.get("EXH")["trail"])
+
+
+def test_llm_line_manager_classifier_overrides_the_deterministic_floor(tmp_path):
+    # The deterministic classifier calls this reason a ticket defect; the
+    # utility-model session (scripted here) reads it as allocation and
+    # the ticket is requeued internally instead of reaching Triage.
+    _init_git(tmp_path)
+    scripted = ScriptedModel(
+        Reply(text="", tool_calls=[ToolCall(id="c1", name="classify", arguments={
+            "class": "allocation", "note": "a fresh pass in the right lane fixes this"})]),
+        Reply(text="", tool_calls=[ToolCall(id="c2", name="complete", arguments={"summary": "classified"})]),
+    )
+    board = MemoryBoard([ticket("ALLOC")])
+    attempts = {"build": 0}
+
+    def build(work):
+        attempts["build"] += 1
+        if attempts["build"] == 1:
+            return {"exit": "give_up", "reason": "the story is murky and nobody can tell"}
+        return {"exit": "complete", "summary": "built"}
+
+    plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=1,
+                    pipeline=[fake("build", build)],
+                    gate="human", gate_handler=approve, utility_model=scripted)
+    first = plant.once()
+    assert first["tickets"]["ALLOC"] == "requeued"
+    assert board.get("ALLOC")["state"] == "queued"
+
+
+def test_lease_falls_back_to_the_spec_ledger_footprint(tmp_path):
+    # Plan reported no structured files (the live-run shape): the lease
+    # falls back to the spec ledger footprint and persists on the ticket;
+    # Build files outside it are audited by name.
+    board = MemoryBoard([
+        ticket("SPEC-1", kind="spec", list="done", state="done",
+               ledger=[{"kind": "file", "file": "src/prev.ts", "station": "build",
+                        "ticket_id": "PREV", "at": 1.0}]),
+        ticket("T1", parent_id="SPEC-1"),
+    ])
+
+    def plan(work):
+        return {"exit": "complete", "summary": "planned (no files field)"}
+
+    def build(work):
+        return {"exit": "complete", "summary": "built", "files": ["src/prev.ts", "src/new.ts"]}
+
+    plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=1,
+                    pipeline=[fake("plan", plan), fake("build", build)])
+    plant.once()
+    assert board.get("T1")["lease"] == ["src/prev.ts"]
+    assert any(e.get("event") == "lease-violation" and "src/new.ts" in str(e.get("text") or "")
+               for e in board.get("T1")["trail"])
+
+
+def test_token_usage_format():
+    from circuitflow.board_server import format_token_count, format_token_usage
+    assert format_token_count(50_000) == "0.05m"
+    assert format_token_count(1_250_000) == "1.25m"
+    assert format_token_usage({"input": 50_000, "output": 1_250_000}) == "0.05m/1.25m"
+    assert format_token_usage({"input": 999, "output": 1_500}) == "999/2k"
+    assert format_token_usage(None) == "0/0"
+
+
+def test_factory_records_station_token_usage(tmp_path):
+    def build(work):
+        return {"exit": "complete", "summary": "built",
+                "usage": {"prompt": 50_000, "completion": 1_250_000}}
+
+    board = MemoryBoard([ticket("T1")])
+    plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=1,
+                    pipeline=[fake("build", build)])
+    plant.once()
+    assert plant.token_usage() == {"input": 50_000, "output": 1_250_000}
+    saved = json.loads((tmp_path / ".circuitflow" / "config.json").read_text())
+    assert saved["tokenUsage"] == {"input": 50_000, "output": 1_250_000}
+    # A second plant on the same project resumes the tally, not zeroes it.
+    plant2 = factory(board=MemoryBoard([ticket("T2")]), project=str(tmp_path), queue=QUEUE,
+                     lanes=1, pipeline=[fake("build", build)])
+    plant2.once()
+    assert plant2.token_usage() == {"input": 100_000, "output": 2_500_000}
+
+
+def test_served_board_token_footer_shows_when_enabled(tmp_path):
+    (tmp_path / ".circuitflow").mkdir(parents=True)
+    (tmp_path / ".circuitflow" / "config.json").write_text(json.dumps({
+        "showTokenUsage": True,
+        "tokenUsage": {"input": 50_000, "output": 1_250_000},
+    }))
+    board = MemoryBoard([ticket("T1", title="Widget sprocket")])
+    plant, stop, thread = _start_served_plant(board, tmp_path, board_ui=True)
+    try:
+        assert wait_for(lambda: board.get("T1")["state"] == "review")
+        with _get(plant.board_url) as response:
+            page = response.read().decode()
+        assert "id='tokenFooter'" in page
+        assert ">0.05m/1.25m<" in page
+        assert "Tokens in / out: 50,000 / 1,250,000" in page
+        # The panel switch itself is there to turn it off again.
+        assert "name='showTokenUsage'" in page
+    finally:
+        stop.set()
+        thread.join(timeout=10)
 
 
 def test_served_board_refuses_a_non_loopback_bind_without_a_password(tmp_path):

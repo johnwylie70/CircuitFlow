@@ -18,6 +18,8 @@ __version__ = "1.0.0"
 from .flow import flow, retry, RetryExhausted
 from .agent import agent
 from .factory import factory, manager, merge_station_result, stations
+from .fleet import RemoteFactory
+from .fleet_server import FleetManager
 from .harness.api import harness
 from .knowledge import Knowledge, MemoryStore, HttpStore, register_engine
 from .procs import proc
@@ -36,6 +38,7 @@ from . import board, database, evalkit, guardrails, imgops, jobs, knowledge, mod
 
 __all__ = [
     "flow", "agent", "harness", "factory", "station", "manager", "stations", "merge_station_result",
+    "FleetManager", "RemoteFactory",
     "retry", "RetryExhausted", "tool", "proc",
     "create_ticket", "get_ticket", "list_tickets", "update_ticket",
     "delete_ticket", "move_ticket", "configure_logging",

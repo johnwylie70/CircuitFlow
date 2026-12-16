@@ -1,0 +1,22 @@
+# One factory per image. Build context: the repo containing your factory
+# file (and its project). Secrets arrive via the environment / secret
+# store at runtime — never bake them into the image.
+FROM python:3.12-slim
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends git \
+ && rm -rf /var/lib/apt/lists/*
+
+RUN pip install --no-cache-dir "circuitflow[postgres]"
+
+WORKDIR /app
+COPY . /app/project
+
+ENV PYTHONUNBUFFERED=1 \
+    CIRCUITFLOW_FLEET_TOKEN="" \
+    CIRCUITFLOW_BOARD_PASSWORD=""
+
+# The factory file is the entrypoint; its project folder is a volume in
+# compose/Kubernetes so .circuitflow state (board, config, worktrees)
+# survives restarts.
+CMD ["python", "/app/project/my_factory.py"]

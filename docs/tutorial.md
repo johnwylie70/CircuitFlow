@@ -32,6 +32,26 @@ lane (dragging on the board stamps it; Queued claims follow it). The
 manager reads all three deterministically — and where they're missing,
 it judges with AI instead (see [Factory](factory.md#the-manager)).
 
+Larger work starts as a **spec** — abstract, never naming files — with a
+`lands_as` mode saying how it lands: `"shared"` (default; builds in your
+checkout alongside other work), `"branch"` (its own branch/worktree,
+merges alone when done — a complete epic), or `"experimental"` (an
+isolated spike that never merges until you promote it):
+
+```python
+board.add({
+    "id": "SPEC-1", "title": "Dark mode toggle", "kind": "spec",
+    "list": "Specs", "state": "queued", "lands_as": "shared",
+    "notes": "Goal\n- a theme toggle\n\nDone when\n- the toggle switches the theme",
+})
+```
+
+A small spec can run as one ticket; a big one splits from the served
+board's **Create backlog tickets** action into ordered Backlog jobs.
+Drag tickets to **Queued** to let the plant pick them up. When a station
+hits a roadblock, the work manager absorbs it first — only decisions
+that need you reach Triage, with the manager's question attached.
+
 ## 2. Pick the model the stations will use
 
 Ask each CLI what it accepts, then bind it. (The probe section in

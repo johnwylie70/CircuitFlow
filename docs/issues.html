@@ -51,6 +51,8 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <a href="factory.html">Factory</a>
 <a href="board.html">The board</a>
 <a href="issues.html" class="on" aria-current="page">Jira and GitHub issues</a>
+<a href="fleet.html">Fleet Manager</a>
+<a href="fleet-design.html">Fleet design & SDLC</a>
 <h3>Agents and workflows</h3>
 <a href="agents.html">Agents</a>
 <a href="harness.html">Harness</a>
@@ -63,6 +65,7 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <a href="knowledge.html">Knowledge</a>
 <h3>In production</h3>
 <a href="enterprise.html">In production</a>
+<a href="deploy.html">Deploying</a>
 <a href="logging.html">Logging</a>
 <a href="debugging.html">Debugging</a>
 <h3>Safety and governance</h3>
@@ -86,17 +89,18 @@ href="procedures.html">Procedures</a> · <a href="flows.html">Flows</a> · <a
 href="factory.html">Factory</a> · <a href="board.html">Board</a> · <a
 href="issues.html">Issues</a></p>
 </blockquote>
-<p>Connect a tracker and its open issues appear in their own lane on the
-board — <strong>Issues</strong> for GitHub, <strong>Jira</strong> for
-Jira — between Specs and the working lanes. Drag an issue onto Queued
-(or any lane) to take it on: a factory ticket is created there carrying
-the issue link, and the plant claims it like any other Queued ticket.
-The board never closes the provider issue itself; shipping does that. In
-code, the same settings are factory arguments (the panel edits the same
-config file; panel values win per key):</p>
+<p>In Circuitry, connect a tracker and its open issues appear in their
+own lane on the board — <strong>Issues</strong> for GitHub,
+<strong>Jira</strong> for Jira — between Specs and the working lanes.
+Drag an issue onto Queued (or any lane) to take it on: a factory ticket
+is created there carrying the issue link, and the plant claims it like
+any other Queued ticket. The board never closes the provider issue
+itself; shipping does that. In code, the same settings are factory
+arguments (the panel edits the same config file; panel values win per
+key):</p>
 <div class="sourceCode" id="cb1"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>factory(</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    board<span class="op">=</span><span class="st">&quot;jira&quot;</span>, board_project<span class="op">=</span><span class="st">&quot;ORB&quot;</span>, project<span class="op">=</span><span class="st">&quot;/path/to/your-project&quot;</span>,</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    board<span class="op">=</span><span class="st">&quot;local&quot;</span>, board_project<span class="op">=</span><span class="st">&quot;ORB&quot;</span>, project<span class="op">=</span><span class="st">&quot;/path/to/your-project&quot;</span>,</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    github<span class="op">=</span>{<span class="st">&quot;enabled&quot;</span>: <span class="va">True</span>, <span class="st">&quot;repo&quot;</span>: <span class="st">&quot;orbitly/platform&quot;</span>, <span class="st">&quot;pollSeconds&quot;</span>: <span class="dv">60</span>},</span>
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    jira<span class="op">=</span>{<span class="st">&quot;enabled&quot;</span>: <span class="va">True</span>, <span class="st">&quot;site&quot;</span>: <span class="st">&quot;orbitly.atlassian.net&quot;</span>, <span class="st">&quot;project&quot;</span>: <span class="st">&quot;ORB&quot;</span>,</span>
 <span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>          <span class="st">&quot;type&quot;</span>: <span class="st">&quot;Story&quot;</span>, <span class="st">&quot;statusMap&quot;</span>: {<span class="st">&quot;claimed&quot;</span>: <span class="st">&quot;In Progress&quot;</span>},</span>
@@ -124,7 +128,7 @@ the issue to, and the <strong>watch statuses</strong> to mirror.</li>
 config the panel edits (panel values win per key):</p>
 <div class="sourceCode" id="cb2"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>factory(</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    board<span class="op">=</span><span class="st">&quot;jira&quot;</span>, board_project<span class="op">=</span><span class="st">&quot;ORB&quot;</span>, project<span class="op">=</span><span class="st">&quot;/path/to/your-project&quot;</span>,   <span class="co"># your own board object when running headless</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    board<span class="op">=</span><span class="st">&quot;local&quot;</span>, board_project<span class="op">=</span><span class="st">&quot;ORB&quot;</span>, project<span class="op">=</span><span class="st">&quot;/path/to/your-project&quot;</span>,   <span class="co"># your own board object when running headless</span></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    github<span class="op">=</span>{<span class="st">&quot;enabled&quot;</span>: <span class="va">True</span>, <span class="st">&quot;repo&quot;</span>: <span class="st">&quot;orbitly/platform&quot;</span>, <span class="st">&quot;pollSeconds&quot;</span>: <span class="dv">60</span>},</span>
 <span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    jira<span class="op">=</span>{<span class="st">&quot;enabled&quot;</span>: <span class="va">True</span>, <span class="st">&quot;site&quot;</span>: <span class="st">&quot;orbitly.atlassian.net&quot;</span>, <span class="st">&quot;project&quot;</span>: <span class="st">&quot;ORB&quot;</span>,</span>
 <span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>          <span class="st">&quot;type&quot;</span>: <span class="st">&quot;Story&quot;</span>, <span class="st">&quot;statusMap&quot;</span>: {<span class="st">&quot;claimed&quot;</span>: <span class="st">&quot;In Progress&quot;</span>},</span>
@@ -141,11 +145,13 @@ running the plant.</li>
 <li>GitHub private repos: a token with repo read (<code>GH_TOKEN</code>,
 or your existing <code>gh</code> login).</li>
 </ul>
-<h2 id="status">Status</h2>
-<p>In Circuitry the mirroring is live today. In the Python library the
-lanes appear when connected and promoted/manual tickets work end to end;
-the sync adapters themselves (pulling provider issues into the lane,
-closing them on ship) are the next slice.</p>
+<h2 id="standalone-python">Standalone Python</h2>
+<p>The same lanes appear on the served Python board when the
+integrations are enabled in config. Mirror entries filed on the board
+(composer target GitHub/Jira, or a custom board object feeding the lane)
+appear there, and promoting one works exactly as above. Provider sync —
+pulling open issues into the lane and closing them on ship — runs in
+Circuitry, against the same board and config vocabulary.</p>
 
 </main>
 </body>

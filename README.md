@@ -77,7 +77,7 @@ CONFIG = {
 }
 
 release_factory = factory(
-    board="jira", board_project="OPS", project="/path/to/your-project", model="claude-code",
+    board="local", board_project="OPS", project="/path/to/your-project", model="claude-code",
     fallback_model="opencode",
     queue={"status": "Ready for Factory", "label": "factory-ready"},
     lanes=3, worktrees=True,
@@ -148,7 +148,7 @@ From source: clone this repository and `pip install -e .` (extras the same way).
 Feature-first, in the order you'd reach for them:
 
 - [Tutorial](docs/tutorial.md) — your first factory, step by step
-- **Software factory** — [Factory](docs/factory.md) · [Board](docs/board.md) · [Issues](docs/issues.md) · [Fleet Manager](docs/fleet.md)
+- **Software factory** — [Factory](docs/factory.md) · [Board](docs/board.md) · [Issues](docs/issues.md) · [Fleet Manager](docs/fleet.md) · [Fleet design & SDLC](docs/fleet-design.md)
 - **Agents and workflows** — [Agents](docs/agents.md) · [Harness](docs/harness.md) · [Flows](docs/flows.md) · [Procedures](docs/procedures.md) · [Node functions](docs/nodes.md)
 - **Models and knowledge** — [Models](docs/models.md) · [Knowledge](docs/knowledge.md)
 - **In production** — [run records and enterprise features](docs/enterprise.md) · [Deploying](docs/deploy.md) · [Logging](docs/logging.md) · [Debugging](docs/debugging.md)

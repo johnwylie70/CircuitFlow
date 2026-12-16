@@ -1,0 +1,22 @@
+# systemd: the Fleet Manager on a VM (AWS EC2, Azure VM, on-prem).
+# Install as /etc/systemd/system/circuitflow-fleet.service, then:
+#   systemctl daemon-reload && systemctl enable --now circuitflow-fleet
+[Unit]
+Description=CircuitFlow Fleet Manager
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=circuitflow
+WorkingDirectory=/srv/circuitflow
+EnvironmentFile=/etc/circuitflow/fleet.env
+ExecStart=/srv/circuitflow/.venv/bin/circuitflow fleet serve --host 127.0.0.1 --port 8100 --db /srv/circuitflow/.circuitflow/fleet.db --registry /srv/circuitflow/fleet.json
+Restart=always
+RestartSec=5
+# Graceful stop: serve() turns SIGTERM into a clean drain.
+KillSignal=SIGTERM
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target

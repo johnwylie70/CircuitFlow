@@ -1,8 +1,7 @@
 # Safety and governance
 
-What exists today, stated plainly; planned items are labelled. The
-design rule behind all of it: credentials and approvals are environment
-and configuration, never code, and never logged.
+The design rule behind all of it: credentials and approvals are
+environment and configuration, never code, and never logged.
 
 ## Secrets and credentials
 

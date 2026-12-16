@@ -1,0 +1,21 @@
+# systemd: one factory on a VM. Pair with fleet.service on the same or
+# another host. Secrets live in the EnvironmentFile (mode 0600), never
+# in the unit or the repo.
+[Unit]
+Description=CircuitFlow factory (backend)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=circuitflow
+WorkingDirectory=/srv/backend
+EnvironmentFile=/etc/circuitflow/backend.env
+ExecStart=/srv/backend/.venv/bin/python /srv/backend/my_factory.py
+Restart=always
+RestartSec=5
+KillSignal=SIGTERM
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target

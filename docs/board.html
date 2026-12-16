@@ -51,6 +51,8 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <a href="factory.html">Factory</a>
 <a href="board.html" class="on" aria-current="page">The board</a>
 <a href="issues.html">Jira and GitHub issues</a>
+<a href="fleet.html">Fleet Manager</a>
+<a href="fleet-design.html">Fleet design & SDLC</a>
 <h3>Agents and workflows</h3>
 <a href="agents.html">Agents</a>
 <a href="harness.html">Harness</a>
@@ -63,6 +65,7 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <a href="knowledge.html">Knowledge</a>
 <h3>In production</h3>
 <a href="enterprise.html">In production</a>
+<a href="deploy.html">Deploying</a>
 <a href="logging.html">Logging</a>
 <a href="debugging.html">Debugging</a>
 <h3>Safety and governance</h3>
@@ -122,6 +125,25 @@ gate / approved), whatever lane they were dragged from.</li>
 <li><strong>Shipped</strong> — one card per push: what landed, as one
 record per batch.</li>
 </ul>
+<h2 id="displaying-the-board">Displaying the board</h2>
+<p>The served board has two presentations, switched from the header
+(<strong>Board</strong> / <strong>List</strong>, persisted in the
+project config): the kanban of vertical lanes, and a file-tree
+<strong>list</strong> where each lane is a folder and its tickets sit
+indented beneath it — same lanes, same order, same drag paths, just
+stacked. Lanes collapse in both (a collapsed lane is a shelf strip in
+Board mode, a bare folder header in List mode, and still a drop target
+either way). Tapping a lane selects it (new tickets land there); tapping
+the selected lane again toggles its expansion — the chevron always
+toggles immediately.</p>
+<p>Dragging works the same in both presentations. A mouse (or pen) drags
+a card immediately; on a touch screen, <strong>long-press a ticket to
+lift it</strong>, drag it over the destination lane (collapsed lanes
+included — the ticket appends there), and release. Order inside a lane
+rearranges the same way in list view. The header’s theme button toggles
+light / dark (persisted; in light theme the header bar stays dark when
+your OS is in dark mode). Circuitry’s own board follows the app theme
+instead.</p>
 <h2 id="the-fields-that-order-the-work">The fields that order the
 work</h2>
 <p>Three ticket fields carry the relationships; the manager reads them
@@ -133,7 +155,19 @@ ticket until its prerequisites land; the chain also fixes their run
 order inside a feature.</li>
 <li><strong><code>parent_id</code></strong> — the spec this ticket was
 split from. Siblings form one feature: one lane at a time, in dependency
-order, sharing one worktree.</li>
+order. (Whether that feature shares one worktree is the spec’s
+<code>lands_as</code>, next.)</li>
+<li><strong><code>lands_as</code></strong> — set on
+<strong>specs</strong>: how the feature lands. <code>"shared"</code>
+(the default) builds in the main checkout under Plan’s file lease and
+ships with the plant; <code>"branch"</code> is a complete epic on its
+own <code>factory/&lt;feature&gt;</code> branch/worktree that merges
+alone when done; <code>"experimental"</code> is isolated like branch but
+never auto-merges until you promote it (the board’s spec preview select,
+or <code>board.update(spec_id, lands_as="branch")</code>). Split
+children inherit it. It overrides the factory’s
+<code>worktree_scope</code> for that spec, and the manager may suggest a
+change but never flips it silently.</li>
 <li><strong><code>order</code></strong> — the ticket’s position in its
 lane, stamped <code>0, 1, 2…</code> by dragging on the board and stored
 on the ticket. Queued claims follow it, so dragging to the top of Queued
@@ -145,6 +179,25 @@ no <code>depends_on</code> rows gets judged from its trail and the board
 stamped back as grouping + reason — advisory over the deterministic
 floor, never instead of the user’s own rows. See <a
 href="factory.html#the-manager">Factory</a>.</p>
+<h3 id="creating-a-spec-and-the-spec-ledger">Creating a spec, and the
+spec ledger</h3>
+<p>A spec is a board item with <code>kind: "spec"</code> in the Specs
+lane — abstract (goal, scope, acceptance, what to split by; never file
+paths):</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>board.add({</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;id&quot;</span>: <span class="st">&quot;SPEC-1&quot;</span>, <span class="st">&quot;title&quot;</span>: <span class="st">&quot;Dark mode toggle&quot;</span>, <span class="st">&quot;kind&quot;</span>: <span class="st">&quot;spec&quot;</span>,</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;list&quot;</span>: <span class="st">&quot;Specs&quot;</span>, <span class="st">&quot;state&quot;</span>: <span class="st">&quot;queued&quot;</span>, <span class="st">&quot;lands_as&quot;</span>: <span class="st">&quot;shared&quot;</span>,</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;notes&quot;</span>: <span class="st">&quot;Goal</span><span class="ch">\n</span><span class="st">- a toggle that switches the app theme</span><span class="ch">\n\n</span><span class="st">Done when</span><span class="ch">\n</span><span class="st">- ...&quot;</span>,</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div>
+<p>Small specs can be dragged to Backlog/Queued and run as one ticket;
+big ones split via the board’s <strong>Create backlog tickets</strong>
+action (the plant’s split harness) into ordered Backlog jobs. Every spec
+carries a <strong>ledger</strong> (<code>ledger</code> field on the spec
+record): files stations touched and roadblocks they hit, stamped by the
+plant at station exits. Later tickets on the spec read it in their
+envelope (<code>spec_ledger</code>) instead of rediscovering the
+project, and the manager reads the same footprints when allocating.</p>
 <h2 id="the-card-menu">The card menu</h2>
 <p>Right-click a card (same menu as Circuitry’s board):</p>
 <ul>
@@ -258,21 +311,21 @@ re-exported at top level):</p>
 </tr>
 </tbody>
 </table>
-<div class="sourceCode" id="cb2"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> create_ticket, move_ticket, board <span class="im">as</span> board_api</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>ticket <span class="op">=</span> create_ticket(my_board, {</span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;id&quot;</span>: <span class="st">&quot;WEB-9&quot;</span>, <span class="st">&quot;title&quot;</span>: <span class="st">&quot;Export CSV includes hidden columns&quot;</span>,</span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;status&quot;</span>: <span class="st">&quot;Ready for Factory&quot;</span>, <span class="st">&quot;labels&quot;</span>: [<span class="st">&quot;factory-ready&quot;</span>],</span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>})</span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Lane moves are data, not gestures: state/list change, order stamps the</span></span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="co"># position, and the trail records the move. `before_id` inserts into that</span></span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="co"># ticket&#39;s lane at that point — the whole lane is restamped, so the order</span></span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="co"># the factory claims from is the order you just set.</span></span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>move_ticket(my_board, <span class="st">&quot;WEB-9&quot;</span>, state<span class="op">=</span><span class="st">&quot;queued&quot;</span>, to_list<span class="op">=</span><span class="st">&quot;queued&quot;</span>)</span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>move_ticket(my_board, <span class="st">&quot;WEB-9&quot;</span>, before_id<span class="op">=</span><span class="st">&quot;WEB-3&quot;</span>)   <span class="co"># top of WEB-3&#39;s lane, next claim</span></span>
-<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>board_api.delete_ticket(my_board, <span class="st">&quot;WEB-9&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> create_ticket, move_ticket, board <span class="im">as</span> board_api</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>ticket <span class="op">=</span> create_ticket(my_board, {</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;id&quot;</span>: <span class="st">&quot;WEB-9&quot;</span>, <span class="st">&quot;title&quot;</span>: <span class="st">&quot;Export CSV includes hidden columns&quot;</span>,</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;status&quot;</span>: <span class="st">&quot;Ready for Factory&quot;</span>, <span class="st">&quot;labels&quot;</span>: [<span class="st">&quot;factory-ready&quot;</span>],</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Lane moves are data, not gestures: state/list change, order stamps the</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="co"># position, and the trail records the move. `before_id` inserts into that</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a><span class="co"># ticket&#39;s lane at that point — the whole lane is restamped, so the order</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a><span class="co"># the factory claims from is the order you just set.</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>move_ticket(my_board, <span class="st">&quot;WEB-9&quot;</span>, state<span class="op">=</span><span class="st">&quot;queued&quot;</span>, to_list<span class="op">=</span><span class="st">&quot;queued&quot;</span>)</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>move_ticket(my_board, <span class="st">&quot;WEB-9&quot;</span>, before_id<span class="op">=</span><span class="st">&quot;WEB-3&quot;</span>)   <span class="co"># top of WEB-3&#39;s lane, next claim</span></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>board_api.delete_ticket(my_board, <span class="st">&quot;WEB-9&quot;</span>)</span></code></pre></div>
 <p>A custom board implements the protocol surface — <code>add</code>,
 <code>ready</code>, <code>claim</code>, <code>update</code>,
 <code>get</code>, <code>list</code>, <code>report</code>,
@@ -297,13 +350,13 @@ diverge — use <code>PostgresBoard</code>: one implementation for the
 whole Postgres family (RDS, Cloud SQL, Azure Database for PostgreSQL,
 Neon, Supabase’s connection strings), installed as an extra so the core
 stays stdlib-only:</p>
-<div class="sourceCode" id="cb3"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow<span class="pp">[</span><span class="ss">postgres</span><span class="pp">]</span></span></code></pre></div>
 <div class="sourceCode" id="cb4"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.board <span class="im">import</span> PostgresBoard</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>board <span class="op">=</span> PostgresBoard()              <span class="co"># CIRCUITFLOW_BOARD_DATABASE_URL or DATABASE_URL</span></span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>plant <span class="op">=</span> factory(board<span class="op">=</span>board, ...)    <span class="co"># or factory(board=&quot;postgres&quot;, ...) — URL from the env</span></span></code></pre></div>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow<span class="pp">[</span><span class="ss">postgres</span><span class="pp">]</span></span></code></pre></div>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.board <span class="im">import</span> PostgresBoard</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>board <span class="op">=</span> PostgresBoard()              <span class="co"># CIRCUITFLOW_BOARD_DATABASE_URL or DATABASE_URL</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>plant <span class="op">=</span> factory(board<span class="op">=</span>board, ...)    <span class="co"># or factory(board=&quot;postgres&quot;, ...) — URL from the env</span></span></code></pre></div>
 <p><code>claim</code> is a single conditional UPDATE there, so two
 plants racing for one ticket cannot both win it. SQLite boards run in
 WAL mode for the same single-machine reason (readers don’t block the

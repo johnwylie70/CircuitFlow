@@ -1,0 +1,274 @@
+# Designing your SDLC with factories: the Fleet Manager design guide
+
+*For engineering organisations adopting software factories: how factories,
+epics, releases, and quality gates fit together — and how to set each piece
+up. Read this before the [Fleet Manager guide](fleet.md); the two documents
+together are the complete design: this one explains the model and the
+scenarios, that one is the operating manual.*
+
+## The model in one page
+
+A **factory** is a plant that turns tickets into reviewed, integrated work:
+Intake claims from Queued, stations Plan → Build → Validate → Review walk
+each ticket, a human gate parks finished work, and post-gate steps
+(Integrate, push, PR) land it. The factory's **board** is where humans add
+and judge work; the plant's **lanes** are execution states — Specs,
+Backlog, Triage, Queued, In Progress, Review, Done — plus any custom lanes
+a team creates for its own planning.
+
+A **fleet** is every factory a company runs. The **Fleet Manager** is the
+super-factory above them: it has its own board (the master board), its own
+flow, and one job — coordinating factories that deliver *one product over
+many releases*.
+
+Three organisational objects sit above the lanes:
+
+| Object | What it is | Owned by |
+|---|---|---|
+| **Epic** | A named body of work with a description and acceptance criteria ("Checkout payments overhaul") | Usually the Fleet Manager (architect/CTO) |
+| **Release slice** | One factory's deliverable inside an epic, with its own version and lane (`ios → app 2.0`, `android → app 1.4`, `backend → API v3`) | The factory team |
+| **Lane shape** | A template of lanes the manager pushes to factories so every board grows the same planning lane under its own local name | The Fleet Manager |
+
+Lanes are how *one* factory executes. Epics are how *many* factories stay
+one programme. The distinction matters because factories are not in
+lockstep: iOS can be three weeks ahead of an Android team that just formed,
+and both still belong to the same epic and the same release story.
+
+## Factory types
+
+| Type | Pipeline | Manned by | Its board is for |
+|---|---|---|---|
+| **Build factory** (autonomous) | Plan → Build → Validate → Review → Gate → Integrate/PR | Nobody day-to-day; machines claim Queued work | The plant's own queue, driven by events and the manager's routing |
+| **Build factory** (manned) | Same stations, humans claim and work tickets | A dev team (e.g. iOS developers) | The team's working board; Triage is their assignment queue |
+| **QA factory** | Intake → Validate (device test protocol) → Review gate. **No Build station** | Testers — internal, or an outsourced device lab | Test tickets, device/build evidence, QA reports |
+| **Fleet Manager** (super-factory) | Intake (factory events) → match release → fan out → collect → manager gate | The team manager / architect | Epic specs, release coordination tickets, decisions |
+
+A QA factory deserves emphasis, because companies often ask whether testing
+is "a lane in the Fleet Manager" or "a station in each build factory." It is
+neither: when testers are different people (or a different company) with
+physical devices, they get their **own factory** — their own board, their
+own logins, a pipeline that cannot build anything, only evaluate. Its
+report is the verdict the release waits for.
+
+## Designing a factory in Circuitry
+
+Factories are drawn, not hand-assembled. In Circuitry Studio a factory
+canvas holds the plant as nodes — Intake, stations, the human gate,
+post-gate steps — and the **Python** button generates the runnable file:
+
+![A release factory designed on the Circuitry canvas: stations, gate, and post-gate steps](assets/release-factory.png)
+
+The generated file is plain Python your team owns and edits:
+
+```python
+from circuitflow import factory, station
+
+CONFIG = {
+    "models": {
+        "claude-code": {"provider": "cli", "cli": "claude-code",
+                        "model": "claude-opus-5-5", "effort": "high"},
+    }
+}
+
+def notify_fleet(work):
+    """Notify Fleet node: report this release to the Fleet Manager."""
+    import os
+    import uuid as _uuid
+    from circuitflow.fleet import RemoteFactory
+    url = os.environ.get("CIRCUITFLOW_FLEET_URL", "")
+    if not url:
+        return {"exit": "complete", "summary": "fleet notify skipped (CIRCUITFLOW_FLEET_URL unset)"}
+    try:
+        RemoteFactory(url, os.environ.get("CIRCUITFLOW_FLEET_TOKEN") or None).report_events([{
+            "event_id": str(_uuid.uuid4()), "kind": "release.pr_opened",
+            "release_train": str(work.get("release_train") or ""),
+            "artifacts": work.get("artifacts") or {},
+            "ticket_id": work.get("id") or work.get("ticket_id"),
+        }])
+    except Exception as exc:  # the release exists; the fleet catches up
+        return {"exit": "complete", "summary": "fleet notify deferred: %s" % exc}
+    return {"exit": "complete", "summary": "fleet notified"}
+
+release_factory = factory(
+    board="local", project="/path/to/your-project", model="claude-code",
+    queue={"status": "Ready for Factory", "label": "factory-ready"},
+    lanes=3, worktrees=True,
+    pipeline=["plan", "build", "validate", "review"],
+    loopbacks={"validate": "build", "review": "build"},
+    gate="human",
+    then=["integrate", "deploy", "release-pr", notify_fleet],
+    fleet={"id": "backend", "system": "backend"},
+)
+release_factory.serve()
+```
+
+Three things to notice:
+
+- **Notify Fleet is a node, not a webhook you bolt on.** Drop it after the
+  PR step; every release it makes reports itself to the Fleet Manager —
+  branch, PR link, release train — with no model call involved.
+- **`fleet={…}` is identity, not plumbing.** The factory declares who it
+  is (`id`, `system`, execution mode, peers). Connection — Fleet Manager
+  URL and the issued key — is entered once on the served board's config
+  panel by an operator (see the Fleet Manager guide).
+- **The file is the deployment.** Run it on a laptop, a VM under systemd,
+  or in a container; each factory is one long-lived process with its own
+  board port. The Fleet Manager guide's deployment section covers the
+  enterprise topologies (AWS/Azure/VM/Kubernetes).
+
+## Designing the fleet itself
+
+Draw the fleet the same way: **Factory** nodes for each plant, a
+**Fleet Manager** hub node, and typed edges between factories
+(`depends_on` — wait for it; `hands_off_to` — when it releases, file the
+follow-up there; `notifies` — keep it informed). The same Python button
+generates the super-factory declaration:
+
+```python
+from circuitflow import FleetManager
+
+fleet = FleetManager(
+    name="Acme systems",
+    servers=[
+        {"id": "backend", "system": "backend",
+         "url": "https://backend-factory.corp:8000", "token_env": "BACKEND_FLEET_TOKEN"},
+        {"id": "ios", "system": "ios",
+         "url": os.environ.get("IOS_FACTORY_URL", "")},
+        {"id": "android", "system": "android",
+         "url": "https://android-factory.corp:8000"},
+    ],
+    flow={"edges": [
+        {"from": "backend", "to": "ios", "kind": "hands_off_to"},
+        {"from": "backend", "to": "android", "kind": "hands_off_to"},
+    ]},
+)
+fleet.serve_ui(port=8100)
+```
+
+At runtime the Fleet Manager renders that designed flow live — factories
+as nodes around the manager hub, events travelling up, pushes travelling
+down, animated only while something is actually happening:
+
+![The Fleet Manager console: hub graph over backend, Android, and iOS factories, with the super-factory pipeline counts below](assets/fleet-overview.png)
+
+## The boards you will live in
+
+**A factory board** (each factory serves its own; Circuitry's editor board
+is the same board):
+
+![The served factory board: Specs, Issues, Jira, Backlog, Triage, Queued, In Progress, Review, Approved, Shipped](assets/served-board.png)
+
+**The Fleet Manager console** — overview graph, super-factory pipeline,
+Attention queue, then per-factory lane strips with embedded board
+previews (full page):
+
+![Fleet Manager console, full page: flow graph, super-factory pipeline, attention, master board, manager board, factories](assets/fleet-full.png)
+
+Two boards deserve naming, because they are easy to confuse:
+
+- The **master board** is the Fleet Manager's *own* factory board: the
+  manager's specs, release-coordination tickets, and decisions. It works
+  like any factory board (drag, edit, gate) because it is one.
+- The **Manager board** is the cross-factory working surface: every
+  factory's tickets in one lane view, colour-coded by factory, where the
+  manager routes work by dragging — into a manned team's Triage, into an
+  autonomous factory's Backlog, or as a handoff proposal onto another
+  factory's ticket.
+
+## Scenarios: five ways companies actually run this
+
+### 1. Solo developer, one factory, no Fleet Manager
+
+One dev, one factory, one custom lane named after the release
+(`board` → custom list `2.0`). They drag spec tickets into the lane,
+queue them when ready, and work the gate. The Fleet Manager adds nothing
+at this scale — which is fine; factories are valuable alone. Add the
+Fleet Manager when a second team or a second platform appears.
+
+### 2. CTO release planning (staggered epic)
+
+Priya creates the epic on her master board — description, acceptance,
+per-factory slices (`backend → API v3`, `ios → 2.0`, `android → 1.4
+parity`). She defines a **lane shape** ("every factory grows a lane named
+for its version") and pushes it; each factory board gains its lane under
+its local name. iOS races ahead; Android joins the epic at *planning*
+stage weeks later. Nothing is in lockstep except the edges that genuinely
+order work (the API contract). Her C-level view is the epic: stage per
+factory, blockers, decisions awaiting her gate.
+
+### 3. Backend-first fan-out
+
+Backend's factory pushes its branch and opens the PR; its Notify Fleet
+node reports the release. The Fleet Manager's flow fans out: iOS and
+Android each receive a filed ticket in their release lane — when *they*
+are ready to pick it up, each on its own cadence. The epic's coordination
+ticket (on the master board) tracks the train until every slice reports
+done, then lands in Review for Priya's gate.
+
+### 4. Manned-team coordination
+
+The iOS factory is manned by developers, so its Triage lane is a human
+assignment queue, not a failure lane. Priya drags an issue there from the
+Manager board; it arrives as a ticket reporting her as the reporter,
+awaiting acknowledgement. Unacknowledged assignments resurface in her
+Attention queue. The factory's plant does not claim manned Triage work —
+humans do, visibly.
+
+### 5. Device QA gate (outsourced testing)
+
+The QA factory is a separate deployment run by the test team: pipeline
+`Intake → Validate → Gate`, brief = the device test protocol (devices,
+OS versions, build under test, acceptance script). The flow routes each
+release slice to it automatically (`ios 2.0 slice → qa`). Testers work
+tickets on *their* board and exit with a QA report — verdict per
+acceptance line, evidence attached. **Pass:** the epic slice advances
+(tested → ready to commit). **Fail:** the finding is filed both back to
+the origin factory's Triage (fix it) and onto the epic (stage reverts,
+Priya sees it at her gate) — and the release does not commit until QA
+passes. When Priya tests personally instead, the same pattern shrinks to
+a QA lane on her master board; the standalone QA factory is for when
+testers are other people.
+
+## Sharing specs: who writes what, where
+
+- **The manager/architect** owns epics and cross-factory specs on the
+  master board. These are the programme's source of truth.
+- **A dev manning a station** can author a spec in their own factory to
+  craft a feature; it starts local and is **shared up** to the epic when
+  ready (provenance keeps the author/factory attached). Other factories
+  see that it exists and what it decided.
+- **Per-factory slices** are derived tickets: when a spec is assigned to a
+  factory, it files into that factory's backlog/release lane with a link
+  back to the epic — each team then splits and runs it their way.
+
+The rule of thumb: **epics and specs flow down and across; tickets and
+reports flow back up.** Lanes are local; epics are shared.
+
+## Release lifecycle per slice
+
+`planning → building → PR/gate → QA → integrated → done`
+
+Each factory slice walks it at its own pace. The gates that matter
+cross-factory are the flow edges: a slice cannot start its client work
+before the API slice's PR event; a release cannot commit before its QA
+slice reports pass. Everything else is local autonomy.
+
+## Security and topology (summary)
+
+One key per factory, issued by the Fleet Manager, used in both directions
+(reporting up, scoped actions down), revocable per factory; humans keep
+their own board logins, and actions through the Fleet Manager carry the
+human's identity onto the factory's trail. Factories that are offline
+(laptop-hosted, behind NAT) participate by polling: events queue locally
+and reconcile with deduplication on reconnect, so a factory going down
+never loses work or blocks the fleet. Full detail in the
+[Fleet Manager guide](fleet.md#security-model-in-one-paragraph) and
+[Fleet deployment](enterprise.md).
+
+## Where to go next
+
+- Operating the Fleet Manager day to day (keys, permissions, board
+  semantics): [Fleet Manager](fleet.md).
+- Designing one factory: [Factory](factory.md) · [The board](board.md).
+- Hosting in production (AWS/Azure/VM/Kubernetes, secrets, health):
+  [In production](enterprise.md).

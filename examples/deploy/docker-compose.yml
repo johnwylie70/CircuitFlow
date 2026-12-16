@@ -1,0 +1,49 @@
+# One host: two factories + the Fleet Manager behind a TLS terminator.
+# Put your corporate reverse proxy (or platform ingress) in front; the
+# services bind loopback here to prove the shape.
+services:
+  backend-factory:
+    build:
+      context: ../../
+      dockerfile: examples/deploy/Dockerfile.factory
+    restart: unless-stopped
+    environment:
+      CIRCUITFLOW_BOARD_PASSWORD: "${BACKEND_BOARD_PASSWORD:?set}"
+      CIRCUITFLOW_FLEET_TOKEN: "${BACKEND_FLEET_KEY:?set}"
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - backend-state:/app/project/.circuitflow
+
+  mobile-factory:
+    build:
+      context: ../../
+      dockerfile: examples/deploy/Dockerfile.factory
+    restart: unless-stopped
+    environment:
+      CIRCUITFLOW_BOARD_PASSWORD: "${MOBILE_BOARD_PASSWORD:?set}"
+      CIRCUITFLOW_FLEET_TOKEN: "${MOBILE_FLEET_KEY:?set}"
+    ports:
+      - "127.0.0.1:8001:8000"
+    volumes:
+      - mobile-state:/app/project/.circuitflow
+
+  fleet-manager:
+    image: python:3.12-slim
+    restart: unless-stopped
+    command: >
+      sh -c "pip install --no-cache-dir circuitflow &&
+             circuitflow fleet serve --host 0.0.0.0 --port 8100
+              --db /data/fleet.db --registry /config/fleet.json"
+    environment:
+      CIRCUITFLOW_FLEET_PASSWORD: "${FLEET_PASSWORD:?set}"
+    ports:
+      - "127.0.0.1:8100:8100"
+    volumes:
+      - fleet-state:/data
+      - ./fleet.json:/config/fleet.json:ro
+
+volumes:
+  backend-state:
+  mobile-state:
+  fleet-state:

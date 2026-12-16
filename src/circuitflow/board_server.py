@@ -37,6 +37,10 @@ from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import parse_qs, quote, unquote, urlparse
 
 from .debuglog import get_logger
+from .fleet import (ACTION_SCOPES, DEFAULT_SCOPES, QUEUE_SCOPE, FleetError,
+                    RemoteFactory, apply_fleet_action, clear_fleet_credential,
+                    file_remote_ticket, fleet_info, load_fleet_credential,
+                    normalise_fleet_config, save_fleet_credential)
 from .websearch import recent_failures
 
 _log = get_logger("board")
@@ -135,6 +139,7 @@ background:linear-gradient(90deg,#06b6d4,#c084fc);-webkit-background-clip:text;b
 .row2 .wait{color:#E5A880} .row2 .feat{color:#a1a1aa}
 .chip{font-size:10px;padding:.05rem .3rem;border-radius:4px;background:rgba(82,82,91,.6);color:#d4d4d8}
 .chip.spec{background:rgba(152,190,132,.2);color:#98BE84}
+.chip.lands{background:rgba(144,170,228,.18);color:#90AAE4}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none}
 .reviews{display:flex;gap:.375rem;margin-top:.4rem}
 .reviews button{font-size:10px;padding:.15rem .4rem;border:0;border-radius:4px;cursor:pointer;font-weight:500}
@@ -163,6 +168,7 @@ footer.sync{display:flex;align-items:center;gap:.4rem;padding:.4rem .6rem;border
 #configPanel textarea{min-height:4rem}
 #configPanel .check{display:flex;gap:.5rem;align-items:center;cursor:pointer}
 #configPanel .hint{color:#52525b;font-size:10px}
+#tokenFooter{position:fixed;right:0;bottom:0;z-index:30;padding:2px 8px;font-size:10px;line-height:1.4;color:#71717a;background:rgba(24,24,27,.85);border-top:1px solid #27272a;border-left:1px solid #27272a;border-top-left-radius:6px;pointer-events:none}
 .badge{background:rgba(253,232,154,.15);color:#FDE89A;font-size:10px;padding:.1rem .45rem;border-radius:999px}
 .empty{color:#52525b;font-size:10px;padding:.75rem .25rem;text-align:center}
 .hidden-card{display:none!important}
@@ -319,6 +325,7 @@ html.light .pv-comment input{background:#fff;border-color:#d4d4d8;color:#27272a}
 html.light .pv-logrow{border-bottom-color:#e4e4e7;color:#52525b}
 html.light .pv-empty{color:#71717a}
 html.light #configPanel{background:#fff;border-left-color:#e4e4e7;color:#27272a;box-shadow:-8px 0 24px rgba(0,0,0,.15)}
+html.light #tokenFooter{color:#a1a1aa;background:rgba(255,255,255,.85);border-color:#e4e4e7}
 html.light #configPanel .chead{border-bottom-color:#e4e4e7}
 html.light #configPanel .chead b{color:#27272a}
 html.light #configPanel h2{color:#a1a1aa}
@@ -537,6 +544,8 @@ document.querySelectorAll('.lane-add').forEach(b=>b.addEventListener('click',e=>
     +"<div class='lc-bar'><select class='lc-kind' aria-label='Ticket type'>"
     +"<option value='ticket'"+(isSpecLane?'':' selected')+">☑ Task</option>"
     +"<option value='spec'"+(isSpecLane?' selected':'')+">▦ Spec</option></select>"
+    +"<select class='lc-lands' aria-label='Lands as (specs)' title='Lands as — Shared: ships with the plant. Branch: own branch. Experimental: spike, never merges until promoted.'>"
+    +"<option value='shared' selected>Shared</option><option value='branch'>Branch</option><option value='experimental'>Experimental</option></select>"
     +"<button type='button' class='lc-go' title='Create (Enter)'>↵</button></div>";
   col.querySelector('.cards').appendChild(wrap);
   const input=wrap.querySelector('textarea'); input.focus();
@@ -545,7 +554,7 @@ document.querySelectorAll('.lane-add').forEach(b=>b.addEventListener('click',e=>
   const create=(title,notes)=>{
     committed=true;
     fetch('/tickets',{method:'POST',body:new URLSearchParams({title:title,notes:notes,target:col.dataset.state,
-      kind:wrap.querySelector('.lc-kind').value,icon:document.getElementById('cicon').value})})
+      kind:wrap.querySelector('.lc-kind').value,lands_as:wrap.querySelector('.lc-lands').value,icon:document.getElementById('cicon').value})})
       .then(()=>location.reload());};
   // Two-step resolution, as Circuitry's composer: short text keeps the title
   // and offers a description; long text keeps the description and offers a title.
@@ -927,6 +936,42 @@ def _esc(value: Any) -> str:
     return html.escape(str(value), quote=True)
 
 
+def format_token_count(n: Any) -> str:
+    """One side of the token-usage footer: millions to two decimals once
+    the count is worth them (50,000 → "0.05m"), thousands below that,
+    the raw count under a thousand. Mirrors Circuitry's
+    formatCompactTokens (lib/factory/token-usage.ts)."""
+    try:
+        v = max(0, int(n or 0))
+    except (TypeError, ValueError):
+        v = 0
+    if v >= 10_000:
+        return "%.2fm" % (v / 1_000_000)
+    if v >= 1_000:
+        return "%dk" % round(v / 1_000)
+    return str(v)
+
+
+def _token_usage_pair(usage: Any) -> Dict[str, int]:
+    """A stored tokenUsage record → {"input": int, "output": int} (junk → zeros)."""
+    if not isinstance(usage, dict):
+        return {"input": 0, "output": 0}
+    def _n(*keys: str) -> int:
+        for key in keys:
+            value = usage.get(key)
+            if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0:
+                return int(value)
+        return 0
+    return {"input": _n("input", "promptTokens", "prompt_tokens", "prompt"),
+            "output": _n("output", "completionTokens", "completion_tokens", "completion")}
+
+
+def format_token_usage(usage: Any) -> str:
+    """The footer reading: input/output, e.g. "0.05m/1.25m"."""
+    pair = _token_usage_pair(usage)
+    return "%s/%s" % (format_token_count(pair["input"]), format_token_count(pair["output"]))
+
+
 # The mark the plant serves at /logo.png: Circuitry's actual header logo
 # (logo-white.png, copied into assets/) served byte-for-byte by Python.
 # The SVG below is only a fallback if the asset is ever missing.
@@ -990,6 +1035,14 @@ class BoardConfig:
 
     def save(self, values: Dict[str, Any]) -> Dict[str, Any]:
         with self._lock:
+            # Re-read before merging: several writers share this file
+            # (board panel, factory reporter); a stale in-memory copy
+            # must never clobber a fresher on-disk config.
+            if self.path is not None and self.path.is_file():
+                try:
+                    self._data = json.loads(self.path.read_text(encoding="utf-8"))
+                except (ValueError, OSError):
+                    pass
             self._data.update(values)
             if self.path is not None:
                 self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -1023,6 +1076,15 @@ class BoardConfig:
         # True once the user picked a mode with the header switch. Until
         # then the phone layout defaults to list (client-side boot rule).
         return self.get("boardDisplayMode") in ("list", "kanban")
+
+    def token_usage(self) -> Dict[str, int]:
+        """The factory's cumulative tokens-in/out tally (plant-written,
+        board-read; see Factory._record_token_usage)."""
+        return _token_usage_pair(self.get("tokenUsage"))
+
+    def show_token_usage(self) -> bool:
+        """The opt-in footer (`showTokenUsage`): default off."""
+        return self.get("showTokenUsage") is True
 
     def board_theme(self) -> str:
         # Two states only (owner): stored "light" stays light; anything else
@@ -1072,7 +1134,11 @@ class BoardServer:
                  station_names: Optional[List[str]] = None,
                  on_spec_split: Optional[Any] = None,
                  users: Optional[Dict[str, Any]] = None,
-                 oidc: Optional[Dict[str, Any]] = None) -> None:
+                 oidc: Optional[Dict[str, Any]] = None,
+                 fleet_config: Optional[Dict[str, Any]] = None,
+                 fleet_descriptor: Optional[Any] = None,
+                 fleet_events: Optional[Any] = None,
+                 fleet_token: Optional[str] = None) -> None:
         self.board = board
         self.password = password
         #: Per-user passwords with roles: {username: (password, "operator"|"viewer")}.
@@ -1104,6 +1170,14 @@ class BoardServer:
         #: The plant's spec-split run (the Specs menu's "Create backlog
         #: tickets"); None when this server has no plant behind it.
         self.on_spec_split = on_spec_split
+        #: Fleet identity + providers (the plant supplies these; a bare
+        #: BoardServer falls back to a descriptor built from fleet_config).
+        self.fleet_config = normalise_fleet_config(fleet_config, self.display_name()) \
+            if fleet_config is not None else None
+        self._fleet_descriptor_provider = fleet_descriptor
+        self._fleet_events = fleet_events
+        self._fleet_token_explicit = fleet_token
+        self._fleet_actions_seen: set = set()
         self._sessions: Dict[str, str] = {}  # token -> role
         self._lock = threading.Lock()
         self._httpd: Optional[ThreadingHTTPServer] = None
@@ -1236,10 +1310,26 @@ class BoardServer:
 
     # -- moves (shared by drag, buttons, and tests) ---------------------------
 
+    def _guard_fleet_owned(self, ticket: Dict[str, Any]) -> None:
+        """Strict backlog mode: while disconnected from the Fleet Manager
+        that owns Specs/Backlog, shelf-stock edits locally are refused
+        (cached mode, the default, lets them ride the next sync)."""
+        if str(self.config.get("fleetBacklogMode") or "") != "strict":
+            return
+        prov = ticket.get("fleet") if isinstance(ticket.get("fleet"), dict) else {}
+        if not prov or str(ticket.get("list") or "").lower() not in ("backlog", "specs"):
+            return
+        last = self.config.get("fleetLastSyncAt")
+        if last and time.time() - float(last) < 120:
+            return
+        raise ValueError("this item is owned by the Fleet Manager and the "
+                         "factory is disconnected (strict backlog mode)")
+
     def move(self, ticket_id: str, to_state: str) -> Dict[str, Any]:
         ticket = self.board.get(ticket_id)
         if ticket is None:
             raise KeyError("no such ticket: %r" % ticket_id)
+        self._guard_fleet_owned(ticket)
         trail: Dict[str, Any] = {"event": "manual-move", "to": to_state, "via": "served-board"}
         if to_state == "in-flight" and ticket.get("state") == "queued":
             lanes = [t.get("lane") for t in self.board.list("in-flight")]
@@ -1260,6 +1350,7 @@ class BoardServer:
         ticket = self.board.get(ticket_id)
         if ticket is None:
             raise KeyError("no such ticket: %r" % ticket_id)
+        self._guard_fleet_owned(ticket)
         if column == "shipped":
             if ticket.get("state") != "done":
                 raise ValueError("only Approved tickets can be filed as a release")
@@ -1414,6 +1505,53 @@ class BoardServer:
             raise ValueError("only a spec can be split: %r" % ticket_id)
         return list(self.on_spec_split(ticket_id) or [])
 
+    # -- fleet surface ---------------------------------------------------------
+
+    def fleet_token(self) -> Optional[str]:
+        """This factory's issued fleet key: explicit > credential file > env."""
+        if self._fleet_token_explicit:
+            return self._fleet_token_explicit
+        record = load_fleet_credential(self.config.path)
+        return record.get("token") or None
+
+    def fleet_scopes(self) -> List[str]:
+        scopes = self.config.get("fleetScopes") or []
+        if scopes:
+            return [str(s) for s in scopes]
+        out = list(DEFAULT_SCOPES)
+        cfg = self.fleet_config or {}
+        if cfg.get("allow_fleet_queue"):
+            out.append(QUEUE_SCOPE)
+        return out
+
+    def fleet_allow_queue(self) -> bool:
+        if QUEUE_SCOPE in self.fleet_scopes():
+            return True
+        return bool((self.fleet_config or {}).get("allow_fleet_queue"))
+
+    def descriptor(self, url: Optional[str] = None) -> Dict[str, Any]:
+        from . import __version__ as _version
+        effective_url = url or self.url
+        if self._fleet_descriptor_provider is not None:
+            try:
+                return dict(self._fleet_descriptor_provider(effective_url))
+            except TypeError:
+                return dict(self._fleet_descriptor_provider())
+        config = self.fleet_config or normalise_fleet_config({}, self.display_name())
+        paused = False
+        if self.is_paused is not None:
+            try:
+                paused = bool(self.is_paused())
+            except Exception:
+                paused = False
+        return fleet_info(self.board, config, running=self._httpd is not None,
+                          paused=paused, url=effective_url, version=_version)
+
+    def fleet_events_since(self, since: int = 0, limit: int = 500) -> Dict[str, Any]:
+        if self._fleet_events is not None:
+            return self._fleet_events.since(since, limit)
+        return {"events": [], "seq": 0}
+
     def start(self, host: str, port: int) -> str:
         server = self
 
@@ -1489,6 +1627,132 @@ class BoardServer:
                     except ValueError:
                         return {}
                 return {k: v[0] for k, v in parse_qs(raw).items()}
+
+            # -- fleet machine surface ------------------------------------------
+            # The factory's issued key authenticates the Fleet Manager in
+            # both directions (the same key the factory presents upward).
+            # Human board sessions keep their operator/viewer roles.
+            def _fleet_presented_token(self) -> str:
+                header = self.headers.get("X-CircuitFlow-Token") or ""
+                if header:
+                    return header.strip()
+                auth = self.headers.get("Authorization") or ""
+                return auth[7:].strip() if auth.lower().startswith("bearer ") else ""
+
+            def _fleet_actor(self) -> Optional[str]:
+                expected = server.fleet_token()
+                presented = self._fleet_presented_token()
+                if expected and presented and hmac.compare_digest(presented, expected):
+                    return "fleet"
+                if self._authed():
+                    return self._session_role()
+                if not server.password and not server.users and not server.oidc and not expected:
+                    return "open"
+                return None
+
+            def _fleet_send_json(self, status: int, obj: Any) -> None:
+                self._send(status, json.dumps(obj), "application/json")
+
+            def _fleet_allowed(self, required_scope: Optional[str] = None, write: bool = False) -> bool:
+                actor = self._fleet_actor()
+                if actor is None:
+                    self._fleet_send_json(401, {"error": "fleet authentication required"})
+                    return False
+                if actor == "fleet":
+                    if required_scope and required_scope not in server.fleet_scopes():
+                        # ticket.move into Queued needs the queue scope too.
+                        self._fleet_send_json(403, {"error": "factory key lacks scope %s" % required_scope})
+                        return False
+                    return True
+                if write and actor != "operator":
+                    self._fleet_send_json(403, {"error": "viewer role is read-only"})
+                    return False
+                return True
+
+            def _fleet_get(self, path: str, params: Dict[str, Any]) -> bool:
+                if path == "/api/fleet/info":
+                    if not self._fleet_allowed("tickets:read"):
+                        return True
+                    self._fleet_send_json(200, server.descriptor())
+                    return True
+                if path == "/api/fleet/tickets":
+                    if not self._fleet_allowed("tickets:read"):
+                        return True
+                    self._fleet_send_json(200, {"tickets": server.board.list()})
+                    return True
+                if path.startswith("/api/fleet/tickets/"):
+                    if not self._fleet_allowed("tickets:read"):
+                        return True
+                    ticket = server.board.get(unquote(path[len("/api/fleet/tickets/"):]))
+                    if ticket is None:
+                        self._fleet_send_json(404, {"error": "ticket not found"})
+                    else:
+                        self._fleet_send_json(200, ticket)
+                    return True
+                if path == "/api/fleet/events":
+                    if not self._fleet_allowed("tickets:read"):
+                        return True
+                    try:
+                        since = int((params.get("since") or ["0"])[0])
+                    except ValueError:
+                        since = 0
+                    self._fleet_send_json(200, server.fleet_events_since(since))
+                    return True
+                return False
+
+            def _fleet_post(self, path: str, body: Dict[str, Any]) -> bool:
+                if path == "/api/fleet/inbox":
+                    if not self._fleet_allowed("inbox:receive", write=True):
+                        return True
+                    try:
+                        with server._lock:
+                            result = file_remote_ticket(server.board, body)
+                    except ValueError as exc:
+                        self._fleet_send_json(400, {"error": str(exc)})
+                        return True
+                    self._fleet_send_json(200 if result.get("deduped") else 201,
+                                          {"ticket_id": result["ticket"]["id"],
+                                           "deduped": bool(result.get("deduped")),
+                                           "ticket": result["ticket"]})
+                    return True
+                if path == "/api/fleet/actions":
+                    kind = str(body.get("kind") or "")
+                    scope = ACTION_SCOPES.get(kind)
+                    actor = self._fleet_actor()
+                    if actor == "fleet":
+                        payload = body.get("payload") if isinstance(body.get("payload"), dict) else {}
+                        wants_queue = (str(payload.get("to_list") or payload.get("list") or "").lower() == "queued"
+                                       or str(payload.get("to_state") or payload.get("state") or "").lower() == "queued")
+                        needed = QUEUE_SCOPE if (kind == "ticket.move" and wants_queue) else scope
+                        if needed and needed not in server.fleet_scopes():
+                            self._fleet_send_json(403, {"error": "factory key lacks scope %s" % needed})
+                            return True
+                    elif not self._fleet_allowed(scope, write=True):
+                        return True
+                    if kind == "lane.ensure":
+                        payload = body.get("payload") if isinstance(body.get("payload"), dict) else {}
+                        lane_name = str(payload.get("name") or "").strip()
+                        if not lane_name:
+                            self._fleet_send_json(400, {"error": "lane.ensure needs a lane name"})
+                            return True
+                        customs = server.config.custom_lists()
+                        if lane_name not in customs:
+                            customs.append(lane_name)
+                            server.config.save({"customLists": customs})
+                        self._fleet_send_json(200, {"status": "applied", "lane": lane_name})
+                        return True
+                    action_id = str(body.get("action_id") or "")
+                    with server._lock:
+                        if action_id and action_id in server._fleet_actions_seen:
+                            self._fleet_send_json(200, {"status": "applied", "deduped": True})
+                            return True
+                        if action_id:
+                            server._fleet_actions_seen.add(action_id)
+                        result = apply_fleet_action(server.board, body,
+                                                    allow_queue=server.fleet_allow_queue())
+                    self._fleet_send_json(200, result)
+                    return True
+                return False
 
             # -- chrome ---------------------------------------------------------
 
@@ -1661,6 +1925,11 @@ class BoardServer:
                 if selected and selected in by_id:
                     parts.append(self._preview(by_id[selected], by_id, params))
                 parts.append("</main>")
+                if server.config.show_token_usage():
+                    usage = server.config.token_usage()
+                    parts.append("<div id='tokenFooter' title='Tokens in / out: %s / %s'>%s</div>"
+                                 % (_esc("{:,}".format(usage["input"])), _esc("{:,}".format(usage["output"])),
+                                    _esc(format_token_usage(usage))))
                 parts.append(self._config_panel(params))
                 if params.get("saved"):
                     parts.append("<div class='badge' style='position:fixed;left:1rem;bottom:1rem'>Saved</div>")
@@ -1702,6 +1971,14 @@ class BoardServer:
                     marks.append("<span class='chip'>%s</span>" % _esc(label))
                 if ticket.get("kind") == "spec":
                     marks.append("<span class='chip spec'>spec</span>")
+                    lands = str(ticket.get("lands_as") or ticket.get("landsAs") or "")
+                    if lands in ("shared", "branch", "experimental"):
+                        marks.append("<span class='chip lands' title='Lands as: %s — %s'>%s</span>" % (
+                            _esc(lands),
+                            _esc({"shared": "builds in the main checkout, ships with the plant",
+                                  "branch": "own feature branch, merges alone when done",
+                                  "experimental": "isolated spike, never merges until promoted"}[lands]),
+                            _esc(lands)))
                 bits.append("<div class='row2'>%s</div>" % "".join(marks))
                 if self._column_for_static(ticket) == "review" or state == "review":
                     bits.append("<div class='reviews'><form method='post' action='/gate/%s/approve'><button class='approve'>Approve</button></form>"
@@ -1811,6 +2088,11 @@ class BoardServer:
                 priority_options = "".join(
                     "<option value='%d'%s>%s</option>" % (n, " selected" if ticket.get("priority", 0) == n else "", label)
                     for n, label in ((0, "no priority"), (1, "P1 — urgent"), (2, "P2 — high"), (3, "P3 — normal")))
+                # LANDS-AS (specs only): the spec's selector — shared with
+                # the plant, own branch, or experimental (never auto-merges).
+                lands_options = "".join(
+                    "<option value='%s'%s>%s</option>" % (v, " selected" if (ticket.get("lands_as") or ticket.get("landsAs") or "shared") == v else "", label)
+                    for v, label in (("shared", "Shared"), ("branch", "Branch"), ("experimental", "Experimental")))
                 notes_view = "".join(
                     "<div class='pv-notesec'>%s%s</div>"
                     % (("<div class='pv-notesec-label'>%s</div>" % _esc(label)) if label else "",
@@ -1846,6 +2128,12 @@ class BoardServer:
                                 "<span style='font-weight:400;color:#a1a1aa'> · %s</span></div>%s</div>"
                                 % (_esc("%d jobs filed" % len(children) if children else "draft — approval files the split into Queued"),
                                    child_rows))
+                lands_form = ""
+                if ticket.get("kind") == "spec":
+                    lands_form = ("<form method='post' action='/tickets/%s/update'>"
+                                  "<select name='lands_as' title='Lands as — Shared: builds in the main checkout and ships with the plant. "
+                                  "Branch: own feature branch, merges alone when done. Experimental: isolated spike, never merges until promoted.' "
+                                  "onchange='this.form.submit()'>%s</select></form>" % (tid, lands_options))
                 autofocus = "" if ticket.get("title") else " autofocus"
                 return "".join([
                     "<aside id='preview'>", head, "<div class='pv-body'>",
@@ -1855,6 +2143,7 @@ class BoardServer:
                     "<div class='pv-selectrow'>",
                     "<form method='post' action='/tickets/%s/update'><select name='priority' onchange='this.form.submit()'>%s</select></form>"
                     % (tid, priority_options),
+                    lands_form,
                     "<form method='post' action='/move'><input type='hidden' name='id' value='%s'>"
                     "<select name='to' onchange='this.form.submit()'>%s</select></form>"
                     % (_esc(ticket["id"]), move_options),
@@ -1940,6 +2229,16 @@ class BoardServer:
                     text("boardName", "Board name", cfg.get("boardName") or "", hint="The wordmark text beside the logo", placeholder="CircuitFlow"),
                     text("username", "Username", cfg.get("username") or "", hint="Login name for the served board (with the password)", placeholder="operator"),
                     "<div><h2>Deploy servers</h2><div class='hint'>Standalone plant — the project folder above is where this server works.</div></div>",
+                    ("<div><h2>Fleet Manager</h2>"
+                     + (("<div class='hint'>Connected as <b>%s</b> to %s (key %s).</div>"
+                         "<button type='button' class='btn-blue' id='fleetDisconnect'>Disconnect</button>"
+                         % (_esc(cfg.get("fleetFactoryRef") or ""), _esc(cfg.get("fleetManagerUrl") or ""),
+                            _esc(cfg.get("fleetKeyId") or "")))
+                        if cfg.get("fleetFactoryRef") else
+                        ("<div><label>Fleet Manager URL</label><input name='fleetManagerUrl' id='fleetManagerUrl' placeholder='https://fleet.example.com:8100' style='width:100%'></div>"
+                         "<div><label>Factory key (issued by the Fleet Manager)</label><input name='fleetKey' id='fleetKey' type='password' autocomplete='off' style='width:100%'></div>"
+                         "<button type='button' class='btn-blue' id='fleetConnect'>Connect</button>"))
+                     + "</div>"),
                     text("model", "Main model", cfg.get("model") or "", hint="The model every station runs on unless a station overrides it", placeholder="default"),
                     cli_controls("main", "model"),
                     text("utilityModel", "Utility model", cfg.get("utilityModel") or "", hint="None = factory main model", placeholder="None (use factory model)"),
@@ -1958,6 +2257,9 @@ class BoardServer:
                     text("maxWorktrees", "Max worktrees", cfg.get("maxWorktrees") or "", kind="number", hint="Blank = unlimited", placeholder="Unlimited"),
                     text("maxThreads", "Max threads", cfg.get("maxThreads") if cfg.get("maxThreads") is not None else 10, kind="number", hint="Default 10; 1 = sequential"),
                     check("stationTrace", "Enable trace", cfg.get("stationTrace", True) is not False),
+                    "<div><h2>Display</h2>"
+                    + check("showTokenUsage", "Show token usage footer", cfg.get("showTokenUsage") is True)
+                    + "<div class='hint'>A small tokens-in/out reading (e.g. 0.05m/1.25m) at the bottom of the board, aligned right.</div></div>",
                     text("laneName-in-flight", "Lane name — In Progress", names.get("in-flight", ""), placeholder="In Progress"),
                     text("laneName-review", "Lane name — Review", names.get("review", ""), placeholder="Review"),
                     text("laneName-done", "Lane name — Approved", names.get("done", ""), placeholder="Approved"),
@@ -2008,6 +2310,11 @@ class BoardServer:
                     "search.addEventListener('input', renderList);"
                     "if(sel.value) load(sel.value);"
                     "});</script>",
+                    "<script>(function(){document.getElementById('fleetConnect')?.addEventListener('click',async function(){this.disabled=true;"
+                    "var r=await fetch('/api/fleet/connect',{method:'POST',headers:{'Content-Type':'application/json'},"
+                    "body:JSON.stringify({manager_url:document.getElementById('fleetManagerUrl')?.value,key:document.getElementById('fleetKey')?.value})});"
+                    "if(r.ok)location.reload();else{this.disabled=false;alert('Fleet connection failed: '+(await r.text()));}});"
+                    "document.getElementById('fleetDisconnect')?.addEventListener('click',async function(){await fetch('/api/fleet/disconnect',{method:'POST'});location.reload();});})();</script>",
                 ])
 
             def _save_config(self, form: Dict[str, Any]) -> None:
@@ -2048,6 +2355,7 @@ class BoardServer:
                     "maxWorktrees": num("maxWorktrees"),
                     "maxThreads": num("maxThreads"),
                     "stationTrace": form.get("stationTrace") == "1",
+                    "showTokenUsage": form.get("showTokenUsage") == "1",
                     "laneNames": {k: v for k, v in {
                         "in-flight": str(form.get("laneName-in-flight") or "").strip(),
                         "review": str(form.get("laneName-review") or "").strip(),
@@ -2081,6 +2389,11 @@ class BoardServer:
             def do_GET(self) -> None:  # noqa: N802
                 parsed = urlparse(self.path)
                 path, params = parsed.path, parse_qs(parsed.query)
+                if path == "/healthz":
+                    self._fleet_send_json(200, {"ok": True})
+                    return
+                if path.startswith("/api/fleet/") and self._fleet_get(path, params):
+                    return
                 if path == "/logo.png":  # Circuitry's actual mark, served by Python
                     if _LOGO_PNG is not None:
                         self._send(200, _LOGO_PNG, "image/png")
@@ -2153,6 +2466,9 @@ class BoardServer:
                     else:
                         self._login_page("Wrong password.")
                     return
+                if path.startswith("/api/fleet/") and path not in ("/api/fleet/connect", "/api/fleet/disconnect"):
+                    if self._fleet_post(path, self._form()):
+                        return
                 if not self._require_auth():
                     return
                 if path != "/logout" and self._session_role() == "viewer":
@@ -2164,6 +2480,41 @@ class BoardServer:
                         "to an operator.</p></div>"))
                     return
                 form = self._form()
+                if path == "/api/fleet/connect":
+                    manager_url = str(form.get("manager_url") or form.get("url") or "").strip().rstrip("/")
+                    key = str(form.get("key") or "").strip()
+                    if not manager_url or not key:
+                        self._fleet_send_json(400, {"error": "Fleet Manager URL and key are required"})
+                        return
+                    host = self.headers.get("Host") or "127.0.0.1"
+                    descriptor = server.descriptor("http://%s" % host)
+                    try:
+                        enrolled = RemoteFactory(manager_url, timeout=10).enroll(key, descriptor)
+                    except FleetError as exc:
+                        self._fleet_send_json(exc.status or 502, {"error": str(exc), "detail": exc.body})
+                        return
+                    save_fleet_credential(server.config.path, {
+                        "token": key, "key_id": enrolled.get("key_id"),
+                        "factory_ref": enrolled.get("factory_ref"), "manager_url": manager_url})
+                    server._fleet_token_explicit = None
+                    server.config.save({
+                        "fleetManagerUrl": manager_url,
+                        "fleetFactoryRef": enrolled.get("factory_ref"),
+                        "fleetKeyId": enrolled.get("key_id"),
+                        "fleetScopes": enrolled.get("scopes") or [],
+                        "fleetConnectedAt": time.time(),
+                    })
+                    self._fleet_send_json(200, {"ok": True, "factory_ref": enrolled.get("factory_ref"),
+                                                "key_id": enrolled.get("key_id"),
+                                                "scopes": enrolled.get("scopes") or []})
+                    return
+                if path == "/api/fleet/disconnect":
+                    clear_fleet_credential(server.config.path)
+                    server._fleet_token_explicit = None
+                    server.config.save({"fleetManagerUrl": None, "fleetFactoryRef": None,
+                                        "fleetKeyId": None, "fleetScopes": [], "fleetConnectedAt": None})
+                    self._fleet_send_json(200, {"ok": True})
+                    return
                 if path == "/logout":
                     jar = cookies.SimpleCookie()
                     try:
@@ -2247,6 +2598,9 @@ class BoardServer:
                         }
                         if notes:
                             ticket["notes"] = notes
+                        lands_as = str(form.get("lands_as") or "")
+                        if ticket["kind"] == "spec" and lands_as in ("shared", "branch", "experimental"):
+                            ticket["lands_as"] = lands_as
                         if target in ("github", "jira"):
                             # Mirror entry in the provider lane; the real
                             # create lands with the mirroring adapter slice.
@@ -2282,6 +2636,10 @@ class BoardServer:
                                     fields["priority"] = int(form.get("priority") or 0)
                                 except (TypeError, ValueError):
                                     pass
+                            if "lands_as" in form:
+                                lands = str(form.get("lands_as") or "")
+                                if lands in ("shared", "branch", "experimental"):
+                                    fields["lands_as"] = lands
                             if fields:
                                 server.board.update(ticket_id, **fields)
                     except KeyError:

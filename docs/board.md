@@ -65,8 +65,17 @@ deterministically first, and judges with AI where they're missing:
   claimed**. The manager holds the ticket until its prerequisites land;
   the chain also fixes their run order inside a feature.
 - **`parent_id`** — the spec this ticket was split from. Siblings form
-  one feature: one lane at a time, in dependency order, sharing one
-  worktree.
+  one feature: one lane at a time, in dependency order. (Whether that
+  feature shares one worktree is the spec's `lands_as`, next.)
+- **`lands_as`** — set on **specs**: how the feature lands. `"shared"`
+  (the default) builds in the main checkout under Plan's file lease and
+  ships with the plant; `"branch"` is a complete epic on its own
+  `factory/<feature>` branch/worktree that merges alone when done;
+  `"experimental"` is isolated like branch but never auto-merges until
+  you promote it (the board's spec preview select, or
+  `board.update(spec_id, lands_as="branch")`). Split children inherit
+  it. It overrides the factory's `worktree_scope` for that spec, and
+  the manager may suggest a change but never flips it silently.
 - **`order`** — the ticket's position in its lane, stamped `0, 1, 2…` by
   dragging on the board and stored on the ticket. Queued claims follow
   it, so dragging to the top of Queued is "do this next". Unstamped
@@ -77,6 +86,28 @@ Missing links are the AI manager's job: a ticket with no parent and no
 once for an unlinked question), and the conclusion is stamped back as
 grouping + reason — advisory over the deterministic floor, never instead
 of the user's own rows. See [Factory](factory.md#the-manager).
+
+### Creating a spec, and the spec ledger
+
+A spec is a board item with `kind: "spec"` in the Specs lane — abstract
+(goal, scope, acceptance, what to split by; never file paths):
+
+```python
+board.add({
+    "id": "SPEC-1", "title": "Dark mode toggle", "kind": "spec",
+    "list": "Specs", "state": "queued", "lands_as": "shared",
+    "notes": "Goal\n- a toggle that switches the app theme\n\nDone when\n- ...",
+})
+```
+
+Small specs can be dragged to Backlog/Queued and run as one ticket;
+big ones split via the board's **Create backlog tickets** action (the
+plant's split harness) into ordered Backlog jobs. Every spec carries a
+**ledger** (`ledger` field on the spec record): files stations touched
+and roadblocks they hit, stamped by the plant at station exits. Later
+tickets on the spec read it in their envelope (`spec_ledger`) instead of
+rediscovering the project, and the manager reads the same footprints
+when allocating.
 
 ## The card menu
 

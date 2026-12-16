@@ -1,0 +1,109 @@
+# Minimal Kubernetes shape (works on EKS / AKS / your own cluster):
+# one replica per factory (stateful plant), one Fleet Manager, both
+# behind your ingress with corporate TLS. For shared/replicated factory
+# boards use Postgres (DATABASE_URL from a Secret) — see docs/fleet.md.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: backend-state
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: fleet-state
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend-factory
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: backend-factory }
+  template:
+    metadata:
+      labels: { app: backend-factory }
+    spec:
+      containers:
+        - name: factory
+          image: ghcr.io/your-org/backend-factory:latest
+          ports: [{ containerPort: 8000 }]
+          env:
+            - name: CIRCUITFLOW_BOARD_PASSWORD
+              valueFrom: { secretKeyRef: { name: backend-secrets, key: board-password } }
+            - name: CIRCUITFLOW_FLEET_TOKEN
+              valueFrom: { secretKeyRef: { name: backend-secrets, key: fleet-key } }
+          readinessProbe:
+            httpGet: { path: /healthz, port: 8000 }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /healthz, port: 8000 }
+            initialDelaySeconds: 15
+            periodSeconds: 30
+          volumeMounts:
+            - { name: state, mountPath: /app/project/.circuitflow }
+      volumes:
+        - name: state
+          persistentVolumeClaim: { claimName: backend-state }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend-factory
+spec:
+  selector: { app: backend-factory }
+  ports: [{ port: 8000 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fleet-manager
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: fleet-manager }
+  template:
+    metadata:
+      labels: { app: fleet-manager }
+    spec:
+      containers:
+        - name: fleet-manager
+          image: ghcr.io/your-org/circuitflow-fleet:latest
+          args: ["fleet", "serve", "--host", "0.0.0.0", "--port", "8100",
+                 "--db", "/data/fleet.db", "--registry", "/config/fleet.json"]
+          ports: [{ containerPort: 8100 }]
+          env:
+            - name: CIRCUITFLOW_FLEET_PASSWORD
+              valueFrom: { secretKeyRef: { name: fleet-secrets, key: password } }
+          readinessProbe:
+            httpGet: { path: /healthz, port: 8100 }
+          volumeMounts:
+            - { name: state, mountPath: /data }
+            - { name: registry, mountPath: /config/fleet.json, subPath: fleet.json }
+      volumes:
+        - name: state
+          persistentVolumeClaim: { claimName: fleet-state }
+        - name: registry
+          configMap: { name: fleet-registry }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: fleet-manager
+spec:
+  selector: { app: fleet-manager }
+  ports: [{ port: 8100 }]
+# Terminate TLS with your corporate ingress (cert-manager, ALB, or
+# Application Gateway) in front of both Services; factories reach the
+# Fleet Manager by its DNS name, never by pod IPs.

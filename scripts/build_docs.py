@@ -32,6 +32,7 @@ PAGES = [
     ("board", "board.md", "The board", "Software factory"),
     ("issues", "issues.md", "Jira and GitHub issues", "Software factory"),
     ("fleet", "fleet.md", "Fleet Manager", "Software factory"),
+    ("fleet-design", "fleet-design.md", "Fleet design & SDLC", "Software factory"),
     ("agents", "agents.md", "Agents", "Agents and workflows"),
     ("harness", "harness.md", "Harness", "Agents and workflows"),
     ("voice", "voice.md", "Voice", "Agents and workflows"),

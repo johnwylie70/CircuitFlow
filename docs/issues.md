@@ -3,9 +3,9 @@
 > [Docs](README.md) · [Tutorial](tutorial.md) · [API](api.md) · [Models](models.md) · [Agents](agents.md) · [Harness](harness.md) · [Knowledge](knowledge.md) · [Procedures](procedures.md) · [Flows](flows.md) · [Factory](factory.md) · [Board](board.md) · [Issues](issues.md)
 
 
-Connect a tracker and its open issues appear in their own lane on the
-board — **Issues** for GitHub, **Jira** for Jira — between Specs and the
-working lanes. Drag an issue onto Queued (or any lane) to take it on: a
+In Circuitry, connect a tracker and its open issues appear in their
+own lane on the board — **Issues** for GitHub, **Jira** for Jira —
+between Specs and the working lanes. Drag an issue onto Queued (or any lane) to take it on: a
 factory ticket is created there carrying the issue link, and the plant
 claims it like any other Queued ticket. The board never closes the
 provider issue itself; shipping does that. In code, the same settings
@@ -14,7 +14,7 @@ values win per key):
 
 ```python
 factory(
-    board="jira", board_project="ORB", project="/path/to/your-project",
+    board="local", board_project="ORB", project="/path/to/your-project",
     github={"enabled": True, "repo": "orbitly/platform", "pollSeconds": 60},
     jira={"enabled": True, "site": "orbitly.atlassian.net", "project": "ORB",
           "type": "Story", "statusMap": {"claimed": "In Progress"},
@@ -43,7 +43,7 @@ the panel edits (panel values win per key):
 
 ```python
 factory(
-    board="jira", board_project="ORB", project="/path/to/your-project",   # your own board object when running headless
+    board="local", board_project="ORB", project="/path/to/your-project",   # your own board object when running headless
     github={"enabled": True, "repo": "orbitly/platform", "pollSeconds": 60},
     jira={"enabled": True, "site": "orbitly.atlassian.net", "project": "ORB",
           "type": "Story", "statusMap": {"claimed": "In Progress"},
@@ -60,9 +60,11 @@ Keys never live in code or in `.circuitflow/config.json`:
 - GitHub private repos: a token with repo read (`GH_TOKEN`, or your
   existing `gh` login).
 
-## Status
+## Standalone Python
 
-In Circuitry the mirroring is live today. In the Python library the lanes
-appear when connected and promoted/manual tickets work end to end; the
-sync adapters themselves (pulling provider issues into the lane, closing
-them on ship) are the next slice.
+The same lanes appear on the served Python board when the integrations
+are enabled in config. Mirror entries filed on the board (composer
+target GitHub/Jira, or a custom board object feeding the lane) appear
+there, and promoting one works exactly as above. Provider sync —
+pulling open issues into the lane and closing them on ship — runs in
+Circuitry, against the same board and config vocabulary.

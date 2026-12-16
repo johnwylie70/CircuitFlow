@@ -51,6 +51,8 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <a href="factory.html" class="on" aria-current="page">Factory</a>
 <a href="board.html">The board</a>
 <a href="issues.html">Jira and GitHub issues</a>
+<a href="fleet.html">Fleet Manager</a>
+<a href="fleet-design.html">Fleet design & SDLC</a>
 <h3>Agents and workflows</h3>
 <a href="agents.html">Agents</a>
 <a href="harness.html">Harness</a>
@@ -63,6 +65,7 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <a href="knowledge.html">Knowledge</a>
 <h3>In production</h3>
 <a href="enterprise.html">In production</a>
+<a href="deploy.html">Deploying</a>
 <a href="logging.html">Logging</a>
 <a href="debugging.html">Debugging</a>
 <h3>Safety and governance</h3>
@@ -91,12 +94,12 @@ href="#a-worked-example-jira--release-target-output">A worked
 example</a> · <a href="#what-the-runtime-does-with-it">What the runtime
 does</a> · <a href="#the-board">The board</a> · <a
 href="#what-it-compiles-to">What it compiles to</a> · <a
-href="#status-and-remaining-slices">Status</a></p>
+href="fleet.html">Fleet Manager</a></p>
 <p>The whole shape in one declaration — the shortform; the longform and
 every knob are below under <a href="#the-shape">The shape</a>:</p>
 <div class="sourceCode" id="cb1"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>release_factory <span class="op">=</span> factory(</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    board<span class="op">=</span><span class="st">&quot;jira&quot;</span>, queue<span class="op">=</span>{<span class="st">&quot;status&quot;</span>: <span class="st">&quot;Ready for Factory&quot;</span>, <span class="st">&quot;label&quot;</span>: <span class="st">&quot;factory-ready&quot;</span>},</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    board<span class="op">=</span><span class="st">&quot;local&quot;</span>, queue<span class="op">=</span>{<span class="st">&quot;status&quot;</span>: <span class="st">&quot;Ready for Factory&quot;</span>, <span class="st">&quot;label&quot;</span>: <span class="st">&quot;factory-ready&quot;</span>},</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    lanes<span class="op">=</span><span class="dv">3</span>, worktrees<span class="op">=</span><span class="va">True</span>,</span>
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    pipeline<span class="op">=</span>[<span class="st">&quot;plan&quot;</span>, <span class="st">&quot;build&quot;</span>, <span class="st">&quot;validate&quot;</span>, <span class="st">&quot;review&quot;</span>],</span>
 <span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    loopbacks<span class="op">=</span>{<span class="st">&quot;validate&quot;</span>: <span class="st">&quot;build&quot;</span>, <span class="st">&quot;review&quot;</span>: <span class="st">&quot;build&quot;</span>},</span>
@@ -113,33 +116,35 @@ alt="The release factory designed in Circuitry Studio" />
 <figcaption aria-hidden="true">The release factory designed in Circuitry
 Studio</figcaption>
 </figure>
-<p>Status: the runner core is implemented — the shortform declaration
-and the longform lane body, board claim/allocate/walk, loop-backs with
-bounds, the per-pass gate hold, <code>then</code> steps, worktree lanes,
-<code>once()</code> and <code>serve()</code>, over the local (sqlite),
-memory, or a custom board. Standalone, <code>serve()</code> also serves
-the board itself in the browser as a direct port of Circuitry’s board:
-the same columns in the same order (Specs, Issues, Jira, custom lists
-incl. Backlog, Triage, Queued, In Progress, Review, Approved, Shipped),
-the same dark styling and tints, the New-ticket composer, a gear icon
-sliding the factory config panel in from the right (models, limits,
-loop-back bound, house rules and test strategies, worktree policy,
-connection settings — persisted to the project’s
-<code>.circuitflow/config.json</code> and read by the plant), cards you
-drag between lanes, lanes you collapse to shelf strips, drag to
-rearrange, resize, and double-click to rename, and a preview pane with
-details/report/ trace — behind a login when
+<p>The runner core — the shortform declaration and the longform lane
+body, board claim/allocate/walk, loop-backs with bounds, the per-pass
+gate hold, <code>then</code> steps, worktree lanes, <code>once()</code>
+and <code>serve()</code>, over the local (sqlite), memory, or a custom
+board. Standalone, <code>serve()</code> also serves the board itself in
+the browser as a direct port of Circuitry’s board: the same columns in
+the same order (Specs, Issues, Jira, custom lists incl. Backlog, Triage,
+Queued, In Progress, Review, Approved, Shipped), the same dark styling
+and tints, the New-ticket composer, a gear icon sliding the factory
+config panel in from the right (models, limits, loop-back bound, house
+rules and test strategies, worktree policy, connection settings —
+persisted to the project’s <code>.circuitflow/config.json</code> and
+read by the plant), cards you drag between lanes, lanes you collapse to
+shelf strips, drag to rearrange, resize, and double-click to rename, and
+a preview pane with details/report/ trace — behind a login when
 <code>serve(password=…)</code> is set. GitHub/Jira lanes appear when
-those integrations are connected in config. Not yet: the station monitor
-and run-log parity slices, the Jira/GitHub mirroring adapters behind
-those lanes, and the AI-backed manager session (a custom manager
-callable works today; <code>@manager</code> declares its model/brief for
-that path). Nothing here needs a real task to use its mechanics —
-stations are harness sessions, testable with a scripted model.</p>
+those integrations are connected in config. The AI-backed manager
+session is implemented (utility-model overlay over the deterministic
+floor, bench-graded — see <a href="#the-manager">The manager</a>). In
+Circuitry those lanes mirror live provider issues (see <a
+href="issues.html">Issues</a>); standalone, the same lanes carry the
+mirror entries filed on the board, and dragging one onto a lane promotes
+it like any other card. Nothing here needs a real task to use its
+mechanics — stations are harness sessions, testable with a scripted
+model.</p>
 <h2 id="the-shape">The shape</h2>
 <div class="sourceCode" id="cb2"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>release_factory <span class="op">=</span> factory(</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    board<span class="op">=</span><span class="st">&quot;jira&quot;</span>, queue<span class="op">=</span>{<span class="st">&quot;status&quot;</span>: <span class="st">&quot;Ready for Factory&quot;</span>, <span class="st">&quot;label&quot;</span>: <span class="st">&quot;factory-ready&quot;</span>},</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    board<span class="op">=</span><span class="st">&quot;local&quot;</span>, queue<span class="op">=</span>{<span class="st">&quot;status&quot;</span>: <span class="st">&quot;Ready for Factory&quot;</span>, <span class="st">&quot;label&quot;</span>: <span class="st">&quot;factory-ready&quot;</span>},</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    lanes<span class="op">=</span><span class="dv">3</span>, worktrees<span class="op">=</span><span class="va">True</span>,</span>
 <span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    pipeline<span class="op">=</span>[<span class="st">&quot;plan&quot;</span>, <span class="st">&quot;build&quot;</span>, <span class="st">&quot;validate&quot;</span>, <span class="st">&quot;review&quot;</span>],</span>
 <span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    loopbacks<span class="op">=</span>{<span class="st">&quot;validate&quot;</span>: <span class="st">&quot;build&quot;</span>, <span class="st">&quot;review&quot;</span>: <span class="st">&quot;build&quot;</span>},</span>
@@ -215,6 +220,8 @@ panel field has a code equivalent on the <code>factory(...)</code> call
 <code>cloud_test_strategy</code>, <code>environment</code>,
 <code>worktree_scope</code>, <code>max_worktrees</code>,
 <code>max_threads</code>, <code>station_trace</code>,
+<code>show_token_usage</code> (the board footer’s opt-in tokens-in/out
+reading, e.g. <code>0.05m/1.25m</code> at the bottom-right),
 <code>lane_names</code>, <code>board_name</code>, and
 <code>board_project</code> (the external board’s project key,
 e.g. Jira’s <code>OPS</code> — distinct from <code>project</code>, the
@@ -408,12 +415,23 @@ function.</li>
 <p>A factory’s scheduler is its own role: what work is ready, how many
 lanes, what goes on each, what waits, and where a worktree is
 created.</p>
-<p><strong>It is an AI role by default</strong>, because a board is not
-guaranteed to be clean. Well-formed tickets — parent, acceptance,
-dependencies, type — can be scheduled deterministically. Real boards
-have orphans, vague titles, duplicates and missing links, and those need
-judgement. A default manager runs when a factory declares none; declare
-one when the policy needs to say something specific.</p>
+<p><strong>It runs as a deterministic floor with an AI overlay</strong>,
+because a board is not guaranteed to be clean. Well-formed tickets —
+parent, acceptance, dependencies — are scheduled by the floor from rows
+and spec parenting, no model involved; the utility-model session (when a
+model is bound) judges only what the floor left ungrouped, and a missing
+or failed session never stalls the plant. Measured on the manager bench
+(Strata qwen4-35b, 2026-12-15): small/medium boards grade at 100% recall
+/ 0% false links; at 24-ticket scale the session’s effort varies run to
+run, which is why the floor is law and the overlay may only group
+tickets the floor left alone. A default manager runs when a factory
+declares none; declare one when the policy needs to say something
+specific. The manager is also the stations’ <strong>line
+manager</strong>: a station give-up is classified by it first
+(allocation error → re-allocated internally, transient infra → retried
+from a fresh pass, ticket defect/external → Triage <em>with the
+manager’s question</em>) — the user only sees roadblocks that need a
+customer decision.</p>
 <div class="sourceCode" id="cb6"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="at">@manager</span>(model<span class="op">=</span><span class="st">&quot;fast&quot;</span>, brief_file<span class="op">=</span><span class="st">&quot;manager/policy.md&quot;</span>)</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> schedule(work: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
@@ -445,12 +463,20 @@ the <code>web</code> tool grant (search providers are configurable — see
 <li><strong>The fields it reads.</strong> <code>depends_on</code>
 (ticket ids that must be done first — the claim waits on them, and they
 fix the order), <code>parent_id</code> (the spec a ticket was split from
-— siblings are one feature, one worktree), and <code>order</code> (the
-ticket’s position in its lane, stamped by board drags; Queued claims
-follow it). Where they’re missing, judgement is the AI manager’s:
-trails, board state, one read-only code look for an unlinked question,
-then a grouping stamped with its reason — advisory over the
-deterministic floor, so a missing plan never stalls a clean board.</li>
+— siblings are one feature), <code>lands_as</code> (the spec’s selector:
+<code>"shared"</code> builds in the main checkout under Plan’s file
+lease, <code>"branch"</code> on its own feature worktree,
+<code>"experimental"</code> isolated and never auto-merged until
+promoted — see <a
+href="board.html#the-fields-that-order-the-work">Board</a>), and
+<code>order</code> (the ticket’s position in its lane, stamped by board
+drags; Queued claims follow it). Where they’re missing, judgement is the
+AI manager’s: trails, board state, one read-only code look for an
+unlinked question, then a grouping stamped with its reason — advisory
+over the deterministic floor, so a missing plan never stalls a clean
+board. Each spec also carries a <strong>ledger</strong> (files touched,
+roadblocks hit, executor-stamped at station exits) that later tickets
+and the manager read instead of rediscovering the project.</li>
 <li><strong>The policy lives in a file</strong> — priorities, release
 rules, lane limits, house constraints — so the factory file stays
 short.</li>
@@ -492,7 +518,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a hr
 <span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>}</span>
 <span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>release_factory <span class="op">=</span> factory(</span>
-<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>    board<span class="op">=</span><span class="st">&quot;jira&quot;</span>, board_project<span class="op">=</span><span class="st">&quot;OPS&quot;</span>, project<span class="op">=</span><span class="st">&quot;/path/to/your-project&quot;</span>, model<span class="op">=</span><span class="st">&quot;claude-code&quot;</span>,</span>
+<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>    board<span class="op">=</span><span class="st">&quot;local&quot;</span>, board_project<span class="op">=</span><span class="st">&quot;OPS&quot;</span>, project<span class="op">=</span><span class="st">&quot;/path/to/your-project&quot;</span>, model<span class="op">=</span><span class="st">&quot;claude-code&quot;</span>,</span>
 <span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a>    fallback_model<span class="op">=</span><span class="st">&quot;opencode&quot;</span>,</span>
 <span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a>    queue<span class="op">=</span>{<span class="st">&quot;status&quot;</span>: <span class="st">&quot;Ready for Factory&quot;</span>, <span class="st">&quot;label&quot;</span>: <span class="st">&quot;factory-ready&quot;</span>},</span>
 <span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a>    lanes<span class="op">=</span><span class="dv">3</span>, worktrees<span class="op">=</span><span class="va">True</span>,</span>
@@ -873,16 +899,16 @@ merges the result, and records the exit the edge conditions read.
 exhaustion and give_up traverse no edge, so the walk ends with the exit
 restored for the plant to triage. Inside a lane the executors call
 through the plant’s station proxy, exactly as in the other dialects.</p>
-<h2 id="status-and-remaining-slices">Status and remaining slices</h2>
-<p>Implemented: the runner core (shortform + longform, manager
-validation, loop-backs, gate hold, <code>then</code>, worktrees,
-reports), the board protocol with local/sqlite and custom boards, the
-served browser board, the full code↔︎panel configuration, and the factory
-writer in Circuitry — the factory editor’s Python button generating all
-the code styles above. Next slices, in order: the Jira/GitHub board
-adapters, the AI-backed manager session, git tools beyond worktrees,
-browser captures for review stations (see the plan’s §31), and the
-factory code reader in Circuitry (code → canvas).</p>
+<h2 id="what-ships">What ships</h2>
+<p>The runner core (shortform + longform, manager validation,
+loop-backs, gate hold, <code>then</code>, worktrees, reports), the board
+protocol with local/sqlite, Postgres, and custom boards, the served
+browser board, the full code↔︎panel configuration, the AI-backed manager
+session over its deterministic floor, and the factory writer in
+Circuitry — the factory editor’s Python button generating all the code
+styles above. Fleets of these factories are coordinated by the <a
+href="fleet.html">Fleet Manager</a> (see also <a
+href="fleet-design.html">Fleet design &amp; SDLC</a>).</p>
 
 </main>
 </body>

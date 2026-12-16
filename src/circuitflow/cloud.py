@@ -978,7 +978,8 @@ def provider_deploy(kind: str, file: str, provider: str, target: str = "fastapi"
                     job: bool = False, context: Optional[str] = None,
                     execution_role: Optional[str] = None,
                     task_role: Optional[str] = None,
-                    infrastructure_role: Optional[str] = None) -> dict:
+                    infrastructure_role: Optional[str] = None,
+                    network: str = "public") -> dict:
     stem = stem_of(file)
     display = service_name_of(stem, name)
     port = _kind_port(kind, target)
@@ -1011,19 +1012,23 @@ def provider_deploy(kind: str, file: str, provider: str, target: str = "fastapi"
         proj_flag = " --project %s" % cfg["project"] if cfg["project"] else ""
         if job:
             commands = [
-                "gcloud run jobs create %s --source .%s --region %s --wait" % (display, proj_flag, cfg["region"]),
+                "gcloud run jobs deploy %s --source .%s --region %s --wait" % (display, proj_flag, cfg["region"]),
                 "gcloud run jobs execute %s --region %s%s --wait" % (display, cfg["region"], proj_flag),
             ]
             cleanup = "gcloud run jobs delete %s --region %s%s --quiet" % (display, cfg["region"], proj_flag)
         else:
-            commands = ["gcloud run deploy %s --source .%s --region %s --port %d --min-instances %d --quiet"
-                        % (display, proj_flag, cfg["region"], port, min_instances)]
+            # Ingress is explicit: the project/org default may be internal-only,
+            # which serves 403s to public callers (verified live on cognaris).
+            ingress = "internal-and-cloud-load-balancing" if network == "private" else "all"
+            unauth = " --allow-unauthenticated" if network != "private" else ""
+            commands = ["gcloud run deploy %s --source .%s --region %s --port %d --min-instances %d --ingress %s%s --quiet"
+                        % (display, proj_flag, cfg["region"], port, min_instances, ingress, unauth)]
             cleanup = "gcloud run services delete %s --region %s%s --quiet" % (display, cfg["region"], proj_flag)
             if kind != "api" and min_instances == 0:
                 warnings.append("A factory/fleet SERVICE with --min-instances 0 sleeps between requests. "
                                 "For run-once work use --job; for always-on use --min-instances 1 (billed around the clock).")
         dockerfile = (DOCKERFILE_API.format(port=port, cmd=_api_cmd(target)) if kind == "api"
-                      else DOCKERFILE_FACTORY.format(stem=stem + ".py"))
+                      else DOCKERFILE_FACTORY.format(stem=stem))
         extra = {"Dockerfile": dockerfile}
     elif provider == "azure":
         cfg = _discover_azure(subscription, region)
@@ -1041,12 +1046,17 @@ def provider_deploy(kind: str, file: str, provider: str, target: str = "fastapi"
             warnings.append("Azure CLI is not signed in. Run `az login` first.")
         sub_flag = " --subscription %s" % cfg["subscription"] if cfg["subscription"] else ""
         commands = [
+            # containerapp up --source builds via a throwaway ACR it creates;
+            # on a fresh subscription that namespace is unregistered and the
+            # deploy dies with MissingSubscriptionRegistration (verified live).
+            "az provider register --namespace Microsoft.ContainerRegistry --wait%s" % sub_flag,
             "az group create --name %s --location %s%s" % (rg, cfg["location"], sub_flag),
             "az containerapp env create --name %s --resource-group %s --location %s%s"
             % (env_name, rg, cfg["location"], sub_flag),
             "az containerapp up --name %s --resource-group %s --environment %s --source . "
-            "--ingress external --target-port %d%s%s"
-            % (display, rg, env_name, port,
+            "--ingress %s --target-port %d%s%s"
+            % (display, rg, env_name,
+               "internal" if network == "private" else "external", port,
                (" --min-replicas %d" % min_instances) if min_instances else "", sub_flag),
         ]
         cleanup = ("az containerapp delete --name %s --resource-group %s --yes%s && "
@@ -1056,7 +1066,7 @@ def provider_deploy(kind: str, file: str, provider: str, target: str = "fastapi"
             warnings.append("An always-sleeping factory service may scale to zero between requests; "
                             "pass --min-instances 1 for always-on (billed around the clock).")
         dockerfile = (DOCKERFILE_API.format(port=port, cmd=_api_cmd(target)) if kind == "api"
-                      else DOCKERFILE_FACTORY.format(stem=stem + ".py"))
+                      else DOCKERFILE_FACTORY.format(stem=stem))
         extra = {"Dockerfile": dockerfile}
     elif provider == "aws":
         cfg = _discover_aws(region)
@@ -1092,7 +1102,7 @@ def provider_deploy(kind: str, file: str, provider: str, target: str = "fastapi"
                 commands[0] += " --infrastructure-role-arn %s" % infrastructure_role
             cleanup = "aws ecs delete-express-gateway-service --service-arn <arn-from-create> --region %s" % cfg["region"]
             dockerfile = (DOCKERFILE_API.format(port=port, cmd=_api_cmd(target)) if kind == "api"
-                          else DOCKERFILE_FACTORY.format(stem=stem + ".py"))
+                          else DOCKERFILE_FACTORY.format(stem=stem))
             extra = {"Dockerfile": dockerfile}
     elif provider == "kubernetes":
         ns = namespace or "default"
@@ -1164,19 +1174,21 @@ def provider_deploy(kind: str, file: str, provider: str, target: str = "fastapi"
         elif provider == "aws" and kind == "api" and target == "lambda":
             code, tail = _run_provider_cli(["bash", "deploy.sh"], cwd=str(out_dir))
         else:
-            code, tail = _run_provider_cli(shlex.split(commands[0]))
-            if code == 0 and provider == "azure" and len(commands) > 1:
-                for cmd in commands[1:]:
-                    code, tail = _run_provider_cli(shlex.split(cmd))
-                    if code != 0:
-                        break
+            # --source . means the BUNDLE dir: provider CLIs must run there,
+            # not wherever the user invoked circuitflow from.
+            code, tail = 0, ""
+            for cmd in commands:
+                code, tail = _run_provider_cli(shlex.split(cmd), cwd=str(out_dir))
+                if code != 0:
+                    break
         result["status"] = "deployed" if code == 0 else "error"
         result["output"] = tail
-        url_match = re.search(r"https://[^^\s\"']+", tail or "")
+        clean_tail = re.sub(r"\x1b\[[0-9;]*m", "", tail or "")
+        url_match = re.search(r"https://[^^\s\"']+", clean_tail)
         if url_match and code == 0:
             result["url"] = url_match.group(0)
         if code != 0:
-            raise CliError("Deploy command failed: %s" % (tail[:600] + ("…" if len(tail) > 600 else "")))
+            raise CliError("Deploy command failed: %s" % tail[-900:])
     else:
         result["status"] = "prepared"
         result["output"] = ("Files written to %s. Deploy with:\n%s\nCleanup (when done):\n%s"
