@@ -337,6 +337,43 @@ route row to send it there — into a manned team’s Triage, into an
 autonomous factory’s Backlog, or as a handoff proposal onto another
 factory’s ticket.</li>
 </ul>
+<p><strong>The Design page</strong> draws the architecture itself: the
+configured flow and the declared review relationships, in the Circuitry
+node language, with the grants still waiting on a receiver listed below
+the graph. It pairs with the declaration that produces it — the Fleet
+canvas’s generated manager, edges carrying their trigger and deploy
+tags:</p>
+<figure>
+<img src="assets/fleet-design.png"
+alt="The Fleet Manager Design page: the hub-and-spoke fleet graph with configured flow edges and review relationships in amber, above the list of grants awaiting a receiver" />
+<figcaption aria-hidden="true">The Fleet Manager Design page: the
+hub-and-spoke fleet graph with configured flow edges and review
+relationships in amber, above the list of grants awaiting a
+receiver</figcaption>
+</figure>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>fleet <span class="op">=</span> FleetManager(</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    name<span class="op">=</span><span class="st">&quot;Acme systems&quot;</span>,</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    servers<span class="op">=</span>[{<span class="st">&quot;id&quot;</span>: <span class="st">&quot;backend&quot;</span>, <span class="st">&quot;url&quot;</span>: os.environ.get(<span class="st">&quot;BACKEND_FACTORY_URL&quot;</span>, <span class="st">&quot;&quot;</span>)},</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>             {<span class="st">&quot;id&quot;</span>: <span class="st">&quot;ios&quot;</span>, <span class="st">&quot;url&quot;</span>: os.environ.get(<span class="st">&quot;IOS_FACTORY_URL&quot;</span>, <span class="st">&quot;&quot;</span>)}],</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    flow<span class="op">=</span>{<span class="st">&quot;edges&quot;</span>: [</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>        {<span class="st">&quot;from&quot;</span>: <span class="st">&quot;backend&quot;</span>, <span class="st">&quot;to&quot;</span>: <span class="st">&quot;ios&quot;</span>, <span class="st">&quot;kind&quot;</span>: <span class="st">&quot;hands_off_to&quot;</span>,</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>         <span class="st">&quot;on&quot;</span>: <span class="st">&quot;release.*&quot;</span>, <span class="st">&quot;deploy&quot;</span>: [<span class="st">&quot;staging&quot;</span>]},</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    ]},</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<p>and, inside the sending factory’s canvas, the <strong>Send for
+review</strong> node compiles to a real station — the walk finishes, the
+ticket parks for the peer’s grant, and the grant releases the release
+then-steps:</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> send_for_review(work):</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    <span class="im">from</span> circuitflow.fleet <span class="im">import</span> send_for_review_station</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> send_for_review_station(<span class="st">&quot;circuitflow:ios&quot;</span>, lane<span class="op">=</span><span class="st">&quot;API review&quot;</span>)(work)</span></code></pre></div>
+<p>The code is the contract both ways: the reader parses a generated
+<code>FleetManager(…)</code> — or a factory’s
+<code>fleet={peers, relationships, deploy}</code> — back into the same
+canvas shapes, so peers, relationships and deploy targets survive a
+canvas → code → canvas round trip, in every dialect.</p>
 <h2 id="scenarios-five-ways-companies-actually-run-this">Scenarios: five
 ways companies actually run this</h2>
 <h3 id="solo-developer-one-factory-no-fleet-manager">1. Solo developer,

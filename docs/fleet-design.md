@@ -180,6 +180,41 @@ Two surfaces deserve naming, because they are easy to confuse:
   factory's Backlog, or as a handoff proposal onto another factory's
   ticket.
 
+**The Design page** draws the architecture itself: the configured flow
+and the declared review relationships, in the Circuitry node language,
+with the grants still waiting on a receiver listed below the graph. It
+pairs with the declaration that produces it — the Fleet canvas's
+generated manager, edges carrying their trigger and deploy tags:
+
+![The Fleet Manager Design page: the hub-and-spoke fleet graph with configured flow edges and review relationships in amber, above the list of grants awaiting a receiver](assets/fleet-design.png)
+
+```python
+fleet = FleetManager(
+    name="Acme systems",
+    servers=[{"id": "backend", "url": os.environ.get("BACKEND_FACTORY_URL", "")},
+             {"id": "ios", "url": os.environ.get("IOS_FACTORY_URL", "")}],
+    flow={"edges": [
+        {"from": "backend", "to": "ios", "kind": "hands_off_to",
+         "on": "release.*", "deploy": ["staging"]},
+    ]},
+)
+```
+
+and, inside the sending factory's canvas, the **Send for review** node
+compiles to a real station — the walk finishes, the ticket parks for the
+peer's grant, and the grant releases the release then-steps:
+
+```python
+def send_for_review(work):
+    from circuitflow.fleet import send_for_review_station
+    return send_for_review_station("circuitflow:ios", lane="API review")(work)
+```
+
+The code is the contract both ways: the reader parses a generated
+`FleetManager(…)` — or a factory's `fleet={peers, relationships, deploy}`
+— back into the same canvas shapes, so peers, relationships and deploy
+targets survive a canvas → code → canvas round trip, in every dialect.
+
 ## Scenarios: five ways companies actually run this
 
 ### 1. Solo developer, one factory, no Fleet Manager

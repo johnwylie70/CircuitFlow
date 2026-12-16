@@ -80,6 +80,10 @@ chips (online, stale, needing attention) beside them:
   drawer — edit title and notes, flag important (pinned to the top of
   the lane), move, comment, route it to another factory, read its
   trail, or open it on the factory's own board.
+- **Design** — the fleet as designed: the hub-and-spoke graph in the
+  Circuitry node language, with the configured flow (kind, trigger,
+  deploy tags) and the declared review relationships in amber, plus the
+  grants still waiting on a receiver.
 - **Specs & backlog** — the manager's system of record: its own board
   (Specs · Backlog · Triage · Queued · In Progress · Review · Done)
   where release-coordination tickets live — the flow creates one when a
@@ -127,6 +131,32 @@ from its last synced backlog. A factory can be set to *strict* mode
 then refuse local moves while the factory has been disconnected too long.
 The default *cached* mode lets local work continue and reconciles through
 the next sync.
+
+## Relationships, reviews, and where releases deploy
+
+Factories declare **relationships** to peers — and to the Fleet Manager
+itself (`fleet:manager`) — in their fleet config: who receives, what kind
+(`review`, `handoff`, `notify`, `file`), which lane on their board the
+artifact lands in, and where releases travel. The declaration derives
+everything downstream of it:
+
+- A **review** relationship parks the sender's ticket when its walk
+  finishes (the canvas's *Send for review* node): the ticket rests in
+  Review marked for the peer, the Fleet Manager routes the request onto
+  the receiver's review lane — a lane seeded from the declaration, so the
+  right lanes appear without hand-editing board config — and the
+  receiver's grant (done on that review ticket) comes back as done on the
+  sender's ticket, with provenance, and releases the sender's release
+  then-steps.
+- The manager's own board grows a review lane per factory that sends for
+  review; granting done there is the enterprise approval act — the gate
+  that lets a release commit and the flow deploy.
+- **Deploy targets** live with the factory that pushes (its release
+  default), and a designed flow edge may carry an override that travels
+  with the fan-out: the release pipeline deploys wherever the flow is
+  designed to send it — staging, main, CI — never somewhere else.
+- The **Design** page draws all of it: the configured flow, the review
+  relationships in amber, and the grants still waiting.
 
 ## Coordinating people and machines
 
@@ -235,12 +265,24 @@ fleet = FleetManager(
 fleet.serve_ui(port=8100)
 ```
 
-Inside each factory's own canvas, the palette gains three chips: **Fleet
-peer** (a named reference to another factory — its ref and key, never a
-secret in code), **Hand off to factory** (the post-gate step that files
-the follow-up ticket), and **Wait for factory** (holds until the peer's
-ticket or release is done). The Python Fleet Manager renders the same
-flow live, with status overlaid on your layout.
+Inside each factory's own canvas, the Fleet palette gains five nodes:
+**Fleet peer** (a named reference to another factory — its ref, key and
+URL, never a secret in code), **Send for review** (the walk finishes and
+the ticket parks for the peer's grant), **Wait for factory** (holds until
+the peer's ticket or release is done), **Notify fleet** (reports the
+release up), and **Hand off to factory** (reports it so the designed flow
+files the follow-up downstream). The generator writes the real code for
+each: compact stations over the same protocol helpers the runtime uses,
+plus the factory's `fleet={…}` identity — peers, relationships and deploy
+targets included.
+
+The code is the contract in both directions. The flow→code writer emits
+it; the code→flow reader parses a generated `FleetManager(…)` declaration
+— or a factory's `fleet={…}` — back into the canvas shapes: peers,
+relationships, flow edges with their trigger and deploy tags. A round trip
+canvas → code → canvas loses nothing the writer carries, and dialects
+(langgraph, circuitflow, EServer) emit the same well-known factory config
+shape, so the Fleet Manager speaks to all of them over one protocol.
 
 ## Running it in your infrastructure
 
