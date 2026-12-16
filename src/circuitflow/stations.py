@@ -327,3 +327,19 @@ def station_key(item: Any, resolved: Callable[..., Any]) -> str:
     if isinstance(item, str):
         return item
     return getattr(resolved, "__name__", "station")
+
+
+def move_to_lane_station(to_list: str = "") -> Callable[[Dict[str, Any]], Dict[str, Any]]:
+    """A station whose completion parks the ticket in a named lane: the plant
+    hears ``exit: "route"``, moves the ticket onto ``to_list`` and ends the
+    pass — explicit parking without work (owner, 2026-12-16: a custom lane
+    becomes part of the pipeline). The canvas's Route-to-lane node compiles
+    to this; the audit trail carries the hop row the plant appends."""
+    def route_to_lane(work: Dict[str, Any]) -> Dict[str, Any]:
+        lane = str(to_list or "").strip()
+        if not lane:
+            return {"exit": "give_up", "reason": "route-to-lane names no lane"}
+        return {"exit": "route", "route": {"to_list": lane},
+                "summary": "routed to lane %s" % lane}
+    route_to_lane.__name__ = "route_to_lane"
+    return route_to_lane

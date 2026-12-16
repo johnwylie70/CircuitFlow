@@ -18,7 +18,7 @@ import pytest
 from circuitflow import RetryExhausted, factory, manager, retry, station
 from circuitflow.board import MemoryBoard, SqliteBoard
 from circuitflow.models.base import Reply, ToolCall
-from circuitflow.stations import ROLES, make_station
+from circuitflow.stations import ROLES, make_station, move_to_lane_station
 from support import ScriptedModel
 
 
@@ -112,6 +112,37 @@ def test_unknown_role_gets_the_default_harness_powers():
         """Merge the done tickets the way the repo's own guide says."""
     assert merge.instructions.startswith("Merge the done tickets")
     assert merge.spec()["role"] == "merge"
+
+
+def test_route_to_lane_parks_the_ticket_in_the_named_lane():
+    # Route-to-lane: explicit parking — the pass ends in the named lane, the
+    # then-steps do not run, and the audit trail carries the hop row.
+    board = MemoryBoard([ticket()])
+    then_ran = []
+
+    def then_step(work):
+        then_ran.append(work.get("id"))
+        return {"exit": "complete"}
+
+    plant = factory(board=board, project=".", queue=QUEUE, lanes=1,
+                    pipeline=[fake("plan", complete()), move_to_lane_station("Design review")],
+                    then=[fake("integrate", then_step)],
+                    gate="human", gate_handler=approve)
+    report = plant.once()
+    parked = board.get("T1")
+    assert parked["list"] == "Design review"
+    assert parked["state"] != "review"  # parked in the lane, not at the gate
+    assert then_ran == []  # the pass ended at the park
+    assert report["tickets"] == {"T1": "routed"}  # reported as routed, not done
+    rows = [e for e in parked["trail"] if isinstance(e, dict)]
+    assert rows[-1]["event"] == "routed" and rows[-1]["lane"] == "Design review"
+
+
+def test_move_to_lane_station_signals_route_and_refuses_an_empty_lane():
+    signal = move_to_lane_station("API review")({"id": "T1"})
+    assert signal["exit"] == "route" and signal["route"]["to_list"] == "API review"
+    refused = move_to_lane_station("")({"id": "T1"})
+    assert refused["exit"] == "give_up"
 
 
 def test_station_docstring_is_the_extra_instruction(tmp_path):
@@ -684,6 +715,49 @@ def test_served_board_viewer_role_is_read_only(tmp_path):
         with pytest.raises(urllib.error.HTTPError) as caught:  # wrong password for a known user
             login("bob", "not-bobs")
         assert caught.value.code in (401, 403)
+    finally:
+        stop.set()
+        thread.join(timeout=10)
+
+
+def test_served_board_trail_records_the_logged_in_user(tmp_path):
+    # The audit: human trail rows name WHO. Two operators; each of their
+    # actions carries its own name — a gate disposition and a note.
+    import http.cookiejar
+    import urllib.parse
+    import urllib.request
+
+    board = MemoryBoard([ticket("T1")])
+    users = {"alice": ("alice-pw", "operator"), "bob": ("bob-pw", "operator")}
+    plant, stop, thread = _start_served_plant(board, tmp_path, board_ui=True, users=users)
+    try:
+        assert wait_for(lambda: board.get("T1")["state"] == "review")
+
+        def login(username, password):
+            jar = http.cookiejar.CookieJar()
+            opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
+            data = urllib.parse.urlencode({"username": username, "password": password}).encode()
+            opener.open(urllib.request.Request(plant.board_url + "/login", data=data), timeout=5)
+            return opener
+
+        alice = login("alice", "alice-pw")
+        approve = urllib.request.Request(plant.board_url + "/gate/T1/approve", data=b"", method="POST")
+        with alice.open(approve, timeout=5) as response:
+            assert response.status == 200
+        assert wait_for(lambda: board.get("T1")["state"] == "done")
+        dispose = [r for r in board.get("T1")["trail"]
+                   if isinstance(r, dict) and r.get("event") == "gate-dispose"]
+        assert dispose and dispose[-1].get("actor") == "alice"
+
+        bob = login("bob", "bob-pw")
+        note = urllib.request.Request(plant.board_url + "/tickets/T1/comment",
+                                      data=urllib.parse.urlencode({"text": "from bob"}).encode(),
+                                      method="POST")
+        with bob.open(note, timeout=5) as response:
+            assert response.status == 200
+        notes = [r for r in board.get("T1")["trail"]
+                 if isinstance(r, dict) and r.get("event") == "note"]
+        assert notes and notes[-1].get("actor") == "bob"
     finally:
         stop.set()
         thread.join(timeout=10)

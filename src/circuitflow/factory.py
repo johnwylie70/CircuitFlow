@@ -1979,6 +1979,16 @@ class Factory:
                 return {"status": "review", "envelope": current,
                         "review": result.get("review") if isinstance(result.get("review"), dict) else {},
                         "reason": ""}
+            if exit_name == "route":
+                # The canvas's Route-to-lane station: the move signal the plant
+                # acts on (as review parks) — _run_ticket moves the ticket onto
+                # the named lane and ends the pass there.
+                target = result.get("route") if isinstance(result.get("route"), dict) else {}
+                lane = str(target.get("to_list") or "")
+                if not lane:
+                    return {"status": "triage", "envelope": current,
+                            "reason": "route exit from %r names no lane" % key}
+                return {"status": "routed", "envelope": current, "lane": lane, "reason": ""}
             return {"status": "triage", "envelope": current,
                     "reason": "%s ended with unsupported exit %r" % (key, exit_name)}
         return {"status": "complete", "envelope": current, "reason": ""}
@@ -2231,6 +2241,16 @@ class Factory:
                                     "pass_id": pass_id, "at": time.time()})
                 return {"status": "review_pending", "envelope": final, "reason": "",
                         "peer": peer, "lane": lane}
+            if outcome["status"] == "routed":
+                # Route-to-lane parked the pass: the ticket rests in the named
+                # lane (its next home until a human or a lane-watcher moves
+                # it), the worktree is KEPT — the work may still be mid-flight
+                # — and the audit trail carries the hop row.
+                lane = str(outcome.get("lane") or "")
+                board.update(ticket["id"], list=lane,
+                             trail={"event": "routed", "lane": lane,
+                                    "pass_id": pass_id, "at": time.time()})
+                return {"status": "routed", "envelope": final, "reason": "", "lane": lane}
             if outcome["status"] == "complete" and self.gate == "human":
                 board.update(ticket["id"], state="review",
                              trail={"event": "gate-park", "pass_id": pass_id, "at": time.time()})
@@ -2348,7 +2368,8 @@ class Factory:
         if self.worktrees and self._worktree_scope() != "ticket":
             for tid in outcomes:
                 record = board.get(tid)
-                if record and record.get("worktree") and record.get("state") != "review":
+                if record and record.get("worktree") and record.get("state") != "review" \
+                        and outcomes[tid].get("status") != "routed":
                     self._release_worktree(Path(record["worktree"]))
 
         # An approved spec draft is pinned and split: its jobs file to Backlog.

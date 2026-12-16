@@ -1207,7 +1207,7 @@ class BoardServer:
         self._fleet_events = fleet_events
         self._fleet_token_explicit = fleet_token
         self._fleet_actions_seen: set = set()
-        self._sessions: Dict[str, str] = {}  # token -> role
+        self._sessions: Dict[str, Dict[str, str]] = {}  # token -> {role, user}
         self._lock = threading.Lock()
         self._httpd: Optional[ThreadingHTTPServer] = None
         self._thread: Optional[threading.Thread] = None
@@ -1354,7 +1354,12 @@ class BoardServer:
         raise ValueError("this item is owned by the Fleet Manager and the "
                          "factory is disconnected (strict backlog mode)")
 
-    def move(self, ticket_id: str, to_state: str) -> Dict[str, Any]:
+    @staticmethod
+    def _with_actor(row: Dict[str, Any], actor: Optional[str]) -> Dict[str, Any]:
+        """The audit: a human row names the logged-in user who made it."""
+        return {**row, "actor": actor} if actor else row
+
+    def move(self, ticket_id: str, to_state: str, actor: Optional[str] = None) -> Dict[str, Any]:
         ticket = self.board.get(ticket_id)
         if ticket is None:
             raise KeyError("no such ticket: %r" % ticket_id)
@@ -1373,9 +1378,11 @@ class BoardServer:
         fields: Dict[str, Any] = {}
         if to_state == "triage":
             fields["list"] = "triage"  # keep the shelf field honest with the state
+        if actor:
+            trail = {**trail, "actor": actor}
         return self.board.update(ticket_id, state=to_state, trail=trail, **fields)
 
-    def move_to_column(self, ticket_id: str, column: str) -> Dict[str, Any]:
+    def move_to_column(self, ticket_id: str, column: str, actor: Optional[str] = None) -> Dict[str, Any]:
         ticket = self.board.get(ticket_id)
         if ticket is None:
             raise KeyError("no such ticket: %r" % ticket_id)
@@ -1395,7 +1402,8 @@ class BoardServer:
             created = dict(ticket)
             created.pop("id", None)
             created.update({"id": new_id, "state": "queued", "list": _list_for_column(column),
-                            "trail": [{"event": "promoted", "from": source_list, "to": column, "via": "served-board"}]})
+                            "trail": [self._with_actor({"event": "promoted", "from": source_list,
+                                                        "to": column, "via": "served-board"}, actor)]})
             if column == "queued":
                 if self.queue.get("status"):
                     created["status"] = self.queue["status"]
@@ -1403,7 +1411,7 @@ class BoardServer:
                     created["labels"] = sorted(set(created.get("labels") or []) | {self.queue["label"]})
             return self.board.add(created)
         if column in ("in-flight", "review", "done", "triage"):
-            return self.move(ticket_id, column)
+            return self.move(ticket_id, column, actor=actor)
         if column == "queued":
             # Queued is the feed: stamp the queue's status/label so the plant
             # claims it next poll, exactly like a promoted mirror issue.
@@ -1413,14 +1421,17 @@ class BoardServer:
             if self.queue.get("label"):
                 fields["labels"] = sorted(set(ticket.get("labels") or []) | {self.queue["label"]})
             return self.board.update(ticket_id, state="queued", list="queued",
-                                     trail={"event": "manual-move", "to": "queued", "via": "served-board"}, **fields)
+                                     trail=self._with_actor({"event": "manual-move", "to": "queued",
+                                                             "via": "served-board"}, actor), **fields)
         if column == "specs":
             return self.board.update(ticket_id, state="queued", list="specs", kind="spec",
-                                     trail={"event": "manual-move", "to": "specs", "via": "served-board"})
+                                     trail=self._with_actor({"event": "manual-move", "to": "specs",
+                                                             "via": "served-board"}, actor))
         if column.startswith("custom:"):
             name = column[len("custom:"):]
             return self.board.update(ticket_id, state="queued", list=name,
-                                     trail={"event": "manual-move", "to": column, "via": "served-board"})
+                                     trail=self._with_actor({"event": "manual-move", "to": column,
+                                                             "via": "served-board"}, actor))
         if column == "backlog":
             return self.board.update(ticket_id, state="queued", list="Backlog",
                                      trail={"event": "manual-move", "to": "backlog", "via": "served-board"})
@@ -1431,7 +1442,7 @@ class BoardServer:
         return self.reorder_many([ticket_id], column, before_id)
 
     def reorder_many(self, ticket_ids: List[str], column: str,
-                     before_id: Optional[str] = None) -> Dict[str, Any]:
+                     before_id: Optional[str] = None, actor: Optional[str] = None) -> Dict[str, Any]:
         """Drop a selection of tickets into `column` at `before_id`, as a block.
 
         Circuitry parity (InboxEditor's insertion line + multi-select drag):
@@ -1448,7 +1459,7 @@ class BoardServer:
         if column == "shipped":
             result: Dict[str, Any] = {}
             for ticket_id in ids_in:
-                result = self.move_to_column(ticket_id, column)
+                result = self.move_to_column(ticket_id, column, actor=actor)
             return result
         for ticket_id in ids_in:
             if self.board.get(ticket_id) is None:
@@ -1462,7 +1473,7 @@ class BoardServer:
             if col_of.get(ticket_id) == column:
                 effective.append(ticket_id)
             else:
-                moved = self.move_to_column(ticket_id, column)
+                moved = self.move_to_column(ticket_id, column, actor=actor)
                 effective.append(str(moved["id"]) if isinstance(moved, dict) and moved.get("id")
                                    else ticket_id)  # a promoted mirror's new ticket
         col = next((c for c in self._columns() if c["key"] == column), None)
@@ -1653,7 +1664,27 @@ class BoardServer:
                     return "operator"
                 token = jar["board_session"].value if "board_session" in jar else ""
                 with server._lock:
-                    return server._sessions.get(token, "operator")
+                    entry = server._sessions.get(token) or {}
+                return str(entry.get("role") or "operator") if isinstance(entry, dict) else "operator"
+
+            def _session_user(self) -> str:
+                """The logged-in username — the audit trail's human rows."""
+                claims = self._bearer_claims()
+                if claims is not None:
+                    for key in ("preferred_username", "email", "sub"):
+                        value = str(claims.get(key) or "")
+                        if value:
+                            return value
+                    return ""
+                jar = cookies.SimpleCookie()
+                try:
+                    jar.load(self.headers.get("Cookie") or "")
+                except cookies.CookieError:
+                    return ""
+                token = jar["board_session"].value if "board_session" in jar else ""
+                with server._lock:
+                    entry = server._sessions.get(token) or {}
+                return str(entry.get("user") or "") if isinstance(entry, dict) else ""
 
             def _require_auth(self) -> bool:
                 if self._authed():
@@ -2508,7 +2539,12 @@ class BoardServer:
                     if user_ok:
                         token = secrets.token_hex(16)
                         with server._lock:
-                            server._sessions[token] = role
+                            # The audit needs WHO, not just the role: every
+                            # human trail row carries the logged-in user.
+                            server._sessions[token] = {
+                                "role": role,
+                                "user": given_user or server.expected_username(),
+                            }
                         cookie = "board_session=%s; HttpOnly; Path=/; SameSite=Lax" % token
                         if submitted.get("remember") == "1":
                             cookie += "; Max-Age=2592000"  # 30 days; unchecked = session-only cookie
@@ -2674,7 +2710,8 @@ class BoardServer:
                             text = str(form.get("text") or "").strip()
                             if text:
                                 server.board.update(ticket_id, trail={
-                                    "event": "note", "kind": "note", "text": text, "at": time.time()})
+                                    "event": "note", "kind": "note", "text": text,
+                                    "actor": self._session_user(), "at": time.time()})
                         else:
                             fields: Dict[str, Any] = {}
                             if "title" in form:
@@ -2691,7 +2728,9 @@ class BoardServer:
                                 if lands in ("shared", "branch", "experimental"):
                                     fields["lands_as"] = lands
                             if fields:
-                                server.board.update(ticket_id, **fields)
+                                server.board.update(ticket_id, trail={
+                                    "event": "update", "fields": sorted(fields),
+                                    "actor": self._session_user(), "at": time.time()}, **fields)
                     except KeyError:
                         pass
                     self._redirect("/?selected=%s" % quote(ticket_id))
@@ -2701,7 +2740,8 @@ class BoardServer:
                         raw_ids = str(form.get("ids") or form.get("id") or "")
                         server.reorder_many([p for p in raw_ids.split(",") if p],
                                             str(form.get("to", "")),
-                                            str(form.get("before") or "") or None)
+                                            str(form.get("before") or "") or None,
+                                            actor=self._session_user())
                     except (KeyError, ValueError):
                         pass
                     self._redirect("/")
@@ -2743,18 +2783,21 @@ class BoardServer:
                     return
                 if path == "/release":
                     try:
-                        server.move_to_column(str(form.get("id", "")), "shipped")
+                        server.move_to_column(str(form.get("id", "")), "shipped",
+                                              actor=self._session_user())
                     except (KeyError, ValueError):
                         pass
                     self._redirect("/")
                     return
                 if path.startswith("/claim/"):
-                    server.move(unquote(path[len("/claim/"):]), "in-flight")
+                    server.move(unquote(path[len("/claim/"):]), "in-flight",
+                                actor=self._session_user())
                     self._redirect("/")
                     return
                 if path.startswith("/gate/"):
                     ticket_id = unquote(path[len("/gate/"):].rsplit("/", 1)[0])
-                    server.move(ticket_id, "done" if path.endswith("/approve") else "triage")
+                    server.move(ticket_id, "done" if path.endswith("/approve") else "triage",
+                                actor=self._session_user())
                     self._redirect("/")
                     return
                 self._send(404, self._page("Not found", "<div class='panel'><h1>Not found</h1></div>"))
