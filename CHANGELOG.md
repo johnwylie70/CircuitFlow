@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.2 — project-supplied factory briefs and project context
+
+- **Factory** — station briefs are read from the project even when a lane runs
+  in a worktree, and project-supplied manager context is honoured when present.
+- **Manager** — shipped manager prompt now includes the newer test guidance,
+  chaining wording, report-log provenance, and grouping example.
+
 ## 1.0.1 — package description
 
 - **Packaging** — align the PyPI project summary with the README.
