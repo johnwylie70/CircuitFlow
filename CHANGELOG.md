@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1 — package description
+
+- **Packaging** — align the PyPI project summary with the README.
+
 ## 1.0.0 — first release
 
 The standalone library: flows, agents, harnesses and factories in plain

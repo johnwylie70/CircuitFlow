@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "circuitflow"
-version = "1.0.0"
-description = "Draw your Python automation on a canvas, or write it as code — it is the same file. A companion to LangGraph and the graph libraries: the structure lives in plain Python, the picture lives beside it."
+version = "1.0.1"
+description = "A plain-Python workflow library and ready-made AI harness automation platform."
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
