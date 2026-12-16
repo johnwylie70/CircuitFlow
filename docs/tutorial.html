@@ -88,29 +88,67 @@ href="procedures.html">Procedures</a> · <a href="flows.html">Flows</a> · <a
 href="factory.html">Factory</a> · <a href="board.html">Board</a> · <a
 href="issues.html">Issues</a></p>
 </blockquote>
-<p>This builds one small factory end to end: a board with a spec on it,
-a pipeline that plans, builds, validates and reviews, a human gate, and
-the board the plant serves in your browser while it runs. No prior
-reading needed; each step adds a few lines to one file,
-<code>my_factory.py</code>.</p>
+<p>In principle the setup is all simple: one file, a board, a pipeline,
+a gate, and <code>serve()</code>. This tutorial leads with that setup,
+shows the board it produces as the result, and explains the pipeline as
+the node workflow it is — then walks each piece in order.</p>
+<figure>
+<img src="assets/served-board.png"
+alt="The served ticket board — the result of the setup: Specs, Backlog, Triage, Queued, In Progress, Review, Approved and Shipped lanes" />
+<figcaption aria-hidden="true">The served ticket board — the result of
+the setup: Specs, Backlog, Triage, Queued, In Progress, Review, Approved
+and Shipped lanes</figcaption>
+</figure>
+<p>That board is the whole setup’s result. Its lanes are defined in its
+own setup — the gear opens the config panel: project folder, models,
+<strong>Lanes</strong> (where the defined, custom lanes are added),
+house rules and test strategies — and every card carries its history on
+its trail.</p>
+<p>The pipeline behind the board is a workflow of nodes: stations wired
+between intake and a human gate.</p>
 <figure>
 <img src="assets/release-factory.png"
 alt="The release factory drawn on a canvas — stations wired in a loop between intake and a human gate" />
 <figcaption aria-hidden="true">The release factory drawn on a canvas —
 stations wired in a loop between intake and a human gate</figcaption>
 </figure>
-<h2 id="put-work-on-the-board">1. Put work on the board</h2>
+<p>You can design that workflow — and the whole setup — in Circuitry
+instead of by hand: create a factory doc in the editor, draw the nodes,
+and the generator writes exactly the file below; two-way, so editing in
+the code editor moves the diagram and the other way round.</p>
+<h2 id="the-whole-setup-in-one-look">1. The whole setup in one look</h2>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> factory</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>release_factory <span class="op">=</span> factory(</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    board<span class="op">=</span><span class="st">&quot;local&quot;</span>, project<span class="op">=</span><span class="st">&quot;/path/to/your-project&quot;</span>, model<span class="op">=</span><span class="st">&quot;claude-code&quot;</span>,</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    queue<span class="op">=</span>{<span class="st">&quot;status&quot;</span>: <span class="st">&quot;Ready for Factory&quot;</span>, <span class="st">&quot;label&quot;</span>: <span class="st">&quot;factory-ready&quot;</span>},</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    lanes<span class="op">=</span><span class="dv">2</span>, worktrees<span class="op">=</span><span class="va">True</span>,</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    pipeline<span class="op">=</span>[<span class="st">&quot;plan&quot;</span>, <span class="st">&quot;build&quot;</span>, <span class="st">&quot;validate&quot;</span>, <span class="st">&quot;review&quot;</span>],</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    loopbacks<span class="op">=</span>{<span class="st">&quot;validate&quot;</span>: <span class="st">&quot;build&quot;</span>, <span class="st">&quot;review&quot;</span>: <span class="st">&quot;build&quot;</span>},</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    gate<span class="op">=</span><span class="st">&quot;human&quot;</span>,</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    then<span class="op">=</span>[<span class="st">&quot;integrate&quot;</span>, <span class="st">&quot;deploy&quot;</span>, <span class="st">&quot;release-pr&quot;</span>],</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="va">__name__</span> <span class="op">==</span> <span class="st">&quot;__main__&quot;</span>:</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    release_factory.serve(port<span class="op">=</span><span class="dv">8765</span>)   <span class="co"># the board in your browser</span></span></code></pre></div>
+<p>Five moves: a board to read work from, a project and model to work
+in, a pipeline of stations, a human gate before release, and
+<code>serve()</code> — which puts the board above in your browser. The
+sections below add the pieces one at a time to one file,
+<code>my_factory.py</code>.</p>
+<h2 id="put-work-on-the-board">2. Put work on the board</h2>
 <p>A factory reads tickets from a board. The local board is a sqlite
 file in your project folder — no server to run, nothing to sign up
 for.</p>
-<div class="sourceCode" id="cb1"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.board <span class="im">import</span> SqliteBoard</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>board <span class="op">=</span> SqliteBoard(<span class="st">&quot;.circuitflow/board.sqlite3&quot;</span>)</span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>board.add({</span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;id&quot;</span>: <span class="st">&quot;WEB-1&quot;</span>, <span class="st">&quot;title&quot;</span>: <span class="st">&quot;Export CSV includes hidden columns&quot;</span>,</span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;status&quot;</span>: <span class="st">&quot;Ready for Factory&quot;</span>, <span class="st">&quot;labels&quot;</span>: [<span class="st">&quot;factory-ready&quot;</span>],</span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.board <span class="im">import</span> SqliteBoard</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>board <span class="op">=</span> SqliteBoard(<span class="st">&quot;.circuitflow/board.sqlite3&quot;</span>)</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>board.add({</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;id&quot;</span>: <span class="st">&quot;WEB-1&quot;</span>, <span class="st">&quot;title&quot;</span>: <span class="st">&quot;Export CSV includes hidden columns&quot;</span>,</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;status&quot;</span>: <span class="st">&quot;Ready for Factory&quot;</span>, <span class="st">&quot;labels&quot;</span>: [<span class="st">&quot;factory-ready&quot;</span>],</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div>
 <p>Three fields do the ordering work from here on:
 <code>depends_on</code> lists ticket ids that must be done before this
 one is claimed, <code>parent_id</code> links a ticket to the spec it was
@@ -124,74 +162,75 @@ naming files — with a <code>lands_as</code> mode saying how it lands:
 work), <code>"branch"</code> (its own branch/worktree, merges alone when
 done — a complete epic), or <code>"experimental"</code> (an isolated
 spike that never merges until you promote it):</p>
-<div class="sourceCode" id="cb2"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>board.add({</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;id&quot;</span>: <span class="st">&quot;SPEC-1&quot;</span>, <span class="st">&quot;title&quot;</span>: <span class="st">&quot;Dark mode toggle&quot;</span>, <span class="st">&quot;kind&quot;</span>: <span class="st">&quot;spec&quot;</span>,</span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;list&quot;</span>: <span class="st">&quot;Specs&quot;</span>, <span class="st">&quot;state&quot;</span>: <span class="st">&quot;queued&quot;</span>, <span class="st">&quot;lands_as&quot;</span>: <span class="st">&quot;shared&quot;</span>,</span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;notes&quot;</span>: <span class="st">&quot;Goal</span><span class="ch">\n</span><span class="st">- a theme toggle</span><span class="ch">\n\n</span><span class="st">Done when</span><span class="ch">\n</span><span class="st">- the toggle switches the theme&quot;</span>,</span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>board.add({</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;id&quot;</span>: <span class="st">&quot;SPEC-1&quot;</span>, <span class="st">&quot;title&quot;</span>: <span class="st">&quot;Dark mode toggle&quot;</span>, <span class="st">&quot;kind&quot;</span>: <span class="st">&quot;spec&quot;</span>,</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;list&quot;</span>: <span class="st">&quot;Specs&quot;</span>, <span class="st">&quot;state&quot;</span>: <span class="st">&quot;queued&quot;</span>, <span class="st">&quot;lands_as&quot;</span>: <span class="st">&quot;shared&quot;</span>,</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;notes&quot;</span>: <span class="st">&quot;Goal</span><span class="ch">\n</span><span class="st">- a theme toggle</span><span class="ch">\n\n</span><span class="st">Done when</span><span class="ch">\n</span><span class="st">- the toggle switches the theme&quot;</span>,</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div>
 <p>A small spec can run as one ticket; a big one splits from the served
 board’s <strong>Create backlog tickets</strong> action into ordered
 Backlog jobs. Drag tickets to <strong>Queued</strong> to let the plant
 pick them up. When a station hits a roadblock, the work manager absorbs
 it first — only decisions that need you reach Triage, with the manager’s
 question attached.</p>
-<h2 id="pick-the-model-the-stations-will-use">2. Pick the model the
+<h2 id="pick-the-model-the-stations-will-use">3. Pick the model the
 stations will use</h2>
 <p>Ask each CLI what it accepts, then bind it. (The probe section in <a
 href="models.html">Models</a> has the ten-line program;
 <code>claude-opus-5-5</code> at <code>high</code> effort is the
 configuration used here.)</p>
-<div class="sourceCode" id="cb3"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>CONFIG <span class="op">=</span> {</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;models&quot;</span>: {</span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;claude-code&quot;</span>: {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;cli&quot;</span>, <span class="st">&quot;cli&quot;</span>: <span class="st">&quot;claude-code&quot;</span>,</span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>                        <span class="st">&quot;model&quot;</span>: <span class="st">&quot;claude-opus-5-5&quot;</span>, <span class="st">&quot;effort&quot;</span>: <span class="st">&quot;high&quot;</span>},</span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;opencode&quot;</span>: {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;cli&quot;</span>, <span class="st">&quot;cli&quot;</span>: <span class="st">&quot;opencode&quot;</span>,</span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>                     <span class="st">&quot;model&quot;</span>: <span class="st">&quot;opencode-go/kimi-k3.1-pro&quot;</span>, <span class="st">&quot;effort&quot;</span>: <span class="st">&quot;deep&quot;</span>},</span>
-<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    }</span>
-<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>CONFIG <span class="op">=</span> {</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;models&quot;</span>: {</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;claude-code&quot;</span>: {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;cli&quot;</span>, <span class="st">&quot;cli&quot;</span>: <span class="st">&quot;claude-code&quot;</span>,</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>                        <span class="st">&quot;model&quot;</span>: <span class="st">&quot;claude-opus-5-5&quot;</span>, <span class="st">&quot;effort&quot;</span>: <span class="st">&quot;high&quot;</span>},</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;opencode&quot;</span>: {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;cli&quot;</span>, <span class="st">&quot;cli&quot;</span>: <span class="st">&quot;opencode&quot;</span>,</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>                     <span class="st">&quot;model&quot;</span>: <span class="st">&quot;opencode-go/kimi-k3.1-pro&quot;</span>, <span class="st">&quot;effort&quot;</span>: <span class="st">&quot;deep&quot;</span>},</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
 <p>The factory then writes <code>model="claude-code"</code>: the CLI’s
 name, bound above to Opus 5.5 thinking at high effort.
 <code>fallback_model="opencode"</code> names the second binding —
 OpenCode running its latest Kimi model — for the connection cycle and
 the one quirk retry.</p>
-<h2 id="tune-one-station-name-the-rest-by-role">3. Tune one station,
+<h2 id="tune-one-station-name-the-rest-by-role">4. Tune one station,
 name the rest by role</h2>
 <p>A role name in the pipeline uses that role’s default station. Write a
 <code>@station</code> only where this project does something its own way
 — here, review always renders in a headless browser:</p>
-<div class="sourceCode" id="cb4"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> station</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Extra instructions to the review station</span></span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="at">@station</span>(role<span class="op">=</span><span class="st">&quot;review&quot;</span>)</span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> review(work: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
-<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    <span class="co">&#39;Use headless Playwright for visual review.&#39;</span></span></code></pre></div>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> station</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Extra instructions to the review station</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="at">@station</span>(role<span class="op">=</span><span class="st">&quot;review&quot;</span>)</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> review(work: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    <span class="co">&#39;Use headless Playwright for visual review.&#39;</span></span></code></pre></div>
 <p>A station can also carry its own model —
 <code>@station(role="review", model="opencode")</code> — and its model
 wins over the plant’s for that station.</p>
-<h2 id="declare-the-plant">4. Declare the plant</h2>
-<div class="sourceCode" id="cb5"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> factory</span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>release_factory <span class="op">=</span> factory(</span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    board<span class="op">=</span>board, project<span class="op">=</span><span class="st">&quot;/path/to/your-project&quot;</span>, model<span class="op">=</span><span class="st">&quot;claude-code&quot;</span>,</span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    fallback_model<span class="op">=</span><span class="st">&quot;opencode&quot;</span>,</span>
-<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    queue<span class="op">=</span>{<span class="st">&quot;status&quot;</span>: <span class="st">&quot;Ready for Factory&quot;</span>, <span class="st">&quot;label&quot;</span>: <span class="st">&quot;factory-ready&quot;</span>},</span>
-<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    lanes<span class="op">=</span><span class="dv">2</span>, worktrees<span class="op">=</span><span class="va">True</span>,</span>
-<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    pipeline<span class="op">=</span>[<span class="st">&quot;plan&quot;</span>, <span class="st">&quot;build&quot;</span>, <span class="st">&quot;validate&quot;</span>, review],</span>
-<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    loopbacks<span class="op">=</span>{<span class="st">&quot;validate&quot;</span>: <span class="st">&quot;build&quot;</span>, <span class="st">&quot;review&quot;</span>: <span class="st">&quot;build&quot;</span>},</span>
-<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>    gate<span class="op">=</span><span class="st">&quot;human&quot;</span>,</span>
-<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>    then<span class="op">=</span>[<span class="st">&quot;integrate&quot;</span>, <span class="st">&quot;deploy&quot;</span>, <span class="st">&quot;release-pr&quot;</span>],</span>
-<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<h2 id="declare-the-plant-in-detail">5. Declare the plant, in
+detail</h2>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> factory</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>release_factory <span class="op">=</span> factory(</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    board<span class="op">=</span>board, project<span class="op">=</span><span class="st">&quot;/path/to/your-project&quot;</span>, model<span class="op">=</span><span class="st">&quot;claude-code&quot;</span>,</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>    fallback_model<span class="op">=</span><span class="st">&quot;opencode&quot;</span>,</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>    queue<span class="op">=</span>{<span class="st">&quot;status&quot;</span>: <span class="st">&quot;Ready for Factory&quot;</span>, <span class="st">&quot;label&quot;</span>: <span class="st">&quot;factory-ready&quot;</span>},</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>    lanes<span class="op">=</span><span class="dv">2</span>, worktrees<span class="op">=</span><span class="va">True</span>,</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>    pipeline<span class="op">=</span>[<span class="st">&quot;plan&quot;</span>, <span class="st">&quot;build&quot;</span>, <span class="st">&quot;validate&quot;</span>, review],</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>    loopbacks<span class="op">=</span>{<span class="st">&quot;validate&quot;</span>: <span class="st">&quot;build&quot;</span>, <span class="st">&quot;review&quot;</span>: <span class="st">&quot;build&quot;</span>},</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>    gate<span class="op">=</span><span class="st">&quot;human&quot;</span>,</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>    then<span class="op">=</span>[<span class="st">&quot;integrate&quot;</span>, <span class="st">&quot;deploy&quot;</span>, <span class="st">&quot;release-pr&quot;</span>],</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
 <p>Finished tickets park at the human gate. Failed validation loops back
 to Build with the findings (twice by default, then Triage). A batch
 parked at the gate never stops the plant claiming new work.</p>
-<h2 id="run-it-watch-it-approve-it">5. Run it, watch it, approve it</h2>
-<div class="sourceCode" id="cb6"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="va">__name__</span> <span class="op">==</span> <span class="st">&quot;__main__&quot;</span>:</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    release_factory.serve(port<span class="op">=</span><span class="dv">8765</span>)   <span class="co"># the board&#39;s port — yours to set</span></span></code></pre></div>
+<h2 id="run-it-watch-it-approve-it">6. Run it, watch it, approve it</h2>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="va">__name__</span> <span class="op">==</span> <span class="st">&quot;__main__&quot;</span>:</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    release_factory.serve(port<span class="op">=</span><span class="dv">8765</span>)   <span class="co"># the board&#39;s port — yours to set</span></span></code></pre></div>
 <p><code>serve()</code> prints nothing and runs until stopped. Open
 <strong>http://127.0.0.1:8765</strong> in your browser — that is the
 board URL it serves (loopback; port 8000 is the default when you pass no
@@ -217,10 +256,11 @@ lanes</figcaption>
 resumes. The board stays up either way.</li>
 <li>Approve work in <strong>Review</strong> (button or drag to
 Approved); the held pass then runs its <code>then</code> steps.</li>
-<li>The <strong>gear</strong> opens the config panel. Values saved there
-(<code>.circuitflow/config.json</code>) override the code defaults at
-runtime — loop-back bound, board name, lane names, house rules and test
-strategies.</li>
+<li>The <strong>gear</strong> opens the config panel — including
+<strong>Lanes</strong>, where the defined, custom lanes are added.
+Values saved there (<code>.circuitflow/config.json</code>) override the
+code defaults at runtime — loop-back bound, board name, lane names,
+house rules and test strategies.</li>
 </ul>
 <p>For CI, <code>once()</code> runs one batch and returns its report
 instead of serving forever.</p>

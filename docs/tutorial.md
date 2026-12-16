@@ -3,14 +3,53 @@
 > [Docs](README.md) · [Tutorial](tutorial.md) · [API](api.md) · [Models](models.md) · [Agents](agents.md) · [Harness](harness.md) · [Knowledge](knowledge.md) · [Procedures](procedures.md) · [Flows](flows.md) · [Factory](factory.md) · [Board](board.md) · [Issues](issues.md)
 
 
-This builds one small factory end to end: a board with a spec on it, a
-pipeline that plans, builds, validates and reviews, a human gate, and the
-board the plant serves in your browser while it runs. No prior reading
-needed; each step adds a few lines to one file, `my_factory.py`.
+In principle the setup is all simple: one file, a board, a pipeline, a
+gate, and `serve()`. This tutorial leads with that setup, shows the board
+it produces as the result, and explains the pipeline as the node workflow
+it is — then walks each piece in order.
+
+![The served ticket board — the result of the setup: Specs, Backlog, Triage, Queued, In Progress, Review, Approved and Shipped lanes](assets/served-board.png)
+
+That board is the whole setup's result. Its lanes are defined in its own
+setup — the gear opens the config panel: project folder, models, **Lanes**
+(where the defined, custom lanes are added), house rules and test
+strategies — and every card carries its history on its trail.
+
+The pipeline behind the board is a workflow of nodes: stations wired
+between intake and a human gate.
 
 ![The release factory drawn on a canvas — stations wired in a loop between intake and a human gate](assets/release-factory.png)
 
-## 1. Put work on the board
+You can design that workflow — and the whole setup — in Circuitry
+instead of by hand: create a factory doc in the editor, draw the nodes,
+and the generator writes exactly the file below; two-way, so editing in
+the code editor moves the diagram and the other way round.
+
+## 1. The whole setup in one look
+
+```python
+from circuitflow import factory
+
+release_factory = factory(
+    board="local", project="/path/to/your-project", model="claude-code",
+    queue={"status": "Ready for Factory", "label": "factory-ready"},
+    lanes=2, worktrees=True,
+    pipeline=["plan", "build", "validate", "review"],
+    loopbacks={"validate": "build", "review": "build"},
+    gate="human",
+    then=["integrate", "deploy", "release-pr"],
+)
+
+if __name__ == "__main__":
+    release_factory.serve(port=8765)   # the board in your browser
+```
+
+Five moves: a board to read work from, a project and model to work in, a
+pipeline of stations, a human gate before release, and `serve()` — which
+puts the board above in your browser. The sections below add the pieces
+one at a time to one file, `my_factory.py`.
+
+## 2. Put work on the board
 
 A factory reads tickets from a board. The local board is a sqlite file in
 your project folder — no server to run, nothing to sign up for.
@@ -52,7 +91,7 @@ Drag tickets to **Queued** to let the plant pick them up. When a station
 hits a roadblock, the work manager absorbs it first — only decisions
 that need you reach Triage, with the manager's question attached.
 
-## 2. Pick the model the stations will use
+## 3. Pick the model the stations will use
 
 Ask each CLI what it accepts, then bind it. (The probe section in
 [Models](models.md) has the ten-line program; `claude-opus-5-5` at
@@ -74,7 +113,7 @@ above to Opus 5.5 thinking at high effort. `fallback_model="opencode"`
 names the second binding — OpenCode running its latest Kimi model — for
 the connection cycle and the one quirk retry.
 
-## 3. Tune one station, name the rest by role
+## 4. Tune one station, name the rest by role
 
 A role name in the pipeline uses that role's default station. Write a
 `@station` only where this project does something its own way — here,
@@ -92,7 +131,7 @@ def review(work: dict) -> dict:
 A station can also carry its own model — `@station(role="review", model="opencode")` —
 and its model wins over the plant's for that station.
 
-## 4. Declare the plant
+## 5. Declare the plant, in detail
 
 ```python
 from circuitflow import factory
@@ -113,7 +152,7 @@ Finished tickets park at the human gate. Failed validation loops back to
 Build with the findings (twice by default, then Triage). A batch parked
 at the gate never stops the plant claiming new work.
 
-## 5. Run it, watch it, approve it
+## 6. Run it, watch it, approve it
 
 ```python
 if __name__ == "__main__":
@@ -138,7 +177,7 @@ defaults to `operator`, or whatever you name with
 
 - **Stop** (header) stops claiming; **Run** resumes. The board stays up either way.
 - Approve work in **Review** (button or drag to Approved); the held pass then runs its `then` steps.
-- The **gear** opens the config panel. Values saved there (`.circuitflow/config.json`) override the code defaults at runtime — loop-back bound, board name, lane names, house rules and test strategies.
+- The **gear** opens the config panel — including **Lanes**, where the defined, custom lanes are added. Values saved there (`.circuitflow/config.json`) override the code defaults at runtime — loop-back bound, board name, lane names, house rules and test strategies.
 
 For CI, `once()` runs one batch and returns its report instead of serving
 forever.
