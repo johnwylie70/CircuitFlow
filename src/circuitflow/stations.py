@@ -195,6 +195,7 @@ class Station:
         })
 
     def __call__(self, work: Dict[str, Any], *, project: Optional[Any] = None,
+                 brief_root: Optional[Any] = None,
                  model: Any = None, max_steps: Optional[int] = None,
                  max_duration: Optional[float] = None,
                  extra_tools: Optional[Iterable[Any]] = None) -> Dict[str, Any]:
@@ -206,10 +207,20 @@ class Station:
         root = Path(project).expanduser() if project is not None else None
         brief: Optional[str] = None
         brief_file = self.brief_file
-        if brief_file is None and root is not None:
-            candidate = root / "briefs" / ("%s.md" % self.role)
-            if candidate.is_file():
-                brief_file = str(candidate)
+        if brief_file is None:
+            # The project's own brief is the supplied source of truth — even
+            # when a factory lane runs in a worktree (which does not carry
+            # untracked briefs from the main project folder).
+            roots = []
+            if brief_root is not None:
+                roots.append(Path(brief_root).expanduser())
+            if root is not None:
+                roots.append(root)
+            for candidate_root in roots:
+                candidate = candidate_root / "briefs" / ("%s.md" % self.role)
+                if candidate.is_file():
+                    brief_file = str(candidate)
+                    break
         if brief_file is None:
             brief = _role(self.role)["brief"]
         # A harness session over the decorating function (its globals carry

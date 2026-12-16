@@ -383,6 +383,19 @@ def _resolve_manager(spec: Any) -> Any:
 # floor standing — the manager never blocks the claim.
 # ---------------------------------------------------------------------------
 
+def _project_text(root: Path, *parts: str) -> Optional[str]:
+    """Read a supplied project file (manager/brief) when present and non-empty."""
+    try:
+        path = root.joinpath(*parts)
+        if path.is_file():
+            text = path.read_text(encoding="utf-8", errors="replace").strip()
+            if text:
+                return text
+    except Exception:
+        return None
+    return None
+
+
 MANAGER_BRIEF = (
     "You are the factory's WORK MANAGER — the stations' boss. You sequence the plant: which tickets form one feature, "
     "what must be done in order, what runs in parallel, and which worktree each feature works in. You do not build anything."
@@ -391,29 +404,34 @@ MANAGER_BRIEF = (
     "Everything else you judge yourself."
     "\n\nUNLINKED TICKETS ARE YOUR JOB: when a ticket arrives with no rows and no spec reference, decide what it belongs "
     "with — from the ticket trails (was it chained before? what did the human say?), and ONLY when that evidence is "
-    "silent, from reading the repo (read-only). If two unlinked tickets would touch the same area, chain them and say why."
+    "silent, from reading the repo (read-only). If two unlinked tickets would touch the same area, chain them "
+    "(\"after: X\") and say why."
     "\n\nREAD CODE ONCE. You inspect the repo to answer a question a tag or trail cannot; your answer becomes a tag. "
     "You never re-read code for a ticket you have already concluded on, and you never read code at merge time."
     "\n\nTHE TRAIL IS MEMORY: a ticket that failed, went to Triage and returned is not a stranger — its report log says "
     "what happened last pass. Allocate differently when the history says so, and say it in a comment."
+    "\n\nTEST GUIDANCE: the factory tells each station its test environment and test strategy automatically — you do "
+    "not choose them. When a ticket needs something SPECIAL for its test — a simulator, a database, a fixture, a "
+    "second service — say it in that ticket's comment; your words ride its trail into the station's brief."
     "\n\nEVERY DECISION CARRIES ITS REASON — the reason is the audit trail. One schedule call submits the whole plan; "
     "without it nothing you decided happens."
 )
 
 MANAGER_INSTRUCTIONS = (
-    "THE INPUT: the claimable batch (ticket id, title, notes, depends_on rows), each ticket's trail excerpt, the "
-    "board's state of play (all lanes, not just Queued), the lane count your plan must fit, and the worktree-scope policy."
+    "THE INPUT: the claimable batch (ticket id, title, notes, depends_on rows), each ticket's trail excerpt "
+    "(what happened on the floor before), the board's state of play (all lanes, not just Queued), the lane count "
+    "your plan must fit, and the worktree-scope policy."
     "\n\nTHE BOARD TOOLS: board_overview (the whole board's state of play), board_search (find related work) and board_fetch (a ticket in full). Read-only — never move or file through them."
     "\n\nTHE FILE TOOLS: read / list / search — READ-ONLY repo inspection for the inference case. No shell, no writes; you are not a builder."
     "\n\nTHE EXIT: call schedule ONCE with your whole plan — every feature as { name, members, reason } (members in the "
     "order the work must run, dependencies first; the name becomes the worktree branch factory/<name>), plus an optional "
-    "comment per ticket for its report log. Then call complete."
+    "comment per ticket for its report log (\"from manager\": allocations, history you used, escalations). Then call complete."
     "\n\nNEVER BLOCK THE PLANT: if the evidence does not support a judgment, leave the ticket ungrouped (each ungrouped "
     "ticket is its own lane) rather than guessing. A missing plan is survivable; a wrong one is not."
     "\n\nGROUPING CRITERION (bench-hardened, parity with Circuitry): sharing a WORD or topic in titles is NOT a "
     "relationship. Group ungrouped tickets only when one consumes another's output (its notes build on/require "
     "the other's work), or their notes describe the same code being built on in sequence. A ticket that merely "
-    "mentions the same topic as a feature stays ungrouped."
+    "mentions the same topic as a feature — \"independent task … auth\" — stays ungrouped."
 )
 
 #: The spec-split brief, mirroring Circuitry's spec-split harness prompts.
@@ -841,8 +859,13 @@ class _ManagerSession:
                         parameters=_SCHEDULE_SCHEMA)
         ]
         try:
-            runner = _harness(model=model, brief=MANAGER_BRIEF, context=MANAGER_INSTRUCTIONS,
-                              tools=tools, exits=["complete"], project=str(factory._project_root()))(target)
+            supplied = _project_text(factory._project_root(), "manager", "work-manager.md")
+            runner = _harness(
+                model=model,
+                brief=supplied if supplied else MANAGER_BRIEF,
+                context=None if supplied else MANAGER_INSTRUCTIONS,
+                tools=tools, exits=["complete"], project=str(factory._project_root()),
+            )(target)
             result = runner({"batch": [t["id"] for t in ready], "turn": turn})
             factory._record_token_usage(result.get("usage") if isinstance(result, dict) else None)
         except Exception as exc:
@@ -1469,7 +1492,8 @@ class Factory:
             tools = [define_tool(classify, name="classify",
                                  description="Submit the roadblock verdict in ONE call.",
                                  parameters=_CLASSIFY_SCHEMA)]
-            runner = _harness(model=model, brief=LINE_MANAGER_BRIEF,
+            supplied = _project_text(self._project_root(), "manager", "line-manager.md")
+            runner = _harness(model=model, brief=supplied if supplied else LINE_MANAGER_BRIEF,
                               context="Call classify ONCE with your verdict, then call complete.",
                               tools=tools, exits=["complete"],
                               project=str(self._root))(target)
@@ -1701,7 +1725,7 @@ class Factory:
     def _call_station_once(self, item: Any, work: Dict[str, Any], project: Path,
                            model_override: Any = None) -> Dict[str, Any]:
         if isinstance(item, Station):
-            result = item(work, project=project,
+            result = item(work, project=project, brief_root=self._project_root(),
                         model=self._resolved_model(model_override or self._effective_model()),
                         max_steps=self._effective_max_steps(), max_duration=self._effective_max_duration(),
                         extra_tools=self._board_tools())
@@ -1710,7 +1734,7 @@ class Factory:
             if station_obj is None:
                 station_obj = make_station(item)
                 self._role_stations[item] = station_obj
-            result = station_obj(work, project=project,
+            result = station_obj(work, project=project, brief_root=self._project_root(),
                                model=self._resolved_model(model_override or self._effective_model()),
                                 max_steps=self._effective_max_steps(),
                                 max_duration=self._effective_max_duration(),
