@@ -553,3 +553,38 @@ def test_lane_shape_apply_creates_ensure_actions(tmp_path):
     assert [a["kind"] for a in result["actions"]] == ["lane.ensure", "lane.ensure"]
     assert result["actions"][0]["payload"]["name"] == "2026.12"
     manager.stop()
+
+
+def test_sync_conflict_creates_master_board_ticket(tmp_path):
+    manager = FleetManager(store_path=tmp_path / "fleet.db")
+    item = manager.create_backlog("circuitflow:ios", "Centre title", "centre notes", deliver=False)
+    manager.store.set_backlog_ticket(item["id"], "T-9")
+    manager.store.mirror_ticket("circuitflow:ios", {
+        "id": "T-9", "title": "Local overwrite", "notes": "local words",
+        "state": "queued", "list": "Backlog",
+        "fleet": {"from_ref": "fleet-manager", "external_id": item["id"]}})
+    conflicts = [b for b in manager.store.list_board_tickets() if b["title"].startswith("Sync conflict")]
+    assert len(conflicts) == 1 and conflicts[0]["list"] == "triage"
+    # Same local text again: no duplicate conflict ticket.
+    manager.store.mirror_ticket("circuitflow:ios", {
+        "id": "T-9", "title": "Local overwrite", "notes": "local words",
+        "state": "queued", "list": "Backlog",
+        "fleet": {"from_ref": "fleet-manager", "external_id": item["id"]}})
+    assert len([b for b in manager.store.list_board_tickets() if b["title"].startswith("Sync conflict")]) == 1
+    manager.stop()
+
+
+def test_fleet_stream_sse_first_frame(tmp_path):
+    manager = FleetManager(store_path=tmp_path / "fleet.db")
+    server = FleetServer(manager, "127.0.0.1", 0, poll_interval=3600)
+    url = server.start()
+    try:
+        with urllib.request.urlopen(url + "/api/fleet/stream", timeout=5) as response:
+            assert "text/event-stream" in (response.headers.get("Content-Type") or "")
+            line = response.readline().decode("utf-8", "replace")
+            assert line.startswith("data: ")
+            payload = json.loads(line[len("data: "):])
+            assert "factories" in payload
+    finally:
+        server.stop()
+        manager.stop()

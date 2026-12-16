@@ -544,7 +544,20 @@ class FleetStore:
             if str(row.get("created_by") or "") in ("fleet-manager", "fleet-flow"):
                 # FM-owned fields win: a local title/notes edit on the
                 # factory board does not overwrite the centre's words —
-                # only lifecycle (status/ticket link) mirrors back.
+                # only lifecycle (status/ticket link) mirrors back. The
+                # local wording is preserved as a sync-conflict ticket
+                # on the master board (once per distinct local text) so
+                # a human resolves it instead of losing it silently.
+                if title != row.get("title") or notes != (row.get("notes") or ""):
+                    digest = hashlib.sha256((title + "\n" + notes).encode("utf-8")).hexdigest()[:12]
+                    meta_key = "conflict:%s:%s" % (row["id"], digest)
+                    if not self.get_meta(meta_key):
+                        self.set_meta(meta_key, "1")
+                        self.create_board_ticket(
+                            "Sync conflict: %s" % row.get("title"), "ticket", "triage",
+                            notes=("Factory wording: %s\nFactory notes: %s\n"
+                                   "Centre wording kept: %s" % (title, notes, row.get("title"))),
+                            fleet={"conflict_backlog": row["id"], "factory_ticket": str(ticket.get("id"))})
                 self._exec("UPDATE backlog SET ticket_id=?, status=?, updated_at=? WHERE id=?",
                            (str(ticket.get("id")), str(ticket.get("state") or "queued"),
                             time.time(), row["id"]))
@@ -1128,6 +1141,38 @@ class FleetServer:
                     return
                 if path == "/login":
                     self._send(200, _page("Fleet Manager — log in", _login_page()))
+                    return
+                if path == "/api/fleet/stream":
+                    # SSE push for browsers: the snapshot summary whenever
+                    # it changes (factories poll actions on their own
+                    # outbound channel; this is the console's live feed).
+                    if self._require_human() is None:
+                        return
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/event-stream")
+                    self.send_header("Cache-Control", "no-cache")
+                    self.send_header("Connection", "keep-alive")
+                    self.end_headers()
+                    last = None
+                    try:
+                        while not server._stop.is_set():
+                            snap = manager.snapshot()
+                            summary = {
+                                "attention": len(snap.get("attention") or []),
+                                "factories": len(snap.get("factories") or []),
+                                "events": len(snap.get("events") or []),
+                                "board": len(snap.get("board") or []),
+                                "pending_actions": sum(1 for a in snap.get("actions") or [] if a.get("status") == "pending"),
+                            }
+                            fingerprint = json.dumps(summary, sort_keys=True)
+                            if fingerprint != last:
+                                last = fingerprint
+                                frame = ("data: %s\n\n" % json.dumps(summary)).encode("utf-8")
+                                self.wfile.write(frame)
+                                self.wfile.flush()
+                            time.sleep(2)
+                    except (BrokenPipeError, ConnectionResetError, OSError):
+                        pass
                     return
                 if path == "/api/fleet/snapshot":
                     if self._require_human() is None:
@@ -1905,7 +1950,7 @@ def _overview(manager: FleetManager) -> str:
         "document.querySelectorAll('[data-delbacklog]').forEach(b=>b.addEventListener('click',async()=>{if(confirm('Delete this backlog item?')){await postJSON('/api/fleet/backlog/'+encodeURIComponent(b.dataset.delbacklog)+'/delete',{});location.reload();}}));"
         "document.getElementById('showEmpty')?.addEventListener('change',e=>{document.querySelectorAll('.lanes').forEach(el=>el.classList.toggle('hide-empty',!e.target.checked));});"
         "document.getElementById('ticketSearch')?.addEventListener('input',e=>{const q=e.target.value.toLowerCase();document.querySelectorAll('.factory-card').forEach(card=>{let any=false;card.querySelectorAll('.chip').forEach(ch=>{const hit=!q||ch.textContent.toLowerCase().includes(q);ch.style.display=hit?'':'none';if(hit)any=true;});card.style.display=(!q||any)?'':'none';});});"
-        "(function(){const svg=document.getElementById('flowGraph');if(!svg)return;const base=svg.viewBox.baseVal;const bx=base.x,by=base.y,bw=base.width,bh=base.height;let steps=0;const apply=()=>{const scale=Math.pow(1.25,steps);const w=bw/scale,h=bh/scale;svg.setAttribute('viewBox',`${bx+(bw-w)/2} ${by+(bh-h)/2} ${w} ${h}`);};document.getElementById('zoomIn')?.addEventListener('click',()=>{steps=Math.min(8,steps+1);apply();});document.getElementById('zoomOut')?.addEventListener('click',()=>{steps=Math.max(-3,steps-1);apply();});svg.addEventListener('dblclick',()=>{steps=0;apply();});})();document.getElementById('epicForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);await postJSON('/api/fleet/epics',{title:f.get('title'),train:f.get('train'),description:f.get('description'),acceptance:f.get('acceptance')});location.reload();});document.getElementById('sliceForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);await postJSON('/api/fleet/epics/'+encodeURIComponent(f.get('epic_id'))+'/slices',{factory_ref:f.get('factory_ref'),version:f.get('version'),lane:f.get('lane')});location.reload();});document.getElementById('shapeForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);await postJSON('/api/fleet/lane-shapes',{name:f.get('name'),lanes:String(f.get('lanes')).split(',').map(x=>x.trim()).filter(Boolean)});location.reload();});fetch('/api/fleet/snapshot').then(r=>r.json()).then(d=>{const host=document.getElementById('shapeApply');if(!host)return;(d.lane_shapes||[]).forEach(sh=>{const b=document.createElement('button');b.type='button';b.textContent='Apply shape: '+sh.name+' → factories…';b.onclick=async()=>{const refs=prompt('Factory refs (comma-separated, e.g. circuitflow:ios, circuitflow:android)');if(!refs)return;await postJSON('/api/fleet/lane-shapes/'+encodeURIComponent(sh.id)+'/apply',{factory_refs:refs.split(',').map(x=>x.trim()).filter(Boolean)});location.reload();};host.appendChild(b);host.appendChild(document.createTextNode(' '));});}).catch(()=>{});"
+        "(function(){const svg=document.getElementById('flowGraph');if(!svg)return;const base=svg.viewBox.baseVal;const bx=base.x,by=base.y,bw=base.width,bh=base.height;let steps=0;const apply=()=>{const scale=Math.pow(1.25,steps);const w=bw/scale,h=bh/scale;svg.setAttribute('viewBox',`${bx+(bw-w)/2} ${by+(bh-h)/2} ${w} ${h}`);};document.getElementById('zoomIn')?.addEventListener('click',()=>{steps=Math.min(8,steps+1);apply();});document.getElementById('zoomOut')?.addEventListener('click',()=>{steps=Math.max(-3,steps-1);apply();});svg.addEventListener('dblclick',()=>{steps=0;apply();});})();document.getElementById('epicForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);await postJSON('/api/fleet/epics',{title:f.get('title'),train:f.get('train'),description:f.get('description'),acceptance:f.get('acceptance')});location.reload();});document.getElementById('sliceForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);await postJSON('/api/fleet/epics/'+encodeURIComponent(f.get('epic_id'))+'/slices',{factory_ref:f.get('factory_ref'),version:f.get('version'),lane:f.get('lane')});location.reload();});document.getElementById('shapeForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);await postJSON('/api/fleet/lane-shapes',{name:f.get('name'),lanes:String(f.get('lanes')).split(',').map(x=>x.trim()).filter(Boolean)});location.reload();});fetch('/api/fleet/snapshot').then(r=>r.json()).then(d=>{const host=document.getElementById('shapeApply');if(!host)return;(d.lane_shapes||[]).forEach(sh=>{const b=document.createElement('button');b.type='button';b.textContent='Apply shape: '+sh.name+' → factories…';b.onclick=async()=>{const refs=prompt('Factory refs (comma-separated, e.g. circuitflow:ios, circuitflow:android)');if(!refs)return;await postJSON('/api/fleet/lane-shapes/'+encodeURIComponent(sh.id)+'/apply',{factory_refs:refs.split(',').map(x=>x.trim()).filter(Boolean)});location.reload();};host.appendChild(b);host.appendChild(document.createTextNode(' '));});}).catch(()=>{});if(window.EventSource){let reloadTimer=null;const es=new EventSource('/api/fleet/stream');es.onmessage=()=>{if(reloadTimer)return;reloadTimer=setTimeout(()=>location.reload(),800);};}"
         "(function(){const LANE={specs:[\"Specs\",\"queued\"],backlog:[\"Backlog\",\"queued\"],triage:[\"Triage\",\"triage\"],queued:[\"Queued\",\"queued\"],\"in-flight\":[\"in-flight\",\"in-flight\"],review:[\"Review\",\"review\"],done:[\"Approved\",\"done\"],shipped:[\"Shipped\",\"done\"]};"
         "const byId={};(window.FLEET_TICKETS||[]).forEach(t=>byId[t.factory_ref+\"|\"+t.ticket_id]=t);"
         "let drag=null;"
