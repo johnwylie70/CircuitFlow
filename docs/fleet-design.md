@@ -1,10 +1,20 @@
 # Designing your SDLC with factories: the Fleet Manager design guide
 
-*For engineering organisations adopting software factories: how factories,
-epics, releases, and quality gates fit together — and how to set each piece
-up. Read this before the [Fleet Manager guide](fleet.md); the two documents
-together are the complete design: this one explains the model and the
-scenarios, that one is the operating manual.*
+*For engineering organisations adopting software factories.*
+
+The big story is simple: **a company's software work is created as specs
+and tickets, and moved** — across teams and factories — by people, by the
+Fleet Manager, and by automation. Work enters boards from wherever the
+organisation keeps it (drafted as a spec, filed by a person, mirrored in
+from Jira or GitHub); it flows to the dev or the team manning a station
+to action it, to testers with their own factory and devices, or to the
+manager manning the fleet for review; and any flow between teams and
+factories can be designed. This guide is the design of that flow: how a
+board is set up, how a factory or the fleet is wired to talk to itself
+and its peers, how tickets move, and how the whole manages work flowing
+between teams. Read this before the [Fleet Manager guide](fleet.md); the
+two documents together are the complete design — this one explains the
+model and the scenarios, that one is the operating manual.
 
 ## The model in one page
 
@@ -52,7 +62,18 @@ report is the verdict the release waits for.
 
 ## How a ticket moves
 
-The plant moves a ticket on its own in exactly three situations. Every
+The core premise is simple: **specs and tickets are created, and moved.**
+Work enters a board from wherever your organisation keeps it — drafted as
+a spec by the team or the Fleet Manager, filed by a person, or mirrored
+in from Jira or GitHub — and from there it moves to wherever the action
+is: to a dev, or the team manning a station to action the ticket; to
+testers with their own factory, devices and logins; or to the manager
+manning the fleet for review. The Fleet Manager and the plant's
+automation move tickets as part of the design — filing follow-ups on
+peer boards, parking work for a peer's grant, releasing a train — and
+people move them too: approving, triaging, dragging.
+
+Inside a factory, the plant adds exactly three moves of its own; every
 other move is yours:
 
 - **Finished work parks in Review.** When a pass completes, the gate
@@ -67,11 +88,11 @@ other move is yours:
   (integrate, deploy, release PR). Rejecting sends it back; both are
   designed into the board.
 
-Those three are the plant's whole opinionated movement surface. The rest
-of a ticket's journey is the team's design, drawn on the canvas: how a
-ticket reaches the gate, how it travels between lanes and between
-factories, the custom lanes a team invents, and the nodes that route and
-listen.
+Those three are the plant's whole opinionated movement surface inside a
+factory. Between factories and across the estate, movement is declared
+and designed: peer relationships (review, hand-off, notify, wait), lane
+triggers, route-to-lane parking — any flow between teams and factories
+can be drawn, however your organisation divides the work.
 
 The two human-facing lanes have distinct jobs, and keeping them apart is
 what makes the board readable: **Review** is "approve this finished work"
