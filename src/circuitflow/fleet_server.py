@@ -1153,7 +1153,19 @@ class FleetServer:
                     self.send_header("Cache-Control", "no-cache")
                     self.send_header("Connection", "keep-alive")
                     self.end_headers()
-                    last = None
+                    def _fingerprint():
+                        snap0 = manager.snapshot()
+                        return json.dumps({
+                            "attention": len(snap0.get("attention") or []),
+                            "factories": len(snap0.get("factories") or []),
+                            "events": len(snap0.get("events") or []),
+                            "board": len(snap0.get("board") or []),
+                            "pending_actions": sum(1 for a in snap0.get("actions") or [] if a.get("status") == "pending"),
+                        }, sort_keys=True)
+                    try:
+                        last = _fingerprint()
+                    except Exception:
+                        last = None
                     try:
                         while not server._stop.is_set():
                             snap = manager.snapshot()
@@ -1188,7 +1200,8 @@ class FleetServer:
                     return
                 _pages = {"/": "overview", "/master": "master", "/board": "board",
                           "/factories": "factories", "/releases": "releases",
-                          "/messages": "messages", "/keys": "keys", "/activity": "activity"}
+                          "/messages": "messages", "/keys": "keys", "/activity": "activity",
+                          "/attention": "attention"}
                 if path in _pages:
                     if self._role() is None and (manager.password or manager.users or manager.oidc):
                         self._send(302, "")
@@ -1458,6 +1471,7 @@ def _page(title: str, body: str) -> str:
             ".openbtn{background:#27272a;color:#e4e4e7;text-decoration:none;padding:.35rem .6rem;border-radius:6px;font-size:12px}"
             ".editor{display:grid;gap:.5rem;max-width:820px}.editor label{display:grid;gap:.25rem;font-size:12px;color:#a1a1aa}.editor textarea,.editor input,.editor select{width:100%;box-sizing:border-box}"
             ".fbadge{color:#0c0c0e;font-weight:700;font-size:11px;border-radius:99px;padding:.1rem .45rem;vertical-align:middle}"
+            ".stagepill{font-size:11px;font-weight:700;border-radius:99px;padding:.1rem .5rem;background:#27272a;color:#a1a1aa}.stage-qa{background:#3b2d5c;color:#c4b5fd}.stage-integrated,.stage-done{background:#14532d;color:#86efac}.stage-building{background:#3f3305;color:#fcd34d}"
             ".sfsteps{display:flex;gap:.4rem;flex-wrap:wrap;align-items:stretch}.sfstep{flex:1;min-width:118px;background:#121214;border:1px solid #27272a;border-radius:8px;padding:.55rem;text-align:center}.sfstep b{display:block;font-size:1.35rem;color:#f4f4f5}.sfstep span{font-size:11px;color:#a1a1aa;text-transform:uppercase}.sfarrow{align-self:center;color:#6366f1;font-size:1.1rem}"
             ".board-card{cursor:grab}.board-card:active{cursor:grabbing}.lane-col.dragover{outline:2px dashed #38bdf8;outline-offset:-4px}"
             ".route-target{display:inline-block;border:2px dashed;padding:.3rem .7rem;border-radius:99px;margin:.2rem;cursor:pointer;color:#e4e4e7}"
@@ -1850,9 +1864,11 @@ def _overview(manager: FleetManager, page: str = "overview") -> str:
     _epic_rows = ""
     for _ep in snap.get("epics") or []:
         _slice_rows = "".join(
-            "<div>%s <span class='muted'>%s · lane %s · stage %s</span></div>"
-            % (_esc(_sl.get("factory_ref")), _esc(_sl.get("version") or "unversioned"),
-               _esc(_sl.get("lane") or "—"), _esc(_sl.get("stage"))) for _sl in _ep.get("slices") or [])
+            "<div style='margin:.3rem 0'><span class='fbadge' style='background:%s'>%s</span> "
+            "<span class='muted'>%s · lane %s</span> <span class='stagepill stage-%s'>%s</span></div>"
+            % (factory_color({"factory_ref": _sl.get("factory_ref")}), _esc(_sl.get("factory_ref")),
+               _esc(_sl.get("version") or "unversioned"), _esc(_sl.get("lane") or "—"),
+               _esc(_sl.get("stage")), _esc(_sl.get("stage"))) for _sl in _ep.get("slices") or [])
         _gate = "ready to commit" if _ep.get("slices") and all(str(_s.get("stage")) in ("integrated", "done") for _s in _ep.get("slices")) else "blocked (slices not integrated)"
         _epic_rows += ("<div class='card'><b>%s</b> <span class='muted'>train %s · %s</span>"
                        "<p>%s</p><p class='muted'>Done when: %s</p>%s"
@@ -1865,32 +1881,35 @@ def _overview(manager: FleetManager, page: str = "overview") -> str:
         "<p class='muted'>Epics are the shared bodies of work; each factory slice walks its "
         "own stages (planning → building → qa → integrated). A slice reaches the gate only "
         "when its QA ticket passes.</p>%s"
-        "<form id='epicForm'><input name='title' placeholder='Epic title' required size='34'> "
-        "<input name='train' placeholder='release train (e.g. 2026.12)'> "
-        "<textarea name='description' rows='3' placeholder='Epic description…' style='width:60%%;vertical-align:top'></textarea> "
-        "<textarea name='acceptance' rows='3' placeholder='Done when… (acceptance)' style='width:60%%;vertical-align:top;margin-top:.3rem'></textarea> "
+        "<form id='epicForm' class='editor'><label>Epic title<input name='title' placeholder='e.g. Checkout payments overhaul' required></label>"
+        "<label>Release train<input name='train' placeholder='e.g. 2026.12'></label>"
+        "<label>Description<textarea name='description' rows='4' placeholder='What this epic is, for whom, and why now…'></textarea></label>"
+        "<label>Done when… (acceptance)<textarea name='acceptance' rows='3' placeholder='Acceptance criteria for the epic as a whole'></textarea></label>"
         "<button>Create epic</button></form>"
-        "<form id='sliceForm'><input name='epic_id' placeholder='epic id' required> "
-        "<select name='factory_ref' required><option value=''>Factory…</option></select> "
-        "<input name='version' placeholder='version (2.0)'> <input name='lane' placeholder='lane (optional)'> "
+        "<form id='sliceForm' class='editor'><label>Epic<select name='epic_id' required>%s</select></label>"
+        "<label>Factory<select name='factory_ref' required>%s</select></label>"
+        "<label>Version<input name='version' placeholder='e.g. 2.0'></label>"
+        "<label>Lane (optional)<input name='lane' placeholder='e.g. 2026.12'></label>"
         "<button>Add slice</button></form>"
         "<h3>Lane shapes</h3>"
-        "<form id='shapeForm'><input name='name' placeholder='Shape name' required> "
-        "<input name='lanes' placeholder='lanes, comma-separated (e.g. 2026.12, QA)' required size='40'> "
+        "<form id='shapeForm' class='editor'><label>Shape name<input name='name' required></label>"
+        "<label>Lanes (comma-separated)<input name='lanes' placeholder='e.g. 2026.12, QA' required></label>"
         "<button>Save lane shape</button></form>"
         "<div id='shapeApply'></div></div>"
-        % (_epic_rows or "<p class='muted'>No epics yet.</p>"))
+        % ((_epic_rows or "<p class='muted'>No epics yet.</p>"),
+           "".join("<option value='%s'>%s</option>" % (_esc(_ep.get("id")), _esc(_ep.get("title"))) for _ep in snap.get("epics") or []),
+           "".join("<option value='%s'>%s</option>" % (_esc(_f.get("factory_ref")), _esc(_f.get("factory_ref"))) for _f in factories)))
 
     header = (
         "<header class='topbar'><img class='logo' src='%s' alt='Circuitry'>"
         "<span class='wordmark'>Fleet Manager</span>"
-        "<nav><a href='/'>Flow</a><a href='/#attention'>Attention</a>"
+        "<nav><a href='/'>Flow</a><a href='/attention'>Attention</a>"
         "<a href='/master'>Master board</a><a href='/releases'>Releases</a><a href='/factories'>Factories</a><a href='/board'>Board</a>"
         "<a href='/master#backlog'>Backlog</a><a href='/board#act'>Act</a><a href='/keys'>Keys</a>"
         "<a href='/factories#servers'>Servers</a><a href='/messages'>Messages</a><a href='/activity'>Activity</a></nav>"
-        "<span class='topstats'>%d online · %d attention · %d backlog</span>"
+        "<span class='topstats'>%d online · %d stale · %d attention · %d backlog</span>"
         "<button type='button' id='syncBtn'>Sync now</button></header>"
-        % (logo_src, online, len(attention_rows), len(snap.get("backlog") or [])))
+        % (logo_src, online, len(factories) - online, len(attention_rows), len(snap.get("backlog") or [])))
 
     _sections = {
         "flow": "<div class='card' id='flow'><h2>Flow "
@@ -1957,6 +1976,7 @@ def _overview(manager: FleetManager, page: str = "overview") -> str:
         "messages": ["messages"],
         "keys": ["keys"],
         "activity": ["activity"],
+        "attention": ["attention"],
     }
     _want = _PAGES.get(page, _PAGES["overview"])
     return (header + "<div class='wrap'>"
@@ -1976,7 +1996,7 @@ def _overview(manager: FleetManager, page: str = "overview") -> str:
         "document.querySelectorAll('[data-delbacklog]').forEach(b=>b.addEventListener('click',async()=>{if(confirm('Delete this backlog item?')){await postJSON('/api/fleet/backlog/'+encodeURIComponent(b.dataset.delbacklog)+'/delete',{});location.reload();}}));"
         "document.getElementById('showEmpty')?.addEventListener('change',e=>{document.querySelectorAll('.lanes').forEach(el=>el.classList.toggle('hide-empty',!e.target.checked));});"
         "document.getElementById('ticketSearch')?.addEventListener('input',e=>{const q=e.target.value.toLowerCase();document.querySelectorAll('.factory-card').forEach(card=>{let any=false;card.querySelectorAll('.chip').forEach(ch=>{const hit=!q||ch.textContent.toLowerCase().includes(q);ch.style.display=hit?'':'none';if(hit)any=true;});card.style.display=(!q||any)?'':'none';});});"
-        "(function(){const svg=document.getElementById('flowGraph');if(!svg)return;const base=svg.viewBox.baseVal;const bx=base.x,by=base.y,bw=base.width,bh=base.height;let steps=0;const apply=()=>{const scale=Math.pow(1.25,steps);const w=bw/scale,h=bh/scale;svg.setAttribute('viewBox',`${bx+(bw-w)/2} ${by+(bh-h)/2} ${w} ${h}`);};document.getElementById('zoomIn')?.addEventListener('click',()=>{steps=Math.min(8,steps+1);apply();});document.getElementById('zoomOut')?.addEventListener('click',()=>{steps=Math.max(-3,steps-1);apply();});svg.addEventListener('dblclick',()=>{steps=0;apply();});})();document.getElementById('epicForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);await postJSON('/api/fleet/epics',{title:f.get('title'),train:f.get('train'),description:f.get('description'),acceptance:f.get('acceptance')});location.reload();});document.getElementById('sliceForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);await postJSON('/api/fleet/epics/'+encodeURIComponent(f.get('epic_id'))+'/slices',{factory_ref:f.get('factory_ref'),version:f.get('version'),lane:f.get('lane')});location.reload();});document.getElementById('shapeForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);await postJSON('/api/fleet/lane-shapes',{name:f.get('name'),lanes:String(f.get('lanes')).split(',').map(x=>x.trim()).filter(Boolean)});location.reload();});fetch('/api/fleet/snapshot').then(r=>r.json()).then(d=>{document.querySelectorAll('select[name=factory_ref]').forEach(sel=>{(d.factories||[]).forEach(f=>{const o=document.createElement('option');o.value=f.factory_ref;o.textContent=f.factory_ref;sel.appendChild(o);});});}).catch(()=>{});fetch('/api/fleet/snapshot').then(r=>r.json()).then(d=>{const host=document.getElementById('shapeApply');if(!host)return;(d.lane_shapes||[]).forEach(sh=>{const b=document.createElement('button');b.type='button';b.textContent='Apply shape: '+sh.name+' → factories…';b.onclick=async()=>{const refs=prompt('Factory refs (comma-separated, e.g. circuitflow:ios, circuitflow:android)');if(!refs)return;await postJSON('/api/fleet/lane-shapes/'+encodeURIComponent(sh.id)+'/apply',{factory_refs:refs.split(',').map(x=>x.trim()).filter(Boolean)});location.reload();};host.appendChild(b);host.appendChild(document.createTextNode(' '));});}).catch(()=>{});if(window.EventSource){let reloadTimer=null;const es=new EventSource('/api/fleet/stream');es.onmessage=()=>{if(reloadTimer)return;reloadTimer=setTimeout(()=>location.reload(),800);};}"
+        "(function(){const svg=document.getElementById('flowGraph');if(!svg)return;const base=svg.viewBox.baseVal;const bx=base.x,by=base.y,bw=base.width,bh=base.height;let steps=0;const apply=()=>{const scale=Math.pow(1.25,steps);const w=bw/scale,h=bh/scale;svg.setAttribute('viewBox',`${bx+(bw-w)/2} ${by+(bh-h)/2} ${w} ${h}`);};document.getElementById('zoomIn')?.addEventListener('click',()=>{steps=Math.min(8,steps+1);apply();});document.getElementById('zoomOut')?.addEventListener('click',()=>{steps=Math.max(-3,steps-1);apply();});svg.addEventListener('dblclick',()=>{steps=0;apply();});})();document.getElementById('epicForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);await postJSON('/api/fleet/epics',{title:f.get('title'),train:f.get('train'),description:f.get('description'),acceptance:f.get('acceptance')});location.reload();});document.getElementById('sliceForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);await postJSON('/api/fleet/epics/'+encodeURIComponent(f.get('epic_id'))+'/slices',{factory_ref:f.get('factory_ref'),version:f.get('version'),lane:f.get('lane')});location.reload();});document.getElementById('shapeForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);await postJSON('/api/fleet/lane-shapes',{name:f.get('name'),lanes:String(f.get('lanes')).split(',').map(x=>x.trim()).filter(Boolean)});location.reload();});fetch('/api/fleet/snapshot').then(r=>r.json()).then(d=>{document.querySelectorAll('select[name=factory_ref]').forEach(sel=>{(d.factories||[]).forEach(f=>{const o=document.createElement('option');o.value=f.factory_ref;o.textContent=f.factory_ref;sel.appendChild(o);});});}).catch(()=>{});fetch('/api/fleet/snapshot').then(r=>r.json()).then(d=>{const host=document.getElementById('shapeApply');if(!host)return;(d.lane_shapes||[]).forEach(sh=>{const b=document.createElement('button');b.type='button';b.textContent='Apply shape: '+sh.name+' → factories…';b.onclick=async()=>{const refs=prompt('Factory refs (comma-separated, e.g. circuitflow:ios, circuitflow:android)');if(!refs)return;await postJSON('/api/fleet/lane-shapes/'+encodeURIComponent(sh.id)+'/apply',{factory_refs:refs.split(',').map(x=>x.trim()).filter(Boolean)});location.reload();};host.appendChild(b);host.appendChild(document.createTextNode(' '));});}).catch(()=>{});if(window.EventSource){let reloadTimer=null;const es=new EventSource('/api/fleet/stream');let firstFrame=true;es.onmessage=()=>{if(firstFrame){firstFrame=false;return;}if(reloadTimer)return;reloadTimer=setTimeout(()=>location.reload(),800);};}"
         "(function(){const LANE={specs:[\"Specs\",\"queued\"],backlog:[\"Backlog\",\"queued\"],triage:[\"Triage\",\"triage\"],queued:[\"Queued\",\"queued\"],\"in-flight\":[\"in-flight\",\"in-flight\"],review:[\"Review\",\"review\"],done:[\"Approved\",\"done\"],shipped:[\"Shipped\",\"done\"]};"
         "const byId={};(window.FLEET_TICKETS||[]).forEach(t=>byId[t.factory_ref+\"|\"+t.ticket_id]=t);"
         "let drag=null;"

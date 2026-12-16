@@ -276,7 +276,7 @@ def test_fleet_manager_ui_and_connect_handshake(tmp_path):
         assert "Fleet Manager" in page and "backend" in page
         # the visual console: flow graph, lane strips, board links/embeds
         assert "<svg" in page and "Super-factory pipeline" in page
-        assert "Manager board" not in page  # overview is the dashboard now
+        assert "id='board'" not in page  # overview is the dashboard now
         with urllib.request.urlopen(fleet_url + "/master", timeout=5) as response:
             master = response.read().decode()
         assert "Fleet Manager board" in master and "fmNewForm" in master and "Done when" in master
@@ -596,10 +596,13 @@ def test_fleet_stream_sse_first_frame(tmp_path):
     try:
         with urllib.request.urlopen(url + "/api/fleet/stream", timeout=5) as response:
             assert "text/event-stream" in (response.headers.get("Content-Type") or "")
+            # No frame on connect (that caused a reload loop / flicker);
+            # a frame arrives only when the summary actually changes.
+            manager.store.create_board_ticket("Trigger", "ticket", "backlog")
             line = response.readline().decode("utf-8", "replace")
             assert line.startswith("data: ")
             payload = json.loads(line[len("data: "):])
-            assert "factories" in payload
+            assert payload["board"] == 1
     finally:
         server.stop()
         manager.stop()
