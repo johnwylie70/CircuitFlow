@@ -141,7 +141,14 @@ When you outgrow a single machine or team, the same code scales into a multi-fac
 
 CircuitFlow stands on its own (standard-library core only), and also bridges cleanly with frameworks your team already runs:
 
-- **LangGraph** · **Google ADK** · **Microsoft Agent Framework** · **OpenAI Agents** · **IBM BeeAI** · **CrewAI** · **LlamaIndex Workflows** · **Strands**
+- **LangGraph** — `StateGraph` nodes and conditional edges (`circuitflow[langgraph]`)
+- **Google ADK** — `Workflow` nodes over `ctx.state` (`circuitflow[adk]`)
+- **Microsoft Agent Framework** — `Executor` messages in a `WorkflowBuilder` (`circuitflow[maf]`)
+- **OpenAI Agents SDK** — code-orchestrated SDK agents with station tools (`circuitflow[openai]`)
+- **IBM BeeAI** — workflows routing by returned step name (`circuitflow[beeai]`)
+- **CrewAI** — router methods on a `Flow[State]` (`circuitflow[crewai]`)
+- **LlamaIndex Workflows** — `@step` methods routing by event type (`circuitflow[llama]`)
+- **Strands** — executors on a `GraphBuilder` (`circuitflow[strands]`)
 
 Embed an existing framework graph inside a CircuitFlow flow or factory lane, wrap CircuitFlow stations inside your existing graph, or export Studio designs into any of those dialects.
 
