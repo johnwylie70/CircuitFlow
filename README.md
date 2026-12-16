@@ -60,9 +60,7 @@ Eight of them carry the whole design:
 | `model=` | Which model answers: hosted API, local Ollama, or a CLI coding assistant such as `claude-code` or `opencode` (with fallbacks). |
 | `board` | Where tickets live: sqlite locally by default, Postgres, GitHub Issues or Jira when wired. |
 
-## The factory, designed visually, running as code
-
-![The release factory designed in Circuitry Studio](docs/assets/release-factory.png)
+## The factory is plain Python
 
 ```python
 from circuitflow import factory
@@ -93,6 +91,12 @@ release_factory.serve()
 Standalone, `serve()` serves the ticket board itself in the browser — the same board as Circuitry's, served by the Python process:
 
 ![The factory board served by serve()](docs/assets/served-board.png)
+
+Alternatively, you can design in Circuitry Studio and it will generate
+the code: the factory canvas holds the plant as nodes — Intake, stations,
+the human gate, post-gate steps — two-way with the file above.
+
+![The release factory designed in Circuitry Studio](docs/assets/release-factory.png)
 
 `serve()` is the plant: claim, allocate, walk, gate — a batch parked at the gate never stops intake. `once()` is the one-batch CI form. Tune any station with `@station(role=...)`; roles are `plan`, `build`, `validate`, `review`, `security`, `visualqa`, `integrate`, `retro`, `deploy`, `release-pr`.
 

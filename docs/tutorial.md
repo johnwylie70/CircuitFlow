@@ -20,9 +20,9 @@ between intake and a human gate.
 
 ![The release factory drawn on a canvas — stations wired in a loop between intake and a human gate](assets/release-factory.png)
 
-You can design that workflow — and the whole setup — in Circuitry
-instead of by hand: create a factory doc in the editor, draw the nodes,
-and the generator writes exactly the file below; two-way, so editing in
+Alternatively, you can design in Circuitry Studio and it will generate
+the code: a factory doc in the editor holds the workflow as nodes, and
+the generator writes exactly the file below — two-way, so editing in
 the code editor moves the diagram and the other way round.
 
 ## 1. The whole setup in one look

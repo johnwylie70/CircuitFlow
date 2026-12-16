@@ -129,14 +129,7 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="
 <p>Open the same file in Circuitry Studio and it appears as a diagram
 beside the code — two-way editable: edit in the workflow editor or the
 code editor and the other view follows.</p>
-<h2 id="the-factory-designed-visually-running-as-code">The factory,
-designed visually, running as code</h2>
-<figure>
-<img src="assets/release-factory.png"
-alt="The release factory designed in Circuitry Studio" />
-<figcaption aria-hidden="true">The release factory designed in Circuitry
-Studio</figcaption>
-</figure>
+<h2 id="the-factory-is-plain-python">The factory is plain Python</h2>
 <div class="sourceCode" id="cb4"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> factory, station</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
@@ -170,6 +163,16 @@ alt="The factory board served by serve() in the browser" />
 <figcaption aria-hidden="true">The factory board served by serve() in
 the browser</figcaption>
 </figure>
+<p>Alternatively, you can design in Circuitry Studio and it will
+generate the code: the factory canvas holds the plant as nodes — Intake,
+stations, the human gate, post-gate steps — two-way with the file
+above.</p>
+<figure>
+<img src="assets/release-factory.png"
+alt="The release factory designed in Circuitry Studio" />
+<figcaption aria-hidden="true">The release factory designed in Circuitry
+Studio</figcaption>
+</figure>
 <h2 id="many-factories-one-estate">Many factories, one estate</h2>
 <p>One factory serves one team or platform. A company runs many —
 backend on a team server, iOS on a dev’s machine, QA outsourced — and
@@ -189,13 +192,16 @@ flows along those declarations. Backend’s API release hands off to the
 iOS and Android teams; a reviewer’s grant releases the sender’s work; QA
 pulls a slice from each team and returns verdicts. The enterprise
 divides the work; the peers carry it.</p>
-<p>Both the architecture and the pipelines are designed visually in
-Circuitry Studio and generated as plain Python: the Fleet canvas draws
-factories and the peer relationships between them (review grants,
-hand-offs, deploy targets), the factory canvas draws each pipeline —
-stations, gate, then-steps, and the fleet comm nodes (send for review,
-wait for factory, notify, hand off). The generated code is the contract
-in both directions: the writer emits it, the reader parses it back.</p>
+<p>The architecture and the pipelines are plain Python: the fleet
+declaration carries the peers and their relationships; each factory
+declaration carries its stations, gate and then-steps. Alternatively,
+you can design in Circuitry Studio and it will generate the code: the
+Fleet canvas draws factories and the peer relationships between them
+(review grants, hand-offs, deploy targets), the factory canvas draws
+each pipeline — stations, gate, then-steps, and the fleet comm nodes
+(send for review, wait for factory, notify, hand off). The generated
+code is the contract in both directions: the writer emits it, the reader
+parses it back.</p>
 <figure>
 <img src="assets/fleet-design.png"
 alt="The Fleet Manager Design page: the fleet graph with the configured flow and the review relationships in amber" />

@@ -54,9 +54,7 @@ Open the same file in Circuitry Studio and it appears as a diagram beside
 the code — two-way editable: edit in the workflow editor or the code
 editor and the other view follows.
 
-## The factory, designed visually, running as code
-
-![The release factory designed in Circuitry Studio](assets/release-factory.png)
+## The factory is plain Python
 
 ```python
 from circuitflow import factory, station
@@ -88,6 +86,12 @@ Standalone, `serve()` serves the ticket board itself in the browser — the same
 
 ![The factory board served by serve() in the browser](assets/served-board.png)
 
+Alternatively, you can design in Circuitry Studio and it will generate
+the code: the factory canvas holds the plant as nodes — Intake, stations,
+the human gate, post-gate steps — two-way with the file above.
+
+![The release factory designed in Circuitry Studio](assets/release-factory.png)
+
 ## Many factories, one estate
 
 One factory serves one team or platform. A company runs many — backend on
@@ -109,13 +113,16 @@ teams; a reviewer's grant releases the sender's work; QA pulls a slice
 from each team and returns verdicts. The enterprise divides the work;
 the peers carry it.
 
-Both the architecture and the pipelines are designed visually in
-Circuitry Studio and generated as plain Python: the Fleet canvas draws
-factories and the peer relationships between them (review grants,
-hand-offs, deploy targets), the factory canvas draws each pipeline — stations,
-gate, then-steps, and the fleet comm nodes (send for review, wait for
-factory, notify, hand off). The generated code is the contract in both
-directions: the writer emits it, the reader parses it back.
+The architecture and the pipelines are plain Python: the fleet
+declaration carries the peers and their relationships; each factory
+declaration carries its stations, gate and then-steps. Alternatively,
+you can design in Circuitry Studio and it will generate the code: the
+Fleet canvas draws factories and the peer relationships between them
+(review grants, hand-offs, deploy targets), the factory canvas draws
+each pipeline — stations, gate, then-steps, and the fleet comm nodes
+(send for review, wait for factory, notify, hand off). The generated
+code is the contract in both directions: the writer emits it, the
+reader parses it back.
 
 ![The Fleet Manager Design page: the fleet graph with the configured flow and the review relationships in amber](assets/fleet-design.png)
 
