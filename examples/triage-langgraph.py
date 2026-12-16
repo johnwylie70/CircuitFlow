@@ -1,12 +1,15 @@
-# triage-langgraph.py — the parser v1 ACCEPTANCE TARGET (plan §17f).
-# Opened untouched in Circuitry, this must project as:
+# triage-langgraph.py — a real LangGraph module that CircuitFlow and
+# Circuitry Studio can project into an editable flow.
+#
+# The projection shows:
 #   5 code nodes (named from the add_node literals), edges from the add_edge
 #   calls, a condition node whose branch labels come from route()'s literals
 #   ("notify" / "archive"), START/END mapped, module-level llm/store/@tool
-#   detected as ATTACHED context by usage, TicketState as flow metadata,
-#   function bodies as black boxes, compile() as a config chip.
-# This is a REAL LangGraph module: it runs (with deps), and CI's projection
-# test parses it and compares against the expected model above.
+#   detected as attached context by usage, TicketState as flow metadata,
+#   function bodies as black boxes, and compile() as a config chip.
+#
+# It runs against the LangGraph/dependency stack and is used by tests to
+# verify the projection against the model described above.
 from typing import TypedDict, Literal
 from langgraph.graph import StateGraph, START, END
 from langchain_openai import ChatOpenAI, OpenAIEmbeddings

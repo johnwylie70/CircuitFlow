@@ -96,17 +96,17 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a hr
 <code>models.probe()</code> for the exact model/effort names each CLI
 accepts).</p>
 <p>There are exactly two ways a workflow talks to a model here, and this
-page is one of them: <code>@agent</code> for a single step with a
-disposable context, and <code>@harness</code> (next page) for a working
-session — a standing brief, granted tools, several rounds of work.
-Everything conversational is one or the other, with whatever history you
-choose to hold. There is no third, chat-shaped link to learn.
-Underneath, both resolve the same bindings through
+page is one of them. <code>@agent</code> is a single step with a
+disposable context; <code>@harness</code> (next page) is a working
+session with a standing brief, granted tools, and several rounds of
+work. Everything conversational is one or the other, with whatever
+history you choose to hold. There is no third, chat-shaped link to
+learn. Underneath, both resolve the same bindings through
 <code>circuitflow.models</code>, which stays available for direct calls
 when you really do want raw messages out.</p>
 <ul>
-<li>The <strong>docstring is the prompt</strong> — or keep prompts as
-versioned files beside the step:
+<li>The <strong>docstring is the prompt</strong>. Keep prompts as
+versioned files beside the step with
 <code>@agent(model="fast", prompt_file="prompts/classify.md")</code>
 (resolved relative to the function’s file; precedence prompt_file &gt;
 <code>system=</code> &gt; docstring).</li>
@@ -169,9 +169,8 @@ loudly. Harnesses take the same idea at the tool seam:
 result before the model sees it.</p>
 <h2 id="sessions-and-memory">Sessions and memory</h2>
 <p>One <code>@agent</code> call is one session: its own context, nothing
-remembered from the last call (see the intro above). When a conversation
-must persist, hold it yourself — pass the history in, keep the
-reply:</p>
+remembered from the last call. When a conversation must persist, hold it
+yourself by passing the history in and keeping the reply:</p>
 <div class="sourceCode" id="cb5"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>history <span class="op">=</span> [{<span class="st">&quot;role&quot;</span>: <span class="st">&quot;user&quot;</span>, <span class="st">&quot;content&quot;</span>: <span class="st">&quot;I moved house.&quot;</span>}]</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>reply <span class="op">=</span> support(history)                 <span class="co"># your step returns the new text</span></span>
@@ -250,18 +249,18 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a hr
 <span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> bug_agent(<span class="bu">input</span>)</span>
 <span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> faq_agent(<span class="bu">input</span>)</span></code></pre></div>
 <ul>
-<li><strong>Direct call</strong> — a step hands its material to a
-specialist <code>@agent</code> (or <code>@proc</code>) and uses the
+<li><strong>Direct call:</strong> a step hands its material to a
+specialist <code>@agent</code> or <code>@proc</code> and uses the
 result. Argument passing is the dict you build; return values come back
 as that step’s coerced result.</li>
-<li><strong>Supervisor/router</strong> — one <code>@agent</code> returns
-a label, code branches. The routing decision stays readable (and
-resumable in a parked run) instead of hiding in a framework’s handoff
+<li><strong>Supervisor/router:</strong> one <code>@agent</code> returns
+a label, and code branches. The routing decision stays readable, and
+resumable in a parked run, instead of hiding in a framework’s handoff
 machinery.</li>
-<li><strong>Parallel team</strong> — <code>gather(...)</code>
-specialists and join their results, or let a <a
-href="factory.html">factory</a> run stations in parallel lanes over a
-board. That is the multi-agent pattern at plant scale.</li>
+<li><strong>Parallel team:</strong> <code>gather(...)</code> specialists
+and join their results, or let a <a href="factory.html">factory</a> run
+stations in parallel lanes over a board. That is the multi-agent pattern
+at plant scale.</li>
 </ul>
 <h2 id="knowledge">Knowledge</h2>
 <p>Attach stores and the agent can look things up:</p>
@@ -275,7 +274,7 @@ call tools, and the top passages are pre-fetched for models that cannot.
 See <a href="knowledge.html">Knowledge</a>.</p>
 <h2 id="procedures">Procedures</h2>
 <p>A function marked <code>@proc</code> in the same module becomes a
-<code>proc_&lt;name&gt;</code> tool automatically — the canvas’s
+<code>proc_&lt;name&gt;</code> tool automatically: the canvas’s
 procedure behaviour, with no registration step:</p>
 <div class="sourceCode" id="cb10"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> proc</span>
