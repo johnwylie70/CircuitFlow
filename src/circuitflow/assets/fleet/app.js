@@ -89,8 +89,42 @@
     return "other";
   }
 
+  /** The ticket's actual lane on its own board: derived state wins, then the
+   *  raw list key (provider lanes, custom lists, release lanes), so a
+   *  factory's strip can show the lanes it really carries. */
+  function rawLane(t) {
+    const st = String(t.state || "").toLowerCase();
+    if (DERIVED.includes(st)) return st;
+    const listed = String(t.list || "").toLowerCase();
+    if (listed) return listed;
+    if (t.kind === "spec") return "specs";
+    return "queued";
+  }
+
   function fmLaneState(lane) {
     return ["backlog", "specs", "queued"].includes(lane) ? "queued" : lane;
+  }
+
+  /** Short mode gloss for gesture affordances (tooltips). */
+  function modeShort(execution) {
+    return {
+      manned: "manned team — triage assignment",
+      autonomous: "autonomous — files to Backlog",
+      hybrid: "hybrid — humans hold Triage and the gate",
+      qa: "QA factory — verdicts route back",
+    }[String(execution || "")] || "factory";
+  }
+
+  /** What a move/assignment means for this factory's execution mode — the
+   *  drag semantics differ by mode, so say so where the gesture happens. */
+  function modeHint(execution) {
+    const hint = {
+      manned: "Manned team: moving work into their Triage assigns it to people; they acknowledge it on their board.",
+      autonomous: "Autonomous plant: filings land in Backlog and the plant claims on its own cadence.",
+      hybrid: "Hybrid: the plant claims Queued; humans hold Triage and the gate.",
+      qa: "QA factory: verdicts return as tickets; a failure routes to the origin's Triage and the epic.",
+    }[String(execution || "")];
+    return hint ? "<p class='faint' style='font-size:12px;margin:.2rem 0 0'>" + esc(hint) + "</p>" : "";
   }
 
   /* ---------- state ------------------------------------------------------ */
@@ -212,6 +246,7 @@
   const ROUTES = {
     "/": "overview", "/attention": "overview",
     "/board": "board",
+    "/design": "design",
     "/specs": "specs", "/master": "specs",
     "/releases": "releases",
     "/factories": "factories",
@@ -223,6 +258,7 @@
   const NAV = [
     { page: "overview", path: "/", label: "Overview" },
     { page: "board", path: "/board", label: "Board" },
+    { page: "design", path: "/design", label: "Design" },
     { page: "specs", path: "/specs", label: "Specs &amp; backlog" },
     { page: "releases", path: "/releases", label: "Releases" },
     { sep: true },
@@ -326,7 +362,7 @@
 
   /* ---------- views --------------------------------------------------------------- */
 
-  const VIEWS = { overview: vOverview, board: vBoard, specs: vSpecs, releases: vReleases,
+  const VIEWS = { overview: vOverview, board: vBoard, design: vDesign, specs: vSpecs, releases: vReleases,
                    factories: vFactories, messages: vMessages, activity: vActivity, keys: vKeys };
 
   function pageHead(title, sub) {
@@ -385,9 +421,17 @@
     return parts.join("");
   }
 
-  /* ----- Fleet map (hub-and-spoke SVG) ----- */
+  /* ----- Fleet graph (hub-and-spoke SVG; status map + Design view) ----- */
 
   function mapCard() {
+    return fleetSvg(false);
+  }
+
+  function designCard() {
+    return fleetSvg(true);
+  }
+
+  function fleetSvg(showDesign) {
     const facs = factories();
     if (!facs.length) {
       return "<p class='muted'>No factories yet — add one under <a href='/factories' data-nav>Factories</a> → Connections.</p>";
@@ -462,10 +506,43 @@
       const kc = KIND[kind] || ["#6366f1", "arr-indigo"];
       const hot = hotDown.has(dst.factory_ref);
       const p = pos[dst.factory_ref];
+      let label = kind;
+      if (showDesign) {
+        if (e.on) label += " on " + e.on;
+        const deploy = Array.isArray(e.deploy) ? e.deploy : (e.deploy ? [e.deploy] : []);
+        if (deploy.length) label += " → deploy " + deploy.join("/");
+      }
       parts.push(edgePath(hub[0] + 210, hub[1] + 34, p[0] - 4, p[1] + 34,
         "push" + (hot ? " hot" : ""), hot ? "#4ade80" : kc[0], hot ? "arr-green" : kc[1],
-        kind + (e.on ? " on " + e.on : ""), 36));
+        label, 36));
     });
+    // designed review relationships: sender parks, receiver grants on their
+    // review lane — drawn in Design view so the architecture reads at a glance
+    if (showDesign) {
+      facs.forEach(f => {
+        const rels = ((f.info || {}).relationships) || [];
+        rels.forEach(rel => {
+          if (String(rel.kind || "") !== "review") return;
+          const src = pos[f.factory_ref];
+          if (!src) return;
+          const peer = String(rel.peer || "");
+          const dstNode = peer === "fleet:manager" || peer === "manager" ? null : byShort[peer] || byShort[peer.split(":").pop()];
+          const dstPos = dstNode ? pos[dstNode.factory_ref] : null;
+          const x2 = dstPos ? dstPos[0] - 4 : hub[0] - 4;
+          const y2 = (dstPos ? dstPos[1] : hub[1]) + 34;
+          const fromRight = dstPos ? right.includes(dstNode) : true;
+          let label = "review";
+          if (rel.lane) label += " → " + rel.lane;
+          if (rel.on && rel.on !== "done") label += " on " + rel.on;
+          const deploy = Array.isArray(rel.deploy) ? rel.deploy : (rel.deploy ? [rel.deploy] : []);
+          if (deploy.length) label += " → deploy " + deploy.join("/");
+          parts.push(edgePath(
+            fromRight ? src[0] - 4 : src[0] + 214, src[1] + 34,
+            fromRight ? x2 + 218 : x2, y2,
+            "push", "#fbbf24", "arr-amber", label, fromRight ? 36 : -36));
+        });
+      });
+    }
 
     const node = (f, x, y, isHub) => {
       const st = isHub ? "hub" : (f.stale ? "stale" : ((f.info || {}).running ? "run" : "idle"));
@@ -500,6 +577,7 @@
       "<marker id='arr-purple' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='7' markerHeight='7' orient='auto-start-reverse'><path d='M0,0 L10,5 L0,10 z' fill='#c084fc'/></marker>" +
       "<marker id='arr-blue' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='7' markerHeight='7' orient='auto-start-reverse'><path d='M0,0 L10,5 L0,10 z' fill='#38bdf8'/></marker>" +
       "<marker id='arr-indigo' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='7' markerHeight='7' orient='auto-start-reverse'><path d='M0,0 L10,5 L0,10 z' fill='#6366f1'/></marker>" +
+      "<marker id='arr-amber' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='7' markerHeight='7' orient='auto-start-reverse'><path d='M0,0 L10,5 L0,10 z' fill='#fbbf24'/></marker>" +
       "<linearGradient id='fg-hub' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#06b6d4'/><stop offset='1' stop-color='#c084fc'/></linearGradient>" +
       defs + "</defs>" + parts.join("") + "</svg>" +
       "<div class='mapzoom'>" +
@@ -510,8 +588,27 @@
       "<p class='maplegend'><span class='sw' style='border-color:#4b4e6d;border-top-style:dashed'></span>events up" +
       "<span class='sw' style='border-color:#c084fc'></span>hands-off" +
       "<span class='sw' style='border-color:#38bdf8'></span>notifies" +
+      (showDesign ? "<span class='sw' style='border-color:#fbbf24'></span>review (grant releases)" : "") +
       "&nbsp;·&nbsp; animated edge = activity in the last 2 minutes &nbsp;·&nbsp; " +
       "<span style='color:#4ade80'>●</span> running <span style='color:#fbbf24'>●</span> idle <span style='color:#f87171'>●</span> offline</p>";
+  }
+
+  function vDesign() {
+    const pending = (S.reviews || []).filter(r => r.status === "pending");
+    const rows = pending.map(r =>
+      "<div class='attrow static'><span class='fbadge' style='background:" + colorFor(r.sender_ref) + "'>" +
+      esc(shortRef(r.sender_ref)) + "</span>" +
+      "<span class='ttl'>parks <b>" + esc(r.origin_ticket_id) + "</b> awaiting " + esc(shortRef(r.receiver_ref)) +
+      " · lane " + esc(r.lane) +
+      ((r.deploy || []).length ? " · deploy " + esc(r.deploy.join("/")) : "") + "</span>" +
+      "<span class='when'>" + esc(ago(r.created_at)) + "</span></div>").join("");
+    return pageHead("Design",
+        "The fleet as designed: factories, the manager hub, the configured flow and the declared " +
+        "review relationships. A review edge parks a ticket on the sender until the receiver grants " +
+        "done on their review lane; deploy tags say where releases travel.") +
+      "<div class='card'><h2>Fleet design</h2>" + designCard() + "</div>" +
+      "<div class='card'><h2>Awaiting a grant <span class='cnt stagepill'>" + pending.length + "</span></h2>" +
+      (rows || "<p class='muted'>No review requests are waiting on a grant.</p>") + "</div>";
   }
 
   function mapZoomApply() {
@@ -535,7 +632,8 @@
     }
     const routeTargets = facs.map(f =>
       "<span class='route-target' data-drop='" + esc(JSON.stringify({ kind: "route", target: f.factory_ref })) +
-      "' title='Drop a card here to route it to " + esc(shortRef(f.factory_ref)) + "'>" +
+      "' title='Drop a card here to route it to " + esc(shortRef(f.factory_ref)) + " (" +
+      esc(modeShort(f.execution)) + ")'>" +
       "<span class='statedot' style='background:" + colorFor(f.factory_ref) + "'></span>" +
       esc(f.name || shortRef(f.factory_ref)) + "</span>").join("");
 
@@ -582,6 +680,7 @@
       "<div class='ttl'>" + (t.important ? "<span class='star'>★ </span>" : "") + esc(t.title || t.id) + "</div>" +
       "<div class='meta'><span class='fbadge' style='background:" + color + "'>" + esc(shortRef(f.factory_ref)) + "</span>" +
       "<span>" + esc(t.id) + "</span>" +
+      (ticketLane(t) === "other" && t.list ? "<span class='modebadge'>" + esc(String(t.list)) + "</span>" : "") +
       ((t.labels || []).length ? "<span>" + esc((t.labels || []).join(", ")) + "</span>" : "") +
       "</div></div>";
   }
@@ -790,21 +889,36 @@
       const base = String((f.info || {}).board_url || f.base_url || "").replace(/\/$/, "");
       const byLane = {};
       (f.tickets || []).forEach(t => {
-        const l = ticketLane(t);
+        const l = rawLane(t);
         (byLane[l] = byLane[l] || []).push(t);
       });
-      const strip = LANES.map(l => {
-        const list = byLane[l.key] || [];
-        const shown = ui.expanded["f:" + f.factory_ref + ":" + l.key] ? list : list.slice(0, 3);
+      // The factory's REAL lanes: canonical lifecycle first, then whatever
+      // else this board carries (provider lanes, custom lists, release
+      // lanes from lane shapes — including the configured-but-empty ones,
+      // which ride the descriptor's lanes list) — so GitHub/Jira/release
+      // work is visible even before anything sits in it.
+      const infoLanes = Array.isArray((f.info || {}).lanes) ? f.info.lanes.map(String) : [];
+      const extras = [];
+      const pushLane = (k) => {
+        const key = String(k || "").toLowerCase();
+        if (key && !extras.includes(key) && !LANES.some(l => l.key === key)) extras.push(key);
+      };
+      Object.keys(byLane).sort().forEach(pushLane);
+      infoLanes.forEach(pushLane);
+      const strip = LANES.map(l => l.key).concat(extras).map(key => {
+        const list = byLane[key] || [];
+        const canonical = LANES.some(l => l.key === key);
+        const label = (LANES.find(l => l.key === key) || {}).label || key;
+        const shown = ui.expanded["f:" + f.factory_ref + ":" + key] ? list : list.slice(0, 3);
         const chips = shown.map(t =>
           "<a class='tcard' href='#' data-act='open-ticket' data-kind='ticket' data-factory='" + esc(f.factory_ref) +
           "' data-ticket='" + esc(t.id) + "' data-nodrag='1' style='border-left-color:" + color +
           ";display:block;text-decoration:none;cursor:pointer'>" +
           (t.important ? "<span class='star'>★ </span>" : "") + esc(t.title || t.id) + "</a>").join("");
         const more = list.length > shown.length
-          ? "<button type='button' class='more' data-act='expand-lane' data-key='f:" + esc(f.factory_ref) + ":" + esc(l.key) + "'>+" +
+          ? "<button type='button' class='more' data-act='expand-lane' data-key='f:" + esc(f.factory_ref) + ":" + esc(key) + "'>+" +
             (list.length - shown.length) + " more…</button>" : "";
-        return "<div class='lane" + (list.length ? "" : " is-empty") + "'><div class='lane-h'>" + esc(l.label) +
+        return "<div class='lane" + (list.length ? "" : (canonical ? " is-empty" : "")) + "'><div class='lane-h'>" + esc(label) +
           " <span class='cnt'>" + list.length + "</span></div>" + (chips + more || "<div class='empty-lane'>—</div>") + "</div>";
       }).join("");
       const preview = base
@@ -1024,6 +1138,10 @@
       "</div>").join("");
     const laneOptions = LANES.filter(l => l.key !== "shipped" && l.key !== "other").map(l =>
       "<option value='" + l.key + "'" + (l.key === lane ? " selected" : "") + ">" + esc(l.label) + "</option>").join("");
+    const realLane = rawLane(t);
+    const realOption = LANES.some(l => l.key === realLane) ? "" :
+      "<option value='" + esc(realLane) + "'" + (realLane === lane ? " selected" : "") + ">" + esc(realLane) + " (this board)</option>";
+    const laneOptionsAll = laneOptions + realOption;
     const routeOptions = factories().filter(x => x.factory_ref !== ref).map(x =>
       "<option value='" + esc(x.factory_ref) + "'>" + esc(x.name || shortRef(x.factory_ref)) + "</option>").join("");
 
@@ -1032,6 +1150,7 @@
       "<div class='dmeta'><span class='fbadge' style='background:" + color + "'>" + esc(shortRef(ref)) + "</span>" +
       "<span>" + esc(t.id) + "</span><span class='modebadge'>" + esc(lane) + "</span>" +
       (f && f.stale ? "<span class='bad'>factory offline</span>" : "") + "</div>" +
+      modeHint((f || {}).execution) +
 
       "<div class='dsec'><div class='lbl'>Title</div>" +
       "<form data-form='drawer-update' data-factory='" + esc(ref) + "' data-ticket='" + esc(t.id) + "'>" +
@@ -1045,8 +1164,10 @@
       "<form data-form='drawer-move' class='inlineform'>" +
       "<input type='hidden' name='factory_ref' value='" + esc(ref) + "'>" +
       "<input type='hidden' name='ticket_id' value='" + esc(t.id) + "'>" +
-      "<select name='lane'>" + laneOptions + "</select>" +
+      "<select name='lane'>" + laneOptionsAll + "</select>" +
       "<button type='submit' class='btn ghost sm'>Move…</button>" +
+      "<button type='button' class='btn ghost sm' data-act='drawer-pin' data-factory='" + esc(ref) +
+      "' data-ticket='" + esc(t.id) + "'>Pin to top</button>" +
       "<button type='button' class='btn ghost sm' data-act='drawer-flag' data-factory='" + esc(ref) +
       "' data-ticket='" + esc(t.id) + "' data-important='" + (t.important ? "true" : "false") + "'>" +
       (t.important ? "Unflag" : "★ Flag") + "</button>" +
@@ -1176,6 +1297,9 @@
         break;
       case "drawer-queue":
         sendAction(d.factory, d.ticket, "ticket.move", MOVE.queued, "Moved to Queued");
+        break;
+      case "drawer-pin":
+        sendAction(d.factory, d.ticket, "ticket.reorder", { pin_to_top: true }, "Pinned to the top of its lane");
         break;
       case "fm-advance": {
         e.stopPropagation();
@@ -1346,9 +1470,10 @@
     if (kind === "drawer-move") {
       const lane = get("lane");
       if (lane === "shipped" || lane === "other") return;
-      const payload = MOVE[lane];
-      if (!payload) return;
-      sendAction(form.dataset.factory, get("ticket_id"), "ticket.move", payload,
+      // Canonical lanes carry their move payload; a factory's own extra
+      // lane (provider / custom / release) moves by its raw name.
+      const payload = MOVE[lane] || { to_list: lane, to_state: "queued" };
+      sendAction(get("factory_ref"), get("ticket_id"), "ticket.move", payload,
         "Move requested — the factory applies it on next contact");
       return;
     }

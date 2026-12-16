@@ -860,7 +860,13 @@ class FleetManager:
         notes = str((origin_ticket or {}).get("notes") or "")
         known = {f["factory_ref"] for f in self.store.list_factories()}
         if peer == MANAGER_REF or peer not in known:
-            lane = lane or "review:%s" % sender_ref.split(":")[-1]
+            declared = ""
+            for rel in ((sender.get("snapshot") or {}).get("info") or {}).get("relationships") or []:
+                if (rel.get("kind") == "review"
+                        and normalise_peer(rel.get("peer")) == MANAGER_REF and rel.get("lane")):
+                    declared = str(rel["lane"])
+                    break
+            lane = lane or declared or "review:%s" % sender_ref.split(":")[-1]
             ticket = self.store.create_board_ticket(
                 title, "ticket", lane,
                 "Sent for review by %s (ticket %s)." % (sender_ref, origin),

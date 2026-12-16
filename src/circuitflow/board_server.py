@@ -1563,18 +1563,27 @@ class BoardServer:
         effective_url = url or self.url
         if self._fleet_descriptor_provider is not None:
             try:
-                return dict(self._fleet_descriptor_provider(effective_url))
+                info = dict(self._fleet_descriptor_provider(effective_url))
             except TypeError:
-                return dict(self._fleet_descriptor_provider())
-        config = self.fleet_config or normalise_fleet_config({}, self.display_name())
-        paused = False
-        if self.is_paused is not None:
-            try:
-                paused = bool(self.is_paused())
-            except Exception:
-                paused = False
-        return fleet_info(self.board, config, running=self._httpd is not None,
-                          paused=paused, url=effective_url, version=_version)
+                info = dict(self._fleet_descriptor_provider())
+        else:
+            config = self.fleet_config or normalise_fleet_config({}, self.display_name())
+            paused = False
+            if self.is_paused is not None:
+                try:
+                    paused = bool(self.is_paused())
+                except Exception:
+                    paused = False
+            info = fleet_info(self.board, config, running=self._httpd is not None,
+                              paused=paused, url=effective_url, version=_version)
+        # The board's configured lanes (custom lists: release lanes, provider
+        # shelves) ride the descriptor so the Fleet Manager can show a
+        # factory's real lanes, including the empty ones.
+        try:
+            info["lanes"] = self.config.custom_lists()
+        except Exception:
+            pass
+        return info
 
     def fleet_events_since(self, since: int = 0, limit: int = 500) -> Dict[str, Any]:
         if self._fleet_events is not None:
