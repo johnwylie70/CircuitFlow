@@ -96,6 +96,18 @@ Standalone, `serve()` serves the ticket board itself in the browser — the same
 
 `serve()` is the plant: claim, allocate, walk, gate — a batch parked at the gate never stops intake. `once()` is the one-batch CI form. Tune any station with `@station(role=...)`; roles are `plan`, `build`, `validate`, `review`, `security`, `visualqa`, `integrate`, `retro`, `deploy`, `release-pr`.
 
+## Many factories, one estate
+
+One factory per team or platform; the **Fleet Manager** looks after the
+estate — the lead's or manager's dashboard for health, attention, the
+cross-factory board and the approvals. Teams are manned, autonomous,
+hybrid, or QA-only (testers with their own board); **peers** connect the
+factories so work flows between teams — a backend release hands off to
+iOS and Android, a reviewer's grant releases, QA returns verdicts. Design
+the architecture (Fleet canvas) and each pipeline (factory canvas) in
+Circuitry Studio; CircuitFlow generates the Python, and the generated
+code reads back into the canvas. See [docs/fleet.md](docs/fleet.md).
+
 ## It runs on its own
 
 The decorators are real runtime objects, and the core is standard-library only — a generated file runs anywhere Python does: your laptop, a server, a container. The file names the *role* of each integration; a `CONFIG` block at the top names the engine underneath it:

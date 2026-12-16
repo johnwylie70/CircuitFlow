@@ -81,12 +81,12 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <h1 id="circuitflow-docs">CircuitFlow docs</h1>
 <p><strong>CircuitFlow</strong> is an agentic orchestration library for
 Python for building AI harnesses for coding pipelines or business
-process automation. Design Factories with a ticket mamagement system or
+process automation. Design Factories with a ticket management system or
 integrate with Jira or Github to automate fixes or implement features
-and have a pipeline that check the work and ensures security and
+and have a pipeline that checks the work and ensures security and
 compliance is done on all work before a human review stage pending
 release.</p>
-<p>You can also visuallly design, debug and test workflows and factories
+<p>You can also visually design, debug and test workflows and factories
 in Circuitry Studio if you prefer and it generates the code too.</p>
 <div class="sourceCode" id="cb1"><pre
 class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow</span></code></pre></div>
@@ -170,6 +170,41 @@ alt="The factory board served by serve() in the browser" />
 <figcaption aria-hidden="true">The factory board served by serve() in
 the browser</figcaption>
 </figure>
+<h2 id="many-factories-one-estate">Many factories, one estate</h2>
+<p>One factory serves one team or platform. A company runs many —
+backend on a team server, iOS on a dev’s machine, QA outsourced — and
+the <strong>Fleet Manager</strong> looks after the estate: the project
+lead’s or manager’s dashboard for health, attention, the cross-factory
+board and the approvals, coordinating teams without opening each
+board.</p>
+<p>Factories come in postures: <strong>manned</strong> (humans man the
+plan/build/ validate/review stations), <strong>autonomous</strong> (the
+plant claims and walks its own backlog), <strong>hybrid</strong> (the
+plant claims Queued; humans hold Triage and the gate), or
+<strong>QA-only</strong> — testers with their own board, taking slices
+and sending verdicts back.</p>
+<p>What connects them is <strong>peers</strong>: each factory declares
+the factories — and the Fleet Manager — it collaborates with, and work
+flows along those declarations. Backend’s API release hands off to the
+iOS and Android teams; a reviewer’s grant releases the sender’s work; QA
+pulls a slice from each team and returns verdicts. The enterprise
+divides the work; the peers carry it.</p>
+<p>Both the architecture and the pipelines are designed visually in
+Circuitry Studio and generated as plain Python: the Fleet canvas draws
+factories and the typed flow between them (triggers, deploy targets,
+review relationships), the factory canvas draws each pipeline —
+stations, gate, then-steps, and the fleet comm nodes (send for review,
+wait for factory, notify, hand off). The generated code is the contract
+in both directions: the writer emits it, the reader parses it back.</p>
+<figure>
+<img src="assets/fleet-design.png"
+alt="The Fleet Manager Design page: the fleet graph with the configured flow and the review relationships in amber" />
+<figcaption aria-hidden="true">The Fleet Manager Design page: the fleet
+graph with the configured flow and the review relationships in
+amber</figcaption>
+</figure>
+<p>Start with <a href="fleet.html">Fleet Manager</a> and <a
+href="fleet-design.html">Fleet design &amp; SDLC</a>.</p>
 <h2 id="install">Install</h2>
 <p>Python 3.9 or newer. The core library is standard-library only — this
 is the whole install for flows, agents, the harness and factories:</p>
@@ -215,6 +250,11 @@ progress → review → approved/shipped, and triage when it can’t be
 resolved</li>
 <li><a href="issues.html">Issues</a> — Jira and GitHub tracking:
 connecting, credentials, and the mirror lanes</li>
+<li><a href="fleet.html">Fleet Manager</a> — many factories, one estate:
+the manager’s dashboard, peers and reviews, the Design page, keys and
+policy</li>
+<li><a href="fleet-design.html">Fleet design &amp; SDLC</a> — epics,
+release trains, QA gates: how the programme is designed and divided</li>
 </ul>
 <h2 id="agents-and-workflows">Agents and workflows</h2>
 <p>Build the agents and workflows the factory — and everything else — is

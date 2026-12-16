@@ -1,8 +1,8 @@
 # CircuitFlow docs
 
-**CircuitFlow** is an agentic orchestration library for Python for building AI harnesses for coding pipelines or business process automation. Design Factories with a ticket mamagement system or integrate with Jira or Github to automate fixes or implement features and have a pipeline that check the work and ensures security and compliance is done on all work before a human review stage pending release.
+**CircuitFlow** is an agentic orchestration library for Python for building AI harnesses for coding pipelines or business process automation. Design Factories with a ticket management system or integrate with Jira or Github to automate fixes or implement features and have a pipeline that checks the work and ensures security and compliance is done on all work before a human review stage pending release.
 
-You can also visuallly design, debug and test workflows and factories in Circuitry Studio if you prefer and it generates the code too.
+You can also visually design, debug and test workflows and factories in Circuitry Studio if you prefer and it generates the code too.
 
 ```bash
 pip install circuitflow
@@ -88,6 +88,39 @@ Standalone, `serve()` serves the ticket board itself in the browser — the same
 
 ![The factory board served by serve() in the browser](assets/served-board.png)
 
+## Many factories, one estate
+
+One factory serves one team or platform. A company runs many — backend on
+a team server, iOS on a dev's machine, QA outsourced — and the **Fleet
+Manager** looks after the estate: the project lead's or manager's
+dashboard for health, attention, the cross-factory board and the
+approvals, coordinating teams without opening each board.
+
+Factories come in postures: **manned** (humans man the plan/build/
+validate/review stations), **autonomous** (the plant claims and walks its
+own backlog), **hybrid** (the plant claims Queued; humans hold Triage and
+the gate), or **QA-only** — testers with their own board, taking slices
+and sending verdicts back.
+
+What connects them is **peers**: each factory declares the factories —
+and the Fleet Manager — it collaborates with, and work flows along those
+declarations. Backend's API release hands off to the iOS and Android
+teams; a reviewer's grant releases the sender's work; QA pulls a slice
+from each team and returns verdicts. The enterprise divides the work;
+the peers carry it.
+
+Both the architecture and the pipelines are designed visually in
+Circuitry Studio and generated as plain Python: the Fleet canvas draws
+factories and the typed flow between them (triggers, deploy targets,
+review relationships), the factory canvas draws each pipeline — stations,
+gate, then-steps, and the fleet comm nodes (send for review, wait for
+factory, notify, hand off). The generated code is the contract in both
+directions: the writer emits it, the reader parses it back.
+
+![The Fleet Manager Design page: the fleet graph with the configured flow and the review relationships in amber](assets/fleet-design.png)
+
+Start with [Fleet Manager](fleet.md) and [Fleet design & SDLC](fleet-design.md).
+
 ## Install
 
 Python 3.9 or newer. The core library is standard-library only — this is
@@ -138,6 +171,10 @@ stations that plan/build/validate/review, and a human gate before release.
   approved/shipped, and triage when it can't be resolved
 - [Issues](issues.md) — Jira and GitHub tracking: connecting, credentials,
   and the mirror lanes
+- [Fleet Manager](fleet.md) — many factories, one estate: the manager's
+  dashboard, peers and reviews, the Design page, keys and policy
+- [Fleet design & SDLC](fleet-design.md) — epics, release trains, QA
+  gates: how the programme is designed and divided
 
 ## Agents and workflows
 

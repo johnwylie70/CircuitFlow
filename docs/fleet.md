@@ -13,7 +13,17 @@ Head Office          ← the Fleet Manager: oversight, keys, flow
 └─ Fleet             ← factories for one system or department
    └─ Factory        ← one plant, one board (its own server)
       └─ Work Manager
+
+Factory ──peers──> Factory ──peers──> …   ← sideways: handoffs, reviews, notifies
 ```
+
+Factories also connect sideways: **peers** — the other factories, and the
+Fleet Manager itself, that a team collaborates with. Peers are how an
+enterprise divides the work across factory teams: backend hands its API
+release to the iOS and Android teams, a reviewer's grant releases the
+sender's work, QA pulls slices and returns verdicts. The Fleet Manager
+watches those peer connections, routes them and gates them; it never
+replaces them.
 
 ## Roles
 
@@ -157,6 +167,17 @@ everything downstream of it:
   designed to send it — staging, main, CI — never somewhere else.
 - The **Design** page draws all of it: the configured flow, the review
   relationships in amber, and the grants still waiting.
+
+### Dividing work across teams
+
+The enterprise divides the work; the peers carry it. A backend developer
+modded the API and is done: the factory's *Send for review* (or hand-off)
+node moves the work along the peer declaration — straight to the iOS and
+Android teams' review lanes, or to the Fleet Manager, who routes it to
+the tester and, on the verdict, back. Each artifact lands in the lane the
+receiver declared for it; each team acknowledges on its own board; each
+grant releases the sender's next step. No team waits on a meeting, and no
+work moves silently: every hop is on a trail.
 
 ## Coordinating people and machines
 

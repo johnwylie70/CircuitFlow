@@ -21,6 +21,11 @@ super-factory above them: it has its own board (Specs & backlog), its own
 flow, and one job — coordinating factories that deliver *one product over
 many releases*.
 
+Factories connect sideways as **peers** — the declared relationships
+(hand-off, review, notify, file) that make division of labor real: a
+dev's done work travels a peer edge onto another team's board lane, and
+the Design page is where an architect sees the division.
+
 Three organisational objects sit above the lanes:
 
 | Object | What it is | Owned by |
