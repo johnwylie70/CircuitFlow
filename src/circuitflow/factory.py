@@ -1005,6 +1005,7 @@ class Factory:
         spec_split_brief_file: Optional[str] = None,
         config: Optional[Dict[str, Any]] = None,
         fleet: Optional[Dict[str, Any]] = None,
+        triggers: Optional[List[Dict[str, Any]]] = None,
     ) -> None:
         # Every config-panel field has a code equivalent here (the declaration
         # defaults); board-edited config in the project overrides operational
@@ -1039,6 +1040,10 @@ class Factory:
         self.station_trace = station_trace
         self.show_token_usage = show_token_usage
         self.lane_names = lane_names
+        # Lane-transition triggers (the RECEIVE half of the node vocabulary):
+        # a ticket arriving in / moving into one of these lanes is work for
+        # this factory — the canvas's Listen nodes declare them.
+        self._triggers = [t for t in (triggers or []) if isinstance(t, dict)]
         self.github = github
         self.jira = jira
         self.splitter = splitter
@@ -2506,6 +2511,43 @@ class Factory:
                 if isinstance(feature, dict):
                     feature["lands_as"] = lands
         elif not plan:
+            pass  # an empty ready set still leaves the triggers a chance
+        # LANE-TRANSITION TRIGGERS (the RECEIVE half of the node vocabulary):
+        # a ticket arriving in / moving into a trigger lane is work for this
+        # factory — the arrival IS the trigger, so it claims directly (no
+        # queue status, no manager grouping). A ticket that leaves the lane
+        # clears its stamp, so moving back in fires again: arrival and
+        # move-into are one mechanism (owner, 2026-12-16).
+        if self._triggers and len(plan) < free_lanes:
+            taken = {str(p["ticket_id"]) for p in plan}
+            for trig in self._triggers:
+                lane = str(trig.get("lane") or "")
+                if not lane:
+                    continue
+                for t in board.list():
+                    if len(plan) >= free_lanes:
+                        break
+                    tid = str(t.get("id") or "")
+                    if t.get("list") != lane:
+                        if t.get("triggered") == lane:
+                            try:
+                                board.update(tid, triggered=None)
+                            except Exception:
+                                pass
+                        continue
+                    if tid in taken or t.get("triggered") == lane or t.get("state") == "done":
+                        continue
+                    if not self._cross_deps_met(t):
+                        continue
+                    taken.add(tid)
+                    try:
+                        board.update(tid, triggered=lane)
+                    except Exception:
+                        pass
+                    plan.append({"ticket_id": tid, "lane": len(plan),
+                                 "feature": {"id": tid, "members": [tid], "order": len(plan),
+                                             "reason": "lane trigger %s" % lane}})
+        if not plan:
             return []
         batch: List[Dict[str, Any]] = []
         for assignment in plan:
@@ -2960,6 +3002,7 @@ def factory(
     spec_split_brief_file: Optional[str] = None,
     config: Optional[Dict[str, Any]] = None,
     fleet: Optional[Dict[str, Any]] = None,
+    triggers: Optional[List[Dict[str, Any]]] = None,
 ) -> Any:
     """Declare a plant (shortform), or decorate a lane subflow (longform).
 
@@ -2991,6 +3034,7 @@ def factory(
             station_trace=station_trace, show_token_usage=show_token_usage, lane_names=lane_names,
             github=github, jira=jira, splitter=splitter,
             spec_split_brief_file=spec_split_brief_file, config=config, fleet=fleet,
+            triggers=triggers,
         )
 
     # Decorator use (`@factory(board=...)` over a lane body) has neither a

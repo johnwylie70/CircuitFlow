@@ -145,6 +145,50 @@ def test_move_to_lane_station_signals_route_and_refuses_an_empty_lane():
     assert refused["exit"] == "give_up"
 
 
+def test_lane_trigger_claims_a_ticket_arriving_in_the_lane():
+    # The RECEIVE half: a ticket filed into a trigger lane is work for this
+    # factory — the claim loop fires on lane arrival, no queue status needed.
+    board = MemoryBoard()
+    walked = []
+
+    def build(work):
+        walked.append(work.get("id"))
+        return {"exit": "complete"}
+
+    plant = factory(board=board, project=".", queue=QUEUE, lanes=1,
+                    pipeline=[fake("build", build)],
+                    triggers=[{"lane": "Backlog"}])
+    board.add({"id": "F1", "title": "Filed by the fleet", "list": "Backlog",
+               "status": "Backlog", "labels": []})
+    report = plant.once()
+    assert walked == ["F1"]
+    assert report["tickets"] == {"F1": "done"}
+
+
+def test_lane_trigger_refires_when_a_ticket_moves_back_into_the_lane():
+    # Arrival and move-into are one mechanism: leaving the lane clears the
+    # stamp, so a return fires the proc again.
+    board = MemoryBoard()
+    walked = []
+
+    def build(work):
+        walked.append(work.get("id"))
+        return {"exit": "complete"}
+
+    plant = factory(board=board, project=".", queue=QUEUE, lanes=1,
+                    pipeline=[fake("build", build)],
+                    triggers=[{"lane": "QA"}])
+    board.add({"id": "F1", "title": "x", "list": "QA", "status": "QA", "labels": []})
+    plant.once()
+    assert walked == ["F1"]
+    board.move("F1", state="queued", to_list="Queued")
+    plant.once()
+    assert board.get("F1").get("triggered") is None  # the stamp cleared on leaving
+    board.move("F1", state="queued", to_list="QA")
+    plant.once()
+    assert walked == ["F1", "F1"]  # moving back in fired it again
+
+
 def test_station_docstring_is_the_extra_instruction(tmp_path):
     model = ScriptedModel(
         Reply(text="", tool_calls=[ToolCall(id="c1", name="complete", arguments={"summary": "ok"})])
