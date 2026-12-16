@@ -938,6 +938,7 @@
     ["inbox:receive", "accept hands-off filings into Backlog"],
     ["ticket.flag", "let the manager flag tickets"],
     ["ticket.reorder", "let the manager reorder tickets"],
+    ["ticket.move", "let the manager move tickets between lanes (Queued still needs ticket.queue)"],
     ["ticket.comment", "let the manager comment on tickets"],
     ["ticket.queue", "let the manager move work into Queued (off by default)"],
   ];
@@ -969,7 +970,7 @@
       "<div class='lbl' style='font-size:12px;color:var(--muted);margin-top:.4rem'>Scopes</div>" +
       "<div class='scopegrid'>" + SCOPES.map(s =>
         "<label title='" + esc(s[1]) + "'><input type='checkbox' name='scope' value='" + esc(s[0]) + "'" +
-        (["events:write", "tickets:read", "inbox:receive"].includes(s[0]) ? " checked" : "") + "> " + esc(s[0]) + "</label>").join("") +
+        (["events:write", "tickets:read", "inbox:receive", "ticket.move"].includes(s[0]) ? " checked" : "") + "> " + esc(s[0]) + "</label>").join("") +
       "</div>" +
       "<button type='submit'>Issue key</button></form>" +
       "<div id='issuedKey'></div></div>" +

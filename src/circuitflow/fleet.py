@@ -43,15 +43,106 @@ EXECUTIONS = ("autonomous", "manned", "hybrid", "qa")
 _EXECUTION_ALIASES = {"unmanned": "autonomous", "machine": "autonomous",
                       "human": "manned", "team": "manned", "test": "qa", "testing": "qa"}
 
+#: What a factory does with work it sends to a peer. ``review`` parks the
+#: sender's ticket until the receiver grants it done on their review lane;
+#: the others file or announce. ``fleet:manager`` is the reserved peer ref
+#: for the Fleet Manager itself (the enterprise approval gate).
+RELATIONSHIP_KINDS = ("review", "handoff", "notify", "file")
+MANAGER_REF = "fleet:manager"
+_MANAGER_ALIASES = {"manager", "fleet", "fleet:manager", "head-office", "head office"}
+
+
+def normalise_peer(peer: Any) -> str:
+    """One peer reference: short ids gain the circuitflow namespace; the
+    manager's aliases collapse to the reserved ``fleet:manager`` ref."""
+    ref = str(peer if isinstance(peer, str) else
+              (peer.get("ref") or peer.get("id") or peer.get("peer") or ""))
+    low = ref.strip().lower()
+    if low in _MANAGER_ALIASES:
+        return MANAGER_REF
+    if not ref:
+        return ""
+    return ref if ":" in ref else "circuitflow:%s" % ref
+
+
+def normalise_relationships(entries: Any) -> List[Dict[str, Any]]:
+    """Declared inter-factory relationships, the well-known shape every
+    dialect emits: ``{peer, kind, on?, lane?, deploy?}``.
+
+    - ``peer``   who receives (factory ref or ``fleet:manager``);
+    - ``kind``   review | handoff | notify | file;
+    - ``on``     the sender event that triggers it (review defaults to
+      ``done`` — the pass parks until the receiver grants);
+    - ``lane``   the receiver-side lane name the artifact lands in
+      (review relationships seed a board lane with this name);
+    - ``deploy`` deploy targets this relationship's releases travel to,
+      overriding the sender factory's own ``deploy`` default.
+    """
+    out: List[Dict[str, Any]] = []
+    for raw in (entries or []):
+        if isinstance(raw, str):
+            raw = {"peer": raw}
+        if not isinstance(raw, dict):
+            continue
+        peer = normalise_peer(raw.get("peer") or raw.get("ref") or raw.get("id"))
+        if not peer:
+            continue
+        kind = str(raw.get("kind") or "review").lower()
+        if kind not in RELATIONSHIP_KINDS:
+            kind = "review"
+        rel: Dict[str, Any] = {"peer": peer, "kind": kind,
+                               "on": str(raw.get("on") or ("done" if kind == "review" else ""))}
+        if raw.get("lane"):
+            rel["lane"] = str(raw["lane"])
+        deploy = raw.get("deploy")
+        if isinstance(deploy, str):
+            deploy = [deploy]
+        if isinstance(deploy, list) and deploy:
+            rel["deploy"] = [str(d) for d in deploy if str(d).strip()]
+        out.append(rel)
+    return out
+
+
+def review_lane_name(receiver: Optional[Dict[str, Any]], sender_ref: str) -> str:
+    """The receiver-side lane a review from ``sender_ref`` lands in: the
+    receiver's declared lane for that peer, else a named-by-sender lane."""
+    for rel in (receiver or {}).get("relationships") or []:
+        if rel.get("kind") == "review" and normalise_peer(rel.get("peer")) == normalise_peer(sender_ref):
+            if rel.get("lane"):
+                return str(rel["lane"])
+    return "Review from %s" % str(sender_ref).split(":")[-1]
+
+
+def resolve_deploy_targets(fleet_config: Optional[Dict[str, Any]],
+                           ticket: Optional[Dict[str, Any]] = None) -> List[str]:
+    """Where this factory's releases push: a per-ticket override carried on
+    the filed ticket's fleet metadata (an edge-level ``deploy`` from the
+    designed flow) wins over the factory's own ``deploy`` default."""
+    prov = (ticket or {}).get("fleet") if isinstance((ticket or {}).get("fleet"), dict) else {}
+    override = prov.get("deploy")
+    if isinstance(override, str):
+        override = [override]
+    if isinstance(override, list) and override:
+        return [str(d) for d in override if str(d).strip()]
+    cfg = fleet_config or {}
+    deploy = cfg.get("deploy")
+    if isinstance(deploy, str):
+        deploy = [deploy]
+    return [str(d) for d in (deploy or []) if str(d).strip()]
+
 #: Scopes a factory key is issued with by default. `ticket.queue` is
 #: deliberately absent: moving work into Queued (which an autonomous
-#: plant will claim) is opt-in per factory.
+#: plant will claim) is opt-in per factory. `ticket.move` is present:
+#: ordinary lane moves (Triage, Backlog, the gates, the grant's done)
+#: are normal manager operations — only the Queued entry needs a grant.
 DEFAULT_SCOPES = ("events:write", "tickets:read", "inbox:receive",
-                  "ticket.comment", "ticket.flag", "ticket.reorder")
+                  "ticket.comment", "ticket.flag", "ticket.reorder",
+                  "ticket.move")
 QUEUE_SCOPE = "ticket.queue"
 
 ACTION_SCOPES = {
     "ticket.create": "inbox:receive",
+    "ticket.review": "inbox:receive",
     "ticket.move": "ticket.move",
     "ticket.flag": "ticket.flag",
     "ticket.reorder": "ticket.reorder",
@@ -102,6 +193,10 @@ def normalise_fleet_config(config: Optional[Dict[str, Any]], default_name: str =
              if isinstance(p, dict) else str(p))
             for p in (raw.get("peers") or [])
         ],
+        "relationships": normalise_relationships(raw.get("relationships")),
+        "deploy": [str(d) for d in
+                   (([raw["deploy"]] if isinstance(raw.get("deploy"), str)
+                     else (raw.get("deploy") or []))) if str(d).strip()],
     }
 
 
@@ -140,6 +235,8 @@ def fleet_info(board: Any, config: Dict[str, Any], *, running: bool = False,
         "system": config.get("system"),
         "execution": config.get("execution", "autonomous"),
         "tags": list(config.get("tags") or []),
+        "relationships": list(config.get("relationships") or []),
+        "deploy": list(config.get("deploy") or []),
         "url": url,
         "running": bool(running),
         "paused": bool(paused),
@@ -190,6 +287,52 @@ class FleetEventLog:
 
 
 # -- inbox (another factory / the Fleet Manager files a ticket here) ---------
+
+def _apply_review_request(board: Any, payload: Dict[str, Any],
+                          actor: Dict[str, Any]) -> Dict[str, Any]:
+    """Land a review request on the receiver's review lane. Idempotent on
+    (from_ref, origin ticket): a replay returns the existing review ticket.
+    Granting done on this ticket is how the receiver approves the sender's
+    parked ticket (the Fleet Manager routes the grant back down)."""
+    origin = payload.get("origin") if isinstance(payload.get("origin"), dict) else {}
+    from_ref = str(payload.get("from_ref") or origin.get("factory_ref") or "")
+    origin_id = str(origin.get("ticket_id") or payload.get("ticket_id") or "")
+    title = str(payload.get("title") or "").strip()
+    if not title:
+        return {"status": "rejected", "reason": "ticket.review needs a title"}
+    lane = str(payload.get("lane") or "").strip() or "Review"
+    for existing in board.list():
+        prov = existing.get("fleet") if isinstance(existing.get("fleet"), dict) else {}
+        origin_meta = prov.get("origin") if isinstance(prov.get("origin"), dict) else {}
+        if prov.get("from_ref") == from_ref and origin_meta.get("ticket_id") == origin_id:
+            return {"status": "applied", "ticket": existing, "deduped": True}
+    ticket: Dict[str, Any] = {
+        "id": "T-%s" % uuid.uuid4().hex[:8],
+        "title": title,
+        "kind": "ticket",
+        "list": lane,
+        "state": "queued",
+        "labels": [str(x) for x in (payload.get("labels") or [])],
+        "fleet": {
+            "from_ref": from_ref,
+            "external_id": str(payload.get("external_id") or uuid.uuid4()),
+            "origin": {"factory_ref": from_ref, "ticket_id": origin_id},
+            "review": True,
+            "actor": str(actor.get("id") or actor.get("ref") or "fleet-manager"),
+            "received_at": time.time(),
+        },
+        "trail": [{"event": "fleet.review_request", "from": from_ref,
+                   "origin_ticket": origin_id, "lane": lane, "at": time.time()}],
+    }
+    if payload.get("notes"):
+        ticket["notes"] = str(payload["notes"])
+    deploy = payload.get("deploy")
+    if isinstance(deploy, str):
+        deploy = [deploy]
+    if isinstance(deploy, list) and deploy:
+        ticket["fleet"]["deploy"] = [str(d) for d in deploy if str(d).strip()]
+    return {"status": "applied", "ticket": board.add(ticket), "deduped": False}
+
 
 def _normalise_dep(dep: Any) -> Any:
     if isinstance(dep, dict):
@@ -323,6 +466,8 @@ def apply_fleet_action(board: Any, action: Dict[str, Any], *,
         if kind == "ticket.create":
             result = file_remote_ticket(board, payload or action)
             return {"status": "applied", "ticket": result["ticket"], "deduped": result["deduped"]}
+        if kind == "ticket.review":
+            return _apply_review_request(board, payload, actor)
         if kind == "message.post":
             if not ticket_id:
                 return {"status": "rejected", "reason": "message.post needs a ticket_id"}
@@ -547,6 +692,22 @@ def notify_fleet_station(factory_ref: str, *, event: str = "release.pr_opened",
         return {"exit": "complete", "summary": "fleet notified (%s)" % event}
     notify_fleet.__name__ = "notify_fleet"
     return notify_fleet
+
+
+def send_for_review_station(peer: str = "", *, lane: str = "") -> Callable[[Dict[str, Any]], Dict[str, Any]]:
+    """A station whose completion parks the pass for external approval: the
+    plant hears ``exit: "review"``, parks the ticket awaiting the peer's
+    grant on its Review state, and reports ``review.requested`` up to the
+    Fleet Manager (the canvas's Send for Review node compiles to this)."""
+    def send_for_review(work: Dict[str, Any]) -> Dict[str, Any]:
+        work = work if isinstance(work, dict) else {}
+        review: Dict[str, Any] = {"peer": str(peer or "")}
+        if lane:
+            review["lane"] = str(lane)
+        return {"exit": "review", "review": review,
+                "summary": "sent for review to %s" % (peer or "peer")}
+    send_for_review.__name__ = "send_for_review"
+    return send_for_review
 
 
 def parse_registry_file(path: Any) -> List[Dict[str, Any]]:

@@ -63,7 +63,8 @@ from typing import Any, Callable, Dict, Iterable, List, Optional
 from .board import MemoryBoard, PostgresBoard, SqliteBoard, check_board
 from .board_server import BoardConfig, BoardServer
 from .fleet import (FleetError, FleetEventLog, RemoteFactory, apply_fleet_action,
-                    fleet_info, load_fleet_credential, normalise_fleet_config)
+                    fleet_info, load_fleet_credential, normalise_fleet_config,
+                    resolve_deploy_targets)
 from .harness.api import harness as _harness
 from .models.base import AuthError, CircuitFlowError, ModelReplyError, ProviderDown, RateLimit
 from .tools import define_tool
@@ -2195,6 +2196,25 @@ class Factory:
                 _stamp_spec_ledger(board, ticket, final, outcome.get("reason", ""), root=self._root)
             except Exception:
                 pass  # the ledger must never stop the plant
+            # A station that exits "review" (the canvas's Send for Review
+            # node) parks the pass for EXTERNAL approval: the ticket rests
+            # in the Review state marked fleet.review_pending, the Fleet
+            # Manager routes the review to the peer, and the peer's grant
+            # lands back as done. It is not the human gate, so it must not
+            # hold the pass or run the then-steps yet.
+            _review_req = final.get("review") if isinstance(final.get("review"), dict) else None
+            _trail_rows = final.get("trail") or []
+            _last_exit = str(_trail_rows[-1].get("exit") or "") if _trail_rows and isinstance(_trail_rows[-1], dict) else ""
+            if outcome["status"] == "complete" and (_review_req is not None or _last_exit == "review"):
+                peer = str((_review_req or {}).get("peer") or "")
+                lane = str((_review_req or {}).get("lane") or "")
+                fleet_meta = dict(ticket.get("fleet")) if isinstance(ticket.get("fleet"), dict) else {}
+                fleet_meta.update({"review_pending": peer, "review_lane": lane})
+                board.update(ticket["id"], state="review", fleet=fleet_meta,
+                             trail={"event": "review-requested", "peer": peer, "lane": lane,
+                                    "pass_id": pass_id, "at": time.time()})
+                return {"status": "review_pending", "envelope": final, "reason": "",
+                        "peer": peer, "lane": lane}
             if outcome["status"] == "complete" and self.gate == "human":
                 board.update(ticket["id"], state="review",
                              trail={"event": "gate-park", "pass_id": pass_id, "at": time.time()})
@@ -2296,9 +2316,14 @@ class Factory:
             # The hold: this pass does not walk past the gate while the
             # review lane has anything in it (the Circuitry rule). Stop
             # releases the pass without a drain; parked tickets stay parked.
-            while board.list("review") and not self._stop.is_set():
+            # Tickets parked for EXTERNAL approval (fleet.review_pending)
+            # are not this gate's to drain — they wait on their peer.
+            def _gate_waiting() -> List[Dict[str, Any]]:
+                return [t for t in board.list("review")
+                        if not ((t.get("fleet") or {}).get("review_pending"))]
+            while _gate_waiting() and not self._stop.is_set():
                 self._stop.wait(0.05)
-            held = bool(board.list("review"))
+            held = bool(_gate_waiting())
             for tid in parked:
                 current = board.get(tid)
                 if current and current["state"] == "done":
@@ -2380,6 +2405,10 @@ class Factory:
         }
         for tid, outcome in outcomes.items():
             status = str(outcome.get("status") or "")
+            if status == "review_pending":
+                self._fleet_emit("review.requested", tid, pass_id=pass_id,
+                                 peer=outcome.get("peer", ""), lane=outcome.get("lane", ""))
+                continue
             kind = {"done": "ticket.done", "gate": "ticket.review",
                     "triage": "ticket.triage", "requeued": "ticket.requeued"}.get(status)
             if kind:
@@ -2625,7 +2654,11 @@ class Factory:
                 else:
                     if action_id:
                         self._fleet_actions_seen.add(action_id)
-                    result = apply_fleet_action(self._board, action, allow_queue=allow_queue)
+                    if str(action.get("kind") or "") == "release.trigger":
+                        result = self._release_trigger(str((action.get("payload") or {}).get("ticket_id")
+                                                           or action.get("ticket_id") or ""))
+                    else:
+                        result = apply_fleet_action(self._board, action, allow_queue=allow_queue)
                 try:
                     remote.ack_action(action_id, result)
                 except Exception:
@@ -2638,6 +2671,40 @@ class Factory:
     def _fleet_sync_loop(self, stop: threading.Event) -> None:
         while not stop.wait(1.0):
             self._fleet_sync_once()
+
+    def _release_trigger(self, ticket_id: str) -> Dict[str, Any]:
+        """A review grant landed: run this factory's then-steps (integrate,
+        deploy, release-pr) for the single approved ticket, so the release
+        pipeline deploys where the designed flow sends it. Deploy targets
+        resolve per ticket — an edge-level override carried on the filed
+        ticket's fleet metadata wins over the factory's own deploy default
+        (see fleet.resolve_deploy_targets) — and ride in the batch as
+        ``deploy_targets`` for generated deploy stations."""
+        board = self._board
+        record = board.get(ticket_id)
+        if record is None:
+            return {"status": "rejected", "reason": "ticket not found: %s" % ticket_id}
+        if str(record.get("state") or "").lower() != "done":
+            return {"status": "rejected", "reason": "ticket %s is not done yet" % ticket_id}
+        if not self.then_items:
+            return {"status": "applied", "summary": "no then-steps configured"}
+        batch_work: Dict[str, Any] = {
+            "tickets": [record],
+            "results": {},
+            "pass_id": "release-%s" % ticket_id,
+            "deploy_targets": resolve_deploy_targets(self.fleet, record),
+        }
+        results: List[Dict[str, Any]] = []
+        for item in self.then_items:
+            key = station_key(item, resolve_station(item))
+            result = self._call_station_item(item, dict(batch_work), self._root)
+            results.append({"station": key, "exit": str(result.get("exit", "complete")),
+                            "summary": result.get("summary", "")})
+            if str(result.get("exit", "complete")) not in ("complete", "notify", "attach", "file_ticket"):
+                break
+        self._fleet_emit("release.triggered", ticket_id,
+                         results=[{r["station"]: r["exit"]} for r in results])
+        return {"status": "applied", "results": results}
 
     def _cross_deps_met(self, ticket: Dict[str, Any]) -> bool:
         """Cross-factory depends_on gate: dict entries
@@ -2669,6 +2736,13 @@ class Factory:
             try:
                 remote_ticket = RemoteFactory(str(peer["url"]), token, timeout=3.0).ticket(tid)
                 met = str(remote_ticket.get("state") or "").lower() in ("done", "review")
+                # A review lane holding this factory's OWN gate counts as
+                # finished; a ticket parked awaiting an EXTERNAL approval
+                # grant does not — downstream waits for the grant as done.
+                if met and str(remote_ticket.get("state") or "").lower() == "review":
+                    _prov = remote_ticket.get("fleet") if isinstance(remote_ticket.get("fleet"), dict) else {}
+                    if _prov.get("review_pending"):
+                        met = False
             except Exception:
                 met = False
             self._cross_dep_cache[cache_key] = (time.time(), met)
@@ -2758,6 +2832,7 @@ class Factory:
                                      station_names=[key for key, _ in self._pipeline],
                                      on_spec_split=self.run_spec_split,
                                      fleet_config=self.fleet,
+                                     fleet_action_hook=self._release_trigger,
                                      fleet_descriptor=self._fleet_descriptor,
                                      fleet_events=self._fleet_events,
                                      fleet_token=fleet_token)

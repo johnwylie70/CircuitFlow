@@ -40,7 +40,8 @@ from .debuglog import get_logger
 from .fleet import (ACTION_SCOPES, DEFAULT_SCOPES, QUEUE_SCOPE, FleetError,
                     RemoteFactory, apply_fleet_action, clear_fleet_credential,
                     file_remote_ticket, fleet_info, load_fleet_credential,
-                    normalise_fleet_config, save_fleet_credential)
+                    normalise_fleet_config, normalise_relationships,
+                    review_lane_name, save_fleet_credential)
 from .websearch import recent_failures
 
 _log = get_logger("board")
@@ -1064,6 +1065,29 @@ class BoardConfig:
             names.insert(0, "Backlog")
         return names
 
+    def ensure_review_lanes(self) -> List[str]:
+        """Seed the receiver's review lanes from declared fleet
+        relationships: every review relationship this board receives gets a
+        lane — its declared name, else one named after the sender — so the
+        right lanes appear without hand-editing board config."""
+        cfg = self.reload()
+        fleet = cfg.get("fleet") if isinstance(cfg.get("fleet"), dict) else {}
+        rels = normalise_relationships(fleet.get("relationships"))
+        if not rels:
+            return self.custom_lists()
+        names = [str(x) for x in (cfg.get("customLists") or []) if isinstance(x, str)]
+        changed = False
+        for rel in rels:
+            if rel.get("kind") != "review":
+                continue
+            lane = rel.get("lane") or review_lane_name(fleet, rel.get("peer") or "")
+            if lane and lane not in names:
+                names.append(lane)
+                changed = True
+        if changed:
+            self.save({"customLists": names})
+        return names
+
     def collapsed(self) -> List[str]:
         raw = self.get("collapsedColumns")
         return [str(x) for x in raw] if isinstance(raw, list) else []
@@ -1138,8 +1162,13 @@ class BoardServer:
                  fleet_config: Optional[Dict[str, Any]] = None,
                  fleet_descriptor: Optional[Any] = None,
                  fleet_events: Optional[Any] = None,
-                 fleet_token: Optional[str] = None) -> None:
+                 fleet_token: Optional[str] = None,
+                 fleet_action_hook: Optional[Any] = None) -> None:
         self.board = board
+        #: Plant-side hook for fleet actions the board cannot apply itself
+        #: (``release.trigger`` runs the plant's then-steps after a review
+        #: grant; the factory wires ``Plant._release_trigger`` here).
+        self._fleet_action_hook = fleet_action_hook
         self.password = password
         #: Per-user passwords with roles: {username: (password, "operator"|"viewer")}.
         #: Viewers can read the board; every POST (moves, dispositions,
@@ -1554,6 +1583,12 @@ class BoardServer:
 
     def start(self, host: str, port: int) -> str:
         server = self
+        # Declared review relationships seed this board's lanes before the
+        # first column render, so inbound reviews have somewhere to land.
+        try:
+            self.config.ensure_review_lanes()
+        except Exception:
+            pass  # lane seeding must never stop the board from serving
 
         class Handler(BaseHTTPRequestHandler):
             def log_message(self, *args: Any) -> None:
@@ -1740,6 +1775,12 @@ class BoardServer:
                             customs.append(lane_name)
                             server.config.save({"customLists": customs})
                         self._fleet_send_json(200, {"status": "applied", "lane": lane_name})
+                        return True
+                    if kind == "release.trigger" and server._fleet_action_hook is not None:
+                        payload = body.get("payload") if isinstance(body.get("payload"), dict) else {}
+                        result = server._fleet_action_hook(
+                            str(payload.get("ticket_id") or body.get("ticket_id") or ""))
+                        self._fleet_send_json(200, result)
                         return True
                     action_id = str(body.get("action_id") or "")
                     with server._lock:

@@ -633,3 +633,116 @@ def test_fleet_stream_sse_first_frame(tmp_path):
     finally:
         server.stop()
         manager.stop()
+
+
+# -- relationships: cross-factory review, deploy targets --------------------------
+
+def test_relationship_normalisation_review_lane_and_deploy_targets():
+    from circuitflow.fleet import (MANAGER_REF, normalise_relationships,
+                                   resolve_deploy_targets, review_lane_name)
+    rels = normalise_relationships([
+        {"peer": "manager"},                                   # alias -> reserved manager ref
+        {"peer": "ios", "kind": "review", "lane": "API review", "deploy": "staging"},
+        {"peer": "android", "kind": "handoff"},
+        "qa",                                                  # bare string peer
+    ])
+    assert rels[0] == {"peer": MANAGER_REF, "kind": "review", "on": "done"}
+    assert rels[1]["lane"] == "API review" and rels[1]["deploy"] == ["staging"]
+    assert rels[2]["kind"] == "handoff" and rels[2]["on"] == ""
+    assert rels[3]["peer"] == "circuitflow:qa" and rels[3]["kind"] == "review"
+    receiver = {"relationships": rels}
+    assert review_lane_name(receiver, "circuitflow:ios") == "API review"
+    assert review_lane_name(receiver, "circuitflow:qa") == "Review from qa"
+    assert resolve_deploy_targets({"deploy": ["main"]}) == ["main"]
+    # An edge-level override on the filed ticket wins over the factory default.
+    assert resolve_deploy_targets({"deploy": ["main"]},
+                                  {"fleet": {"deploy": ["staging"]}}) == ["staging"]
+
+
+def test_review_request_action_lands_on_receiver_lane_idempotently():
+    board = MemoryBoard()
+    action = {"kind": "ticket.review", "actor": {"id": "fleet-manager"},
+              "payload": {"from_ref": "circuitflow:backend", "lane": "Review from backend",
+                          "origin": {"factory_ref": "circuitflow:backend", "ticket_id": "B-1"},
+                          "title": "Backend review: B-1", "deploy": ["staging"]}}
+    first = apply_fleet_action(board, action)
+    assert first["status"] == "applied" and first["deduped"] is False
+    ticket = first["ticket"]
+    assert ticket["list"] == "Review from backend"
+    assert ticket["fleet"]["origin"] == {"factory_ref": "circuitflow:backend", "ticket_id": "B-1"}
+    assert ticket["fleet"]["deploy"] == ["staging"]
+    replay = apply_fleet_action(board, action)
+    assert replay["deduped"] is True and replay["ticket"]["id"] == ticket["id"]
+
+
+def test_review_lane_seeding_from_relationships(tmp_path):
+    config = BoardConfig(tmp_path / "board-config.json")
+    config.save({"fleet": {"id": "ios", "relationships": [
+        {"peer": "circuitflow:backend", "kind": "review", "lane": "API review"},
+        {"peer": "circuitflow:android", "kind": "review"}]}})
+    names = config.ensure_review_lanes()
+    assert "API review" in names and "Review from android" in names
+    assert config.ensure_review_lanes() == names  # idempotent, no duplicate lanes
+
+
+def test_review_round_trip_parks_sender_and_grant_releases(tmp_path):
+    manager = FleetManager(store_path=tmp_path / "fleet.db")
+    backend_issued = manager.issue_key("backend")["token"]
+    ios_issued = manager.issue_key("ios")["token"]
+    backend_board = MemoryBoard([{"id": "B-1", "title": "Payments retry storm",
+                                  "state": "review", "list": "Triage",
+                                  "fleet": {"review_pending": "circuitflow:ios"}}])
+    plant_b = _plant(backend_board, tmp_path / "b", "backend")
+    stop_b, thread_b = _serve(plant_b, fleet_token=backend_issued)
+    ios_board = MemoryBoard()
+    plant_i = _plant(ios_board, tmp_path / "i", "ios",
+                     relationships=[{"peer": "backend", "kind": "review"}])
+    stop_i, thread_i = _serve(plant_i, fleet_token=ios_issued)
+    try:
+        manager.register_server(plant_b.board_url, backend_issued)
+        manager.register_server(plant_i.board_url, ios_issued)
+        # The sender parks a ticket for external approval and reports it up.
+        manager.ingest_event("circuitflow:backend",
+                             {"event_id": "ev-1", "kind": "review.requested",
+                              "ticket_id": "B-1", "peer": "circuitflow:ios"})
+        # The review lands on iOS's seeded lane over iOS's own key.
+        assert wait_for(lambda: any(t.get("fleet", {}).get("review") for t in ios_board.list()))
+        review_t = [t for t in ios_board.list() if t.get("fleet", {}).get("review")][0]
+        assert review_t["list"] == "Review from backend"
+        # The receiver's grant (done on the review ticket) syncs back as a
+        # grant: the sender's parked ticket becomes done, with provenance.
+        ios_board.update(review_t["id"], state="done")
+        manager.sync_once()
+        assert wait_for(lambda: (backend_board.get("B-1") or {}).get("state") == "done")
+        reviews = manager.snapshot()["reviews"]
+        assert reviews and reviews[0]["status"] == "granted"
+        trail = [str(row.get("text") or "") for row in backend_board.get("B-1")["trail"]]
+        assert any("Approved by circuitflow:ios" in t for t in trail)
+    finally:
+        stop_b.set(); stop_i.set()
+        thread_b.join(timeout=10); thread_i.join(timeout=10)
+
+
+def test_manager_review_lane_grant_releases_sender(tmp_path):
+    manager = FleetManager(store_path=tmp_path / "fleet.db")
+    backend_issued = manager.issue_key("backend")["token"]
+    backend_board = MemoryBoard([{"id": "B-1", "title": "API change",
+                                  "state": "review", "list": "Triage",
+                                  "fleet": {"review_pending": "fleet:manager"}}])
+    plant_b = _plant(backend_board, tmp_path / "b", "backend")
+    stop_b, thread_b = _serve(plant_b, fleet_token=backend_issued)
+    try:
+        manager.register_server(plant_b.board_url, backend_issued)
+        manager.ingest_event("circuitflow:backend",
+                             {"event_id": "ev-1", "kind": "review.requested",
+                              "ticket_id": "B-1", "peer": "manager"})
+        lane = [t for t in manager.snapshot()["board"]
+                if (t.get("fleet") or {}).get("review")][0]
+        assert lane["list"] == "review:backend"
+        # Granting done on the manager's review ticket is the approval act.
+        manager.move_board_ticket(lane["id"], "done", "done")
+        assert wait_for(lambda: (backend_board.get("B-1") or {}).get("state") == "done")
+        reviews = manager.snapshot()["reviews"]
+        assert reviews and reviews[0]["status"] == "granted"
+    finally:
+        stop_b.set(); thread_b.join(timeout=10)

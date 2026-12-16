@@ -37,8 +37,8 @@ from urllib.parse import parse_qs, urlparse
 from . import __version__ as _VERSION
 from . import fleet_ui
 from .debuglog import get_logger
-from .fleet import (DEFAULT_SCOPES, PROTOCOL, FleetError, RemoteFactory,
-                    key_digest, new_factory_key, slugify)
+from .fleet import (DEFAULT_SCOPES, MANAGER_REF, PROTOCOL, FleetError, RemoteFactory,
+                    key_digest, new_factory_key, normalise_peer, review_lane_name, slugify)
 
 _log = get_logger("fleet")
 
@@ -122,6 +122,11 @@ class FleetStore:
                 CREATE TABLE IF NOT EXISTS actions (
                   action_id TEXT PRIMARY KEY, factory_ref TEXT, kind TEXT, ticket_id TEXT,
                   payload TEXT, actor TEXT, status TEXT, result TEXT, created_at REAL
+                );
+                CREATE TABLE IF NOT EXISTS reviews (
+                  review_id TEXT PRIMARY KEY, sender_ref TEXT, origin_ticket_id TEXT,
+                  receiver_ref TEXT, lane TEXT, review_ticket_id TEXT, deploy TEXT,
+                  status TEXT, created_at REAL, granted_at REAL, reason TEXT
                 );
                 CREATE TABLE IF NOT EXISTS messages (
                   id INTEGER PRIMARY KEY AUTOINCREMENT, factory_ref TEXT, ticket_id TEXT,
@@ -483,6 +488,53 @@ class FleetStore:
         self._exec("UPDATE actions SET status=?, result=? WHERE action_id=?",
                    (status, json.dumps(result or {}), action_id))
 
+    # -- reviews (cross-factory approval requests) --------------------------------
+    def add_review(self, sender_ref: str, origin_ticket_id: str, receiver_ref: str,
+                   lane: str, deploy: Optional[List[str]] = None,
+                   review_ticket_id: str = "") -> Dict[str, Any]:
+        rid = "RV-%s" % uuid.uuid4().hex[:8]
+        self._exec(
+            "INSERT INTO reviews(review_id,sender_ref,origin_ticket_id,receiver_ref,lane,"
+            "review_ticket_id,deploy,status,created_at,granted_at,reason) "
+            "VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+            (rid, sender_ref, origin_ticket_id, receiver_ref, lane, review_ticket_id,
+             json.dumps(deploy or []), "pending", time.time(), None, ""))
+        return self.get_review(rid) or {"review_id": rid}
+
+    def get_review(self, review_id: str) -> Optional[Dict[str, Any]]:
+        row = self._one("SELECT * FROM reviews WHERE review_id=?", (review_id,))
+        if row:
+            row["deploy"] = json.loads(row.get("deploy") or "[]")
+        return row
+
+    def list_reviews(self, status: Optional[str] = None) -> List[Dict[str, Any]]:
+        sql = "SELECT * FROM reviews"
+        args: tuple = ()
+        if status:
+            sql += " WHERE status=?"
+            args = (status,)
+        sql += " ORDER BY created_at DESC"
+        rows = self._rows(sql, args)
+        for r in rows:
+            r["deploy"] = json.loads(r.get("deploy") or "[]")
+        return rows
+
+    def review_by_origin(self, sender_ref: str, origin_ticket_id: str) -> Optional[Dict[str, Any]]:
+        row = self._one("SELECT * FROM reviews WHERE sender_ref=? AND origin_ticket_id=?",
+                        (sender_ref, origin_ticket_id))
+        if row:
+            row["deploy"] = json.loads(row.get("deploy") or "[]")
+        return row
+
+    def set_review_ticket(self, sender_ref: str, origin_ticket_id: str, ticket_id: str) -> None:
+        self._exec("UPDATE reviews SET review_ticket_id=? WHERE sender_ref=? AND origin_ticket_id=?",
+                   (ticket_id, sender_ref, origin_ticket_id))
+
+    def set_review_status(self, review_id: str, status: str, reason: str = "") -> None:
+        self._exec("UPDATE reviews SET status=?, granted_at=?, reason=? WHERE review_id=?",
+                   (status, time.time() if status in ("granted", "rejected") else None,
+                    reason, review_id))
+
     def add_message(self, factory_ref: str, ticket_id: str, author: str, text: str) -> Dict[str, Any]:
         with self._lock:
             if self._pg:
@@ -720,6 +772,7 @@ class FleetManager:
                 tickets = remote.tickets()
                 for t in tickets:
                     self.store.mirror_ticket(ref, t)
+                self._scan_reviews(ref, tickets)
                 snapshot = {"info": info, "tickets": tickets[:200], "at": time.time()}
                 newest = 0
                 for event in events:
@@ -777,8 +830,117 @@ class FleetManager:
         fresh = self.store.add_event(factory_ref, event)
         self.store.touch_factory(factory_ref, seq=int(event.get("seq") or 0) or None)
         if fresh:
+            kind = str(event.get("kind") or "")
+            if kind == "review.requested":
+                self._route_review(factory_ref, event)
+            elif kind == "ticket.done":
+                self._maybe_grant_from_event(factory_ref, event)
             self._evaluate_flow(factory_ref, event)
         return fresh
+
+    # -- reviews: route a request up, grant down -----------------------------------
+    def _route_review(self, sender_ref: str, event: Dict[str, Any]) -> None:
+        """A factory parked a ticket for external approval. Route the review
+        to its peer: a connected factory receives it on its seeded review
+        lane; an unrouted peer — or the Fleet Manager itself — lands on the
+        manager's own board in a lane named for the sender."""
+        payload = event.get("payload") if isinstance(event.get("payload"), dict) else {}
+        peer = normalise_peer(event.get("peer") or payload.get("peer"))
+        origin = str(event.get("ticket_id") or payload.get("ticket_id") or "")
+        if not peer or not origin:
+            return
+        lane = str(event.get("lane") or payload.get("lane") or "")
+        sender = self.store.get_factory(sender_ref) or {}
+        origin_ticket = None
+        for t in ((sender.get("snapshot") or {}).get("tickets") or []):
+            if str(t.get("id")) == origin:
+                origin_ticket = t
+                break
+        title = str((origin_ticket or {}).get("title") or "") or ("Review: %s" % origin)
+        notes = str((origin_ticket or {}).get("notes") or "")
+        known = {f["factory_ref"] for f in self.store.list_factories()}
+        if peer == MANAGER_REF or peer not in known:
+            lane = lane or "review:%s" % sender_ref.split(":")[-1]
+            ticket = self.store.create_board_ticket(
+                title, "ticket", lane,
+                "Sent for review by %s (ticket %s)." % (sender_ref, origin),
+                ["review"], fleet={"review": True,
+                                   "origin": {"factory_ref": sender_ref, "ticket_id": origin}})
+            self.store.add_review(sender_ref, origin, MANAGER_REF, lane, None,
+                                  review_ticket_id=str(ticket["id"]))
+            return
+        receiver = self.store.get_factory(peer) or {}
+        info = (receiver.get("snapshot") or {}).get("info") or {}
+        lane = lane or review_lane_name(info, sender_ref)
+        deploy = None
+        for edge in (self.store.get_flow().get("edges") or []):
+            if (str(edge.get("from") or "") in (sender_ref, sender_ref.split(":")[-1])
+                    and str(edge.get("to") or "") in (peer, peer.split(":")[-1])
+                    and edge.get("deploy")):
+                deploy = edge["deploy"] if isinstance(edge["deploy"], list) else [edge["deploy"]]
+                break
+        self.store.add_review(sender_ref, origin, peer, lane, deploy)
+        self.create_action(peer, "ticket.review", "", {
+            "from_ref": sender_ref,
+            "origin": {"factory_ref": sender_ref, "ticket_id": origin},
+            "title": title, "notes": notes, "lane": lane,
+            "deploy": deploy, "labels": ["review"],
+        }, actor={"id": "fleet-manager", "via": "fleet-manager"})
+
+    def _maybe_grant_from_event(self, receiver_ref: str, event: Dict[str, Any]) -> None:
+        ticket_id = str(event.get("ticket_id") or "")
+        if not ticket_id:
+            return
+        for review in self.store.list_reviews("pending"):
+            if review.get("receiver_ref") == receiver_ref and str(review.get("review_ticket_id") or "") == ticket_id:
+                self._grant_review(review, receiver_ref)
+
+    def _grant_review(self, review: Dict[str, Any], approver: str) -> None:
+        """The receiver granted: the sender's parked ticket becomes done with
+        provenance, its release then-steps run (deploying where the designed
+        flow sends it), and downstream edges keyed on the approval fire."""
+        if str(review.get("status") or "") != "pending":
+            return
+        self.store.set_review_status(str(review["review_id"]), "granted")
+        sender_ref, origin = str(review["sender_ref"]), str(review["origin_ticket_id"])
+        self.create_action(sender_ref, "ticket.comment", origin,
+                           {"text": "Approved by %s via Fleet Manager (review lane %s)."
+                                    % (approver, review.get("lane") or "")},
+                           actor={"id": "fleet-manager", "via": "fleet-manager"})
+        self.create_action(sender_ref, "ticket.move", origin, {"to_state": "done", "to_list": ""},
+                           actor={"id": approver, "via": "fleet-manager"})
+        self.create_action(sender_ref, "release.trigger", origin,
+                           {"ticket_id": origin, "deploy_targets": review.get("deploy") or []},
+                           actor={"id": "fleet-manager", "via": "fleet-manager"})
+        self._evaluate_flow(sender_ref, {"kind": "review.approved", "ticket_id": origin})
+
+    def _scan_reviews(self, factory_ref: str, tickets: List[Dict[str, Any]]) -> None:
+        """Mirror-side review tracking: record the receiver ticket id when the
+        review action landed, and settle reviews whose ticket moved (done =
+        granted elsewhere, triage = rejected)."""
+        for t in tickets:
+            prov = t.get("fleet") if isinstance(t.get("fleet"), dict) else {}
+            origin = prov.get("origin") if isinstance(prov.get("origin"), dict) else {}
+            if not prov.get("review") or not origin:
+                continue
+            review = self.store.review_by_origin(str(prov.get("from_ref") or ""),
+                                                 str(origin.get("ticket_id") or ""))
+            if review is None or review.get("receiver_ref") != factory_ref:
+                continue
+            if not review.get("review_ticket_id") and t.get("id"):
+                self.store.set_review_ticket(str(review["sender_ref"]),
+                                             str(review["origin_ticket_id"]), str(t["id"]))
+                review = self.store.get_review(str(review["review_id"])) or review
+            state = str(t.get("state") or "").lower()
+            if state == "done":
+                self._grant_review(review, factory_ref)
+            elif state in ("triage",) and str(review.get("status") or "") == "pending":
+                self.store.set_review_status(str(review["review_id"]), "rejected",
+                                             "receiver moved the review ticket to %s" % state)
+                self.create_action(str(review["sender_ref"]), "ticket.comment",
+                                   str(review["origin_ticket_id"]),
+                                   {"text": "Review rejected by %s (moved to %s)." % (factory_ref, state)},
+                                   actor={"id": "fleet-manager", "via": "fleet-manager"})
 
     def _evaluate_flow(self, factory_ref: str, event: Dict[str, Any]) -> None:
         kind = str(event.get("kind") or "")
@@ -845,6 +1007,11 @@ class FleetManager:
         status = str(result.get("status") or "applied")
         self.store.set_action_status(action["action_id"], status, result)
         ticket = result.get("ticket") if isinstance(result.get("ticket"), dict) else {}
+        if str(action.get("kind") or "") == "ticket.review" and ticket.get("id"):
+            payload = action.get("payload") if isinstance(action.get("payload"), dict) else {}
+            origin = payload.get("origin") if isinstance(payload.get("origin"), dict) else {}
+            self.store.set_review_ticket(str(payload.get("from_ref") or ""),
+                                         str(origin.get("ticket_id") or ""), str(ticket["id"]))
         # Link a filed backlog item to the ticket it became.
         for item in self.store.list_backlog():
             if self.store.get_meta("backlog_action:%s" % item["id"]) == action["action_id"] and ticket.get("id"):
@@ -861,6 +1028,22 @@ class FleetManager:
                 "ticket": {"title": title, "notes": notes, "kind": kind, "labels": labels or []},
             }, actor={"id": created_by, "via": "fleet-manager"}, backlog_id=item["id"])
         return item
+
+    def move_board_ticket(self, tid: str, to_list: str, to_state: str,
+                          approver: str = "fleet-manager") -> Optional[Dict[str, Any]]:
+        """Move a manager-board ticket; granting done on a review ticket is
+        the manager's approval act — it releases the sender's parked ticket
+        and the designed flow downstream."""
+        ticket = self.store.move_board_ticket(tid, to_list, to_state)
+        if ticket and str(to_state or to_list).lower() == "done":
+            meta = ticket.get("fleet") if isinstance(ticket.get("fleet"), dict) else {}
+            origin = meta.get("origin") if isinstance(meta.get("origin"), dict) else {}
+            if meta.get("review") and origin:
+                review = self.store.review_by_origin(str(origin.get("factory_ref") or ""),
+                                                     str(origin.get("ticket_id") or ""))
+                if review and review.get("receiver_ref") == MANAGER_REF:
+                    self._grant_review(review, approver)
+        return ticket
 
     def post_message(self, factory_ref: str, ticket_id: str, author: str, text: str,
                      deliver: bool = True) -> Dict[str, Any]:
@@ -978,6 +1161,7 @@ class FleetManager:
             "attention": attention[:100],
             "flow": self.store.get_flow(),
             "board": self.store.list_board_tickets(),
+            "reviews": self.store.list_reviews(),
             "epics": self.store.list_epics(),
             "lane_shapes": self.store.list_lane_shapes(),
         }
@@ -1367,7 +1551,7 @@ class FleetServer:
                         self._json(201, ticket)
                     elif path.startswith("/api/fleet/board/") and path.endswith("/move"):
                         tid = unquote_id(path[len("/api/fleet/board/"):-len("/move")])
-                        ticket = server.store.move_board_ticket(
+                        ticket = manager.move_board_ticket(
                             tid, str(body.get("to_list") or body.get("list") or ""),
                             str(body.get("to_state") or body.get("state") or ""))
                         self._json(200 if ticket else 404, ticket or {"error": "board ticket not found"})
