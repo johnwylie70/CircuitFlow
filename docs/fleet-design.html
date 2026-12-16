@@ -88,65 +88,31 @@ guide</a>; the two documents together are the complete design: this one
 explains the model and the scenarios, that one is the operating
 manual.</em></p>
 <h2 id="the-model-in-one-page">The model in one page</h2>
-<p>A <strong>factory</strong> is a plant that turns tickets into
-reviewed, integrated work: Intake claims from Queued, stations Plan →
-Build → Validate → Review walk each ticket, a human gate parks finished
-work, and post-gate steps (Integrate, push, PR) land it. The factory’s
-<strong>board</strong> is where humans add and judge work; the plant’s
-<strong>lanes</strong> are execution states — Specs, Backlog, Triage,
-Queued, In Progress, Review, Done — plus any custom lanes a team creates
-for its own planning.</p>
-<p>A <strong>fleet</strong> is every factory a company runs. The
-<strong>Fleet Manager</strong> is the super-factory above them: it has
-its own board (Specs &amp; backlog), its own flow, and one job —
-coordinating factories that deliver <em>one product over many
-releases</em>.</p>
-<p>Factories connect sideways as <strong>peers</strong> — the declared
-relationships (hand-off, review, notify, file) that make division of
-labor real: a dev’s done work travels a peer edge onto another team’s
-board lane, and the Design page is where an architect sees the
-division.</p>
-<p>Three organisational objects sit above the lanes:</p>
-<table>
-<colgroup>
-<col style="width: 33%" />
-<col style="width: 33%" />
-<col style="width: 33%" />
-</colgroup>
-<thead>
-<tr>
-<th>Object</th>
-<th>What it is</th>
-<th>Owned by</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><strong>Epic</strong></td>
-<td>A named body of work with a description and acceptance criteria
-(“Checkout payments overhaul”)</td>
-<td>Usually the Fleet Manager (architect/CTO)</td>
-</tr>
-<tr>
-<td><strong>Release slice</strong></td>
-<td>One factory’s deliverable inside an epic, with its own version and
-lane (<code>ios → app 2.0</code>, <code>android → app 1.4</code>,
-<code>backend → API v3</code>)</td>
-<td>The factory team</td>
-</tr>
-<tr>
-<td><strong>Lane shape</strong></td>
-<td>A template of lanes the manager pushes to factories so every board
-grows the same planning lane under its own local name</td>
-<td>The Fleet Manager</td>
-</tr>
-</tbody>
-</table>
-<p>Lanes are how <em>one</em> factory executes. Epics are how
-<em>many</em> factories stay one programme. The distinction matters
-because factories are not in lockstep: iOS can be three weeks ahead of
-an Android team that just formed, and both still belong to the same epic
-and the same release story.</p>
+<p>A <strong>factory</strong> is a plant and the board in front of it.
+The plant turns tickets into reviewed, integrated work: Intake claims
+from Queued, the stations walk each ticket, a human gate parks finished
+work, and post-gate steps land it. The <strong>board</strong> is where
+the team adds and judges work, and its lanes are defined in the board’s
+own setup — the gear’s Lanes section: the system lanes plus any custom
+lanes the team creates for its own planning. How a ticket moves through
+a factory is set out in <a href="#how-a-ticket-moves">How a ticket
+moves</a> below.</p>
+<p>A <strong>fleet</strong> is every factory a company runs, and the
+<strong>Fleet Manager</strong> is the desk above them: its own board for
+the programme’s specs and decisions, and the wiring that makes the
+factories talk to each other. Factories connect as
+<strong>peers</strong> through declared relationships — review,
+hand-off, notify, wait — so one team’s done work travels onto another
+team’s board, and the Manager routes, files and releases instead of
+factories wiring to each other directly. Epics, sprints and release
+slices are the teams’ own planning objects; the scenarios below use them
+as working knowledge, and the Manager sees the whole programme from
+above the boards.</p>
+<p>What the design gives a company is work flowing between teams as
+factories: each team keeps its own board, its own logins and its own
+pace; the estate divides the programme across them; and tickets move
+between teams along the declared relationships — not in lockstep, with
+an audit trail on every ticket saying how it travelled.</p>
 <h2 id="factory-types">Factory types</h2>
 <table>
 <colgroup>

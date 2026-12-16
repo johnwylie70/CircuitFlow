@@ -8,36 +8,31 @@ scenarios, that one is the operating manual.*
 
 ## The model in one page
 
-A **factory** is a plant that turns tickets into reviewed, integrated work:
-Intake claims from Queued, stations Plan → Build → Validate → Review walk
-each ticket, a human gate parks finished work, and post-gate steps
-(Integrate, push, PR) land it. The factory's **board** is where humans add
-and judge work; the plant's **lanes** are execution states — Specs,
-Backlog, Triage, Queued, In Progress, Review, Done — plus any custom lanes
-a team creates for its own planning.
+A **factory** is a plant and the board in front of it. The plant turns
+tickets into reviewed, integrated work: Intake claims from Queued, the
+stations walk each ticket, a human gate parks finished work, and
+post-gate steps land it. The **board** is where the team adds and judges
+work, and its lanes are defined in the board's own setup — the gear's
+Lanes section: the system lanes plus any custom lanes the team creates
+for its own planning. How a ticket moves through a factory is set out in
+[How a ticket moves](#how-a-ticket-moves) below.
 
-A **fleet** is every factory a company runs. The **Fleet Manager** is the
-super-factory above them: it has its own board (Specs & backlog), its own
-flow, and one job — coordinating factories that deliver *one product over
-many releases*.
+A **fleet** is every factory a company runs, and the **Fleet Manager** is
+the desk above them: its own board for the programme's specs and
+decisions, and the wiring that makes the factories talk to each other.
+Factories connect as **peers** through declared relationships — review,
+hand-off, notify, wait — so one team's done work travels onto another
+team's board, and the Manager routes, files and releases instead of
+factories wiring to each other directly. Epics, sprints and release
+slices are the teams' own planning objects; the scenarios below use them
+as working knowledge, and the Manager sees the whole programme from
+above the boards.
 
-Factories connect sideways as **peers** — the declared relationships
-(hand-off, review, notify, file) that make division of labor real: a
-dev's done work travels a peer edge onto another team's board lane, and
-the Design page is where an architect sees the division.
-
-Three organisational objects sit above the lanes:
-
-| Object | What it is | Owned by |
-|---|---|---|
-| **Epic** | A named body of work with a description and acceptance criteria ("Checkout payments overhaul") | Usually the Fleet Manager (architect/CTO) |
-| **Release slice** | One factory's deliverable inside an epic, with its own version and lane (`ios → app 2.0`, `android → app 1.4`, `backend → API v3`) | The factory team |
-| **Lane shape** | A template of lanes the manager pushes to factories so every board grows the same planning lane under its own local name | The Fleet Manager |
-
-Lanes are how *one* factory executes. Epics are how *many* factories stay
-one programme. The distinction matters because factories are not in
-lockstep: iOS can be three weeks ahead of an Android team that just formed,
-and both still belong to the same epic and the same release story.
+What the design gives a company is work flowing between teams as
+factories: each team keeps its own board, its own logins and its own
+pace; the estate divides the programme across them; and tickets move
+between teams along the declared relationships — not in lockstep, with
+an audit trail on every ticket saying how it travelled.
 
 ## Factory types
 
