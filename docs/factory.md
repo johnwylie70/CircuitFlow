@@ -141,7 +141,10 @@ All factory settings can be declared in code on `factory(...)`:
 tokens in/out reach N the factory stops claiming, and the served status
 reports the ceiling, the usage and the exceeded flag. The tally is
 persisted, so the ceiling survives restarts; raise it to resume. Station
-usage keeps flowing through `show_token_usage` as usual.
+usage keeps flowing through `show_token_usage` as usual. Applied: CI
+plants running unattended nights, per-team caps on shared boards, pilots
+where finance wants a number on the wall — the idea and the why live in
+[Evaluating your agent §8](evaluating-agents.md).
 
 ### Code vs. board precedence
 
