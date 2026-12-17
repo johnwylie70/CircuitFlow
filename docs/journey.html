@@ -99,13 +99,15 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 </aside>
 <main>
 <h1 id="the-tickets-journey">The ticket’s journey</h1>
-<p>A factory is a machine for moving tickets, and every machine has a
-record of its parts: here that record is the <strong>trail</strong> — an
-append-only list on the ticket itself. This page follows one ticket from
-wherever it was born to shipped, across factories and the Fleet Manager,
-and shows where each hop is configured — in Python, or drawn in
-Circuitry Studio. Read <a href="board.html">The board</a> for how a ticket
-moves inside one factory; this is the same story at fleet scale.</p>
+<p>A factory is a build-and-review pipeline: plan, build, validate,
+review behind a human gate, then release. The tickets it moves are
+written by people — specs, bug reports, feature requests — and arrive
+from the board, Jira, GitHub issues, the Fleet Manager’s board or a
+QA/tester board. This page follows one ticket from wherever it was born
+to shipped, across factories and the Fleet Manager, and shows where each
+hop is configured — in Python, or drawn in Circuitry Studio. Read <a
+href="board.html">The board</a> for how a ticket moves inside one factory;
+this is the same story at fleet scale.</p>
 <h2 id="the-unit-a-ticket-and-its-trail">The unit: a ticket and its
 trail</h2>
 <p>The ticket is the unit of work; the <strong>trail</strong> is its
@@ -124,21 +126,22 @@ cross-factory hops, queued and replayed when a factory reconnects.</li>
 <p>Together they answer the only audit question that matters: <em>why is
 this ticket here?</em></p>
 <h2 id="act-1-where-it-is-born">Act 1 — where it is born</h2>
-<p>Tickets arrive four ways, and the factory only cares about the lane
-they land in:</p>
+<p>Tickets arrive from the board and from everywhere work is tracked;
+the factory only cares about the lane they land in:</p>
 <ul>
-<li><strong>Specs</strong> — on a product board, work usually starts
-here: a spec in the <strong>Specs</strong> lane, split by <em>Create
-backlog tickets</em> into ordered child tickets (<code>parent_id</code>,
-<code>depends_on</code>) that the plant claims in dependency order.</li>
+<li><strong>Authored on the board</strong> — specs, bug reports, feature
+requests, written by people. A spec in the <strong>Specs</strong> lane
+is split by <em>Create backlog tickets</em> into ordered child tickets
+(<code>parent_id</code>, <code>depends_on</code>) that the plant claims
+in dependency order.</li>
 <li><strong>Mirrored</strong> from Jira or GitHub (<code>queue</code>
 status/label matching — <a href="issues.html">Issues</a>); the mirror
 keeps IDs and syncs state back.</li>
-<li><strong>Created</strong> through the board API
-(<code>create_ticket</code>) — any tracker, script or UI can plug in at
-this seam; nothing is Jira-specific.</li>
-<li><strong>Routed</strong> in from a peer factory or the Fleet Manager
-(Act 3).</li>
+<li><strong>Routed in from another board</strong> — the Fleet Manager’s
+board or a QA/tester board sending work into this factory (Act 3).</li>
+<li><strong>Any tracker at all</strong> through the board API
+(<code>create_ticket</code>) — scripts and UIs plug in at this seam;
+nothing is Jira-specific.</li>
 </ul>
 <h2 id="act-2-inside-the-factory">Act 2 — inside the factory</h2>
 <p>A claimed ticket gets a lane and a git worktree, then walks
@@ -167,13 +170,14 @@ or In Progress is never yanked.</li>
 <li><strong>Notify / file</strong> — events to the manager, tickets
 filed into another plant’s backlog.</li>
 </ul>
-<p>A peer can <strong>reject or send back with a comment</strong>: the
-ticket returns to the originating factory’s trail with the findings
-attached, and the build loop re-runs against them. The Fleet Manager
-sits above all of this — cross-factory routing, peer reviews,
-release-train sign-off — over outbound HTTPS only, so plants on laptops
-or behind NAT participate without firewall rules; offline factories
-queue events and replay them, deduplicated, on reconnect.</p>
+<p>A peer — a sibling factory, a <strong>QA/tester board</strong>
+walking its validation protocol — can <strong>reject or send back with a
+comment</strong>: the ticket returns to the originating factory’s trail
+with the findings attached, and the build loop re-runs against them. The
+Fleet Manager sits above all of this — cross-factory routing, peer
+reviews, release-train sign-off — over outbound HTTPS only, so plants on
+laptops or behind NAT participate without firewall rules; offline
+factories queue events and replay them, deduplicated, on reconnect.</p>
 <h2 id="coding-it-or-drawing-it">Coding it, or drawing it</h2>
 <p>The same wiring exists as data and as canvas. In Python, a factory
 declares its peers and a fleet declares its edges:</p>

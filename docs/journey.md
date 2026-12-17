@@ -1,9 +1,11 @@
 # The ticket's journey
 
-A factory is a machine for moving tickets, and every machine has a record
-of its parts: here that record is the **trail** — an append-only list on
-the ticket itself. This page follows one ticket from wherever it was born
-to shipped, across factories and the Fleet Manager, and shows where each
+A factory is a build-and-review pipeline: plan, build, validate, review
+behind a human gate, then release. The tickets it moves are written by
+people — specs, bug reports, feature requests — and arrive from the
+board, Jira, GitHub issues, the Fleet Manager's board or a QA/tester
+board. This page follows one ticket from wherever it was born to
+shipped, across factories and the Fleet Manager, and shows where each
 hop is configured — in Python, or drawn in Circuitry Studio. Read
 [The board](board.md) for how a ticket moves inside one factory; this is
 the same story at fleet scale.
@@ -27,18 +29,19 @@ ticket here?*
 
 ## Act 1 — where it is born
 
-Tickets arrive four ways, and the factory only cares about the lane
-they land in:
+Tickets arrive from the board and from everywhere work is tracked; the
+factory only cares about the lane they land in:
 
-- **Specs** — on a product board, work usually starts here: a spec in
-  the **Specs** lane, split by *Create backlog tickets* into ordered
-  child tickets (`parent_id`, `depends_on`) that the plant claims in
-  dependency order.
+- **Authored on the board** — specs, bug reports, feature requests,
+  written by people. A spec in the **Specs** lane is split by *Create
+  backlog tickets* into ordered child tickets (`parent_id`,
+  `depends_on`) that the plant claims in dependency order.
 - **Mirrored** from Jira or GitHub (`queue` status/label matching —
   [Issues](issues.md)); the mirror keeps IDs and syncs state back.
-- **Created** through the board API (`create_ticket`) — any tracker,
-  script or UI can plug in at this seam; nothing is Jira-specific.
-- **Routed** in from a peer factory or the Fleet Manager (Act 3).
+- **Routed in from another board** — the Fleet Manager's board or a
+  QA/tester board sending work into this factory (Act 3).
+- **Any tracker at all** through the board API (`create_ticket`) —
+  scripts and UIs plug in at this seam; nothing is Jira-specific.
 
 ## Act 2 — inside the factory
 
@@ -66,7 +69,9 @@ the work crosses on typed edges:
 - **Notify / file** — events to the manager, tickets filed into another
   plant's backlog.
 
-A peer can **reject or send back with a comment**: the ticket returns to
+A peer — a sibling factory, a **QA/tester board** walking its
+validation protocol — can **reject or send back with a comment**: the
+ticket returns to
 the originating factory's trail with the findings attached, and the
 build loop re-runs against them. The Fleet Manager sits above all of
 this — cross-factory routing, peer reviews, release-train sign-off —
