@@ -81,6 +81,7 @@ TEMPLATE = """<!doctype html>
 <link rel="icon" href="assets/logo-white.png">
 <style>
 *{box-sizing:border-box} html,body{height:100%}
+html{background:#0c0c0e}
 body{margin:0;font-family:system-ui,sans-serif;background:#0c0c0e;color:#d4d4d8}
 aside{width:264px;border-right:1px solid #27272a;background:#101012;position:fixed;left:0;top:0;bottom:0;overflow-y:auto;padding:1rem .75rem;z-index:10}
 .brand{display:flex;align-items:center;gap:6px;margin:.25rem .5rem 1rem;text-decoration:none}
