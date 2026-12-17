@@ -124,9 +124,13 @@ cross-factory hops, queued and replayed when a factory reconnects.</li>
 <p>Together they answer the only audit question that matters: <em>why is
 this ticket here?</em></p>
 <h2 id="act-1-where-it-is-born">Act 1 — where it is born</h2>
-<p>Tickets arrive three ways, and the factory only cares about the lane
+<p>Tickets arrive four ways, and the factory only cares about the lane
 they land in:</p>
 <ul>
+<li><strong>Specs</strong> — on a product board, work usually starts
+here: a spec in the <strong>Specs</strong> lane, split by <em>Create
+backlog tickets</em> into ordered child tickets (<code>parent_id</code>,
+<code>depends_on</code>) that the plant claims in dependency order.</li>
 <li><strong>Mirrored</strong> from Jira or GitHub (<code>queue</code>
 status/label matching — <a href="issues.html">Issues</a>); the mirror
 keeps IDs and syncs state back.</li>

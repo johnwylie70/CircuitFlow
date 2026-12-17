@@ -27,9 +27,13 @@ ticket here?*
 
 ## Act 1 — where it is born
 
-Tickets arrive three ways, and the factory only cares about the lane
+Tickets arrive four ways, and the factory only cares about the lane
 they land in:
 
+- **Specs** — on a product board, work usually starts here: a spec in
+  the **Specs** lane, split by *Create backlog tickets* into ordered
+  child tickets (`parent_id`, `depends_on`) that the plant claims in
+  dependency order.
 - **Mirrored** from Jira or GitHub (`queue` status/label matching —
   [Issues](issues.md)); the mirror keeps IDs and syncs state back.
 - **Created** through the board API (`create_ticket`) — any tracker,
