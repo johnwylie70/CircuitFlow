@@ -132,6 +132,23 @@ If step 4's reviewer had rejected it instead, the comment and findings
 would ride the trail back into factory-api and step 2's loop would run
 again — same ticket, same record, one more iteration.
 
+## Beyond software development
+
+The factory and the Fleet Manager are the software-development instance
+of the machinery, not its limit. What CircuitFlow lets you design is the
+harnesses (`@harness`, `@agent`), the teams (boards, lanes, peers,
+gates) and the ticket flow between them — management, dev teams, test
+teams. The ticket is those teams' communication protocol: request work,
+report an issue, approve, send back with findings — between any two of
+them, human or agent, with the trail as the record of every exchange.
+
+Deep automation aims at a planned release: the plant runs its loop hard
+when a release train is ready — gate, then the release steps — while
+between releases work moves as tickets behind human gates. Point the
+same primitives at other work — research, content, operations — and
+teams of agents, and humans supervising agents, collaborate over the
+same boards, trails and peer wiring.
+
 ## Where to go next
 
 - [The board](board.md) — lanes, fields and the card menu inside one factory
