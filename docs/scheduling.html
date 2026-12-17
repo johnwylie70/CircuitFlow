@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schedules & jobs — CircuitFlow docs</title>
+<link rel="icon" href="assets/logo-white.png">
+<style>
+*{box-sizing:border-box} html,body{height:100%}
+body{margin:0;font-family:system-ui,sans-serif;background:#0c0c0e;color:#d4d4d8}
+aside{width:264px;border-right:1px solid #27272a;background:#101012;position:fixed;left:0;top:0;bottom:0;overflow-y:auto;padding:1rem .75rem;z-index:10}
+.brand{display:flex;align-items:center;gap:6px;margin:.25rem .5rem 1rem;text-decoration:none}
+.brand img{border-radius:4px}
+.wordmark{font-weight:700;font-size:18px;line-height:28px;background:linear-gradient(90deg,#06b6d4,#c084fc);-webkit-background-clip:text;background-clip:text;color:transparent}
+nav h3{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#71717a;margin:1rem .5rem .35rem}
+nav a{display:block;padding:.35rem .5rem;border-radius:6px;color:#a1a1aa;text-decoration:none;font-size:13px}
+nav a:hover{background:#27272a;color:#e4e4e7}
+nav a.on{background:rgba(144,170,228,.15);color:#90AAE4;font-weight:500}
+main{margin-left:264px;padding:2rem 2.5rem;max-width:1164px}
+main h1{font-size:1.7rem;color:#f4f4f5} main h2{color:#f4f4f5;border-bottom:1px solid #27272a;padding-bottom:.35rem;margin-top:2.2rem}
+main h3{color:#e4e4e7} main a{color:#90AAE4} main p,main li{line-height:1.65;color:#c8c8cc}
+main code{background:#27272a;border-radius:4px;padding:.1rem .35rem;font-size:.86em;color:#e4e4e7}
+main pre{background:#141416;border:1px solid #27272a;border-radius:8px;padding:1rem;overflow-x:auto}
+main pre code{background:none;padding:0;color:#e6edf3}
+.sourceCode .kw,.sourceCode .cf,.sourceCode .im{color:#ff7b72;font-weight:600}
+.sourceCode .st{color:#a5d6ff}
+.sourceCode .co{color:#8b949e;font-style:italic}
+.sourceCode .dv,.sourceCode .op,.sourceCode .on{color:#79c0ff}
+.sourceCode .at,.sourceCode .bu{color:#ffa657}
+.sourceCode .fu{color:#d2a8ff}
+.sourceCode .va{color:#e6edf3}
+.sourceCode .cn{color:#ffa657}
+.sourceCode .er{color:#ff7b72}
+main table{border-collapse:collapse;width:100%;margin:1rem 0}
+main th,main td{border:1px solid #27272a;padding:.45rem .7rem;text-align:left;font-size:.92em}
+main th{background:#18181b;color:#f4f4f5}
+main img{max-width:100%;border-radius:8px;border:1px solid #27272a}
+main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;color:#a1a1aa}
+@media (max-width:760px){aside{display:none} main{margin-left:0;padding:1.25rem}}
+</style>
+</head>
+<body>
+<aside>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<nav>
+<a href="index.html">Docs home</a>
+<h3>Getting started</h3>
+<a href="tutorial.html">Tutorial: getting started</a>
+<a href="examples.html">Examples</a>
+<a href="agent-lifecycle.html">Taking an agent to production</a>
+<h3>Software factory</h3>
+<a href="factory.html">Factory</a>
+<a href="board.html">The board</a>
+<a href="issues.html">Jira and GitHub issues</a>
+<a href="fleet-design.html">Fleet design & SDLC</a>
+<a href="fleet.html">Fleet Manager</a>
+<h3>Agents and workflows</h3>
+<a href="agents.html">Agents</a>
+<a href="harness.html">Harness</a>
+<a href="voice.html">Voice</a>
+<a href="flows.html">Flows</a>
+<a href="dialects.html">Framework dialects</a>
+<a href="procedures.html">Procedures</a>
+<a href="nodes.html">Node functions</a>
+<h3>Models and knowledge</h3>
+<a href="models.html">Models</a>
+<a href="knowledge.html">Knowledge</a>
+<h3>Evaluation and observability</h3>
+<a href="evaluating-agents.html">Evaluating your agent</a>
+<a href="judges.html">Judges</a>
+<a href="evals.html">Evals</a>
+<a href="checking-agent-safety.html">Checking your agent is safe</a>
+<a href="safety-evals.html">Safety Evals</a>
+<a href="monitoring-agents.html">Monitoring your first agent</a>
+<a href="observability.html">Observability</a>
+<a href="integrations.html">Integrations</a>
+<h3>In production</h3>
+<a href="enterprise.html">In production</a>
+<a href="runs.html">Durable runs</a>
+<a href="scheduling.html" class="on" aria-current="page">Schedules & jobs</a>
+<a href="serving.html">Serving APIs & workers</a>
+<a href="deploy.html">Deploying</a>
+<a href="logging.html">Logging</a>
+<a href="debugging.html">Debugging</a>
+<h3>Safety and governance</h3>
+<a href="guardrails.html">Guardrails</a>
+<a href="safety.html">Safety and governance</a>
+<a href="sandbox.html">Sandboxing</a>
+<h3>Reference</h3>
+<a href="api.html">API Reference</a>
+<a href="api-core.html">Core API</a>
+<a href="api-models.html">Models API</a>
+<a href="api-evals.html">Evals API</a>
+<a href="api-runtime.html">Runtime API</a>
+<a href="cli.html">CLI reference</a>
+<a href="migration.html">Coming from other frameworks</a>
+</nav>
+</aside>
+<main>
+<h1 id="schedules-jobs">Schedules &amp; jobs</h1>
+<p>Two ways to give work a clock and a queue, both recorded in the same
+durable run records — see <a href="runs.html">Durable runs</a>. Timers
+fire functions (<code>@schedule</code>); queues hand work to workers
+when you would rather offload it than answer inline.</p>
+<h2 id="schedule-runner">Schedule runner</h2>
+<p><code>@schedule</code> marks a function timer-triggered; the runner
+is the timer. One poll — <code>run_due</code> — fires what is due,
+records each firing when handed a run store, and stamps last-run state
+so polls never double-fire:</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> schedule</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="at">@schedule</span>(every<span class="op">=</span><span class="dv">300</span>)               <span class="co"># seconds; or cron=&quot;0 9 * * *&quot;, daily=&quot;09:30&quot;</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> poll_inbox() <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">&quot;checked&quot;</span>: <span class="dv">3</span>}</span></code></pre></div>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> schedule jobs.py                 <span class="co"># poll loop (Ctrl-C stops)</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> schedule jobs.py <span class="at">--once</span>          <span class="co"># fire what is due now, exit</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> schedule jobs.py <span class="at">--catch-up</span>      <span class="co"># also fire cron jobs missed while down (once)</span></span></code></pre></div>
+<p>A few details worth knowing. <code>every</code> fires straight away
+the first time, then every interval after its last firing. A cron job
+fires when its next scheduled time has passed. If the runner has been
+down: without <code>--catch-up</code>, a cron job with no history only
+fires if its time fell in the last minute; with <code>--catch-up</code>,
+it looks back eight days and fires each missed job once. And if a firing
+raises, the error is reported and stamped anyway — a broken job should
+complain loudly once, not spin the loop complaining forever.</p>
+<p>State lives in <code>.circuitflow/schedule.db</code>
+(<code>--schedule-db</code> overrides); in library code it is
+<code>circuitflow.scheduler.SqliteScheduleState</code> (or
+<code>MemoryScheduleState</code> in tests):
+<code>run_due(module, state=..., run_store=store)</code>. Scheduled
+functions take no arguments, or one <code>{}</code> input if they
+declare a required parameter.</p>
+<h2 id="jobs-and-workers">Jobs and workers</h2>
+<p>If you would rather hand work out than answer it inline, there is a
+small queue. Producers enqueue <code>(file, entry, input)</code> triples
+into one sqlite file. Workers claim jobs atomically, and you can run as
+many as you like against the same file. Each job runs through the trace
+runner and is stamped done or failed:</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> enqueue triage.py <span class="at">--input</span> <span class="st">&#39;{&quot;ticket_id&quot;: 7}&#39;</span>   <span class="co"># {&quot;jobId&quot;: …}</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> worker            <span class="co"># loop chewing the queue (.circuitflow/jobs.db)</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> worker <span class="at">--once</span>     <span class="co"># one job, then exit (CI/cron)</span></span></code></pre></div>
+<p>In library code that is <code>circuitflow.jobs.SqliteJobQueue</code>
+(<code>enqueue</code>/
+<code>claim</code>/<code>complete</code>/<code>fail</code>) and
+<code>process_one(queue, loader, run_store=store)</code>.</p>
+<h2 id="the-shape-a-small-ops-bot-takes">The shape a small ops bot
+takes</h2>
+<p>Two integrations, a schedule, one board — whole:</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> notify, schedule</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.board <span class="im">import</span> SqliteBoard, create_ticket, list_tickets</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>board <span class="op">=</span> SqliteBoard(<span class="st">&quot;ops.db&quot;</span>)                     <span class="co"># the factory db you already run</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="at">@schedule</span>(every<span class="op">=</span><span class="dv">300</span>)</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> slack_to_board():</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>    <span class="co">&quot;&quot;&quot;Mirror new Slack alerts onto the board&#39;s Triage lane.&quot;&quot;&quot;</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>    alerts <span class="op">=</span> fetch_alerts()                       <span class="co"># your own code, your API</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>    known <span class="op">=</span> {t[<span class="st">&quot;title&quot;</span>] <span class="cf">for</span> t <span class="kw">in</span> list_tickets(board)}</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>    created <span class="op">=</span> <span class="dv">0</span></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> alert <span class="kw">in</span> alerts:</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> alert[<span class="st">&quot;title&quot;</span>] <span class="kw">not</span> <span class="kw">in</span> known:           <span class="co"># dedupe against the board</span></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>            create_ticket(board, {<span class="st">&quot;id&quot;</span>: alert[<span class="st">&quot;id&quot;</span>], <span class="st">&quot;title&quot;</span>: alert[<span class="st">&quot;title&quot;</span>], <span class="st">&quot;list&quot;</span>: <span class="st">&quot;Triage&quot;</span>})</span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>            created <span class="op">+=</span> <span class="dv">1</span></span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> created:</span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>        notify.send(<span class="st">&quot;</span><span class="sc">%d</span><span class="st"> new alerts on the board&quot;</span> <span class="op">%</span> created, channel<span class="op">=</span><span class="st">&quot;slack&quot;</span>)</span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">&quot;created&quot;</span>: created}</span></code></pre></div>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> schedule ops.py     <span class="co"># fires every 5 minutes, recorded</span></span></code></pre></div>
+<h2 id="where-to-go-next">Where to go next</h2>
+<ul>
+<li><a href="runs.html">Durable runs</a> — the records every firing lands
+in</li>
+<li><a href="serving.html">Serving APIs &amp; workers</a> — the HTTP seam
+for the same flows</li>
+<li><a href="cli.html">CLI reference</a> — <code>schedule</code>,
+<code>enqueue</code>, <code>worker</code></li>
+</ul>
+
+</main>
+</body>
+</html>

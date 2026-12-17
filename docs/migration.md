@@ -43,11 +43,11 @@ def triage(ticket: dict) -> dict:
 | Tool definition | Plain function with docstring + type hints, or `Tool` / `@tool` ([Agents](agents.md#tools)) |
 | Memory / sessions | Stateless per call; pass `history` list in, or use `@harness` compaction ([Harness](harness.md)) |
 | Knowledge base / retriever | Named store via `knowledge=[...]` or `vectorstore.search(...)` ([Knowledge](knowledge.md)) |
-| Human-in-the-loop interrupt | `ui.*` with `--park` and `circuitflow resume`, or `gate="human"` on a factory ([In production](enterprise.md#human-approval-pauses)) |
+| Human-in-the-loop interrupt | `ui.*` with `--park` and `circuitflow resume`, or `gate="human"` on a factory ([Durable runs](runs.md#human-approval-pauses)) |
 | Checkpointer / thread store | Run records (`circuitflow runs` / `inspect`, `RunStore` protocol; resume replays from top) |
 | Streaming tokens / events | `@agent(on_token=...)`, `on_event` / NDJSON CLI events, SSE serving |
 | Retry / timeout policy | Per-call kwargs (`retries=`, `timeout=`) + `CONFIG` defaults ([In production](enterprise.md#reliability-kwargs)) |
-| Cron / scheduled trigger | `@schedule(...)` + `circuitflow schedule` ([In production](enterprise.md#schedule-runner)) |
+| Cron / scheduled trigger | `@schedule(...)` + `circuitflow schedule` ([Schedules & jobs](scheduling.md#schedule-runner)) |
 | Webhook endpoint | `circuitflow.serve` (FastAPI, Flask, Django, Starlette, Lambda, stdlib) with `token=` / `auth=` |
 | Eval / test harness | `{"provider": "fake"}` + `circuitflow.evalkit.evaluate` ([In production](enterprise.md#testing-and-evaluating)) |
 | Logging & tracing | Run records + [Logging](logging.md) handlers + optional OpenTelemetry sink |

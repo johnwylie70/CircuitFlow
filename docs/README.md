@@ -179,6 +179,7 @@ To install from source, clone the repository and run `pip install -e .` (or `pip
 
 - [Tutorial](tutorial.md) — build and run your first `@flow`, `@agent`, and `@harness`
 - [Examples](examples.md) — complete runnable programs
+- [Taking an agent to production](agent-lifecycle.md) — the team playbook: optional Circuitry Studio Step 0 → code baseline → offline eval gates → pre-deploy readiness → staged rollout → production monitoring, sampled online evaluation, incidents and feedback
 
 ### Software factory
 
@@ -205,29 +206,30 @@ To install from source, clone the repository and run `pip install -e .` (or `pip
 
 ### Evaluation and observability
 
+- [Evaluating your agent](evaluating-agents.md) — customer-question dataset walkthrough, first eval, kinds of evals, frontier→review→internal-model benchmark, CI gate
+- [Judges](judges.md) — what "correct" means: the deterministic-to-LLM judge ladder, judge-model choice, calibration and flakiness
 - [Evals](evals.md) — evaluation API reference: datasets, `evaluate`/`evaluate_async`/`evaluate_repeated`, metrics/reports, judges, `generate`/`load_review` benchmark workflow, CLI
+- [Checking your agent is safe](checking-agent-safety.md) — safety probe walkthrough, guardrail measurement, continuous safety checks, red-teaming checklist
 - [Safety Evals](safety-evals.md) — probe packs, detectors, `safety_judge`, guardrails API (`GuardBlocked`/`run_guards`) and `guardrail_eval`
+- [Monitoring your first agent](monitoring-agents.md) — run records/logs → console traces → metrics → OTLP backends walkthrough
 - [Observability](observability.md) — OpenTelemetry traces, metrics, configuration, propagation, log bridge and instrumentation reference
 - [Integrations](integrations.md) — connector matrix for observability/APM backends, evaluation platforms, identity, trackers, boards, deploy targets, and log/SIEM sinks
 
 ### In production
 
-- [In production](enterprise.md) — run records, [approval pauses](enterprise.md#human-approval-pauses), [schedules](enterprise.md#schedule-runner), [retries](enterprise.md#reliability-kwargs), [streaming](enterprise.md#streaming), [evals](enterprise.md#testing-and-evaluating), [telemetry](enterprise.md#telemetry), and [serving/workers](enterprise.md#deploying-apis-and-workers)
+- [In production](enterprise.md) — [retries](enterprise.md#reliability-kwargs), [tests that don't call a real model](enterprise.md#testing-and-evaluating), and [telemetry](enterprise.md#telemetry)
+- [Durable runs](runs.md) — run records (`runs`/`inspect`), [approval pauses](runs.md#human-approval-pauses), `resume` and the `RunStore` protocol
+- [Schedules & jobs](scheduling.md) — `@schedule` timers and cron, [queues and workers](scheduling.md#jobs-and-workers)
+- [Serving APIs & workers](serving.md) — six HTTP dialects, [auth hooks](serving.md#serving-apis-and-auth), [SSE streaming](serving.md#streaming) and `bundle`
 - [Deploying](deploy.md) — Circuitry cloud machines and deploying to AWS, GCP, Azure, or Kubernetes
 - [Logging](logging.md) — opt-in logging to console, files, JSON, databases, or cloud sinks
 - [Debugging](debugging.md) — Studio breakpoints, run logs, and CLI event tracing
 
 ### Safety and governance
 
+- [Guardrails](guardrails.md) — blocking validators at agent seams, built-in detectors (and their blind spots), and measuring guard behaviour
 - [Safety and governance](safety.md) — secrets, board roles, OIDC, [guardrails and sandboxing](safety.md#guardrails-and-sandboxing), and audit
 - [Sandboxing](sandbox.md) — containing shell execution with Docker, OS sandboxes, or remote services
-
-### Tutorials
-
-- [Taking an agent to production](agent-lifecycle.md) — the team playbook: optional Circuitry Studio Step 0 → code baseline → offline eval gates → pre-deploy readiness → staged rollout → production monitoring, sampled online evaluation, incidents and feedback
-- [Evaluating your agent](evaluating-agents.md) — customer-question dataset walkthrough, first eval, kinds of evals, frontier→review→internal-model benchmark, CI gate
-- [Checking your agent is safe](checking-agent-safety.md) — safety probe walkthrough, guardrail measurement, continuous safety checks, red-teaming checklist
-- [Monitoring your first agent](monitoring-agents.md) — run records/logs → console traces → metrics → OTLP backends walkthrough
 
 ### Reference
 

@@ -207,6 +207,6 @@ app = build_app({"/triage": triage_flow}, token="…")   # or auth= your verifie
 
 One contract in every dialect: POST JSON in, flow result out,
 response-node shape honoured, 500 as `{"error": …}`. Details in
-[In production](enterprise.md#deploying-apis-and-workers).
+[Serving APIs & workers](serving.md#serving-apis-and-auth).
 
 > **Display-only Studio nodes:** Visual-only canvas nodes (charts, web widgets, 3D views) have no standalone runtime function; every node that performs work maps to one of the functions above.

@@ -2,8 +2,9 @@
 
 Reference for safety evaluation, probe packs, detectors, safety judges and
 guardrail scoring (`circuitflow.evalkit` safety helpers and
-`circuitflow.guardrails`). For the guided walkthrough with customer support
-attacks and red-teaming, start with
+`circuitflow.guardrails`). For the concept view — guards at agent seams and
+the detectors' blind spots — see [Guardrails](guardrails.md); for the guided
+walkthrough with customer support attacks and red-teaming, start with
 [Checking your agent is safe](checking-agent-safety.md); for the full
 signature list see the [API Reference](api-evals.md#circuitflowevalkit).
 

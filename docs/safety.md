@@ -32,7 +32,7 @@ environment and configuration, never code, and never logged.
   (your JWT/OIDC verifier, API-key lookup) receives the request info
   and must return truthy; falsy or raising fails closed with 401. The
   verifier itself is your SDK — circuitflow owns the seam, not your
-  identity provider. See [In production](enterprise.md#deploying-apis-and-workers).
+  identity provider. See [Serving APIs & workers](serving.md#serving-apis-and-auth).
 - **SSO/OIDC (header tokens)** — `serve(oidc={"issuer": …, "audience":
   …})` accepts `Authorization: Bearer` tokens from your identity
   provider, verified RS256 against its JWKS with stdlib only (no JWT

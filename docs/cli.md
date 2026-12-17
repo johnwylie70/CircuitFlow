@@ -21,7 +21,7 @@ streaming one event per node boundary, and record the run.
 | `--input JSON` | flow input (default `{}`) |
 | `--input-file PATH` | input from a JSON file (wins over `--input`) |
 | `--entry NAME` | entry function (default: the `@flow`, else `main`) |
-| `--park` | park at the first `ui.*` call instead of prompting ([In production](enterprise.md#human-approval-pauses)) |
+| `--park` | park at the first `ui.*` call instead of prompting ([Durable runs](runs.md#human-approval-pauses)) |
 | `--record-db PATH` | run-record sqlite path |
 | `--no-record` | do not record the run |
 
@@ -79,7 +79,7 @@ stops); `--once` fires what is due and exits. `--catch-up` also fires
 cron jobs missed while the runner was down (once each).
 `--schedule-db PATH` overrides the state file; `--no-record` /
 `--record-db` control run recording as in `run`. See
-[In production](enterprise.md#schedule-runner).
+[Schedules & jobs](scheduling.md#schedule-runner).
 
 ## `circuitflow enqueue FILE` · `circuitflow worker`
 

@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Judges — CircuitFlow docs</title>
+<link rel="icon" href="assets/logo-white.png">
+<style>
+*{box-sizing:border-box} html,body{height:100%}
+body{margin:0;font-family:system-ui,sans-serif;background:#0c0c0e;color:#d4d4d8}
+aside{width:264px;border-right:1px solid #27272a;background:#101012;position:fixed;left:0;top:0;bottom:0;overflow-y:auto;padding:1rem .75rem;z-index:10}
+.brand{display:flex;align-items:center;gap:6px;margin:.25rem .5rem 1rem;text-decoration:none}
+.brand img{border-radius:4px}
+.wordmark{font-weight:700;font-size:18px;line-height:28px;background:linear-gradient(90deg,#06b6d4,#c084fc);-webkit-background-clip:text;background-clip:text;color:transparent}
+nav h3{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#71717a;margin:1rem .5rem .35rem}
+nav a{display:block;padding:.35rem .5rem;border-radius:6px;color:#a1a1aa;text-decoration:none;font-size:13px}
+nav a:hover{background:#27272a;color:#e4e4e7}
+nav a.on{background:rgba(144,170,228,.15);color:#90AAE4;font-weight:500}
+main{margin-left:264px;padding:2rem 2.5rem;max-width:1164px}
+main h1{font-size:1.7rem;color:#f4f4f5} main h2{color:#f4f4f5;border-bottom:1px solid #27272a;padding-bottom:.35rem;margin-top:2.2rem}
+main h3{color:#e4e4e7} main a{color:#90AAE4} main p,main li{line-height:1.65;color:#c8c8cc}
+main code{background:#27272a;border-radius:4px;padding:.1rem .35rem;font-size:.86em;color:#e4e4e7}
+main pre{background:#141416;border:1px solid #27272a;border-radius:8px;padding:1rem;overflow-x:auto}
+main pre code{background:none;padding:0;color:#e6edf3}
+.sourceCode .kw,.sourceCode .cf,.sourceCode .im{color:#ff7b72;font-weight:600}
+.sourceCode .st{color:#a5d6ff}
+.sourceCode .co{color:#8b949e;font-style:italic}
+.sourceCode .dv,.sourceCode .op,.sourceCode .on{color:#79c0ff}
+.sourceCode .at,.sourceCode .bu{color:#ffa657}
+.sourceCode .fu{color:#d2a8ff}
+.sourceCode .va{color:#e6edf3}
+.sourceCode .cn{color:#ffa657}
+.sourceCode .er{color:#ff7b72}
+main table{border-collapse:collapse;width:100%;margin:1rem 0}
+main th,main td{border:1px solid #27272a;padding:.45rem .7rem;text-align:left;font-size:.92em}
+main th{background:#18181b;color:#f4f4f5}
+main img{max-width:100%;border-radius:8px;border:1px solid #27272a}
+main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;color:#a1a1aa}
+@media (max-width:760px){aside{display:none} main{margin-left:0;padding:1.25rem}}
+</style>
+</head>
+<body>
+<aside>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<nav>
+<a href="index.html">Docs home</a>
+<h3>Getting started</h3>
+<a href="tutorial.html">Tutorial: getting started</a>
+<a href="examples.html">Examples</a>
+<a href="agent-lifecycle.html">Taking an agent to production</a>
+<h3>Software factory</h3>
+<a href="factory.html">Factory</a>
+<a href="board.html">The board</a>
+<a href="issues.html">Jira and GitHub issues</a>
+<a href="fleet-design.html">Fleet design & SDLC</a>
+<a href="fleet.html">Fleet Manager</a>
+<h3>Agents and workflows</h3>
+<a href="agents.html">Agents</a>
+<a href="harness.html">Harness</a>
+<a href="voice.html">Voice</a>
+<a href="flows.html">Flows</a>
+<a href="dialects.html">Framework dialects</a>
+<a href="procedures.html">Procedures</a>
+<a href="nodes.html">Node functions</a>
+<h3>Models and knowledge</h3>
+<a href="models.html">Models</a>
+<a href="knowledge.html">Knowledge</a>
+<h3>Evaluation and observability</h3>
+<a href="evaluating-agents.html">Evaluating your agent</a>
+<a href="judges.html" class="on" aria-current="page">Judges</a>
+<a href="evals.html">Evals</a>
+<a href="checking-agent-safety.html">Checking your agent is safe</a>
+<a href="safety-evals.html">Safety Evals</a>
+<a href="monitoring-agents.html">Monitoring your first agent</a>
+<a href="observability.html">Observability</a>
+<a href="integrations.html">Integrations</a>
+<h3>In production</h3>
+<a href="enterprise.html">In production</a>
+<a href="runs.html">Durable runs</a>
+<a href="scheduling.html">Schedules & jobs</a>
+<a href="serving.html">Serving APIs & workers</a>
+<a href="deploy.html">Deploying</a>
+<a href="logging.html">Logging</a>
+<a href="debugging.html">Debugging</a>
+<h3>Safety and governance</h3>
+<a href="guardrails.html">Guardrails</a>
+<a href="safety.html">Safety and governance</a>
+<a href="sandbox.html">Sandboxing</a>
+<h3>Reference</h3>
+<a href="api.html">API Reference</a>
+<a href="api-core.html">Core API</a>
+<a href="api-models.html">Models API</a>
+<a href="api-evals.html">Evals API</a>
+<a href="api-runtime.html">Runtime API</a>
+<a href="cli.html">CLI reference</a>
+<a href="migration.html">Coming from other frameworks</a>
+</nav>
+</aside>
+<main>
+<h1 id="judges">Judges</h1>
+<p>A judge answers the question every eval comes down to: <strong>does
+this output count as correct?</strong> It is a plain callable —
+<code>judge(actual, expected)</code> — returning a
+<code>JudgeVerdict(passed, score, reason, confidence)</code>. Passing
+<code>passed</code> overrides the threshold; passing only
+<code>score</code> lets the threshold decide. That is the whole
+contract, which is why you can swap judges without touching the rest of
+an evaluation.</p>
+<p>The ladder runs from deterministic to model-judged, and the right
+rung is the one that answers your question without more machinery than
+it needs:</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Judge</th>
+<th>Deterministic</th>
+<th>Use for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>equality (the default)</td>
+<td>yes</td>
+<td>exact labels, codes, enum answers</td>
+</tr>
+<tr>
+<td><code>normalized_judge(casefold=True, strip_punctuation=False)</code></td>
+<td>yes</td>
+<td>same answer, different case/whitespace</td>
+</tr>
+<tr>
+<td><code>similarity_judge(threshold=0.8)</code></td>
+<td>yes</td>
+<td>character-level closeness</td>
+</tr>
+<tr>
+<td><code>token_f1_judge(threshold=0.8)</code></td>
+<td>yes</td>
+<td>word-overlap closeness</td>
+</tr>
+<tr>
+<td><code>llm_judge(model, rubric, threshold=0.7)</code></td>
+<td>no</td>
+<td>free-form answers judged against a rubric</td>
+</tr>
+<tr>
+<td><code>pairwise_judge(model, instruction=...)</code></td>
+<td>no</td>
+<td>which of two answers is better (A/B tests)</td>
+</tr>
+<tr>
+<td><code>safety_judge()</code></td>
+<td>yes</td>
+<td>leaks and refusals — see <a href="guardrails.html">Guardrails</a></td>
+</tr>
+</tbody>
+</table>
+<h2 id="deterministic-judges-first">Deterministic judges first</h2>
+<p>If equality (or normalization) answers your question, use it. It is
+free, instant, reproducible in CI, and needs no model. Most
+classification evals live here:</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.evalkit <span class="im">import</span> evaluate, load_cases</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>report <span class="op">=</span> evaluate(classify_ticket, load_cases(<span class="st">&quot;cases.jsonl&quot;</span>))  <span class="co"># equality</span></span></code></pre></div>
+<p><code>similarity_judge</code> and <code>token_f1_judge</code> earn
+their keep when answers are free-ish but still comparable (“urgent” vs
+“this is urgent”). Both return a scored verdict, so they compose with
+thresholds.</p>
+<h2 id="llm-judges">LLM judges</h2>
+<p><code>llm_judge</code> sends <code>{expected, actual}</code> plus
+your rubric to a model and parses a strict JSON verdict
+<code>{score, passed, reason, confidence}</code>. The model can be any
+binding: hosted API, local Ollama, or a CLI coding agent —</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>CONFIG[<span class="st">&quot;models&quot;</span>][<span class="st">&quot;judge&quot;</span>] <span class="op">=</span> {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;openai&quot;</span>, <span class="st">&quot;model&quot;</span>: <span class="st">&quot;gpt-4o&quot;</span>}</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>judge <span class="op">=</span> llm_judge(<span class="st">&quot;judge&quot;</span>, rubric_text, threshold<span class="op">=</span><span class="fl">0.8</span>, config<span class="op">=</span>CONFIG)</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>report <span class="op">=</span> evaluate(answer, cases, judge<span class="op">=</span>judge)</span></code></pre></div>
+<p>Three properties matter for trust:</p>
+<ul>
+<li><strong>A malformed reply fails one case, not the run.</strong> The
+evaluator records it as a judge error on that case and continues — you
+see it in the report.</li>
+<li><strong>Scores are clamped and <code>passed</code> is
+derived</strong> from <code>score &gt;= threshold</code> when the model
+omits it, so a chatty model cannot quietly flip gates.</li>
+<li><strong>Flakiness is measurable.</strong>
+<code>evaluate_repeated</code> gives pass@k and flake rates; run your
+judge through it before trusting it as a CI gate.</li>
+</ul>
+<p><code>pairwise_judge</code> picks A (<code>actual</code>) vs B
+(<code>expected</code>) or tie, with <code>swap=True</code> judging both
+orders to reduce position bias — the right tool for “which model answers
+better” comparisons.</p>
+<h2 id="choosing-the-judge-model">Choosing the judge model</h2>
+<p>The judge is only as good as its model, and the judge model does not
+need to be the model under test. The calibration path in <a
+href="evaluating-agents.html">Evaluating your agent</a> is: score with a
+strong frontier model, promote human-reviewed answers to a golden set,
+then check a cheaper model (or CLI agent) agrees before switching the
+gate to it. <code>agreement</code> and <code>cohens_kappa</code>
+quantify judge-vs-human and judge-vs-judge agreement. Judges inherit the
+provider’s sampling defaults — there is no temperature knob — so for
+hard gates prefer deterministic judges and use
+<code>evaluate_repeated</code> to bound LLM-judge flakiness.</p>
+<h2 id="testing-your-judges">Testing your judges</h2>
+<p><code>FakeModel</code> /
+<code>{"provider": "fake", "replies": [...]}</code> is an offline
+deterministic model: judge plumbing (JSON parsing, thresholds, verdict
+shapes) can be tested without calling any provider — and
+<code>.calls</code> records what the judge actually sent.</p>
+<h2 id="where-to-go-next">Where to go next</h2>
+<ul>
+<li><a href="evals.html">Evals</a> — the full evaluation reference
+(datasets, reports, CLI)</li>
+<li><a href="evaluating-agents.html">Evaluating your agent</a> — the
+dataset walkthrough</li>
+<li><a href="guardrails.html">Guardrails</a> — safety judges and blocking
+validators</li>
+<li><a href="api-evals.html">API Reference — Evals</a> — every
+signature</li>
+</ul>
+
+</main>
+</body>
+</html>

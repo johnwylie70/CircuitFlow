@@ -47,6 +47,7 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <h3>Getting started</h3>
 <a href="tutorial.html">Tutorial: getting started</a>
 <a href="examples.html">Examples</a>
+<a href="agent-lifecycle.html">Taking an agent to production</a>
 <h3>Software factory</h3>
 <a href="factory.html">Factory</a>
 <a href="board.html">The board</a>
@@ -65,23 +66,26 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <a href="models.html">Models</a>
 <a href="knowledge.html">Knowledge</a>
 <h3>Evaluation and observability</h3>
+<a href="evaluating-agents.html">Evaluating your agent</a>
+<a href="judges.html">Judges</a>
 <a href="evals.html">Evals</a>
+<a href="checking-agent-safety.html">Checking your agent is safe</a>
 <a href="safety-evals.html">Safety Evals</a>
+<a href="monitoring-agents.html">Monitoring your first agent</a>
 <a href="observability.html">Observability</a>
 <a href="integrations.html">Integrations</a>
 <h3>In production</h3>
 <a href="enterprise.html" class="on" aria-current="page">In production</a>
+<a href="runs.html">Durable runs</a>
+<a href="scheduling.html">Schedules & jobs</a>
+<a href="serving.html">Serving APIs & workers</a>
 <a href="deploy.html">Deploying</a>
 <a href="logging.html">Logging</a>
 <a href="debugging.html">Debugging</a>
 <h3>Safety and governance</h3>
+<a href="guardrails.html">Guardrails</a>
 <a href="safety.html">Safety and governance</a>
 <a href="sandbox.html">Sandboxing</a>
-<h3>Tutorials</h3>
-<a href="agent-lifecycle.html">Taking an agent to production</a>
-<a href="evaluating-agents.html">Evaluating your agent</a>
-<a href="checking-agent-safety.html">Checking your agent is safe</a>
-<a href="monitoring-agents.html">Monitoring your first agent</a>
 <h3>Reference</h3>
 <a href="api.html">API Reference</a>
 <a href="api-core.html">Core API</a>
@@ -96,149 +100,31 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <h1 id="in-production">In production</h1>
 <p>Running a flow on your laptop is one thing. Running it for real — on
 a schedule, for other people, at 3am when it breaks — asks for a few
-more things: a record of what each run did, a way to pause and ask a
-human, timers, retries, tests that don’t call a real model, traces you
-can look at, and a choice of how to serve it over HTTP.</p>
-<p>Everything on this page does one of those jobs, and none of it
-changes your flow file. You switch each piece on where you launch the
-run: a CLI flag, a store you hand to the runner, or a keyword on a call.
-So <code>python flow.py</code> keeps working exactly as it did, with
-nothing installed but the core.</p>
-<p>Start with run records; the rest hang off them.</p>
-<h2 id="run-records-what-each-run-did">Run records — what each run
-did</h2>
-<p><code>circuitflow run</code> records each run durably and prints its
-id on the closing line:</p>
-<div class="sourceCode" id="cb1"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> circuitflow run triage.py <span class="at">--input</span> <span class="st">&#39;{&quot;ticket_id&quot;: 7}&#39;</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">{</span><span class="st">&quot;nodeId&quot;</span><span class="ex">:</span> <span class="st">&quot;triage&quot;</span>, <span class="st">&quot;status&quot;</span>: <span class="st">&quot;running&quot;</span>, ...}</span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="ex">{</span><span class="st">&quot;nodeId&quot;</span><span class="ex">:</span> <span class="st">&quot;classify&quot;</span>, <span class="st">&quot;status&quot;</span>: <span class="st">&quot;done&quot;</span>, <span class="st">&quot;output&quot;</span>: <span class="st">&quot;urgent&quot;</span>, ...}</span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="ex">{</span><span class="st">&quot;status&quot;</span><span class="ex">:</span> <span class="st">&quot;flow_done&quot;</span>, <span class="st">&quot;result&quot;</span>: <span class="st">&quot;...&quot;</span>, <span class="st">&quot;runId&quot;</span>: <span class="st">&quot;635f72f0e8ff4de2a83269a0d4d6027e&quot;</span>}</span></code></pre></div>
-<p>Read the records back:</p>
-<div class="sourceCode" id="cb2"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> runs                      <span class="co"># summaries, newest first</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> inspect <span class="op">&lt;</span>run-id<span class="op">&gt;</span>          <span class="co"># one run with every node event</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> inspect <span class="op">&lt;</span>run-id<span class="op">&gt;</span> --record-db other.db</span></code></pre></div>
-<p>Where they live: <code>.circuitflow/runs.db</code> in the working
-directory. <code>$CIRCUITFLOW_RUN_DB</code> overrides it,
-<code>--record-db PATH</code> overrides both, and
-<code>--no-record</code> opts out entirely. The store is one sqlite file
-you can open with any sqlite tool. The schema is <code>runs</code> (one
-row per run: entry, status, started/ended, args, result, error) and
-<code>run_events</code> (one ordered row per node boundary). Outputs are
-JSON; values that are not JSON-serialisable are stored as their
-<code>repr</code>, never pickled, and re-parsed on read when they can
-be.</p>
-<p>From your own code it is just as simple, and just as optional.
-Whether a run is recorded is decided when you launch it, never inside
-the flow:</p>
-<div class="sourceCode" id="cb3"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.core.runner <span class="im">import</span> run</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.runstore <span class="im">import</span> SqliteRunStore</span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>store <span class="op">=</span> SqliteRunStore(<span class="st">&quot;runs.db&quot;</span>)          <span class="co"># or circuitflow.runstore.MemoryRunStore in tests</span></span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>run_id <span class="op">=</span> store.start_run(<span class="st">&quot;triage&quot;</span>, ({<span class="st">&quot;ticket_id&quot;</span>: <span class="dv">7</span>},))</span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>result <span class="op">=</span> run(module, <span class="st">&quot;triage&quot;</span>, ({<span class="st">&quot;ticket_id&quot;</span>: <span class="dv">7</span>},), run_store<span class="op">=</span>store, run_id<span class="op">=</span>run_id)</span>
-<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>record <span class="op">=</span> store.get_run(run_id)             <span class="co"># {&quot;status&quot;: &quot;done&quot;, &quot;events&quot;: [...], ...}</span></span></code></pre></div>
-<p>Want the records somewhere else, like Postgres or a warehouse?
-<code>circuitflow.runstore.RunStore</code> is the small protocol a store
-implements (<code>start_run</code>, <code>record_event</code>,
-<code>finish_run</code>, <code>get_run</code>, <code>list_runs</code>,
-plus <code>park_run</code>/<code>resume_run</code> below). Memory and
-sqlite ship in the package; your own backend implements the same methods
-from outside it. A broken store can never break your flow: the failure
-shows up as a warning in the log and the run carries on, unrecorded.</p>
-<p>One distinction worth keeping straight:
-<code>factory(...).serve()</code> runs the plant and serves its board.
-Run records are about running a workflow — <code>circuitflow run</code>
-here, or the library runner’s <code>run()</code>, which is also what the
-CLI, the generated framework helpers and LangGraph’s <code>invoke</code>
-all end up calling under the hood.</p>
-<h2 id="the-rest-of-the-toolbox">The rest of the toolbox</h2>
-<p>Each piece below is off until you ask for it, and each one shows its
-own switch in the example.</p>
-<h3 id="human-approval-pauses">Human approval pauses</h3>
-<p>A <code>ui.*</code> call parks the run instead of blocking: the
-question and the answers given so far are stored in the run record, the
-run ends <code>parked</code>, and a person can answer later — in another
-process, after a restart. Resuming replays the answers in call order and
-continues; when the answers run out, the run parks again at the next
-question.</p>
-<div class="sourceCode" id="cb4"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="at">@flow</span></span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> triage(<span class="bu">input</span>: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    ticket <span class="op">=</span> load_ticket(<span class="bu">input</span>[<span class="st">&quot;ticket_id&quot;</span>])</span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="kw">not</span> ui.confirm(<span class="st">&quot;Page the on-call for ticket </span><span class="sc">%s</span><span class="st">?&quot;</span> <span class="op">%</span> ticket[<span class="st">&quot;id&quot;</span>]):</span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> queue(ticket)</span>
-<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> page_oncall(ticket)</span></code></pre></div>
-<div class="sourceCode" id="cb5"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> run triage.py <span class="at">--input</span> <span class="st">&#39;{&quot;ticket_id&quot;: 7}&#39;</span> <span class="at">--park</span></span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="co"># {&quot;status&quot;: &quot;flow_parked&quot;, &quot;question&quot;: {&quot;kind&quot;: &quot;confirm&quot;, &quot;prompt&quot;: &quot;Page the on-call…&quot;}, &quot;runId&quot;: &quot;…&quot;}</span></span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> resume <span class="op">&lt;</span>run-id<span class="op">&gt;</span> --answer true      <span class="co"># replayed; the flow continues</span></span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> inspect <span class="op">&lt;</span>run-id<span class="op">&gt;</span>                   <span class="co"># status parked|done, park.answers</span></span></code></pre></div>
-<p>From your own code, the same thing is two keywords on the runner —
-and again, the flow file never hears about it:</p>
-<div class="sourceCode" id="cb6"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.core.runner <span class="im">import</span> run</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.parks <span class="im">import</span> Parked</span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="cf">try</span>:</span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>    run(module, <span class="st">&quot;triage&quot;</span>, ({<span class="st">&quot;ticket_id&quot;</span>: <span class="dv">7</span>},), run_store<span class="op">=</span>store, park_at_ui<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="cf">except</span> Parked <span class="im">as</span> park:</span>
-<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>    question <span class="op">=</span> park.question          <span class="co"># {&quot;kind&quot;: ..., &quot;prompt&quot;: ..., &quot;options&quot;: [...]}</span></span>
-<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>    <span class="co"># ... a person answers ...</span></span>
-<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>run(module, <span class="st">&quot;triage&quot;</span>, ({<span class="st">&quot;ticket_id&quot;</span>: <span class="dv">7</span>},), run_store<span class="op">=</span>store,</span>
-<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>    run_id<span class="op">=</span>run_id, park_answers<span class="op">=</span>[<span class="va">True</span>])   <span class="co"># positional, ui.* call order</span></span></code></pre></div>
-<p>Note on resume: it re-runs the flow from the top, feeding the stored
-answers back in as it reaches each <code>ui.*</code> call. Anything
-before a pause should be a read, or safe to do twice; there is no
-half-finished stack to resume from. We would rather say so here than
-have you discover it in production. Without <code>--park</code> or
-<code>park_at_ui=</code>, <code>ui.*</code> keeps its terminal prompt /
-headless auto-decide behaviour. The factory’s own
-<code>gate="human"</code> is the same mechanism at plant scale: a
-finished pass parks at the Review lane until a person approves or sends
-it back (see <a href="factory.html">Factory</a>).</p>
-<h3 id="schedule-runner">Schedule runner</h3>
-<p><code>@schedule</code> marks a function timer-triggered; the runner
-is the timer. One poll — <code>run_due</code> — fires what is due,
-records each firing when handed a run store, and stamps last-run state
-so polls never double-fire:</p>
-<div class="sourceCode" id="cb7"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> schedule</span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="at">@schedule</span>(every<span class="op">=</span><span class="dv">300</span>)               <span class="co"># seconds; or cron=&quot;0 9 * * *&quot;, daily=&quot;09:30&quot;</span></span>
-<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> poll_inbox() <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
-<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">&quot;checked&quot;</span>: <span class="dv">3</span>}</span></code></pre></div>
-<div class="sourceCode" id="cb8"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> schedule jobs.py                 <span class="co"># poll loop (Ctrl-C stops)</span></span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> schedule jobs.py <span class="at">--once</span>          <span class="co"># fire what is due now, exit</span></span>
-<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> schedule jobs.py <span class="at">--catch-up</span>      <span class="co"># also fire cron jobs missed while down (once)</span></span></code></pre></div>
-<p>A few details worth knowing. <code>every</code> fires straight away
-the first time, then every interval after its last firing. A cron job
-fires when its next scheduled time has passed. If the runner has been
-down: without <code>--catch-up</code>, a cron job with no history only
-fires if its time fell in the last minute; with <code>--catch-up</code>,
-it looks back eight days and fires each missed job once. And if a firing
-raises, the error is reported and stamped anyway — a broken job should
-complain loudly once, not spin the loop complaining forever.</p>
-<p>State lives in <code>.circuitflow/schedule.db</code>
-(<code>--schedule-db</code> overrides); in library code it is
-<code>circuitflow.scheduler.SqliteScheduleState</code> (or
-<code>MemoryScheduleState</code> in tests):
-<code>run_due(module, state=..., run_store=store)</code>. Scheduled
-functions take no arguments, or one <code>{}</code> input if they
-declare a required parameter.</p>
-<h3 id="reliability-kwargs">Reliability kwargs</h3>
+more things. The pieces that carry that load each have their own
+page:</p>
+<ul>
+<li><a href="runs.html">Durable runs</a> — run records, approval pauses,
+<code>resume</code>, and the <code>RunStore</code> protocol</li>
+<li><a href="scheduling.html">Schedules &amp; jobs</a> —
+<code>@schedule</code> timers and cron, queues and workers</li>
+<li><a href="serving.html">Serving APIs &amp; workers</a> — six HTTP
+dialects, auth hooks, SSE streaming, <code>bundle</code></li>
+</ul>
+<p>None of it changes your flow file. You switch each piece on where you
+launch the run: a CLI flag, a store you hand to the runner, or a keyword
+on a call. So <code>python flow.py</code> keeps working exactly as it
+did, with nothing installed but the core.</p>
+<p>This page covers the rest of the production checklist: reliability,
+tests that don’t call a real model, and traces you can look at.</p>
+<h2 id="reliability-kwargs">Reliability kwargs</h2>
 <p>Retries, timeouts and idempotency keys live at the call site that
 needs them — keyword-only, defaults unchanged, so existing files behave
 exactly as before:</p>
-<div class="sourceCode" id="cb9"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>out <span class="op">=</span> http.post(url, method<span class="op">=</span><span class="st">&quot;POST&quot;</span>, body<span class="op">=</span>payload,</span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>                retries<span class="op">=</span><span class="dv">3</span>, retry_backoff<span class="op">=</span><span class="fl">0.5</span>, timeout<span class="op">=</span><span class="dv">10</span>,</span>
-<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>                idempotency_key<span class="op">=</span><span class="st">&quot;ticket-7-notify&quot;</span>)</span>
-<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>rows <span class="op">=</span> database.query(sql, params, engine<span class="op">=</span><span class="st">&quot;postgres&quot;</span>, dsn<span class="op">=</span>dsn, retries<span class="op">=</span><span class="dv">2</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>out <span class="op">=</span> http.post(url, method<span class="op">=</span><span class="st">&quot;POST&quot;</span>, body<span class="op">=</span>payload,</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>                retries<span class="op">=</span><span class="dv">3</span>, retry_backoff<span class="op">=</span><span class="fl">0.5</span>, timeout<span class="op">=</span><span class="dv">10</span>,</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>                idempotency_key<span class="op">=</span><span class="st">&quot;ticket-7-notify&quot;</span>)</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>rows <span class="op">=</span> database.query(sql, params, engine<span class="op">=</span><span class="st">&quot;postgres&quot;</span>, dsn<span class="op">=</span>dsn, retries<span class="op">=</span><span class="dv">2</span>)</span></code></pre></div>
 <p><code>http</code> retries on connection errors and on 429/5xx
 responses (a normal 4xx returns its
 <code>{"error", "status", "data"}</code> shape immediately, as always);
@@ -249,160 +135,61 @@ header so a retried POST can be deduped by the receiver.
 shared-sqlite-file case — with the same backoff shape; other errors
 propagate on the first attempt.</p>
 <p>Defaults for a whole program go in CONFIG once, call sites win:</p>
-<div class="sourceCode" id="cb10"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>http.configure(CONFIG)   <span class="co"># CONFIG[&quot;http&quot;] = {&quot;retries&quot;: 2, &quot;timeout&quot;: 10, &quot;retry_backoff&quot;: 0.5}</span></span></code></pre></div>
-<h3 id="streaming">Streaming</h3>
-<p>Runner events stream live two ways. From the CLI they print as NDJSON
-while the flow runs. Over HTTP, turn on <code>stream=True</code> in any
-serve dialect and the endpoint answers with server-sent events — one
-<code>data:</code> frame per runner event as it happens, closing with
-the outcome:</p>
-<div class="sourceCode" id="cb11"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.serve <span class="im">import</span> build_app</span>
-<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="co"># A (module, entry) route streams real node events:</span></span>
-<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>app <span class="op">=</span> build_app({<span class="st">&quot;/triage&quot;</span>: (triage_module, <span class="st">&quot;triage&quot;</span>)}, stream<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a><span class="co"># data: {&quot;nodeId&quot;: &quot;load_ticket&quot;, &quot;status&quot;: &quot;running&quot;, ...}</span></span>
-<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a><span class="co"># data: {&quot;nodeId&quot;: &quot;load_ticket&quot;, &quot;status&quot;: &quot;done&quot;, &quot;output&quot;: {...}, ...}</span></span>
-<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a><span class="co"># data: {&quot;status&quot;: &quot;done&quot;, &quot;result&quot;: {...}}</span></span></code></pre></div>
-<p>Plain callable routes stream their closing result frame (there are no
-node events to stream from a function the runner did not drive), and
-tuple routes without <code>stream=True</code> fail at build time saying
-so. Lambda is the one dialect that cannot stream — API Gateway responses
-are not server-sent events — and
-<code>lambda_handler(stream=True)</code> says that at build instead of
-pretending. Your flow file is untouched either way: streaming is about
-who is listening, not how the flow is written.</p>
-<p>Token-level streaming is the other seam: providers implement
-<code>stream_complete()</code> (text deltas, closing with the assembled
-reply — tool calls included), and <code>@agent(on_token=...)</code>
-forwards each delta as it arrives; the serve-dialect SSE above streams
-node events. Budget and fallback wrappers pass streaming through
-unchanged.</p>
-<h3 id="testing-and-evaluating">Testing and evaluating</h3>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>http.configure(CONFIG)   <span class="co"># CONFIG[&quot;http&quot;] = {&quot;retries&quot;: 2, &quot;timeout&quot;: 10, &quot;retry_backoff&quot;: 0.5}</span></span></code></pre></div>
+<h2 id="testing-and-evaluating">Testing and evaluating</h2>
 <p>Fake the model by binding, evaluate by cases — no credential, no
 network, nothing hosted:</p>
-<div class="sourceCode" id="cb12"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> agent, models</span>
-<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.evalkit <span class="im">import</span> evaluate</span>
-<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>CONFIG <span class="op">=</span> {<span class="st">&quot;models&quot;</span>: {<span class="st">&quot;fast&quot;</span>: {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;fake&quot;</span>, <span class="st">&quot;replies&quot;</span>: [<span class="st">&quot;urgent&quot;</span>, <span class="st">&quot;normal&quot;</span>]}}}</span>
-<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>models.configure(CONFIG)</span>
-<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a><span class="at">@agent</span>(model<span class="op">=</span><span class="st">&quot;fast&quot;</span>)</span>
-<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> classify(ticket: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
-<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>    <span class="co">&quot;&quot;&quot;Classify as urgent or normal.&quot;&quot;&quot;</span></span>
-<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>report <span class="op">=</span> evaluate(classify, [</span>
-<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>    {<span class="st">&quot;input&quot;</span>: <span class="st">&quot;checkout is down&quot;</span>, <span class="st">&quot;expected&quot;</span>: <span class="st">&quot;urgent&quot;</span>},</span>
-<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a>    {<span class="st">&quot;input&quot;</span>: <span class="st">&quot;thanks!&quot;</span>, <span class="st">&quot;expected&quot;</span>: <span class="st">&quot;normal&quot;</span>},</span>
-<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a>])</span>
-<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(report.summary())            <span class="co"># 2/2 passed</span></span>
-<span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> report.ok                   <span class="co"># for CI</span></span></code></pre></div>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> agent, models</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.evalkit <span class="im">import</span> evaluate</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>CONFIG <span class="op">=</span> {<span class="st">&quot;models&quot;</span>: {<span class="st">&quot;fast&quot;</span>: {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;fake&quot;</span>, <span class="st">&quot;replies&quot;</span>: [<span class="st">&quot;urgent&quot;</span>, <span class="st">&quot;normal&quot;</span>]}}}</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>models.configure(CONFIG)</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="at">@agent</span>(model<span class="op">=</span><span class="st">&quot;fast&quot;</span>)</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> classify(ticket: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    <span class="co">&quot;&quot;&quot;Classify as urgent or normal.&quot;&quot;&quot;</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>report <span class="op">=</span> evaluate(classify, [</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>    {<span class="st">&quot;input&quot;</span>: <span class="st">&quot;checkout is down&quot;</span>, <span class="st">&quot;expected&quot;</span>: <span class="st">&quot;urgent&quot;</span>},</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>    {<span class="st">&quot;input&quot;</span>: <span class="st">&quot;thanks!&quot;</span>, <span class="st">&quot;expected&quot;</span>: <span class="st">&quot;normal&quot;</span>},</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>])</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(report.summary())            <span class="co"># 2/2 passed</span></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> report.ok                   <span class="co"># for CI</span></span></code></pre></div>
 <p><code>{"provider": "fake", "replies": [...]}</code> is a real
 binding: each call consumes the next reply (the last repeats), or
 <code>reply=</code> takes a callable for content-dependent answers;
-calls are recorded for assertions. The judge defaults to equality;
-<code>judge=</code> takes your callable — bool verdict or numeric score
-(&gt;= <code>threshold</code>, default 1.0) — so a second model, a
-rubric, or a plain string check all fit. A raising step or judge fails
-that case with the error recorded; the run continues.</p>
+calls are recorded for assertions. The judge decides what “correct”
+means — see <a href="judges.html">Judges</a>; the default is equality. A
+raising step or judge fails that case with the error recorded; the run
+continues.</p>
 <p>The evaluation kit goes further: JSON/JSONL/CSV datasets, per-tag and
 classification metrics (precision/recall/F1/confusion matrix), latency
-and usage/cost hooks, retries/timeouts, async parallel cases, repeated
-runs with <code>pass@k</code> and flake rate, built-in
-similarity/token-F1 and
-<code>llm_judge</code>/<code>pairwise_judge</code> judges, baseline
-report diffs with CI gates, JSON/JUnit/HTML exports, and safety
-probes/guardrail scoring. <code>circuitflow eval</code> runs a callable
-over a dataset and exits 0/1. Full guide: <a
-href="evaluating-agents.html">Evaluating your agent</a> · <a
-href="checking-agent-safety.html">Checking your agent is safe</a>.</p>
-<h3 id="telemetry">Telemetry</h3>
+and usage/cost hooks, repeated runs with <code>pass@k</code> and flake
+rate, baseline report diffs with CI gates, and safety probes/guardrail
+scoring. <code>circuitflow eval</code> runs a callable over a dataset
+and exits 0/1. Full guide: <a href="evaluating-agents.html">Evaluating
+your agent</a> · <a href="checking-agent-safety.html">Checking your agent
+is safe</a>.</p>
+<h2 id="telemetry">Telemetry</h2>
 <p>Runner events, model calls, agents, harnesses, guardrails and
 evaluations emit OpenTelemetry traces and metrics when configured — in
 whatever trace backend you already run:</p>
-<div class="sourceCode" id="cb13"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.telemetry <span class="im">import</span> configure_telemetry</span>
-<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>configure_telemetry(service_name<span class="op">=</span><span class="st">&quot;my-app&quot;</span>)            <span class="co"># pip install circuitflow[otel]</span></span>
-<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="co"># or: configure_telemetry(otlp_endpoint=&quot;http://localhost:4318&quot;)</span></span></code></pre></div>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.telemetry <span class="im">import</span> configure_telemetry</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>configure_telemetry(service_name<span class="op">=</span><span class="st">&quot;my-app&quot;</span>)            <span class="co"># pip install circuitflow[otel]</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="co"># or: configure_telemetry(otlp_endpoint=&quot;http://localhost:4318&quot;)</span></span></code></pre></div>
 <p>Traces include a root run span and node spans, <code>gen_ai.*</code>
 model spans with token usage and latency, agent/harness/guardrail spans,
 and metrics for calls/errors/tokens/durations/node runs/guardrail
 blocks/eval pass rates. Redaction is on by default: spans carry ids,
 statuses, timings, token counts and model names, never prompts, outputs
-or credentials (<code>capture_content=True</code> opts in).
-<code>otel_sink(tracer=...)</code> is an explicit <code>on_event</code>
-sink for runner events, and <code>inject_events(events, sink)</code>
-replays a recorded run’s events after the fact. The CLI accepts
-<code>--otel</code>, and <code>CIRCUITFLOW_OTEL</code> enables
+or credentials (<code>capture_content=True</code> opts in). The CLI
+accepts <code>--otel</code>, and <code>CIRCUITFLOW_OTEL</code> enables
 configuration from the environment. Full guide: <a
 href="monitoring-agents.html">Monitoring your first agent</a> · <a
 href="integrations.html">Integrations</a>.</p>
-<h3 id="deploying-apis-and-workers">Deploying: APIs and workers</h3>
-<p>You can serve a flow as an HTTP endpoint in six dialects
-(<code>circuitflow.serve</code> — see <a href="nodes.html">Node
-functions</a>), and every one of them takes the same <code>auth=</code>
-hook: your callable receives
-<code>{"method", "path", "headers", "body"}</code> and answers truthy to
-let the request through. Answer falsy or raise, and it fails closed with
-401; your flow never runs:</p>
-<div class="sourceCode" id="cb14"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> auth(info):</span>
-<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> verify_jwt(info[<span class="st">&quot;headers&quot;</span>].get(<span class="st">&quot;authorization&quot;</span>, <span class="st">&quot;&quot;</span>))  <span class="co"># your IdP, your SDK</span></span>
-<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>app <span class="op">=</span> build_app({<span class="st">&quot;/triage&quot;</span>: triage}, auth<span class="op">=</span>auth)          <span class="co"># FastAPI dialect</span></span>
-<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>handler <span class="op">=</span> lambda_handler(routes, auth<span class="op">=</span>auth)              <span class="co"># same hook, Lambda dialect</span></span></code></pre></div>
-<p>If you would rather hand work out than answer it inline, there is a
-small queue. Producers enqueue <code>(file, entry, input)</code> triples
-into one sqlite file. Workers claim jobs atomically, and you can run as
-many as you like against the same file. Each job runs through the trace
-runner and is stamped done or failed:</p>
-<div class="sourceCode" id="cb15"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> enqueue triage.py <span class="at">--input</span> <span class="st">&#39;{&quot;ticket_id&quot;: 7}&#39;</span>   <span class="co"># {&quot;jobId&quot;: …}</span></span>
-<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> worker            <span class="co"># loop chewing the queue (.circuitflow/jobs.db)</span></span>
-<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> worker <span class="at">--once</span>     <span class="co"># one job, then exit (CI/cron)</span></span></code></pre></div>
-<p>In library code that is <code>circuitflow.jobs.SqliteJobQueue</code>
-(<code>enqueue</code>/<code>claim</code>/<code>complete</code>/<code>fail</code>)
-and <code>process_one(queue, loader, run_store=store)</code>.</p>
-<p>When a flow is ready to ship, <code>circuitflow bundle</code> writes
-a small deploy directory — a copy of your flow file, a generated
-entrypoint for the dialect you picked, requirements, and a README. Plain
-files you own:</p>
-<div class="sourceCode" id="cb16"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> bundle triage.py <span class="at">--target</span> fastapi <span class="at">--out</span> deploy/</span>
-<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="co"># deploy/{triage.py, app.py, requirements.txt, README.md}</span></span>
-<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> bundle triage.py <span class="at">--target</span> lambda  <span class="at">--out</span> deploy/</span>
-<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a><span class="co"># deploy/{triage.py, handler.py, requirements.txt, README.md}</span></span></code></pre></div>
-<p>Targets: <code>fastapi</code>, <code>flask</code>,
-<code>starlette</code>, <code>django</code>, <code>lambda</code>,
-<code>stdlib</code>. The bundle refuses a non-empty output directory
-unless <code>--force</code> is passed; your files are never overwritten
-silently.</p>
-<p>Two integrations, a schedule, one board — the shape a small ops bot
-takes, whole:</p>
-<div class="sourceCode" id="cb17"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> notify, schedule</span>
-<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.board <span class="im">import</span> SqliteBoard, create_ticket, list_tickets</span>
-<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>board <span class="op">=</span> SqliteBoard(<span class="st">&quot;ops.db&quot;</span>)                     <span class="co"># the factory db you already run</span></span>
-<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a><span class="at">@schedule</span>(every<span class="op">=</span><span class="dv">300</span>)</span>
-<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> slack_to_board():</span>
-<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a>    <span class="co">&quot;&quot;&quot;Mirror new Slack alerts onto the board&#39;s Triage lane.&quot;&quot;&quot;</span></span>
-<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a>    alerts <span class="op">=</span> fetch_alerts()                       <span class="co"># your own code, your API</span></span>
-<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a>    known <span class="op">=</span> {t[<span class="st">&quot;title&quot;</span>] <span class="cf">for</span> t <span class="kw">in</span> list_tickets(board)}</span>
-<span id="cb17-12"><a href="#cb17-12" aria-hidden="true" tabindex="-1"></a>    created <span class="op">=</span> <span class="dv">0</span></span>
-<span id="cb17-13"><a href="#cb17-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> alert <span class="kw">in</span> alerts:</span>
-<span id="cb17-14"><a href="#cb17-14" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> alert[<span class="st">&quot;title&quot;</span>] <span class="kw">not</span> <span class="kw">in</span> known:           <span class="co"># dedupe against the board</span></span>
-<span id="cb17-15"><a href="#cb17-15" aria-hidden="true" tabindex="-1"></a>            create_ticket(board, {<span class="st">&quot;id&quot;</span>: alert[<span class="st">&quot;id&quot;</span>], <span class="st">&quot;title&quot;</span>: alert[<span class="st">&quot;title&quot;</span>], <span class="st">&quot;list&quot;</span>: <span class="st">&quot;Triage&quot;</span>})</span>
-<span id="cb17-16"><a href="#cb17-16" aria-hidden="true" tabindex="-1"></a>            created <span class="op">+=</span> <span class="dv">1</span></span>
-<span id="cb17-17"><a href="#cb17-17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> created:</span>
-<span id="cb17-18"><a href="#cb17-18" aria-hidden="true" tabindex="-1"></a>        notify.send(<span class="st">&quot;</span><span class="sc">%d</span><span class="st"> new alerts on the board&quot;</span> <span class="op">%</span> created, channel<span class="op">=</span><span class="st">&quot;slack&quot;</span>)</span>
-<span id="cb17-19"><a href="#cb17-19" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">&quot;created&quot;</span>: created}</span></code></pre></div>
-<div class="sourceCode" id="cb18"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> schedule ops.py     <span class="co"># fires every 5 minutes, recorded</span></span></code></pre></div>
 
 </main>
 </body>

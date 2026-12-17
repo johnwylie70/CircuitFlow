@@ -126,7 +126,7 @@ circuitflow run refund.py --input '{"order_id": "ORD-109", "amount": 120.0}' --p
 circuitflow resume <run-id> --answer true
 ```
 
-See [In production](enterprise.md#human-approval-pauses) for programmatic `Parked` handling and replay semantics.
+See [Durable runs](runs.md#human-approval-pauses) for programmatic `Parked` handling and replay semantics.
 
 ---
 

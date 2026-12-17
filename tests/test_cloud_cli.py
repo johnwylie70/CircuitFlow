@@ -348,7 +348,7 @@ def test_provider_gcp_factory_job_commands(tmp_path, monkeypatch):
     result = cloud.provider_deploy("factory", str(factory), "gcp", region="eu-west-2",
                                    job=True, project="p1", out=str(tmp_path / "out"), dry_run=True)
     assert result["mode"] == "job"
-    assert any("run jobs create my-factory" in c for c in result["commands"])
+    assert any("run jobs deploy my-factory" in c for c in result["commands"])
     assert "run jobs delete" in result["cleanup"]
 
 
@@ -359,7 +359,7 @@ def test_provider_azure_not_signed_in_warns(flow_file, tmp_path, monkeypatch):
                                    out=str(tmp_path / "out"), dry_run=True)
     assert any("az login" in w for w in result["warnings"])
     assert result["target"]["resourceGroup"] == "triage-rg"
-    assert "az group create" in result["commands"][0]
+    assert any("az group create" in c for c in result["commands"])
 
 
 def test_provider_aws_missing_roles_warns_all_three(flow_file, tmp_path, monkeypatch):

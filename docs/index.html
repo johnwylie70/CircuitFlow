@@ -47,6 +47,7 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <h3>Getting started</h3>
 <a href="tutorial.html">Tutorial: getting started</a>
 <a href="examples.html">Examples</a>
+<a href="agent-lifecycle.html">Taking an agent to production</a>
 <h3>Software factory</h3>
 <a href="factory.html">Factory</a>
 <a href="board.html">The board</a>
@@ -65,23 +66,26 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <a href="models.html">Models</a>
 <a href="knowledge.html">Knowledge</a>
 <h3>Evaluation and observability</h3>
+<a href="evaluating-agents.html">Evaluating your agent</a>
+<a href="judges.html">Judges</a>
 <a href="evals.html">Evals</a>
+<a href="checking-agent-safety.html">Checking your agent is safe</a>
 <a href="safety-evals.html">Safety Evals</a>
+<a href="monitoring-agents.html">Monitoring your first agent</a>
 <a href="observability.html">Observability</a>
 <a href="integrations.html">Integrations</a>
 <h3>In production</h3>
 <a href="enterprise.html">In production</a>
+<a href="runs.html">Durable runs</a>
+<a href="scheduling.html">Schedules & jobs</a>
+<a href="serving.html">Serving APIs & workers</a>
 <a href="deploy.html">Deploying</a>
 <a href="logging.html">Logging</a>
 <a href="debugging.html">Debugging</a>
 <h3>Safety and governance</h3>
+<a href="guardrails.html">Guardrails</a>
 <a href="safety.html">Safety and governance</a>
 <a href="sandbox.html">Sandboxing</a>
-<h3>Tutorials</h3>
-<a href="agent-lifecycle.html">Taking an agent to production</a>
-<a href="evaluating-agents.html">Evaluating your agent</a>
-<a href="checking-agent-safety.html">Checking your agent is safe</a>
-<a href="monitoring-agents.html">Monitoring your first agent</a>
 <h3>Reference</h3>
 <a href="api.html">API Reference</a>
 <a href="api-core.html">Core API</a>
@@ -296,6 +300,10 @@ extras). For OpenTelemetry tracing and metrics, add the
 <li><a href="tutorial.html">Tutorial</a> — build and run your first
 <code>@flow</code>, <code>@agent</code>, and <code>@harness</code></li>
 <li><a href="examples.html">Examples</a> — complete runnable programs</li>
+<li><a href="agent-lifecycle.html">Taking an agent to production</a> — the
+team playbook: optional Circuitry Studio Step 0 → code baseline →
+offline eval gates → pre-deploy readiness → staged rollout → production
+monitoring, sampled online evaluation, incidents and feedback</li>
 </ul>
 <h3 id="software-factory">Software factory</h3>
 <ul>
@@ -343,14 +351,25 @@ and RAG gateways</li>
 </ul>
 <h3 id="evaluation-and-observability">Evaluation and observability</h3>
 <ul>
+<li><a href="evaluating-agents.html">Evaluating your agent</a> —
+customer-question dataset walkthrough, first eval, kinds of evals,
+frontier→review→internal-model benchmark, CI gate</li>
+<li><a href="judges.html">Judges</a> — what “correct” means: the
+deterministic-to-LLM judge ladder, judge-model choice, calibration and
+flakiness</li>
 <li><a href="evals.html">Evals</a> — evaluation API reference: datasets,
 <code>evaluate</code>/<code>evaluate_async</code>/<code>evaluate_repeated</code>,
 metrics/reports, judges, <code>generate</code>/<code>load_review</code>
 benchmark workflow, CLI</li>
+<li><a href="checking-agent-safety.html">Checking your agent is safe</a> —
+safety probe walkthrough, guardrail measurement, continuous safety
+checks, red-teaming checklist</li>
 <li><a href="safety-evals.html">Safety Evals</a> — probe packs, detectors,
 <code>safety_judge</code>, guardrails API
 (<code>GuardBlocked</code>/<code>run_guards</code>) and
 <code>guardrail_eval</code></li>
+<li><a href="monitoring-agents.html">Monitoring your first agent</a> — run
+records/logs → console traces → metrics → OTLP backends walkthrough</li>
 <li><a href="observability.html">Observability</a> — OpenTelemetry traces,
 metrics, configuration, propagation, log bridge and instrumentation
 reference</li>
@@ -360,14 +379,21 @@ boards, deploy targets, and log/SIEM sinks</li>
 </ul>
 <h3 id="in-production">In production</h3>
 <ul>
-<li><a href="enterprise.html">In production</a> — run records, <a
-href="enterprise.html#human-approval-pauses">approval pauses</a>, <a
-href="enterprise.html#schedule-runner">schedules</a>, <a
+<li><a href="enterprise.html">In production</a> — <a
 href="enterprise.html#reliability-kwargs">retries</a>, <a
-href="enterprise.html#streaming">streaming</a>, <a
-href="enterprise.html#testing-and-evaluating">evals</a>, <a
-href="enterprise.html#telemetry">telemetry</a>, and <a
-href="enterprise.html#deploying-apis-and-workers">serving/workers</a></li>
+href="enterprise.html#testing-and-evaluating">tests that don’t call a real
+model</a>, and <a href="enterprise.html#telemetry">telemetry</a></li>
+<li><a href="runs.html">Durable runs</a> — run records
+(<code>runs</code>/<code>inspect</code>), <a
+href="runs.html#human-approval-pauses">approval pauses</a>,
+<code>resume</code> and the <code>RunStore</code> protocol</li>
+<li><a href="scheduling.html">Schedules &amp; jobs</a> —
+<code>@schedule</code> timers and cron, <a
+href="scheduling.html#jobs-and-workers">queues and workers</a></li>
+<li><a href="serving.html">Serving APIs &amp; workers</a> — six HTTP
+dialects, <a href="serving.html#serving-apis-and-auth">auth hooks</a>, <a
+href="serving.html#streaming">SSE streaming</a> and
+<code>bundle</code></li>
 <li><a href="deploy.html">Deploying</a> — Circuitry cloud machines and
 deploying to AWS, GCP, Azure, or Kubernetes</li>
 <li><a href="logging.html">Logging</a> — opt-in logging to console, files,
@@ -377,26 +403,14 @@ and CLI event tracing</li>
 </ul>
 <h3 id="safety-and-governance">Safety and governance</h3>
 <ul>
+<li><a href="guardrails.html">Guardrails</a> — blocking validators at
+agent seams, built-in detectors (and their blind spots), and measuring
+guard behaviour</li>
 <li><a href="safety.html">Safety and governance</a> — secrets, board
 roles, OIDC, <a href="safety.html#guardrails-and-sandboxing">guardrails
 and sandboxing</a>, and audit</li>
 <li><a href="sandbox.html">Sandboxing</a> — containing shell execution
 with Docker, OS sandboxes, or remote services</li>
-</ul>
-<h3 id="tutorials">Tutorials</h3>
-<ul>
-<li><a href="agent-lifecycle.html">Taking an agent to production</a> — the
-team playbook: optional Circuitry Studio Step 0 → code baseline →
-offline eval gates → pre-deploy readiness → staged rollout → production
-monitoring, sampled online evaluation, incidents and feedback</li>
-<li><a href="evaluating-agents.html">Evaluating your agent</a> —
-customer-question dataset walkthrough, first eval, kinds of evals,
-frontier→review→internal-model benchmark, CI gate</li>
-<li><a href="checking-agent-safety.html">Checking your agent is safe</a> —
-safety probe walkthrough, guardrail measurement, continuous safety
-checks, red-teaming checklist</li>
-<li><a href="monitoring-agents.html">Monitoring your first agent</a> — run
-records/logs → console traces → metrics → OTLP backends walkthrough</li>
 </ul>
 <h3 id="reference">Reference</h3>
 <ul>

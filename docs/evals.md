@@ -2,8 +2,9 @@
 
 Reference for evaluating agents, workflows and models with `circuitflow.evalkit`.
 For the step-by-step walkthrough with customer questions, start with the
-[Evaluating your agent](evaluating-agents.md) tutorial; for the full list of
-names with signatures, see the [API Reference](api-evals.md#circuitflowevalkit).
+[Evaluating your agent](evaluating-agents.md) tutorial; for what makes an
+answer "correct", see [Judges](judges.md); for the full list of names with
+signatures, see the [API Reference](api-evals.md#circuitflowevalkit).
 
 The kit is plain Python and stdlib-only. Cases are your data, judges are
 callables, reports are plain objects you can print, assert on, diff in CI,
