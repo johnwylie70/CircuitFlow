@@ -113,7 +113,7 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 #tocbtn{display:none;position:fixed;left:1rem;top:calc(0.75rem + env(safe-area-inset-top,0px));z-index:20;width:3rem;height:3rem;border-radius:9999px;border:0;background:#2563eb;color:#fff;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.5);font-size:1.2rem}
 #tocbackdrop{display:none;position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.5)}
 aside.open ~ #tocbackdrop{display:block}
-@media (max-width:760px){aside{transform:translateX(-100%);transition:transform .2s ease}aside.open{transform:translateX(0);box-shadow:0 0 40px rgba(0,0,0,.6)}main{margin-left:0;padding:1.25rem}#tocbtn{display:flex}}
+@media (max-width:760px){aside{transform:translateX(-100%);transition:transform .2s ease}aside.open{transform:translateX(0);box-shadow:0 0 40px rgba(0,0,0,.6)}main{margin-left:0;padding:calc(4.75rem + env(safe-area-inset-top,0px)) 1.25rem 1.25rem}#tocbtn{display:flex}}
 </style>
 </head>
 <body>
