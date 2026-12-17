@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.5 — the ticket's journey
+
+- **Docs** — new concept page **The ticket's journey**: tickets as
+  people's artifacts (specs, bug reports, feature requests) arriving
+  from the board, Jira, GitHub issues, the Fleet Manager's board or a
+  QA/tester board; the trail as the record of every hop; peers,
+  send-backs with comments and release-train sign-off; specs as an
+  origin; and a closing section on teams beyond software development.
+  Linked from the board, issues and runs pages.
+- **Tests** — sandbox platform-guard tests raise on any host; the fleet
+  SSE first-frame test survives baseline races.
+
 ## 1.0.4 — docs concept pages, navigation and CI
 
 - **Docs** — new concept pages: **Judges** (the deterministic-to-LLM judge
