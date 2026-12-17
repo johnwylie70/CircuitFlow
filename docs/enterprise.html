@@ -37,9 +37,11 @@ main th{background:#18181b;color:#f4f4f5}
 main img{max-width:100%;border-radius:8px;border:1px solid #27272a}
 main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;color:#a1a1aa}
 #tocbtn{display:none;position:fixed;left:1rem;top:calc(0.75rem + env(safe-area-inset-top,0px));z-index:20;width:3rem;height:3rem;border-radius:9999px;border:0;background:#2563eb;color:#fff;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.5);font-size:1.2rem}
-#tocbackdrop{display:none;position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.5)}
+#tooclose{display:none;position:fixed;top:.5rem;right:.75rem;z-index:30;border:0;background:none;color:#a1a1aa;font-size:1.25rem;cursor:pointer;padding:.5rem}
+#tocbackdrop{display:none;position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.5);backdrop-filter:blur(4px)}
 aside.open ~ #tocbackdrop{display:block}
-@media (max-width:760px){aside{transform:translateX(-100%);transition:transform .2s ease}aside.open{transform:translateX(0);box-shadow:0 0 40px rgba(0,0,0,.6)}main{margin-left:0;padding:calc(4.75rem + env(safe-area-inset-top,0px)) 1.25rem 1.25rem}#tocbtn{display:flex}}
+aside.open ~ #tooclose{display:block}
+@media (max-width:760px){aside{width:20rem;transform:translateX(-100%);transition:transform .2s ease}aside.open{transform:translateX(0);box-shadow:0 0 40px rgba(0,0,0,.6)}main{margin-left:0;padding:calc(4.75rem + env(safe-area-inset-top,0px)) 1.25rem 1.25rem}#tocbtn{display:flex}}
 </style>
 </head>
 <body>
@@ -198,6 +200,7 @@ href="integrations.html">Integrations</a>.</p>
 
 </main>
 <button id="tocbtn" aria-label="Table of contents" onclick="document.querySelector('aside').classList.toggle('open')">&#9776;</button>
+<button id="tooclose" aria-label="Close table of contents" onclick="document.querySelector('aside').classList.remove('open')">&#10005;</button>
 <div id="tocbackdrop" onclick="document.querySelector('aside').classList.remove('open')"></div>
 <script>document.querySelectorAll('aside a').forEach(function(a){a.addEventListener('click',function(){document.querySelector('aside').classList.remove('open')})});</script>
 </body>
