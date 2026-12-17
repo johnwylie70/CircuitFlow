@@ -116,4 +116,5 @@ until a person approves or sends it back (see [Factory](factory.md)).
 
 - [In production](enterprise.md) — reliability, testing and telemetry
 - [Schedules & jobs](scheduling.md) — timers and queues over the same records
+- [The ticket's journey](journey.md) — the ticket-side record across factories
 - [CLI reference](cli.md) — `run`, `runs`, `inspect`, `resume`

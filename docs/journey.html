@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The ticket's journey — CircuitFlow docs</title>
+<link rel="icon" href="assets/logo-white.png">
+<style>
+*{box-sizing:border-box} html,body{height:100%}
+body{margin:0;font-family:system-ui,sans-serif;background:#0c0c0e;color:#d4d4d8}
+aside{width:264px;border-right:1px solid #27272a;background:#101012;position:fixed;left:0;top:0;bottom:0;overflow-y:auto;padding:1rem .75rem;z-index:10}
+.brand{display:flex;align-items:center;gap:6px;margin:.25rem .5rem 1rem;text-decoration:none}
+.brand img{border-radius:4px}
+.wordmark{font-weight:700;font-size:18px;line-height:28px;background:linear-gradient(90deg,#06b6d4,#c084fc);-webkit-background-clip:text;background-clip:text;color:transparent}
+nav h3{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#71717a;margin:1rem .5rem .35rem}
+nav a{display:block;padding:.35rem .5rem;border-radius:6px;color:#a1a1aa;text-decoration:none;font-size:13px}
+nav a:hover{background:#27272a;color:#e4e4e7}
+nav a.on{background:rgba(144,170,228,.15);color:#90AAE4;font-weight:500}
+main{margin-left:264px;padding:2rem 2.5rem;max-width:1164px}
+main h1{font-size:1.7rem;color:#f4f4f5} main h2{color:#f4f4f5;border-bottom:1px solid #27272a;padding-bottom:.35rem;margin-top:2.2rem}
+main h3{color:#e4e4e7} main a{color:#90AAE4} main p,main li{line-height:1.65;color:#c8c8cc}
+main code{background:#27272a;border-radius:4px;padding:.1rem .35rem;font-size:.86em;color:#e4e4e7}
+main pre{background:#141416;border:1px solid #27272a;border-radius:8px;padding:1rem;overflow-x:auto}
+main pre code{background:none;padding:0;color:#e6edf3}
+.sourceCode .kw,.sourceCode .cf,.sourceCode .im{color:#ff7b72;font-weight:600}
+.sourceCode .st{color:#a5d6ff}
+.sourceCode .co{color:#8b949e;font-style:italic}
+.sourceCode .dv,.sourceCode .op,.sourceCode .on{color:#79c0ff}
+.sourceCode .at,.sourceCode .bu{color:#ffa657}
+.sourceCode .fu{color:#d2a8ff}
+.sourceCode .va{color:#e6edf3}
+.sourceCode .cn{color:#ffa657}
+.sourceCode .er{color:#ff7b72}
+main table{border-collapse:collapse;width:100%;margin:1rem 0}
+main th,main td{border:1px solid #27272a;padding:.45rem .7rem;text-align:left;font-size:.92em}
+main th{background:#18181b;color:#f4f4f5}
+main img{max-width:100%;border-radius:8px;border:1px solid #27272a}
+main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;color:#a1a1aa}
+@media (max-width:760px){aside{display:none} main{margin-left:0;padding:1.25rem}}
+</style>
+</head>
+<body>
+<aside>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<nav>
+<a href="index.html">Docs home</a>
+<h3>Getting started</h3>
+<a href="tutorial.html">Tutorial: getting started</a>
+<a href="examples.html">Examples</a>
+<a href="agent-lifecycle.html">Taking an agent to production</a>
+<h3>Software factory</h3>
+<a href="factory.html">Factory</a>
+<a href="board.html">The board</a>
+<a href="journey.html" class="on" aria-current="page">The ticket's journey</a>
+<a href="issues.html">Jira and GitHub issues</a>
+<a href="fleet-design.html">Fleet design & SDLC</a>
+<a href="fleet.html">Fleet Manager</a>
+<h3>Agents and workflows</h3>
+<a href="agents.html">Agents</a>
+<a href="harness.html">Harness</a>
+<a href="voice.html">Voice</a>
+<a href="flows.html">Flows</a>
+<a href="dialects.html">Framework dialects</a>
+<a href="procedures.html">Procedures</a>
+<a href="nodes.html">Node functions</a>
+<h3>Models and knowledge</h3>
+<a href="models.html">Models</a>
+<a href="knowledge.html">Knowledge</a>
+<h3>Evaluation and observability</h3>
+<a href="evaluating-agents.html">Evaluating your agent</a>
+<a href="judges.html">Judges</a>
+<a href="evals.html">Evals</a>
+<a href="checking-agent-safety.html">Checking your agent is safe</a>
+<a href="safety-evals.html">Safety Evals</a>
+<a href="monitoring-agents.html">Monitoring your first agent</a>
+<a href="observability.html">Observability</a>
+<a href="integrations.html">Integrations</a>
+<h3>In production</h3>
+<a href="enterprise.html">In production</a>
+<a href="runs.html">Durable runs</a>
+<a href="scheduling.html">Schedules & jobs</a>
+<a href="serving.html">Serving APIs & workers</a>
+<a href="deploy.html">Deploying</a>
+<a href="logging.html">Logging</a>
+<a href="debugging.html">Debugging</a>
+<h3>Safety and governance</h3>
+<a href="guardrails.html">Guardrails</a>
+<a href="safety.html">Safety and governance</a>
+<a href="sandbox.html">Sandboxing</a>
+<h3>Reference</h3>
+<a href="api.html">API Reference</a>
+<a href="api-core.html">Core API</a>
+<a href="api-models.html">Models API</a>
+<a href="api-evals.html">Evals API</a>
+<a href="api-runtime.html">Runtime API</a>
+<a href="cli.html">CLI reference</a>
+<a href="migration.html">Coming from other frameworks</a>
+</nav>
+</aside>
+<main>
+<h1 id="the-tickets-journey">The ticket’s journey</h1>
+<p>A factory is a machine for moving tickets, and every machine has a
+record of its parts: here that record is the <strong>trail</strong> — an
+append-only list on the ticket itself. This page follows one ticket from
+wherever it was born to shipped, across factories and the Fleet Manager,
+and shows where each hop is configured — in Python, or drawn in
+Circuitry Studio. Read <a href="board.html">The board</a> for how a ticket
+moves inside one factory; this is the same story at fleet scale.</p>
+<h2 id="the-unit-a-ticket-and-its-trail">The unit: a ticket and its
+trail</h2>
+<p>The ticket is the unit of work; the <strong>trail</strong> is its
+diary. Every hop appends an entry — a lane move, a station verdict, a
+loop-back with findings, a gate decision, a review request or grant, a
+hand-off proposal, a release event — and the trail is stored with the
+ticket on the board, survives restarts, and is readable on the card and
+in the Fleet console. Two neighbours worth knowing:</p>
+<ul>
+<li><strong>Run records</strong> (<a href="runs.html">Durable runs</a>)
+narrate one <em>execution</em> — what the process did, node by node. The
+trail narrates the <em>ticket</em>.</li>
+<li><strong>Fleet events</strong> are the manager’s copy of
+cross-factory hops, queued and replayed when a factory reconnects.</li>
+</ul>
+<p>Together they answer the only audit question that matters: <em>why is
+this ticket here?</em></p>
+<h2 id="act-1-where-it-is-born">Act 1 — where it is born</h2>
+<p>Tickets arrive three ways, and the factory only cares about the lane
+they land in:</p>
+<ul>
+<li><strong>Mirrored</strong> from Jira or GitHub (<code>queue</code>
+status/label matching — <a href="issues.html">Issues</a>); the mirror
+keeps IDs and syncs state back.</li>
+<li><strong>Created</strong> through the board API
+(<code>create_ticket</code>) — any tracker, script or UI can plug in at
+this seam; nothing is Jira-specific.</li>
+<li><strong>Routed</strong> in from a peer factory or the Fleet Manager
+(Act 3).</li>
+</ul>
+<h2 id="act-2-inside-the-factory">Act 2 — inside the factory</h2>
+<p>A claimed ticket gets a lane and a git worktree, then walks
+<code>plan → build → validate → review</code>. Failed checks
+<strong>loop back</strong> with findings appended to the trail, so the
+next build iteration sees exactly what the last one got wrong. The
+finished pass parks at the <strong>human gate</strong>; approved work
+runs the post-gate steps (<code>integrate</code>, <code>deploy</code>,
+<code>release-pr</code>). Every one of these hops is a trail entry — the
+build iterations are visible on the card, not just in logs.</p>
+<h2 id="act-3-across-peers-and-the-fleet">Act 3 — across peers and the
+fleet</h2>
+<p>Factories declare <strong>peers</strong> toward siblings or the
+manager itself, and the work crosses on typed edges:</p>
+<ul>
+<li><strong>Review</strong> — <em>Send for review</em> parks the
+sender’s ticket in <strong>Review</strong> and routes a review request
+onto a declared lane on the receiver’s board (or the Fleet Manager’s,
+for enterprise sign-off). Marking that review ticket
+<strong>Done</strong> returns an attributed grant and releases the
+sender’s post-gate steps.</li>
+<li><strong>Hand off</strong> — routed work becomes a linked ticket in
+the target’s Backlog plus a trail entry on the source: a
+<strong>proposal</strong>, never a silent move. Anything already Queued
+or In Progress is never yanked.</li>
+<li><strong>Notify / file</strong> — events to the manager, tickets
+filed into another plant’s backlog.</li>
+</ul>
+<p>A peer can <strong>reject or send back with a comment</strong>: the
+ticket returns to the originating factory’s trail with the findings
+attached, and the build loop re-runs against them. The Fleet Manager
+sits above all of this — cross-factory routing, peer reviews,
+release-train sign-off — over outbound HTTPS only, so plants on laptops
+or behind NAT participate without firewall rules; offline factories
+queue events and replay them, deduplicated, on reconnect.</p>
+<h2 id="coding-it-or-drawing-it">Coding it, or drawing it</h2>
+<p>The same wiring exists as data and as canvas. In Python, a factory
+declares its peers and a fleet declares its edges:</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>release_factory <span class="op">=</span> factory(</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    board<span class="op">=</span><span class="st">&quot;local&quot;</span>, project<span class="op">=</span><span class="st">&quot;/path/to/your-project&quot;</span>,</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    queue<span class="op">=</span>{<span class="st">&quot;status&quot;</span>: <span class="st">&quot;Ready for Factory&quot;</span>, <span class="st">&quot;label&quot;</span>: <span class="st">&quot;factory-ready&quot;</span>},</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    pipeline<span class="op">=</span>[<span class="st">&quot;plan&quot;</span>, <span class="st">&quot;build&quot;</span>, <span class="st">&quot;validate&quot;</span>, <span class="st">&quot;review&quot;</span>],</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    gate<span class="op">=</span><span class="st">&quot;human&quot;</span>, then<span class="op">=</span>[<span class="st">&quot;integrate&quot;</span>, <span class="st">&quot;deploy&quot;</span>, <span class="st">&quot;release-pr&quot;</span>],</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    fleet<span class="op">=</span>{<span class="st">&quot;peers&quot;</span>: [</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>        {<span class="st">&quot;ref&quot;</span>: <span class="st">&quot;circuitflow:qa&quot;</span>, <span class="st">&quot;kind&quot;</span>: <span class="st">&quot;review&quot;</span>, <span class="st">&quot;lane&quot;</span>: <span class="st">&quot;API review&quot;</span>},</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>        {<span class="st">&quot;ref&quot;</span>: <span class="st">&quot;circuitflow:manager&quot;</span>, <span class="st">&quot;kind&quot;</span>: <span class="st">&quot;notify&quot;</span>},</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    ]},</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>fleet <span class="op">=</span> FleetManager(</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    name<span class="op">=</span><span class="st">&quot;Platform Engineering&quot;</span>,</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    servers<span class="op">=</span>[</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>        {<span class="st">&quot;id&quot;</span>: <span class="st">&quot;api&quot;</span>, <span class="st">&quot;url&quot;</span>: <span class="st">&quot;https://api-factory.internal:8000&quot;</span>},</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>        {<span class="st">&quot;id&quot;</span>: <span class="st">&quot;web&quot;</span>, <span class="st">&quot;url&quot;</span>: <span class="st">&quot;https://web-factory.internal:8000&quot;</span>},</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>    ],</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>    flow<span class="op">=</span>{<span class="st">&quot;edges&quot;</span>: [{<span class="st">&quot;from&quot;</span>: <span class="st">&quot;api&quot;</span>, <span class="st">&quot;to&quot;</span>: <span class="st">&quot;web&quot;</span>, <span class="st">&quot;kind&quot;</span>: <span class="st">&quot;hands_off_to&quot;</span>}]},</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<p>In <strong>Circuitry Studio</strong> the Fleet palette is the same
+file: <em>Fleet peer</em>, <em>Send for review</em>, <em>Wait for
+factory</em>, <em>Notify fleet</em> and <em>Hand off to factory</em>
+compile to station functions over <code>circuitflow.fleet</code>;
+<em>Route to lane</em> and <em>Listen</em> compile to lanes and
+<code>triggers=[...]</code>. Draw the edge, get the Python; edit the
+Python, get the edge.</p>
+<h2 id="one-ticket-end-to-end">One ticket, end to end</h2>
+<ol type="1">
+<li>A Jira issue mirrors into <strong>factory-api</strong>’s Backlog;
+someone promotes it to Queued — trail: <em>mirrored, promoted</em>.</li>
+<li>The plant claims it (lane + worktree), walks plan/build/validate;
+validate sends it back once with findings — trail: <em>claimed, plan
+done, build done, validate → build (findings), build done, validate
+done</em>.</li>
+<li>It parks at the gate; an operator sends it for review to
+<strong>factory-web</strong> — trail: <em>gate, review
+requested</em>.</li>
+<li>factory-web’s reviewer marks the review ticket Done — the attributed
+grant releases factory-api’s post-gate: integrate, deploy, release-pr —
+trail: <em>review granted, integrated, deployed, PR opened</em>.</li>
+<li>The Fleet Manager signs the release train; the ticket ships — trail:
+<em>release approved, shipped</em>.</li>
+</ol>
+<p>If step 4’s reviewer had rejected it instead, the comment and
+findings would ride the trail back into factory-api and step 2’s loop
+would run again — same ticket, same record, one more iteration.</p>
+<h2 id="where-to-go-next">Where to go next</h2>
+<ul>
+<li><a href="board.html">The board</a> — lanes, fields and the card menu
+inside one factory</li>
+<li><a href="issues.html">Issues</a> — mirroring Jira and GitHub, and
+plugging in any tracker</li>
+<li><a href="fleet.html">Fleet Manager</a> — operating the estate:
+console, roles, security</li>
+<li><a href="fleet-design.html">Fleet design &amp; SDLC</a> — choosing
+factory types and edges</li>
+<li><a href="runs.html">Durable runs</a> — the execution-side record</li>
+</ul>
+
+</main>
+</body>
+</html>

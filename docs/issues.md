@@ -5,7 +5,9 @@ In Circuitry, connect a tracker and its open issues appear in their
 own lane on the board — **Issues** for GitHub, **Jira** for Jira —
 between Specs and the working lanes. Drag an issue onto Queued (or any lane) to take it on: a
 factory ticket is created there carrying the issue link, and the plant
-claims it like any other Queued ticket. The board never closes the
+claims it like any other Queued ticket. Where mirrored tickets go next —
+peers, send-backs, fleet sign-off — is [The ticket's journey](journey.md).
+The board never closes the
 provider issue itself; shipping does that. In code, the same settings
 are factory arguments (the panel edits the same config file; panel
 values win per key):

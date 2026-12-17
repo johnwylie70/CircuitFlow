@@ -2,7 +2,9 @@
 
 The board is where work is picked, watched and disposed of. The plant
 claims only from **Queued**; everything else is the human's curation
-surface and the trail of what happened. The same operations are plain
+surface and the trail of what happened. For tickets that cross factories
+and the Fleet Manager — peers, send-backs with comments, sign-off — see
+[The ticket's journey](journey.md). The same operations are plain
 functions over any board object — the served board's UI and your code
 drive one API (full table under [The board API](#the-board-api-crud-and-move)):
 

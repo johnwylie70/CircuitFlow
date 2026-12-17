@@ -31,6 +31,7 @@ PAGES = [
     ("agent-lifecycle", "agent-lifecycle.md", "Taking an agent to production", "Getting started"),
     ("factory", "factory.md", "Factory", "Software factory"),
     ("board", "board.md", "The board", "Software factory"),
+    ("journey", "journey.md", "The ticket's journey", "Software factory"),
     ("issues", "issues.md", "Jira and GitHub issues", "Software factory"),
     ("fleet-design", "fleet-design.md", "Fleet design & SDLC", "Software factory"),
     ("fleet", "fleet.md", "Fleet Manager", "Software factory"),
