@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.0.4 — docs concept pages, navigation and CI
+
+- **Docs** — new concept pages: **Judges** (the deterministic-to-LLM judge
+  ladder, judge-model choice, calibration and flakiness) and **Guardrails**
+  (guards at agent seams, built-in detectors and their limits, measuring
+  guard behaviour). Each topic group now leads with its walkthrough; the
+  lifecycle playbook moved to Getting started. HTML rebuilt.
+- **CI** — GitHub Actions workflow running the suite on Python 3.11–3.13;
+  the `test` extra carries the dependencies those tests import (Pillow,
+  pyyaml, langgraph, numpy).
+- **Packaging** — Development Status classifier aligned with the 1.0
+  release; README links are absolute so they resolve on PyPI.
+- **Tests** — cloud CLI expectations aligned with current deploy commands.
+
 ## 1.0.3 — evaluation, safety evaluation, observability and API reference
 
 - **Evals (`circuitflow.evalkit`)** — JSON/JSONL/CSV datasets,
