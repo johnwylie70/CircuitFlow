@@ -13,7 +13,7 @@ Two rules this package is built to keep:
 
 from __future__ import annotations
 
-__version__ = "1.0.6"
+__version__ = "1.1.0"
 
 from .flow import flow, retry, RetryExhausted
 from .agent import agent

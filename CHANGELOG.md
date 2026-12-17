@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.1.0 — eval tools, budget cap, recipes
+
+- **Evals** — `cases_from_events` (recorded run events become cases —
+  trace-to-case without re-running), `trajectory_report`/`trajectory_judge`
+  (required steps in order, forbidden steps absent), `ensemble_judge`
+  (majority/all/any votes with dissent-visible reasons), `elo_tournament`
+  (round-robin arena over named runners, both orders combined).
+- **Factory** — `budget_tokens=` spend cap: stop claiming at the cap; the
+  served status reports cap, usage and the exceeded flag; the tally is
+  persisted, so the cap survives restarts.
+- **Docs** — Recipes page plus four runnable `recipes/` declarations
+  (triage factory, QA lab, release train, spec split); judges page gains
+  trajectory, trace-to-case, ensembles/tournaments and evaluator-card
+  sections; factory budget section; API reference regenerated.
+
 ## 1.0.6 — eval concurrency
 
 - **Evals** — `circuitflow eval --concurrency N` runs cases through
