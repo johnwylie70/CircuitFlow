@@ -2284,3 +2284,19 @@ def test_served_board_refuses_a_non_loopback_bind_without_a_password(tmp_path):
     with pytest.raises(Exception, match="without a password"):
         plant.serve(host="0.0.0.0", port=0, board_ui=True, stop_event=threading.Event())
     assert not plant._running
+
+
+def test_budget_tokens_stops_claiming_until_raised(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)  # the usage tally persists under .circuitflow/
+    board = MemoryBoard([ticket()])
+    plant = factory(board=board, project=".", queue=QUEUE, lanes=1,
+                    pipeline=[fake("plan", complete())],
+                    gate="human", gate_handler=approve)
+    plant._record_token_usage({"input": 80, "output": 80})
+    plant.budget_tokens = 100
+    report = plant.once()
+    assert report["tickets"] == {}          # ceiling met: nothing claimed
+    assert plant._budget_exceeded() is True
+    plant.budget_tokens = 1000
+    report = plant.once()
+    assert "T1" in report["tickets"]        # raising the cap resumes

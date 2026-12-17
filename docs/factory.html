@@ -52,6 +52,7 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <a href="factory.html" class="on" aria-current="page">Factory</a>
 <a href="board.html">The board</a>
 <a href="journey.html">The ticket's journey</a>
+<a href="recipes.html">Recipes</a>
 <a href="issues.html">Jira and GitHub issues</a>
 <a href="fleet-design.html">Fleet design & SDLC</a>
 <a href="fleet.html">Fleet Manager</a>
@@ -323,6 +324,13 @@ board</h2>
 <code>jira</code>, <code>fleet</code>, <code>triggers</code>,
 <code>spec_split_brief_file</code></li>
 </ul>
+<h3 id="budgets">Budgets</h3>
+<p><code>budget_tokens=N</code> puts a spend ceiling on the plant: once
+the cumulative tokens in/out reach N the factory stops claiming, and the
+served status reports the ceiling, the usage and the exceeded flag. The
+tally is persisted, so the ceiling survives restarts; raise it to
+resume. Station usage keeps flowing through
+<code>show_token_usage</code> as usual.</p>
 <h3 id="code-vs.-board-precedence">Code vs. board precedence</h3>
 <p>When <code>serve()</code> runs with a local or Postgres board, it
 also serves the interactive Kanban board in your browser (default

@@ -81,6 +81,51 @@ deterministic model: judge plumbing (JSON parsing, thresholds, verdict
 shapes) can be tested without calling any provider — and `.calls` records
 what the judge actually sent.
 
+## Scoring the path, not the answer
+
+Some failures are not in the output but in the route: a required approval
+skipped, a forbidden tool called, a loop that never ends.
+`trajectory_report(events, required=..., forbidden=...)` checks a recorded
+event stream against that contract — required steps in order (subsequence
+match), forbidden steps absent — and `trajectory_judge(...)` plugs the same
+check into `evaluate` when the case's actual is the run's events:
+
+```python
+from circuitflow.evalkit import evaluate, trajectory_judge
+
+report = evaluate(run_ticket, cases,
+                  judge=trajectory_judge(required=["plan", "build", "validate"]))
+```
+
+## From traces to cases
+
+A production failure is evidence with an expiry date unless it becomes a
+case. `cases_from_events(events, args=run_args)` turns a recorded run's
+node events into cases — each holding what the agent actually did in
+`actual` — so recorded outputs can be scored by a judge directly, or
+promoted through `generate`/`load_review` once a human confirms the
+expected answer; `label=` fills `expected` from a trusted source in one
+pass. With `@schedule` this is the whole online-eval loop without a
+platform: sample recent runs, score them with the same judges as offline,
+feed failures back as cases.
+
+## Ensembles and tournaments
+
+A high-stakes gate should not rest on one judge: `ensemble_judge(j1, j2,
+..., mode="majority"|"all"|"any")` votes, averages the scores, and keeps
+every judge's reason so dissent stays visible. For model comparison,
+`elo_tournament(runners, cases, judge)` runs a round-robin arena over
+named runners and returns Elo ratings — pairwise comparisons on the same
+inputs, both orders combined.
+
+## Evaluator cards
+
+A judge that gates without calibration is a vibe with a number on it.
+Give every judge a card — what it measures, its known limitations, its
+calibration status (`cohens_kappa`/`agreement` against human labels with a
+lower bound, last checked) — and read the card before the judge gates
+anything. The cards live beside the rubrics, in the repo.
+
 ## Where to go next
 
 - [Evals](evals.md) — the full evaluation reference (datasets, reports, CLI)

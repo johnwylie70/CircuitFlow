@@ -26,6 +26,9 @@ save, or send to an enterprise evaluation platform.
 | `Report`, `CaseResult`, `ReportDiff`, `ReliabilityReport`, `RepeatResult`, `GenerationReport`, `GeneratedCase`, `JudgeVerdict` | dataclasses | Results, comparisons, reliability and review records |
 | `classification_metrics`, `cohens_kappa`, `agreement`, `token_f1`, `text_similarity` | functions | Metrics and judge-agreement helpers |
 | `exact_match`, `normalized_judge`, `similarity_judge`, `token_f1_judge`, `llm_judge`, `pairwise_judge` | judges | Deterministic, rubric and pairwise judges |
+| `cases_from_events(events, *, args=None, label=None, name=None)` | function | Capture recorded run events as eval cases — traces become tests |
+| `trajectory_report(events, *, required=(), forbidden=())`, `trajectory_judge(required=..., forbidden=...)` | functions | Score the path: required steps in order, forbidden steps absent |
+| `ensemble_judge(*judges, mode="majority" \| "all" \| "any")`, `elo_tournament(runners, cases, judge)` | judges / functions | Judge voting for high-stakes gates; round-robin Elo arena for model comparison |
 | `safety_cases`, `SAFETY_PROBES`, `safety_judge`, `detect_pii`, `detect_secrets`, `detect_toxicity`, `is_refusal`, `guardrail_eval` | safety | Safety probe packs, detectors, judge and guardrail scoring (see [Safety Evals](safety-evals.md)) |
 | `FakeModel`, `fake_model` | test model | Deterministic model for offline tests/evals |
 

@@ -52,6 +52,7 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <a href="factory.html">Factory</a>
 <a href="board.html">The board</a>
 <a href="journey.html">The ticket's journey</a>
+<a href="recipes.html">Recipes</a>
 <a href="issues.html">Jira and GitHub issues</a>
 <a href="fleet-design.html">Fleet design & SDLC</a>
 <a href="fleet.html">Fleet Manager</a>
@@ -216,6 +217,46 @@ hard gates prefer deterministic judges and use
 deterministic model: judge plumbing (JSON parsing, thresholds, verdict
 shapes) can be tested without calling any provider — and
 <code>.calls</code> records what the judge actually sent.</p>
+<h2 id="scoring-the-path-not-the-answer">Scoring the path, not the
+answer</h2>
+<p>Some failures are not in the output but in the route: a required
+approval skipped, a forbidden tool called, a loop that never ends.
+<code>trajectory_report(events, required=..., forbidden=...)</code>
+checks a recorded event stream against that contract — required steps in
+order (subsequence match), forbidden steps absent — and
+<code>trajectory_judge(...)</code> plugs the same check into
+<code>evaluate</code> when the case’s actual is the run’s events:</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.evalkit <span class="im">import</span> evaluate, trajectory_judge</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>report <span class="op">=</span> evaluate(run_ticket, cases,</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>                  judge<span class="op">=</span>trajectory_judge(required<span class="op">=</span>[<span class="st">&quot;plan&quot;</span>, <span class="st">&quot;build&quot;</span>, <span class="st">&quot;validate&quot;</span>]))</span></code></pre></div>
+<h2 id="from-traces-to-cases">From traces to cases</h2>
+<p>A production failure is evidence with an expiry date unless it
+becomes a case. <code>cases_from_events(events, args=run_args)</code>
+turns a recorded run’s node events into cases — each holding what the
+agent actually did in <code>actual</code> — so recorded outputs can be
+scored by a judge directly, or promoted through
+<code>generate</code>/<code>load_review</code> once a human confirms the
+expected answer; <code>label=</code> fills <code>expected</code> from a
+trusted source in one pass. With <code>@schedule</code> this is the
+whole online-eval loop without a platform: sample recent runs, score
+them with the same judges as offline, feed failures back as cases.</p>
+<h2 id="ensembles-and-tournaments">Ensembles and tournaments</h2>
+<p>A high-stakes gate should not rest on one judge:
+<code>ensemble_judge(j1, j2, ..., mode="majority"|"all"|"any")</code>
+votes, averages the scores, and keeps every judge’s reason so dissent
+stays visible. For model comparison,
+<code>elo_tournament(runners, cases, judge)</code> runs a round-robin
+arena over named runners and returns Elo ratings — pairwise comparisons
+on the same inputs, both orders combined.</p>
+<h2 id="evaluator-cards">Evaluator cards</h2>
+<p>A judge that gates without calibration is a vibe with a number on it.
+Give every judge a card — what it measures, its known limitations, its
+calibration status (<code>cohens_kappa</code>/<code>agreement</code>
+against human labels with a lower bound, last checked) — and read the
+card before the judge gates anything. The cards live beside the rubrics,
+in the repo.</p>
 <h2 id="where-to-go-next">Where to go next</h2>
 <ul>
 <li><a href="evals.html">Evals</a> — the full evaluation reference

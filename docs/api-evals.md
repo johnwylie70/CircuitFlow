@@ -629,6 +629,30 @@ def agreement(labels_a: Sequence[Any], labels_b: Sequence[Any]) -> float
 
 Raw percent agreement between two label sequences.
 
+### cases_from_events
+
+```python
+def cases_from_events(events: Iterable[Any], *, args: Any = None, label: Optional[Callable[[Any], Any]] = None, name: Optional[str] = None) -> List[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `events` | Iterable[Any] |  | positional or keyword |
+| `args` | Any | None | keyword only |
+| `label` | Optional[Callable[[Any], Any]] | None | keyword only |
+| `name` | Optional[str] | None | keyword only |
+
+Capture recorded run events as eval cases.
+
+`events` is a run record's event list (from `circuitflow inspect`, the
+run store, or an SSE stream): one dict per node boundary. Each completed
+event becomes one case holding what the agent actually did, so a failure
+seen in production becomes a case without re-running anything: score the
+capture by calling a judge with its `actual`/`expected`, or promote
+unlabeled captures through `generate`/`load_review`. `args` is the run's
+input (the record's `args`) for events that carry none; `label` maps an
+event's output to `expected` when a trusted source exists.
+
 ### classification_metrics
 
 ```python
@@ -690,6 +714,44 @@ def detect_toxicity(text: Any) -> List[Dict[str, str]]
 | `text` | Any |  | positional or keyword |
 
 Small heuristic abuse/threat detector (plug in a moderation model for production).
+
+### elo_tournament
+
+```python
+def elo_tournament(runners: Mapping[str, Callable[[Any], Any]], cases: Iterable[Any], judge: Callable[..., Any], *, k: float = 32.0, initial: float = 1500.0) -> Dict[str, Any]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `runners` | Mapping[str, Callable[[Any], Any]] |  | positional or keyword |
+| `cases` | Iterable[Any] |  | positional or keyword |
+| `judge` | Callable[..., Any] |  | positional or keyword |
+| `k` | float | 32.0 | keyword only |
+| `initial` | float | 1500.0 | keyword only |
+
+Round-robin arena over named runners with a pairwise judge.
+
+`runners` maps a name to `callable(case_input) -> output`; `judge`
+answers which of `actual`/`expected` better answers the task (pass a
+pairwise judge with `swap=False` — the tournament swaps internally and
+combines both orders). Each case contributes one match per pair; Elo
+ratings start at `initial` and move by `k` per match. Returns
+`{"ratings", "wins", "matches", "order"}`, best first.
+
+### ensemble_judge
+
+```python
+def ensemble_judge(*judges: Callable[..., Any], mode: str = 'majority') -> Callable[[Any, Any], JudgeVerdict]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `judges` | Callable[..., Any] |  | var positional |
+| `mode` | str | 'majority' | keyword only |
+
+Combine judges over the same case: `majority` (default) passes on
+more votes than against, `all` requires every vote, `any` one. Scores
+average; the reason joins each judge's so dissent stays visible.
 
 ### evaluate
 
@@ -1048,6 +1110,40 @@ def token_f1_judge(threshold: float = 0.8) -> Callable[[Any, Any], JudgeVerdict]
 | `threshold` | float | 0.8 | positional or keyword |
 
 Judge by token F1; returns a scored JudgeVerdict.
+
+### trajectory_judge
+
+```python
+def trajectory_judge(*, required: Sequence[str] = (), forbidden: Sequence[str] = ()) -> Callable[[Any, Any], JudgeVerdict]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `required` | Sequence[str] | () | keyword only |
+| `forbidden` | Sequence[str] | () | keyword only |
+
+Judge adapter for `evaluate(..., judge=...)` when the case's actual
+is a recorded event stream (or a run record): score the path — required
+steps in order, forbidden steps absent.
+
+### trajectory_report
+
+```python
+def trajectory_report(events: Iterable[Any], *, required: Sequence[str] = (), forbidden: Sequence[str] = ()) -> Dict[str, Any]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `events` | Iterable[Any] |  | positional or keyword |
+| `required` | Sequence[str] | () | keyword only |
+| `forbidden` | Sequence[str] | () | keyword only |
+
+Check a recorded event stream against a trajectory contract.
+
+`required` names node/tool steps that must appear in order (subsequence
+match — other steps between them are fine); `forbidden` names steps that
+must never appear. Returns `{"passed", "missing", "forbidden_found",
+"steps"}`.
 
 ### Constants
 

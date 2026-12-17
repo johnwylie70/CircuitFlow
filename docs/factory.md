@@ -135,6 +135,14 @@ All factory settings can be declared in code on `factory(...)`:
 - **Guides & metadata:** `project`, `house_rules`, `local_test_strategy`, `cloud_test_strategy`, `environment`, `board_name`, `board_project`, `lane_names`, `station_trace`, `show_token_usage`
 - **Trackers & fleets:** `github`, `jira`, `fleet`, `triggers`, `spec_split_brief_file`
 
+### Budgets
+
+`budget_tokens=N` puts a spend ceiling on the plant: once the cumulative
+tokens in/out reach N the factory stops claiming, and the served status
+reports the ceiling, the usage and the exceeded flag. The tally is
+persisted, so the ceiling survives restarts; raise it to resume. Station
+usage keeps flowing through `show_token_usage` as usual.
+
 ### Code vs. board precedence
 
 When `serve()` runs with a local or Postgres board, it also serves the interactive Kanban board in your browser (default `http://127.0.0.1:8000`).

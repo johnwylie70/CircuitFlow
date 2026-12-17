@@ -937,7 +937,7 @@ def plan(ready: List[Dict[str, Any]], free_lanes: int, done_ids: frozenset = fro
 **class**
 
 ```python
-class Factory(*, board: Any = 'local', project: str = '.', queue: Optional[Dict[str, Any]] = None, manager: Any = None, lanes: int = 3, worktrees: bool = False, pipeline: Optional[Iterable[Any]] = None, lane: Optional[Callable[..., Any]] = None, loopbacks: Optional[Dict[Any, Any]] = None, loopback_retries: Optional[int] = None, gate: Optional[str] = None, then: Optional[Iterable[Any]] = None, stations: Optional[Iterable[Any]] = None, gate_handler: Optional[Callable[[List[Dict[str, Any]]], Dict[str, str]]] = None, name: Optional[str] = None, board_name: Optional[str] = None, board_username: Optional[str] = None, board_project: Optional[str] = None, model: Any = None, utility_model: Any = None, fallback_model: Any = None, max_steps: Optional[int] = None, max_duration: Optional[float] = None, maximize_throughput: Optional[bool] = None, house_rules: Optional[str] = None, local_test_strategy: Optional[str] = None, cloud_test_strategy: Optional[str] = None, environment: Optional[str] = None, worktree_scope: str = 'ticket', max_worktrees: Optional[int] = None, max_threads: Optional[int] = None, station_trace: Optional[bool] = None, show_token_usage: Optional[bool] = None, lane_names: Optional[Dict[str, str]] = None, github: Optional[Dict[str, Any]] = None, jira: Optional[Dict[str, Any]] = None, splitter: Optional[Callable[[Dict[str, Any]], List[Dict[str, Any]]]] = None, spec_split_brief_file: Optional[str] = None, config: Optional[Dict[str, Any]] = None, fleet: Optional[Dict[str, Any]] = None, triggers: Optional[List[Dict[str, Any]]] = None) -> None
+class Factory(*, board: Any = 'local', project: str = '.', queue: Optional[Dict[str, Any]] = None, manager: Any = None, lanes: int = 3, worktrees: bool = False, pipeline: Optional[Iterable[Any]] = None, lane: Optional[Callable[..., Any]] = None, loopbacks: Optional[Dict[Any, Any]] = None, loopback_retries: Optional[int] = None, gate: Optional[str] = None, then: Optional[Iterable[Any]] = None, stations: Optional[Iterable[Any]] = None, gate_handler: Optional[Callable[[List[Dict[str, Any]]], Dict[str, str]]] = None, name: Optional[str] = None, board_name: Optional[str] = None, board_username: Optional[str] = None, board_project: Optional[str] = None, model: Any = None, utility_model: Any = None, fallback_model: Any = None, max_steps: Optional[int] = None, max_duration: Optional[float] = None, maximize_throughput: Optional[bool] = None, house_rules: Optional[str] = None, local_test_strategy: Optional[str] = None, cloud_test_strategy: Optional[str] = None, environment: Optional[str] = None, worktree_scope: str = 'ticket', max_worktrees: Optional[int] = None, max_threads: Optional[int] = None, station_trace: Optional[bool] = None, show_token_usage: Optional[bool] = None, budget_tokens: Optional[int] = None, lane_names: Optional[Dict[str, str]] = None, github: Optional[Dict[str, Any]] = None, jira: Optional[Dict[str, Any]] = None, splitter: Optional[Callable[[Dict[str, Any]], List[Dict[str, Any]]]] = None, spec_split_brief_file: Optional[str] = None, config: Optional[Dict[str, Any]] = None, fleet: Optional[Dict[str, Any]] = None, triggers: Optional[List[Dict[str, Any]]] = None) -> None
 ```
 
 | Parameter | Type | Default | Kind |
@@ -975,6 +975,7 @@ class Factory(*, board: Any = 'local', project: str = '.', queue: Optional[Dict[
 | `max_threads` | Optional[int] | None | keyword only |
 | `station_trace` | Optional[bool] | None | keyword only |
 | `show_token_usage` | Optional[bool] | None | keyword only |
+| `budget_tokens` | Optional[int] | None | keyword only |
 | `lane_names` | Optional[Dict[str, str]] | None | keyword only |
 | `github` | Optional[Dict[str, Any]] | None | keyword only |
 | `jira` | Optional[Dict[str, Any]] | None | keyword only |
@@ -2935,14 +2936,14 @@ search) is the behaviour; the decorator is the editor's signal.
 
 | Name | Value |
 |---|---|
-| `file` | `<circuitflow.nodefns._File object at 0x109472120>` |
-| `files` | `<circuitflow.nodefns._Files object at 0x109472270>` |
-| `http` | `<circuitflow.nodefns._Http object at 0x109470ec0>` |
-| `mcp` | `<circuitflow.nodefns._Mcp object at 0x1094727b0>` |
-| `save` | `<circuitflow.nodefns._Save object at 0x1094723c0>` |
-| `ui` | `<circuitflow.nodefns._Ui object at 0x109472510>` |
-| `vectorstore` | `<circuitflow.nodefns._Vectorstore object at 0x109472660>` |
-| `wait` | `<circuitflow.nodefns._Wait object at 0x109471fd0>` |
+| `file` | `<circuitflow.nodefns._File object at 0x106b123c0>` |
+| `files` | `<circuitflow.nodefns._Files object at 0x106b12510>` |
+| `http` | `<circuitflow.nodefns._Http object at 0x106b11160>` |
+| `mcp` | `<circuitflow.nodefns._Mcp object at 0x106b12a50>` |
+| `save` | `<circuitflow.nodefns._Save object at 0x106b12660>` |
+| `ui` | `<circuitflow.nodefns._Ui object at 0x106b127b0>` |
+| `vectorstore` | `<circuitflow.nodefns._Vectorstore object at 0x106b12900>` |
+| `wait` | `<circuitflow.nodefns._Wait object at 0x106b12270>` |
 
 ---
 

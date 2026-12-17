@@ -52,6 +52,7 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <a href="factory.html">Factory</a>
 <a href="board.html">The board</a>
 <a href="journey.html">The ticket's journey</a>
+<a href="recipes.html">Recipes</a>
 <a href="issues.html">Jira and GitHub issues</a>
 <a href="fleet-design.html">Fleet design & SDLC</a>
 <a href="fleet.html">Fleet Manager</a>
@@ -2208,7 +2209,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb39-1"><a h
 <h3 id="factory">Factory</h3>
 <p><strong>class</strong></p>
 <div class="sourceCode" id="cb40"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Factory(<span class="op">*</span>, board: Any <span class="op">=</span> <span class="st">&#39;local&#39;</span>, project: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;.&#39;</span>, queue: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, manager: Any <span class="op">=</span> <span class="va">None</span>, lanes: <span class="bu">int</span> <span class="op">=</span> <span class="dv">3</span>, worktrees: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>, pipeline: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>, lane: Optional[Callable[..., Any]] <span class="op">=</span> <span class="va">None</span>, loopbacks: Optional[Dict[Any, Any]] <span class="op">=</span> <span class="va">None</span>, loopback_retries: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>, gate: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, then: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>, stations: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>, gate_handler: Optional[Callable[[List[Dict[<span class="bu">str</span>, Any]]], Dict[<span class="bu">str</span>, <span class="bu">str</span>]]] <span class="op">=</span> <span class="va">None</span>, name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, board_name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, board_username: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, board_project: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, model: Any <span class="op">=</span> <span class="va">None</span>, utility_model: Any <span class="op">=</span> <span class="va">None</span>, fallback_model: Any <span class="op">=</span> <span class="va">None</span>, max_steps: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>, max_duration: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>, maximize_throughput: Optional[<span class="bu">bool</span>] <span class="op">=</span> <span class="va">None</span>, house_rules: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, local_test_strategy: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, cloud_test_strategy: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, environment: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, worktree_scope: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;ticket&#39;</span>, max_worktrees: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>, max_threads: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>, station_trace: Optional[<span class="bu">bool</span>] <span class="op">=</span> <span class="va">None</span>, show_token_usage: Optional[<span class="bu">bool</span>] <span class="op">=</span> <span class="va">None</span>, lane_names: Optional[Dict[<span class="bu">str</span>, <span class="bu">str</span>]] <span class="op">=</span> <span class="va">None</span>, github: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, jira: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, splitter: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], List[Dict[<span class="bu">str</span>, Any]]]] <span class="op">=</span> <span class="va">None</span>, spec_split_brief_file: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, config: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, fleet: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, triggers: Optional[List[Dict[<span class="bu">str</span>, Any]]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+class="sourceCode python"><code class="sourceCode python"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Factory(<span class="op">*</span>, board: Any <span class="op">=</span> <span class="st">&#39;local&#39;</span>, project: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;.&#39;</span>, queue: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, manager: Any <span class="op">=</span> <span class="va">None</span>, lanes: <span class="bu">int</span> <span class="op">=</span> <span class="dv">3</span>, worktrees: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>, pipeline: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>, lane: Optional[Callable[..., Any]] <span class="op">=</span> <span class="va">None</span>, loopbacks: Optional[Dict[Any, Any]] <span class="op">=</span> <span class="va">None</span>, loopback_retries: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>, gate: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, then: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>, stations: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>, gate_handler: Optional[Callable[[List[Dict[<span class="bu">str</span>, Any]]], Dict[<span class="bu">str</span>, <span class="bu">str</span>]]] <span class="op">=</span> <span class="va">None</span>, name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, board_name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, board_username: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, board_project: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, model: Any <span class="op">=</span> <span class="va">None</span>, utility_model: Any <span class="op">=</span> <span class="va">None</span>, fallback_model: Any <span class="op">=</span> <span class="va">None</span>, max_steps: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>, max_duration: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>, maximize_throughput: Optional[<span class="bu">bool</span>] <span class="op">=</span> <span class="va">None</span>, house_rules: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, local_test_strategy: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, cloud_test_strategy: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, environment: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, worktree_scope: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;ticket&#39;</span>, max_worktrees: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>, max_threads: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>, station_trace: Optional[<span class="bu">bool</span>] <span class="op">=</span> <span class="va">None</span>, show_token_usage: Optional[<span class="bu">bool</span>] <span class="op">=</span> <span class="va">None</span>, budget_tokens: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>, lane_names: Optional[Dict[<span class="bu">str</span>, <span class="bu">str</span>]] <span class="op">=</span> <span class="va">None</span>, github: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, jira: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, splitter: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], List[Dict[<span class="bu">str</span>, Any]]]] <span class="op">=</span> <span class="va">None</span>, spec_split_brief_file: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, config: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, fleet: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, triggers: Optional[List[Dict[<span class="bu">str</span>, Any]]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -2420,6 +2421,12 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb40-1"><a h
 <tr>
 <td><code>show_token_usage</code></td>
 <td>Optional[bool]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>budget_tokens</code></td>
+<td>Optional[int]</td>
 <td>None</td>
 <td>keyword only</td>
 </tr>
@@ -6844,35 +6851,35 @@ behaviour; the decorator is the editor’s signal.</p>
 <tbody>
 <tr>
 <td><code>file</code></td>
-<td><code>&lt;circuitflow.nodefns._File object at 0x109472120&gt;</code></td>
+<td><code>&lt;circuitflow.nodefns._File object at 0x106b123c0&gt;</code></td>
 </tr>
 <tr>
 <td><code>files</code></td>
-<td><code>&lt;circuitflow.nodefns._Files object at 0x109472270&gt;</code></td>
+<td><code>&lt;circuitflow.nodefns._Files object at 0x106b12510&gt;</code></td>
 </tr>
 <tr>
 <td><code>http</code></td>
-<td><code>&lt;circuitflow.nodefns._Http object at 0x109470ec0&gt;</code></td>
+<td><code>&lt;circuitflow.nodefns._Http object at 0x106b11160&gt;</code></td>
 </tr>
 <tr>
 <td><code>mcp</code></td>
-<td><code>&lt;circuitflow.nodefns._Mcp object at 0x1094727b0&gt;</code></td>
+<td><code>&lt;circuitflow.nodefns._Mcp object at 0x106b12a50&gt;</code></td>
 </tr>
 <tr>
 <td><code>save</code></td>
-<td><code>&lt;circuitflow.nodefns._Save object at 0x1094723c0&gt;</code></td>
+<td><code>&lt;circuitflow.nodefns._Save object at 0x106b12660&gt;</code></td>
 </tr>
 <tr>
 <td><code>ui</code></td>
-<td><code>&lt;circuitflow.nodefns._Ui object at 0x109472510&gt;</code></td>
+<td><code>&lt;circuitflow.nodefns._Ui object at 0x106b127b0&gt;</code></td>
 </tr>
 <tr>
 <td><code>vectorstore</code></td>
-<td><code>&lt;circuitflow.nodefns._Vectorstore object at 0x109472660&gt;</code></td>
+<td><code>&lt;circuitflow.nodefns._Vectorstore object at 0x106b12900&gt;</code></td>
 </tr>
 <tr>
 <td><code>wait</code></td>
-<td><code>&lt;circuitflow.nodefns._Wait object at 0x109471fd0&gt;</code></td>
+<td><code>&lt;circuitflow.nodefns._Wait object at 0x106b12270&gt;</code></td>
 </tr>
 </tbody>
 </table>

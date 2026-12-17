@@ -2602,11 +2602,11 @@ A decorator's `model=` -> a model: an instance, or a name in the file's CONFIG.
 | Name | Value |
 |---|---|
 | `BASE_URLS` | `{'openai': 'https://api.openai.com/v1', 'openrouter': 'https://openrouter.ai/api/v1', 'groq': 'https://api.groq.com/openai/v1', 'mistral': '…` |
-| `BUILT` | `{'vllm', 'llamacpp', 'openrouter', 'cli', 'groq', 'fireworks', 'together', 'ollama', 'fake', 'mistral', 'google', 'anthropic', 'lmstudio', '…` |
-| `CLOUD_PROVIDERS` | `{'mistral', 'google', 'anthropic', 'gemini', 'openrouter', 'groq', 'xai', 'fireworks', 'together', 'openai', 'deepseek'}` |
+| `BUILT` | `{'openrouter', 'deepseek', 'gemini', 'llamacpp', 'lmstudio', 'google', 'vllm', 'groq', 'xai', 'mistral', 'anthropic', 'cli', 'fireworks', 'f…` |
+| `CLOUD_PROVIDERS` | `{'mistral', 'openrouter', 'deepseek', 'fireworks', 'xai', 'together', 'google', 'gemini', 'openai', 'groq', 'anthropic'}` |
 | `CONVENTIONAL_KEYS` | `{'openai': 'OPENAI_API_KEY', 'anthropic': 'ANTHROPIC_API_KEY', 'google': 'GEMINI_API_KEY', 'gemini': 'GEMINI_API_KEY', 'groq': 'GROQ_API_KEY…` |
 | `DEFAULT_COMMANDS` | `{'claude-code': ['claude', '-p'], 'claude': ['claude', '-p'], 'opencode': ['opencode', 'run', '--format', 'json'], 'codex': ['codex', 'exec'…` |
-| `LOCAL_PROVIDERS` | `{'vllm', 'llamacpp', 'cli', 'ollama', 'lmstudio', 'local'}` |
+| `LOCAL_PROVIDERS` | `{'lmstudio', 'cli', 'ollama', 'vllm', 'llamacpp', 'local'}` |
 
 ---
 

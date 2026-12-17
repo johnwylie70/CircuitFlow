@@ -15,8 +15,11 @@ from circuitflow.evalkit import (
     JudgeVerdict,
     Report,
     agreement,
+    cases_from_events,
     classification_metrics,
     cohens_kappa,
+    elo_tournament,
+    ensemble_judge,
     evaluate,
     evaluate_async,
     evaluate_repeated,
@@ -32,6 +35,8 @@ from circuitflow.evalkit import (
     text_similarity,
     token_f1,
     token_f1_judge,
+    trajectory_judge,
+    trajectory_report,
 )
 from circuitflow.models.fake import FakeModel
 
@@ -408,3 +413,48 @@ def test_cli_llm_judge_resolves_module_binding_and_rubric_file(tmp_path, capsys)
                  "--threshold", "0.8"]) == 0
     payload = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
     assert payload["ok"] is True and payload["mean_score"] == 0.9
+
+
+def test_cases_from_events_captures_outputs_and_labels():
+    events = [
+        {"nodeId": "load", "status": "done", "output": {"id": 1}},
+        {"nodeId": "classify", "status": "done", "output": "urgent"},
+        {"nodeId": "classify", "status": "running", "output": "partial"},
+    ]
+    cases = cases_from_events(events, args={"ticket_id": 1})
+    assert [c["input"] for c in cases] == [{"ticket_id": 1}] * 2
+    assert cases[0]["actual"] == {"id": 1}
+    labeled = cases_from_events(events[1:2], args={"t": 1},
+                                label=lambda out: out.upper())
+    assert labeled == [{"name": "run:classify", "input": {"t": 1},
+                        "expected": "URGENT"}]
+
+
+def test_trajectory_report_and_judge():
+    events = [{"nodeId": "plan"}, {"nodeId": "build"}, {"nodeId": "validate"}]
+    assert trajectory_report(events, required=["plan", "validate"],
+                             forbidden=["deploy"])["passed"]
+    assert not trajectory_report(events, required=["validate", "plan"])["passed"]
+    assert trajectory_report(events, forbidden=["build"])["forbidden_found"] == ["build"]
+    judge = trajectory_judge(required=["plan"], forbidden=["deploy"])
+    assert judge(events, None).passed
+    assert not judge([{"nodeId": "deploy"}], None).passed
+
+
+def test_ensemble_judge_majority_all_any():
+    ok = lambda a, e: {"passed": True, "score": 1.0, "reason": "ok"}
+    bad = lambda a, e: {"passed": False, "score": 0.0, "reason": "no"}
+    assert ensemble_judge(ok, ok, bad)("x", "x").passed
+    assert not ensemble_judge(ok, bad, bad)("x", "x").passed
+    assert ensemble_judge(ok, bad, bad, mode="any")("x", "x").passed
+    assert not ensemble_judge(ok, ok, bad, mode="all")("x", "x").passed
+
+
+def test_elo_tournament_orders_the_better_runner():
+    def judge(a, b):
+        return {"passed": len(a) >= len(b), "score": 1.0 if len(a) >= len(b) else 0.0}
+    runners = {"long": lambda i: "a" * 10, "short": lambda i: "b"}
+    result = elo_tournament(runners, [{"input": 1}, {"input": 2}], judge)
+    assert result["order"] == ["long", "short"]
+    assert result["matches"] == 2
+    assert result["ratings"]["long"] > result["ratings"]["short"]

@@ -1021,6 +1021,7 @@ class Factory:
         max_threads: Optional[int] = None,
         station_trace: Optional[bool] = None,
         show_token_usage: Optional[bool] = None,
+        budget_tokens: Optional[int] = None,
         lane_names: Optional[Dict[str, str]] = None,
         github: Optional[Dict[str, Any]] = None,
         jira: Optional[Dict[str, Any]] = None,
@@ -1062,6 +1063,7 @@ class Factory:
         self.max_threads = max_threads
         self.station_trace = station_trace
         self.show_token_usage = show_token_usage
+        self.budget_tokens = budget_tokens
         self.lane_names = lane_names
         # Lane-transition triggers (the RECEIVE half of the node vocabulary):
         # a ticket arriving in / moving into one of these lanes is work for
@@ -1169,6 +1171,8 @@ class Factory:
                 "worktreeScope": self.worktree_scope, "maxWorktrees": self.max_worktrees,
                 "maxThreads": self.max_threads, "stationTrace": self.station_trace,
                 "showTokenUsage": self.show_token_usage, "tokenUsage": self.token_usage(),
+                "budget": {"cap": self.budget_tokens, "used": self._budget_used(),
+                           "exceeded": self._budget_exceeded()},
                 "laneNames": self.lane_names,
                 "integrations": {"github": self.github, "jira": self.jira},
             },
@@ -1266,6 +1270,18 @@ class Factory:
                 except Exception:
                     self._token_usage = {"input": 0, "output": 0}
             return dict(self._token_usage)
+
+    def _budget_used(self) -> int:
+        used = self.token_usage()
+        return used["input"] + used["output"]
+
+    def _budget_exceeded(self) -> bool:
+        """Whether the spend ceiling declared with `budget_tokens=` is met.
+        The tally is persisted, so the ceiling survives restarts; no cap
+        means never exceeded."""
+        if self.budget_tokens is None:
+            return False
+        return self._budget_used() >= int(self.budget_tokens)
 
     def _record_token_usage(self, usage: Any) -> Dict[str, int]:
         """Add one run's usage to the tally and persist it. A run with no
@@ -2488,6 +2504,10 @@ class Factory:
         self._refresh_loopbacks()
         board = self._board
         if free_lanes < 1:
+            return []
+        if self.budget_tokens is not None and self._budget_exceeded():
+            # The budget is a spend ceiling, not a queue rule: stop claiming
+            # and say so in the status payload; raising the cap resumes.
             return []
         done_ids = frozenset(t["id"] for t in board.list("done"))
         # Specs first (the conceptual claim order): a draft spec is claimed

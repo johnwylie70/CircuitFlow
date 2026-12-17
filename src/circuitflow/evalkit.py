@@ -2119,6 +2119,155 @@ def fake_model(replies: Any = (), *, reply: Any = None) -> FakeModel:
     return FakeModel(replies, reply=reply)
 
 
+# -- trace capture, trajectories, ensembles, arenas --------------------------
+
+def cases_from_events(events: Iterable[Any], *, args: Any = None,
+                      label: Optional[Callable[[Any], Any]] = None,
+                      name: Optional[str] = None) -> List[Dict[str, Any]]:
+    """Capture recorded run events as eval cases.
+
+    `events` is a run record's event list (from `circuitflow inspect`, the
+    run store, or an SSE stream): one dict per node boundary. Each completed
+    event becomes one case holding what the agent actually did, so a failure
+    seen in production becomes a case without re-running anything: score the
+    capture by calling a judge with its `actual`/`expected`, or promote
+    unlabeled captures through `generate`/`load_review`. `args` is the run's
+    input (the record's `args`) for events that carry none; `label` maps an
+    event's output to `expected` when a trusted source exists.
+    """
+    cases: List[Dict[str, Any]] = []
+    for i, ev in enumerate(events or []):
+        if not isinstance(ev, dict):
+            continue
+        status = str(ev.get("status") or "")
+        if status and status != "done":
+            continue
+        inp = ev.get("input", ev.get("args", args))
+        node = str(ev.get("nodeId") or ev.get("node") or ("step-%d" % i))
+        case: Dict[str, Any] = {
+            "name": name or "%s:%s" % (ev.get("runId") or "run", node),
+            "input": inp,
+        }
+        out = ev.get("output")
+        if label is not None:
+            case["expected"] = label(out)
+        elif out is not None:
+            case["actual"] = out
+        cases.append(case)
+    return cases
+
+
+def trajectory_report(events: Iterable[Any], *,
+                      required: Sequence[str] = (),
+                      forbidden: Sequence[str] = ()) -> Dict[str, Any]:
+    """Check a recorded event stream against a trajectory contract.
+
+    `required` names node/tool steps that must appear in order (subsequence
+    match — other steps between them are fine); `forbidden` names steps that
+    must never appear. Returns `{"passed", "missing", "forbidden_found",
+    "steps"}`.
+    """
+    steps = [str(e.get("nodeId") or e.get("node") or "")
+             for e in events or [] if isinstance(e, dict)]
+    steps = [s for s in steps if s]
+    missing: List[str] = []
+    cursor = 0
+    for req in required:
+        found = next((j for j in range(cursor, len(steps)) if steps[j] == req), None)
+        if found is None:
+            missing.append(req)
+        else:
+            cursor = found + 1
+    bad = [f for f in forbidden if f in steps]
+    return {"passed": not missing and not bad, "missing": missing,
+            "forbidden_found": bad, "steps": steps}
+
+
+def trajectory_judge(*, required: Sequence[str] = (),
+                     forbidden: Sequence[str] = ()) -> Callable[[Any, Any], JudgeVerdict]:
+    """Judge adapter for `evaluate(..., judge=...)` when the case's actual
+    is a recorded event stream (or a run record): score the path — required
+    steps in order, forbidden steps absent."""
+    def judge(actual: Any, expected: Any) -> JudgeVerdict:
+        events = actual if isinstance(actual, list) else (actual or {}).get("events") or []
+        rep = trajectory_report(events, required=required, forbidden=forbidden)
+        reason = ("trajectory ok" if rep["passed"] else
+                  "missing %s; forbidden %s" % (rep["missing"], rep["forbidden_found"]))
+        return JudgeVerdict(passed=rep["passed"],
+                            score=1.0 if rep["passed"] else 0.0, reason=reason)
+    return judge
+
+
+def _verdict_parts(verdict: Any) -> Tuple[bool, Optional[float], str]:
+    if isinstance(verdict, JudgeVerdict):
+        return bool(verdict.passed), verdict.score, verdict.reason or ""
+    if isinstance(verdict, dict):
+        return bool(verdict.get("passed")), verdict.get("score"), str(verdict.get("reason") or "")
+    return bool(verdict), None, ""
+
+
+def ensemble_judge(*judges: Callable[..., Any],
+                   mode: str = "majority") -> Callable[[Any, Any], JudgeVerdict]:
+    """Combine judges over the same case: `majority` (default) passes on
+    more votes than against, `all` requires every vote, `any` one. Scores
+    average; the reason joins each judge's so dissent stays visible."""
+    if not judges:
+        raise ValueError("ensemble_judge needs at least one judge")
+    if mode not in ("majority", "all", "any"):
+        raise ValueError("ensemble mode must be majority, all or any")
+
+    def judge(actual: Any, expected: Any) -> JudgeVerdict:
+        votes = [_verdict_parts(j(actual, expected)) for j in judges]
+        passed = {"all": all(v[0] for v in votes),
+                  "any": any(v[0] for v in votes),
+                  "majority": sum(1 for v in votes if v[0]) * 2 > len(votes)}[mode]
+        scores = [v[1] for v in votes if v[1] is not None]
+        return JudgeVerdict(passed=passed,
+                            score=(sum(scores) / len(scores)) if scores else None,
+                            reason="; ".join(v[2] for v in votes if v[2]))
+    return judge
+
+
+def _pair_score(verdict: Any) -> float:
+    passed, score, _ = _verdict_parts(verdict)
+    if score is not None:
+        return float(score)
+    return 1.0 if passed else 0.0
+
+
+def elo_tournament(runners: Mapping[str, Callable[[Any], Any]],
+                   cases: Iterable[Any],
+                   judge: Callable[..., Any],
+                   *, k: float = 32.0, initial: float = 1500.0) -> Dict[str, Any]:
+    """Round-robin arena over named runners with a pairwise judge.
+
+    `runners` maps a name to `callable(case_input) -> output`; `judge`
+    answers which of `actual`/`expected` better answers the task (pass a
+    pairwise judge with `swap=False` — the tournament swaps internally and
+    combines both orders). Each case contributes one match per pair; Elo
+    ratings start at `initial` and move by `k` per match. Returns
+    `{"ratings", "wins", "matches", "order"}`, best first.
+    """
+    names = list(runners)
+    ratings = {n: float(initial) for n in names}
+    wins: Dict[str, float] = {n: 0.0 for n in names}
+    matches = 0
+    for case in cases:
+        inp = case.get("input") if isinstance(case, dict) else case
+        for i, a in enumerate(names):
+            for b in names[i + 1:]:
+                sa = 0.5 * _pair_score(judge(runners[a](inp), runners[b](inp)))
+                sa += 0.5 * (1.0 - _pair_score(judge(runners[b](inp), runners[a](inp))))
+                expect_a = 1.0 / (1.0 + 10 ** ((ratings[b] - ratings[a]) / 400.0))
+                ratings[a] += k * (sa - expect_a)
+                ratings[b] += k * ((1.0 - sa) - (1.0 - expect_a))
+                wins[a] += sa
+                wins[b] += 1.0 - sa
+                matches += 1
+    order = sorted(names, key=lambda n: -ratings[n])
+    return {"ratings": ratings, "wins": wins, "matches": matches, "order": order}
+
+
 __all__ = [
     "evaluate", "evaluate_async", "evaluate_repeated", "Report", "CaseResult",
     "ReportDiff", "ReliabilityReport", "RepeatResult", "JudgeVerdict", "FakeModel",
@@ -2128,4 +2277,6 @@ __all__ = [
     "pairwise_judge", "detect_pii", "detect_secrets", "detect_toxicity",
     "is_refusal", "safety_judge", "safety_cases", "SAFETY_PROBES", "guardrail_eval",
     "generate", "GeneratedCase", "GenerationReport", "load_inputs", "load_review",
+    "cases_from_events", "trajectory_report", "trajectory_judge",
+    "ensemble_judge", "elo_tournament",
 ]

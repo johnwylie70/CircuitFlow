@@ -186,6 +186,7 @@ To install from source, clone the repository and run `pip install -e .` (or `pip
 - [Factory](factory.md) — boards, stations, lanes, human gates, and framework lane bodies
 - [Board](board.md) — ticket lifecycle (`queued → in progress → review → approved/shipped`) and Triage
 - [The ticket's journey](journey.md) — one ticket from tracker to shipped: the trail, peers, send-backs with comments, and the Fleet Manager
+- [Recipes](recipes.md) — starting points to customize: triage factory, QA lab, release train, spec split
 - [Issues](issues.md) — connecting Jira and GitHub issue tracking
 - [Fleet design & SDLC](fleet-design.md) — multi-team architecture, epics, release trains, and QA gates
 - [Fleet Manager](fleet.md) — operator guide: keys, permissions, UI pages, and deployment
