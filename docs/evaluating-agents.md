@@ -478,6 +478,77 @@ new failure patterns are caught — see
 Keep production-sampled failures flowing back into this dataset so the suite
 gets stronger over time.
 
+## 8. Beyond the first eval: the path, production and money
+
+The first eval answers "does the answer match?" Once the agent is live,
+four more questions show up, and the kit has a tool for each.
+
+### Score what actually happened, not a reproduction
+
+**Idea.** A production failure is evidence with an expiry date: the trace
+scrolls away unless it becomes a case. `cases_from_events` turns a
+recorded run's node events into cases holding the output the agent
+actually produced — judge what happened, judge it now, keep it forever.
+
+**Applied.** A wrong answer at 2am: pull the run id, capture the case,
+score the recorded output against the reference with the same judge as
+offline; after a human confirms, promote it into the dataset so the fix
+is gated next time. Also onboarding a new model version against real
+traffic instead of toy examples.
+
+### Score the path, not just the answer
+
+**Idea.** Some failures are in the route, not the output: an approval
+skipped, a forbidden tool called, a loop that never ends. An output judge
+passes those; `trajectory_report`/`trajectory_judge` fail them — required
+steps in order, forbidden steps absent.
+
+**Applied.** Compliance-critical flows (a financial approval that must
+consult policy before answering; an agent that must never write outside
+its repo) and any plant where the process *is* the contract. Pairs with
+the safety probes: one checks content, one checks conduct.
+
+### Don't let one judge gate alone
+
+**Idea.** A single LLM judge has blind spots and moods. `ensemble_judge`
+puts independent judges on the same case, votes (majority/all/any),
+averages scores, and keeps every judge's reason — dissent stays visible
+in the report instead of hiding inside one verdict.
+
+**Applied.** Release gates where a false pass is expensive; watching judge
+drift (when ensemble agreement drops, a judge has drifted).
+
+### Choose the model that wins your tickets, not the benchmark
+
+**Idea.** Benchmarks measure the average ticket; your traffic has its own
+shape. `elo_tournament` runs the same inputs through named runners,
+pairwise-judges both orders, and ranks by Elo — a small arena on *your*
+cases.
+
+**Applied.** Picking between two candidate models for the build station
+before a release train; periodic re-benchmarks when a provider ships a
+new version; A/B-ing prompt strategies on real questions.
+
+### Cap the spend of a plant that thinks it is done
+
+**Idea.** An autonomous plant claims until told to stop. `budget_tokens=`
+is that telling: at the cap the factory stops claiming, the status reports
+cap/usage/exceeded, and raising the cap resumes.
+
+**Applied.** CI plants running unattended nights; per-team caps on shared
+boards; any pilot where finance wants a number on the wall.
+
+### Hand the judge a card before it gates
+
+**Idea.** Nobody trusts a number they cannot interrogate. An evaluator
+card states what the judge measures, its known limitations and its
+calibration (`cohens_kappa`/`agreement` against human labels, with a lower
+bound, last checked) — and the card is read before the judge gates.
+
+**Applied.** Audits and compliance reviews; on-call trust when a gate
+blocks a release; onboarding a new judge without re-litigating the old
+one's authority.
+
 ---
 ---
 

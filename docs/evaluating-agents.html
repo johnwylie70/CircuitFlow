@@ -668,6 +668,75 @@ questions so drift and new failure patterns are caught — see <a
 href="agent-lifecycle.html">Taking an agent to production</a>. Keep
 production-sampled failures flowing back into this dataset so the suite
 gets stronger over time.</p>
+<h2 id="beyond-the-first-eval-the-path-production-and-money">8. Beyond
+the first eval: the path, production and money</h2>
+<p>The first eval answers “does the answer match?” Once the agent is
+live, four more questions show up, and the kit has a tool for each.</p>
+<h3 id="score-what-actually-happened-not-a-reproduction">Score what
+actually happened, not a reproduction</h3>
+<p><strong>Idea.</strong> A production failure is evidence with an
+expiry date: the trace scrolls away unless it becomes a case.
+<code>cases_from_events</code> turns a recorded run’s node events into
+cases holding the output the agent actually produced — judge what
+happened, judge it now, keep it forever.</p>
+<p><strong>Applied.</strong> A wrong answer at 2am: pull the run id,
+capture the case, score the recorded output against the reference with
+the same judge as offline; after a human confirms, promote it into the
+dataset so the fix is gated next time. Also onboarding a new model
+version against real traffic instead of toy examples.</p>
+<h3 id="score-the-path-not-just-the-answer">Score the path, not just the
+answer</h3>
+<p><strong>Idea.</strong> Some failures are in the route, not the
+output: an approval skipped, a forbidden tool called, a loop that never
+ends. An output judge passes those;
+<code>trajectory_report</code>/<code>trajectory_judge</code> fail them —
+required steps in order, forbidden steps absent.</p>
+<p><strong>Applied.</strong> Compliance-critical flows (a financial
+approval that must consult policy before answering; an agent that must
+never write outside its repo) and any plant where the process
+<em>is</em> the contract. Pairs with the safety probes: one checks
+content, one checks conduct.</p>
+<h3 id="dont-let-one-judge-gate-alone">Don’t let one judge gate
+alone</h3>
+<p><strong>Idea.</strong> A single LLM judge has blind spots and moods.
+<code>ensemble_judge</code> puts independent judges on the same case,
+votes (majority/all/any), averages scores, and keeps every judge’s
+reason — dissent stays visible in the report instead of hiding inside
+one verdict.</p>
+<p><strong>Applied.</strong> Release gates where a false pass is
+expensive; watching judge drift (when ensemble agreement drops, a judge
+has drifted).</p>
+<h3
+id="choose-the-model-that-wins-your-tickets-not-the-benchmark">Choose
+the model that wins your tickets, not the benchmark</h3>
+<p><strong>Idea.</strong> Benchmarks measure the average ticket; your
+traffic has its own shape. <code>elo_tournament</code> runs the same
+inputs through named runners, pairwise-judges both orders, and ranks by
+Elo — a small arena on <em>your</em> cases.</p>
+<p><strong>Applied.</strong> Picking between two candidate models for
+the build station before a release train; periodic re-benchmarks when a
+provider ships a new version; A/B-ing prompt strategies on real
+questions.</p>
+<h3 id="cap-the-spend-of-a-plant-that-thinks-it-is-done">Cap the spend
+of a plant that thinks it is done</h3>
+<p><strong>Idea.</strong> An autonomous plant claims until told to stop.
+<code>budget_tokens=</code> is that telling: at the cap the factory
+stops claiming, the status reports cap/usage/exceeded, and raising the
+cap resumes.</p>
+<p><strong>Applied.</strong> CI plants running unattended nights;
+per-team caps on shared boards; any pilot where finance wants a number
+on the wall.</p>
+<h3 id="hand-the-judge-a-card-before-it-gates">Hand the judge a card
+before it gates</h3>
+<p><strong>Idea.</strong> Nobody trusts a number they cannot
+interrogate. An evaluator card states what the judge measures, its known
+limitations and its calibration
+(<code>cohens_kappa</code>/<code>agreement</code> against human labels,
+with a lower bound, last checked) — and the card is read before the
+judge gates.</p>
+<p><strong>Applied.</strong> Audits and compliance reviews; on-call
+trust when a gate blocks a release; onboarding a new judge without
+re-litigating the old one’s authority.</p>
 <p>For the complete evaluation surface — case/dataset schemas, function
 signatures, report fields, judge protocol, export formats,
 generation/review workflow and CLI flags — see <a
