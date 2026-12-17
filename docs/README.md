@@ -50,6 +50,32 @@ Open the same file in Circuitry Studio to edit the diagram and Python side by si
 
 ---
 
+## Two ways to start: Circuitry Studio (optional) or code
+
+```text
+Circuitry Studio (optional)                 Code-first
+draw / run / try models in editor           pip install circuitflow
+             │                                       │
+             └──── generate / export Python ─────────┘
+                              │
+                    CircuitFlow Python file  ← two-way editable in Studio
+                              │
+             evals → monitoring → safety → production rollout
+```
+
+- **In Circuitry Studio** you can model workflows and factories on the canvas,
+  run them in the editor, try different models in the workflow editor and
+  watch the outputs/Run Log. When ready, generate/export the Python file (or
+  edit the code — the canvas and Python sync two-way).
+- **The Python file is the release artifact** used by evals, monitoring, CI
+  and deployment. See [Taking an agent to production](agent-lifecycle.md) for
+  the team journey from prototype to production evaluation.
+- **Trying models in the editor is exploration**; save the customer questions
+  that matter as a dataset and turn the comparison into a repeatable,
+  CI-gated eval — see [Evaluating your agent](evaluating-agents.md).
+
+---
+
 ## 2. Deployable software factories
 
 A **factory** turns a ticket board into an automated engineering pipeline (`plan → build → validate → review`), isolates parallel work in git worktrees, loops failed checks back with findings, and pauses at a human gate before running release steps:
@@ -143,7 +169,7 @@ pip install "circuitflow[strands]"     # Strands Agents (graph)
 pip install "circuitflow[postgres]"    # Postgres-backed boards
 ```
 
-To install from source, clone the repository and run `pip install -e .` (or `pip install -e ".[langgraph,postgres]"` with your chosen extras).
+To install from source, clone the repository and run `pip install -e .` (or `pip install -e ".[langgraph,postgres]"` with your chosen extras). For OpenTelemetry tracing and metrics, add the `otel` extra: `pip install "circuitflow[otel]"`.
 
 ---
 
@@ -177,6 +203,13 @@ To install from source, clone the repository and run `pip install -e .` (or `pip
 - [Models](models.md) — bindings, providers, env credentials, CLI agents, [costs/limits](models.md#costs-and-limits), and windows
 - [Knowledge](knowledge.md) — stores, [vector engines](knowledge.md#vector-engines-you-can-plug-in), and RAG gateways
 
+### Evaluation and observability
+
+- [Evals](evals.md) — evaluation API reference: datasets, `evaluate`/`evaluate_async`/`evaluate_repeated`, metrics/reports, judges, `generate`/`load_review` benchmark workflow, CLI
+- [Safety Evals](safety-evals.md) — probe packs, detectors, `safety_judge`, guardrails API (`GuardBlocked`/`run_guards`) and `guardrail_eval`
+- [Observability](observability.md) — OpenTelemetry traces, metrics, configuration, propagation, log bridge and instrumentation reference
+- [Integrations](integrations.md) — connector matrix for observability/APM backends, evaluation platforms, identity, trackers, boards, deploy targets, and log/SIEM sinks
+
 ### In production
 
 - [In production](enterprise.md) — run records, [approval pauses](enterprise.md#human-approval-pauses), [schedules](enterprise.md#schedule-runner), [retries](enterprise.md#reliability-kwargs), [streaming](enterprise.md#streaming), [evals](enterprise.md#testing-and-evaluating), [telemetry](enterprise.md#telemetry), and [serving/workers](enterprise.md#deploying-apis-and-workers)
@@ -189,8 +222,15 @@ To install from source, clone the repository and run `pip install -e .` (or `pip
 - [Safety and governance](safety.md) — secrets, board roles, OIDC, [guardrails and sandboxing](safety.md#guardrails-and-sandboxing), and audit
 - [Sandboxing](sandbox.md) — containing shell execution with Docker, OS sandboxes, or remote services
 
+### Tutorials
+
+- [Taking an agent to production](agent-lifecycle.md) — the team playbook: optional Circuitry Studio Step 0 → code baseline → offline eval gates → pre-deploy readiness → staged rollout → production monitoring, sampled online evaluation, incidents and feedback
+- [Evaluating your agent](evaluating-agents.md) — customer-question dataset walkthrough, first eval, kinds of evals, frontier→review→internal-model benchmark, CI gate
+- [Checking your agent is safe](checking-agent-safety.md) — safety probe walkthrough, guardrail measurement, continuous safety checks, red-teaming checklist
+- [Monitoring your first agent](monitoring-agents.md) — run records/logs → console traces → metrics → OTLP backends walkthrough
+
 ### Reference
 
-- [API](api.md) — every public symbol and the stability guarantee
-- [CLI reference](cli.md) — `run`, `resume`, `schedule`, `runs`, `inspect`, `graph`, `new`, `deploy`
+- [API Reference](api.md) — full generated reference: every public module, class, method, function and signature, plus the stability guarantee
+- [CLI reference](cli.md) — `run`, `eval`, `resume`, `schedule`, `runs`, `inspect`, `graph`, `new`, `deploy`
 - [Coming from other frameworks](migration.md) — mapping LangGraph, CrewAI, and other frameworks to CircuitFlow

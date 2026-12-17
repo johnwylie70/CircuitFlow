@@ -132,7 +132,20 @@ def harness(
                 max_nudges=max_nudges,
                 context_share=context_share,
             )
-            result: SessionResult = session.run(material_text(args, kwargs))
+            from ..telemetry import span as _span
+
+            with _span("circuitflow.harness", {
+                "circuitflow.harness": fn.__name__,
+                "gen_ai.operation.name": "invoke_agent",
+            }) as _harness_span:
+                result: SessionResult = session.run(material_text(args, kwargs))
+                try:
+                    _harness_span.set_attribute("circuitflow.harness.steps", result.steps)
+                    _harness_span.set_attribute(
+                        "circuitflow.harness.usage.total_tokens", result.usage.total_tokens
+                    )
+                except Exception:
+                    pass
             return result.as_dict()
 
         run.__name__ = fn.__name__

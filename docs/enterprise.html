@@ -64,6 +64,11 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <h3>Models and knowledge</h3>
 <a href="models.html">Models</a>
 <a href="knowledge.html">Knowledge</a>
+<h3>Evaluation and observability</h3>
+<a href="evals.html">Evals</a>
+<a href="safety-evals.html">Safety Evals</a>
+<a href="observability.html">Observability</a>
+<a href="integrations.html">Integrations</a>
 <h3>In production</h3>
 <a href="enterprise.html" class="on" aria-current="page">In production</a>
 <a href="deploy.html">Deploying</a>
@@ -72,10 +77,19 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <h3>Safety and governance</h3>
 <a href="safety.html">Safety and governance</a>
 <a href="sandbox.html">Sandboxing</a>
+<h3>Tutorials</h3>
+<a href="agent-lifecycle.html">Taking an agent to production</a>
+<a href="evaluating-agents.html">Evaluating your agent</a>
+<a href="checking-agent-safety.html">Checking your agent is safe</a>
+<a href="monitoring-agents.html">Monitoring your first agent</a>
 <h3>Reference</h3>
+<a href="api.html">API Reference</a>
+<a href="api-core.html">Core API</a>
+<a href="api-models.html">Models API</a>
+<a href="api-evals.html">Evals API</a>
+<a href="api-runtime.html">Runtime API</a>
 <a href="cli.html">CLI reference</a>
 <a href="migration.html">Coming from other frameworks</a>
-<a href="api.html">API at a glance</a>
 </nav>
 </aside>
 <main>
@@ -290,26 +304,41 @@ binding: each call consumes the next reply (the last repeats), or
 <code>reply=</code> takes a callable for content-dependent answers;
 calls are recorded for assertions. The judge defaults to equality;
 <code>judge=</code> takes your callable — bool verdict or numeric score
-(≥1.0 passes) — so a second model, a rubric, or a plain string check all
-fit. A raising step or judge fails that case with the error recorded;
-the run continues. Cases are dicts or <code>(input, expected)</code>
-pairs.</p>
+(&gt;= <code>threshold</code>, default 1.0) — so a second model, a
+rubric, or a plain string check all fit. A raising step or judge fails
+that case with the error recorded; the run continues.</p>
+<p>The evaluation kit goes further: JSON/JSONL/CSV datasets, per-tag and
+classification metrics (precision/recall/F1/confusion matrix), latency
+and usage/cost hooks, retries/timeouts, async parallel cases, repeated
+runs with <code>pass@k</code> and flake rate, built-in
+similarity/token-F1 and
+<code>llm_judge</code>/<code>pairwise_judge</code> judges, baseline
+report diffs with CI gates, JSON/JUnit/HTML exports, and safety
+probes/guardrail scoring. <code>circuitflow eval</code> runs a callable
+over a dataset and exits 0/1. Full guide: <a
+href="evaluating-agents.html">Evaluating your agent</a> · <a
+href="checking-agent-safety.html">Checking your agent is safe</a>.</p>
 <h3 id="telemetry">Telemetry</h3>
-<p>Runner events become OpenTelemetry spans through an
-<code>on_event</code> sink — one span per node execution, in whatever
-trace backend you already run:</p>
+<p>Runner events, model calls, agents, harnesses, guardrails and
+evaluations emit OpenTelemetry traces and metrics when configured — in
+whatever trace backend you already run:</p>
 <div class="sourceCode" id="cb13"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.core.runner <span class="im">import</span> run</span>
-<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.telemetry <span class="im">import</span> otel_sink</span>
-<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>run(module, <span class="st">&quot;triage&quot;</span>, (<span class="bu">input</span>,), on_event<span class="op">=</span>otel_sink())   <span class="co"># pip install circuitflow[otel]</span></span></code></pre></div>
-<p>Redaction is on by default: spans carry node id, status and timing,
-never outputs (<code>include_output=True</code> opts in).
-<code>inject_events(events, sink)</code> replays a recorded run’s events
-after the fact — spans for a run that already happened, from the run
-store, no re-execution. A custom tracer with OTel’s
-<code>start_as_current_span</code> protocol plugs in via
-<code>tracer=</code>.</p>
+class="sourceCode python"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.telemetry <span class="im">import</span> configure_telemetry</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>configure_telemetry(service_name<span class="op">=</span><span class="st">&quot;my-app&quot;</span>)            <span class="co"># pip install circuitflow[otel]</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="co"># or: configure_telemetry(otlp_endpoint=&quot;http://localhost:4318&quot;)</span></span></code></pre></div>
+<p>Traces include a root run span and node spans, <code>gen_ai.*</code>
+model spans with token usage and latency, agent/harness/guardrail spans,
+and metrics for calls/errors/tokens/durations/node runs/guardrail
+blocks/eval pass rates. Redaction is on by default: spans carry ids,
+statuses, timings, token counts and model names, never prompts, outputs
+or credentials (<code>capture_content=True</code> opts in).
+<code>otel_sink(tracer=...)</code> is an explicit <code>on_event</code>
+sink for runner events, and <code>inject_events(events, sink)</code>
+replays a recorded run’s events after the fact. The CLI accepts
+<code>--otel</code>, and <code>CIRCUITFLOW_OTEL</code> enables
+configuration from the environment. Full guide: <a
+href="monitoring-agents.html">Monitoring your first agent</a> · <a
+href="integrations.html">Integrations</a>.</p>
 <h3 id="deploying-apis-and-workers">Deploying: APIs and workers</h3>
 <p>You can serve a flow as an HTTP endpoint in six dialects
 (<code>circuitflow.serve</code> — see <a href="nodes.html">Node

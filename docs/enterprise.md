@@ -250,28 +250,43 @@ assert report.ok                   # for CI
 consumes the next reply (the last repeats), or `reply=` takes a callable
 for content-dependent answers; calls are recorded for assertions. The
 judge defaults to equality; `judge=` takes your callable — bool verdict
-or numeric score (≥1.0 passes) — so a second model, a rubric, or a
-plain string check all fit. A raising step or judge fails that case with
-the error recorded; the run continues. Cases are dicts or
-`(input, expected)` pairs.
+or numeric score (>= `threshold`, default 1.0) — so a second model, a
+rubric, or a plain string check all fit. A raising step or judge fails
+that case with the error recorded; the run continues.
+
+The evaluation kit goes further: JSON/JSONL/CSV datasets, per-tag and
+classification metrics (precision/recall/F1/confusion matrix), latency
+and usage/cost hooks, retries/timeouts, async parallel cases, repeated
+runs with `pass@k` and flake rate, built-in similarity/token-F1 and
+`llm_judge`/`pairwise_judge` judges, baseline report diffs with CI
+gates, JSON/JUnit/HTML exports, and safety probes/guardrail scoring.
+`circuitflow eval` runs a callable over a dataset and exits 0/1. Full
+guide: [Evaluating your agent](evaluating-agents.md) ·
+[Checking your agent is safe](checking-agent-safety.md).
 
 ### Telemetry
 
-Runner events become OpenTelemetry spans through an `on_event` sink —
-one span per node execution, in whatever trace backend you already run:
+Runner events, model calls, agents, harnesses, guardrails and evaluations
+emit OpenTelemetry traces and metrics when configured — in whatever trace
+backend you already run:
 
 ```python
-from circuitflow.core.runner import run
-from circuitflow.telemetry import otel_sink
-
-run(module, "triage", (input,), on_event=otel_sink())   # pip install circuitflow[otel]
+from circuitflow.telemetry import configure_telemetry
+configure_telemetry(service_name="my-app")            # pip install circuitflow[otel]
+# or: configure_telemetry(otlp_endpoint="http://localhost:4318")
 ```
 
-Redaction is on by default: spans carry node id, status and timing,
-never outputs (`include_output=True` opts in). `inject_events(events, sink)`
-replays a recorded run's events after the fact — spans for a run that
-already happened, from the run store, no re-execution. A custom tracer
-with OTel's `start_as_current_span` protocol plugs in via `tracer=`.
+Traces include a root run span and node spans, `gen_ai.*` model spans with
+token usage and latency, agent/harness/guardrail spans, and metrics for
+calls/errors/tokens/durations/node runs/guardrail blocks/eval pass rates.
+Redaction is on by default: spans carry ids, statuses, timings, token counts
+and model names, never prompts, outputs or credentials (`capture_content=True`
+opts in). `otel_sink(tracer=...)` is an explicit `on_event` sink for runner
+events, and `inject_events(events, sink)` replays a recorded run's events
+after the fact. The CLI accepts `--otel`, and `CIRCUITFLOW_OTEL` enables
+configuration from the environment. Full guide:
+[Monitoring your first agent](monitoring-agents.md) ·
+[Integrations](integrations.md).
 
 ### Deploying: APIs and workers
 

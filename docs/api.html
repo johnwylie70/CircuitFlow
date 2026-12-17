@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>API at a glance — CircuitFlow docs</title>
+<title>API Reference — CircuitFlow docs</title>
 <link rel="icon" href="assets/logo-white.png">
 <style>
 *{box-sizing:border-box} html,body{height:100%}
@@ -64,6 +64,11 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <h3>Models and knowledge</h3>
 <a href="models.html">Models</a>
 <a href="knowledge.html">Knowledge</a>
+<h3>Evaluation and observability</h3>
+<a href="evals.html">Evals</a>
+<a href="safety-evals.html">Safety Evals</a>
+<a href="observability.html">Observability</a>
+<a href="integrations.html">Integrations</a>
 <h3>In production</h3>
 <a href="enterprise.html">In production</a>
 <a href="deploy.html">Deploying</a>
@@ -72,19 +77,68 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <h3>Safety and governance</h3>
 <a href="safety.html">Safety and governance</a>
 <a href="sandbox.html">Sandboxing</a>
+<h3>Tutorials</h3>
+<a href="agent-lifecycle.html">Taking an agent to production</a>
+<a href="evaluating-agents.html">Evaluating your agent</a>
+<a href="checking-agent-safety.html">Checking your agent is safe</a>
+<a href="monitoring-agents.html">Monitoring your first agent</a>
 <h3>Reference</h3>
+<a href="api.html" class="on" aria-current="page">API Reference</a>
+<a href="api-core.html">Core API</a>
+<a href="api-models.html">Models API</a>
+<a href="api-evals.html">Evals API</a>
+<a href="api-runtime.html">Runtime API</a>
 <a href="cli.html">CLI reference</a>
 <a href="migration.html">Coming from other frameworks</a>
-<a href="api.html" class="on" aria-current="page">API at a glance</a>
 </nav>
 </aside>
 <main>
-<h1 id="api-at-a-glance">API at a glance</h1>
-<p>Every public name in <code>circuitflow</code>, one line each. The
-linked page for each group has the long form with examples.
-<code>from circuitflow import ...</code> covers the top block; the rest
-live under their modules.</p>
-<h2 id="build-steps">Build steps</h2>
+<h1 id="api-reference">API Reference</h1>
+<p>Complete reference for CircuitFlow’s public Python API, generated
+from the package source and docstrings by
+<code>scripts/build_api_reference.py</code>. Start with the
+task-oriented guides for explanations and runnable examples; use these
+pages for exact names, signatures, parameters, return annotations and
+docstrings.</p>
+<p>The reference is split by area:</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Area</th>
+<th>What it covers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="api-core.html">API Reference — Core</a></td>
+<td>Agents, harnesses, flows, factories, tools, procedures,
+dialects</td>
+</tr>
+<tr>
+<td><a href="api-models.html">API Reference — Models</a></td>
+<td>Model bindings/clients, knowledge stores, node functions, media and
+output helpers</td>
+</tr>
+<tr>
+<td><a href="api-evals.html">API Reference — Evals</a></td>
+<td>Evaluation kit, judges, reports, safety helpers and guardrails</td>
+</tr>
+<tr>
+<td><a href="api-runtime.html">API Reference — Runtime</a></td>
+<td>Telemetry, run records, boards, serving, scheduling, jobs,
+sandboxing, cloud/fleet and utilities</td>
+</tr>
+</tbody>
+</table>
+<h2 id="top-level-package">Top-level package</h2>
+<p><code>import circuitflow</code> /
+<code>from circuitflow import ...</code> exposes the primary decorators
+and runtime objects below. Each links to its defining module and full
+signature in the detail pages.</p>
 <table>
 <colgroup>
 <col style="width: 33%" />
@@ -94,535 +148,490 @@ live under their modules.</p>
 <thead>
 <tr>
 <th>Name</th>
-<th>What it is</th>
-<th>Page</th>
+<th>Kind</th>
+<th>Module</th>
 </tr>
 </thead>
 <tbody>
 <tr>
+<td><code>flow</code></td>
+<td>function</td>
+<td><a href="api-core.html#circuitflowflow">circuitflow.flow</a></td>
+</tr>
+<tr>
 <td><code>agent</code></td>
-<td>One model step: docstring prompt, tools, structured result</td>
-<td><a href="agents.html">Agents</a></td>
+<td>function</td>
+<td><a href="api-core.html#circuitflowagent">circuitflow.agent</a></td>
 </tr>
 <tr>
 <td><code>harness</code></td>
-<td>A coding step: brief, project folder, tool grants, exit ops</td>
-<td><a href="harness.html">Harness</a></td>
-</tr>
-<tr>
-<td><code>station</code></td>
-<td>A harness with a role (exits/tools/brief preset); docstring = extra
-instructions</td>
-<td><a href="factory.html">Factory</a></td>
-</tr>
-<tr>
-<td><code>manager</code></td>
-<td>Declare a custom lane allocator (validated plan)</td>
-<td><a href="factory.html">Factory</a></td>
+<td>function</td>
+<td><a
+href="api-core.html#circuitflowharnessapi">circuitflow.harness.api</a></td>
 </tr>
 <tr>
 <td><code>factory</code></td>
-<td>The plant: shortform declaration or <code>@factory</code> longform
-lane</td>
-<td><a href="factory.html">Factory</a> / <a
-href="examples.html">Examples</a></td>
+<td>function</td>
+<td><a
+href="api-core.html#circuitflowfactory">circuitflow.factory</a></td>
 </tr>
 <tr>
-<td><code>flow</code></td>
-<td>Marker: this function is a workflow (body is the structure)</td>
-<td><a href="flows.html">Flows</a></td>
+<td><code>station</code></td>
+<td>function</td>
+<td><a
+href="api-core.html#circuitflowstations">circuitflow.stations</a></td>
 </tr>
 <tr>
-<td><code>retry</code> / <code>RetryExhausted</code></td>
-<td>Bounded back-edge: verdict first, findings ride forward</td>
-<td><a href="flows.html">Flows</a></td>
-</tr>
-<tr>
-<td><code>tool</code> / <code>Tool</code> /
-<code>define_tool</code></td>
-<td>A Python function as a model-callable tool</td>
-<td><a href="agents.html">Agents</a></td>
-</tr>
-<tr>
-<td><code>proc</code></td>
-<td>Mark a function for automatic exposure as a tool</td>
-<td><a href="procedures.html">Procedures</a></td>
+<td><code>manager</code></td>
+<td>function</td>
+<td><a
+href="api-core.html#circuitflowfactory">circuitflow.factory</a></td>
 </tr>
 <tr>
 <td><code>stations</code></td>
-<td>Proxy usable inside a longform lane:
-<code>stations.build(work)</code></td>
-<td><a href="factory.html">Factory</a></td>
+<td>StationsProxy</td>
+<td><a
+href="api-core.html#circuitflowfactory">circuitflow.factory</a></td>
 </tr>
 <tr>
-<td><code>skills</code> / <code>load_skills</code></td>
-<td>SKILL.md packages appended to agent prompts / harness briefs</td>
-<td><a href="agents.html#skills">Agents</a></td>
-</tr>
-</tbody>
-</table>
-<h2 id="models-circuitflow.models">Models —
-<code>circuitflow.models</code></h2>
-<table>
-<colgroup>
-<col style="width: 50%" />
-<col style="width: 50%" />
-</colgroup>
-<thead>
-<tr>
-<th>Name</th>
-<th>What it is</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>make(name, CONFIG)</code> / <code>get(name)</code> /
-<code>configure(CONFIG)</code></td>
-<td>Resolve a binding to a model object</td>
+<td><code>merge_station_result</code></td>
+<td>function</td>
+<td><a
+href="api-core.html#circuitflowfactory">circuitflow.factory</a></td>
 </tr>
 <tr>
-<td><code>probe(cli)</code></td>
-<td>Ask a CLI agent its exact model ids and effort levels</td>
+<td><code>FleetManager</code></td>
+<td>class</td>
+<td><a
+href="api-runtime.html#circuitflowfleet_server">circuitflow.fleet_server</a></td>
 </tr>
 <tr>
-<td><code>CliModel</code></td>
-<td>A CLI coding agent as a model (<code>model_id=</code>,
-<code>effort=</code>)</td>
+<td><code>RemoteFactory</code></td>
+<td>class</td>
+<td><a href="api-runtime.html#circuitflowfleet">circuitflow.fleet</a></td>
 </tr>
 <tr>
-<td><code>OpenAICompatModel</code> / <code>OllamaModel</code></td>
-<td>Hosted/LAN and native-Ollama wires</td>
+<td><code>retry</code></td>
+<td>function</td>
+<td><a href="api-core.html#circuitflowflow">circuitflow.flow</a></td>
 </tr>
 <tr>
-<td><code>AnthropicModel</code> / <code>GoogleModel</code></td>
-<td>Native Anthropic Messages and Google Gemini wires</td>
+<td><code>RetryExhausted</code></td>
+<td>class</td>
+<td><a href="api-core.html#circuitflowflow">circuitflow.flow</a></td>
 </tr>
 <tr>
-<td><code>voice</code></td>
-<td><code>VoiceSession</code>, <code>voice_agent</code>,
-<code>make_intent_step</code>, <code>voice_from_config</code>,
-<code>listen_local</code> (<code>[voice-local]</code>),
-<code>voice_route</code> / <code>voice_event_route</code> /
-<code>voice_websocket</code>, plus <code>OpenAICompat</code> /
-<code>Deepgram</code> / <code>ElevenLabs</code> /
-<code>LocalWhisper</code> adapters — see <a
-href="voice.html">Voice</a></td>
+<td><code>tool</code></td>
+<td>function</td>
+<td><a href="api-core.html#circuitflowtools">circuitflow.tools</a></td>
 </tr>
 <tr>
-<td><code>find_executable</code> / <code>user_bin_dirs</code> /
-<code>clear_cache</code></td>
-<td>Where CLIs live, per platform</td>
+<td><code>proc</code></td>
+<td>function</td>
+<td><a href="api-core.html#circuitflowprocs">circuitflow.procs</a></td>
 </tr>
 <tr>
-<td><code>web_search</code> / <code>web_read</code></td>
-<td>Web lookup tools (harness <code>web</code> grant); providers via
-CONFIG <code>search</code> / env, Circuitry’s keyless chain by
-default</td>
+<td><code>create_ticket</code></td>
+<td>function</td>
+<td><a href="api-runtime.html#circuitflowboard">circuitflow.board</a></td>
 </tr>
 <tr>
-<td><code>Reply</code>, <code>ToolCall</code>, <code>Usage</code></td>
-<td>The reply shape every provider returns</td>
+<td><code>get_ticket</code></td>
+<td>function</td>
+<td><a href="api-runtime.html#circuitflowboard">circuitflow.board</a></td>
 </tr>
 <tr>
-<td><code>CircuitFlowError</code> + <code>AuthError</code>,
-<code>RateLimit</code>, <code>ModelNotFound</code>,
-<code>ProviderDown</code>, <code>UnsupportedProvider</code>,
-<code>ModelReplyError</code>, <code>ContextOverflow</code></td>
-<td>Typed failures the loop acts on</td>
+<td><code>list_tickets</code></td>
+<td>function</td>
+<td><a href="api-runtime.html#circuitflowboard">circuitflow.board</a></td>
 </tr>
-</tbody>
-</table>
-<p>See <a href="models.html">Models</a>.</p>
-<h2 id="node-functions-every-processing-function-one-line-each">Node
-functions — every processing function, one line each</h2>
-<p>What a workflow node compiles to, and the library call underneath it.
-<code>from circuitflow import ...</code> covers the first group; the
-rest live in their modules and import lazily (nothing pulls a backend
-until its function is called). Call examples for all of these are on <a
-href="nodes.html">Node functions</a> and <a href="enterprise.html">In
-production</a>.</p>
-<table>
-<colgroup>
-<col style="width: 50%" />
-<col style="width: 50%" />
-</colgroup>
-<thead>
 <tr>
-<th>Family</th>
-<th>Functions</th>
+<td><code>update_ticket</code></td>
+<td>function</td>
+<td><a href="api-runtime.html#circuitflowboard">circuitflow.board</a></td>
 </tr>
-</thead>
-<tbody>
+<tr>
+<td><code>delete_ticket</code></td>
+<td>function</td>
+<td><a href="api-runtime.html#circuitflowboard">circuitflow.board</a></td>
+</tr>
+<tr>
+<td><code>move_ticket</code></td>
+<td>function</td>
+<td><a href="api-runtime.html#circuitflowboard">circuitflow.board</a></td>
+</tr>
+<tr>
+<td><code>configure_logging</code></td>
+<td>function</td>
+<td><a
+href="api-runtime.html#circuitflowdebuglog">circuitflow.debuglog</a></td>
+</tr>
+<tr>
+<td><code>LaneState</code></td>
+<td>class</td>
+<td><a
+href="api-core.html#circuitflowlanggraph">circuitflow.langgraph</a></td>
+</tr>
+<tr>
+<td><code>build_lane_graph</code></td>
+<td>function</td>
+<td><a
+href="api-core.html#circuitflowlanggraph">circuitflow.langgraph</a></td>
+</tr>
+<tr>
+<td><code>route_loopback</code></td>
+<td>function</td>
+<td><a
+href="api-core.html#circuitflowlanggraph">circuitflow.langgraph</a></td>
+</tr>
+<tr>
+<td><code>run_lane_graph</code></td>
+<td>function</td>
+<td><a
+href="api-core.html#circuitflowlanggraph">circuitflow.langgraph</a></td>
+</tr>
+<tr>
+<td><code>station_node</code></td>
+<td>function</td>
+<td><a
+href="api-core.html#circuitflowlanggraph">circuitflow.langgraph</a></td>
+</tr>
+<tr>
+<td><code>stop_or_next</code></td>
+<td>function</td>
+<td><a
+href="api-core.html#circuitflowlanggraph">circuitflow.langgraph</a></td>
+</tr>
+<tr>
+<td><code>GraphRunner</code></td>
+<td>class</td>
+<td><a
+href="api-core.html#circuitflowgraphrunner">circuitflow.graphrunner</a></td>
+</tr>
+<tr>
+<td><code>run_graph</code></td>
+<td>function</td>
+<td><a
+href="api-core.html#circuitflowgraphrunner">circuitflow.graphrunner</a></td>
+</tr>
+<tr>
+<td><code>arun_graph</code></td>
+<td>function</td>
+<td><a
+href="api-core.html#circuitflowgraphrunner">circuitflow.graphrunner</a></td>
+</tr>
+<tr>
+<td><code>async_station_node</code></td>
+<td>function</td>
+<td><a
+href="api-core.html#circuitflowgraphrunner">circuitflow.graphrunner</a></td>
+</tr>
+<tr>
+<td><code>build_lane_workflow</code></td>
+<td>function</td>
+<td><a href="api-core.html#circuitflowadk">circuitflow.adk</a></td>
+</tr>
+<tr>
+<td><code>run_lane_workflow</code></td>
+<td>function</td>
+<td><a href="api-core.html#circuitflowadk">circuitflow.adk</a></td>
+</tr>
+<tr>
+<td><code>station_event</code></td>
+<td>function</td>
+<td><a href="api-core.html#circuitflowadk">circuitflow.adk</a></td>
+</tr>
+<tr>
+<td><code>build_lane_agents</code></td>
+<td>function</td>
+<td><a
+href="api-core.html#circuitflowopenai_agents">circuitflow.openai_agents</a></td>
+</tr>
+<tr>
+<td><code>run_lane_agents</code></td>
+<td>function</td>
+<td><a
+href="api-core.html#circuitflowopenai_agents">circuitflow.openai_agents</a></td>
+</tr>
+<tr>
+<td><code>set_default_model</code></td>
+<td>function</td>
+<td><a
+href="api-core.html#circuitflowopenai_agents">circuitflow.openai_agents</a></td>
+</tr>
+<tr>
+<td><code>stash_result</code></td>
+<td>function</td>
+<td><a
+href="api-core.html#circuitflowopenai_agents">circuitflow.openai_agents</a></td>
+</tr>
+<tr>
+<td><code>station_agent</code></td>
+<td>function</td>
+<td><a
+href="api-core.html#circuitflowopenai_agents">circuitflow.openai_agents</a></td>
+</tr>
+<tr>
+<td><code>station_tool</code></td>
+<td>function</td>
+<td><a
+href="api-core.html#circuitflowopenai_agents">circuitflow.openai_agents</a></td>
+</tr>
 <tr>
 <td><code>http</code></td>
-<td><code>post</code>, <code>get</code>, <code>put</code>,
-<code>patch</code>, <code>delete</code>, <code>request</code>,
-<code>configure(CONFIG)</code> — JSON in/out with <code>retries=</code>,
-<code>timeout=</code>, <code>idempotency_key=</code>; HTTP errors return
-<code>{error, status, data}</code></td>
+<td>_Http</td>
+<td><a
+href="api-core.html#circuitflownodefns">circuitflow.nodefns</a></td>
 </tr>
 <tr>
 <td><code>gather</code></td>
-<td><code>gather(*branch_results)</code> → list, in branch order</td>
+<td>function</td>
+<td><a
+href="api-core.html#circuitflownodefns">circuitflow.nodefns</a></td>
 </tr>
 <tr>
 <td><code>wait</code></td>
-<td><code>seconds(n[, value])</code> ·
-<code>until(iso[, value])</code></td>
+<td>_Wait</td>
+<td><a
+href="api-core.html#circuitflownodefns">circuitflow.nodefns</a></td>
 </tr>
 <tr>
 <td><code>file</code></td>
-<td><code>read(path)</code> · <code>write(path, data)</code> (passes
-data through)</td>
+<td>_File</td>
+<td><a
+href="api-core.html#circuitflownodefns">circuitflow.nodefns</a></td>
 </tr>
 <tr>
 <td><code>files</code></td>
-<td><code>iterate(dir)</code> → descriptors ·
-<code>collect(dir, items)</code></td>
+<td>_Files</td>
+<td><a
+href="api-core.html#circuitflownodefns">circuitflow.nodefns</a></td>
 </tr>
 <tr>
 <td><code>save</code></td>
-<td><code>files(dest, items)</code> — tabular rows save as one CSV</td>
+<td>_Save</td>
+<td><a
+href="api-core.html#circuitflownodefns">circuitflow.nodefns</a></td>
 </tr>
 <tr>
 <td><code>ui</code></td>
-<td><code>confirm(prompt)</code> · <code>choice(options, prompt)</code>
-· <code>form(fields, prompt)</code> · <code>message(text)</code> ·
-<code>file(prompt)</code> — prompts in a terminal, auto-decide headless,
-park under <code>--park</code></td>
+<td>_Ui</td>
+<td><a
+href="api-core.html#circuitflownodefns">circuitflow.nodefns</a></td>
 </tr>
 <tr>
 <td><code>vectorstore</code></td>
-<td><code>search(store, query=, top_k=)</code> ·
-<code>register(name, store)</code> · <code>configure(CONFIG)</code> ·
-<code>get(name)</code></td>
+<td>_Vectorstore</td>
+<td><a
+href="api-core.html#circuitflownodefns">circuitflow.nodefns</a></td>
 </tr>
 <tr>
 <td><code>mcp</code></td>
-<td><code>tools(server_id, filter=)</code>,
-<code>register_server(...)</code>, <code>configure(CONFIG)</code>,
-<code>close_all()</code>, <code>serve_stdio(tools)</code></td>
+<td>_Mcp</td>
+<td><a
+href="api-core.html#circuitflownodefns">circuitflow.nodefns</a></td>
 </tr>
 <tr>
 <td><code>env</code></td>
-<td><code>env(name, default=None)</code></td>
+<td>function</td>
+<td><a
+href="api-core.html#circuitflownodefns">circuitflow.nodefns</a></td>
 </tr>
 <tr>
 <td><code>schedule</code></td>
-<td><code>@schedule(cron=…)</code> /
-<code>@schedule(every=seconds)</code> /
-<code>@schedule(daily="HH:MM")</code> ·
-<code>next_run(spec_or_fn)</code></td>
+<td>function</td>
+<td><a
+href="api-core.html#circuitflownodefns">circuitflow.nodefns</a></td>
+</tr>
+<tr>
+<td><code>next_run</code></td>
+<td>function</td>
+<td><a
+href="api-core.html#circuitflownodefns">circuitflow.nodefns</a></td>
 </tr>
 <tr>
 <td><code>store</code></td>
-<td><code>@store</code> — marks a retrieval helper (editor signal, inert
-at runtime)</td>
+<td>function</td>
+<td><a
+href="api-core.html#circuitflownodefns">circuitflow.nodefns</a></td>
 </tr>
 <tr>
-<td><code>imgops</code> <code>[images]</code></td>
-<td><code>resize</code>, <code>rotate</code>, <code>flip</code>,
-<code>crop</code>, <code>convert</code>, <code>strip_metadata</code>,
-<code>watermark</code>, <code>layers</code>, <code>favicon_set</code>,
-<code>app_icon_set</code>, <code>canny</code>, <code>edge_detect</code>,
-<code>threshold</code>, <code>find_contours</code>,
-<code>detect_shapes</code></td>
+<td><code>board</code></td>
+<td>module</td>
+<td><a href="api-runtime.html#circuitflowboard">circuitflow.board</a></td>
 </tr>
 <tr>
-<td><code>database</code> <code>[db]</code></td>
-<td><code>query(sql, params, *, engine, file, dsn, retries=, retry_backoff=)</code>
-→ rows · <code>execute(…)</code> → <code>{rowcount}</code> (sqlite works
-stdlib-only)</td>
+<td><code>knowledge</code></td>
+<td>module</td>
+<td><a
+href="api-models.html#circuitflowknowledge">circuitflow.knowledge</a></td>
+</tr>
+<tr>
+<td><code>models</code></td>
+<td>module</td>
+<td><a
+href="api-models.html#circuitflowmodels">circuitflow.models</a></td>
+</tr>
+<tr>
+<td><code>imgops</code></td>
+<td>module</td>
+<td><a
+href="api-models.html#circuitflowimgops">circuitflow.imgops</a></td>
+</tr>
+<tr>
+<td><code>database</code></td>
+<td>module</td>
+<td><a
+href="api-models.html#circuitflowdatabase">circuitflow.database</a></td>
 </tr>
 <tr>
 <td><code>notify</code></td>
-<td><code>send(text, channel="slack", *, webhook_url=, …)</code> —
-slack/discord/teams/telegram/email, credentials from env</td>
+<td>module</td>
+<td><a
+href="api-models.html#circuitflownotify">circuitflow.notify</a></td>
 </tr>
 <tr>
-<td><code>vision</code> <code>[vision]</code></td>
-<td><code>ocr(image)</code> → <code>{text, lines}</code> ·
-<code>remove_background(image)</code> → PNG result</td>
+<td><code>vision</code></td>
+<td>module</td>
+<td><a
+href="api-models.html#circuitflowvision">circuitflow.vision</a></td>
 </tr>
 <tr>
-<td><code>tovec</code> <code>[tovec]</code></td>
-<td><code>to_svg(image)</code> → SVG result</td>
+<td><code>tovec</code></td>
+<td>module</td>
+<td><a href="api-models.html#circuitflowtovec">circuitflow.tovec</a></td>
 </tr>
 <tr>
-<td><code>pdf</code> <code>[docs]</code></td>
-<td><code>render(html, base_url=)</code> → PDF bytes</td>
+<td><code>pdf</code></td>
+<td>module</td>
+<td><a href="api-models.html#circuitflowpdf">circuitflow.pdf</a></td>
 </tr>
 <tr>
 <td><code>serve</code></td>
-<td><code>build_app</code>/<code>webhook_app</code>/<code>serve</code>
-(<code>[serve]</code>), <code>flask_app</code>/<code>serve_flask</code>
-(<code>[flask]</code>),
-<code>django_view</code>/<code>django_urls</code>
-(<code>[django]</code>), <code>starlette_app</code>
-(<code>[starlette]</code>), <code>lambda_handler</code>,
-<code>stdlib_handler</code>/<code>serve_stdlib</code> — all accept
-<code>token=</code>/<code>auth=</code></td>
+<td>module</td>
+<td><a href="api-runtime.html#circuitflowserve">circuitflow.serve</a></td>
 </tr>
 <tr>
 <td><code>report</code></td>
-<td><code>report(data, *, model=, template=, format=, config=)</code> →
-document + <code>outputExt</code>/mime hints</td>
+<td>module</td>
+<td><a
+href="api-models.html#circuitflowreport">circuitflow.report</a></td>
 </tr>
 <tr>
 <td><code>stores</code></td>
-<td><code>chroma_store</code> (<code>[stores]</code>),
-<code>qdrant_store</code> (<code>[qdrant]</code>),
-<code>pgvector_store</code> (<code>[pgvector]</code>),
-<code>register_engines()</code></td>
+<td>module</td>
+<td><a
+href="api-models.html#circuitflowstores">circuitflow.stores</a></td>
 </tr>
 <tr>
 <td><code>plugin</code></td>
-<td><code>load_plugin(manifest, *, base_url=, token_env=)</code> →
-operations as callables (<code>api.get_issue(…)</code>) and
-<code>.tools</code>; <code>Plugin</code> class; manifest as
-dict/JSON/path/URL</td>
+<td>module</td>
+<td><a
+href="api-models.html#circuitflowplugin">circuitflow.plugin</a></td>
+</tr>
+<tr>
+<td><code>runstore</code></td>
+<td>module</td>
+<td><a
+href="api-runtime.html#circuitflowrunstore">circuitflow.runstore</a></td>
+</tr>
+<tr>
+<td><code>parks</code></td>
+<td>module</td>
+<td><a href="api-runtime.html#circuitflowparks">circuitflow.parks</a></td>
+</tr>
+<tr>
+<td><code>scheduler</code></td>
+<td>module</td>
+<td><a
+href="api-runtime.html#circuitflowscheduler">circuitflow.scheduler</a></td>
+</tr>
+<tr>
+<td><code>telemetry</code></td>
+<td>module</td>
+<td><a
+href="api-runtime.html#circuitflowtelemetry">circuitflow.telemetry</a></td>
+</tr>
+<tr>
+<td><code>evalkit</code></td>
+<td>module</td>
+<td><a
+href="api-evals.html#circuitflowevalkit">circuitflow.evalkit</a></td>
+</tr>
+<tr>
+<td><code>jobs</code></td>
+<td>module</td>
+<td><a href="api-runtime.html#circuitflowjobs">circuitflow.jobs</a></td>
+</tr>
+<tr>
+<td><code>sandbox</code></td>
+<td>module</td>
+<td><a
+href="api-runtime.html#circuitflowsandbox">circuitflow.sandbox</a></td>
+</tr>
+<tr>
+<td><code>guardrails</code></td>
+<td>module</td>
+<td><a
+href="api-evals.html#circuitflowguardrails">circuitflow.guardrails</a></td>
+</tr>
+<tr>
+<td><code>voice</code></td>
+<td>module</td>
+<td><a href="api-models.html#circuitflowvoice">circuitflow.voice</a></td>
+</tr>
+<tr>
+<td><code>skills</code></td>
+<td>module</td>
+<td><a href="api-core.html#circuitflowskills">circuitflow.skills</a></td>
+</tr>
+<tr>
+<td><code>__version__</code></td>
+<td>str</td>
+<td><a href="#top-level-package">circuitflow</a></td>
 </tr>
 </tbody>
 </table>
-<h2 id="run-records">Run records</h2>
-<p>Run persistence lives in <code>circuitflow.runstore</code>.</p>
-<table>
-<colgroup>
-<col style="width: 50%" />
-<col style="width: 50%" />
-</colgroup>
-<thead>
-<tr>
-<th>Name</th>
-<th>What it is</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>RunStore</code></td>
-<td>Protocol: <code>start_run</code> / <code>record_event</code> /
-<code>finish_run</code> / <code>get_run</code> / <code>list_runs</code>,
-plus <code>park_run</code> / <code>resume_run</code> for human approval
-pauses</td>
-</tr>
-<tr>
-<td><code>MemoryRunStore</code></td>
-<td>In-process store (tests, embedding)</td>
-</tr>
-<tr>
-<td><code>SqliteRunStore</code></td>
-<td>The default store (<code>.circuitflow/runs.db</code>); custom
-backends implement the protocol</td>
-</tr>
-</tbody>
-</table>
-<p>See <a href="enterprise.html">In production</a>.</p>
-<h2 id="knowledge-circuitflow.knowledge">Knowledge —
-<code>circuitflow.knowledge</code></h2>
-<table>
-<colgroup>
-<col style="width: 50%" />
-<col style="width: 50%" />
-</colgroup>
-<thead>
-<tr>
-<th>Name</th>
-<th>What it is</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>Knowledge</code></td>
-<td>A named store resolved from CONFIG; queryable with
-<code>search()</code></td>
-</tr>
-<tr>
-<td><code>MemoryStore</code> / <code>HttpStore</code></td>
-<td>In-process and HTTP store engines</td>
-</tr>
-<tr>
-<td><code>register_engine(name, factory)</code></td>
-<td>Add a store engine (chroma/qdrant/…) as an extra</td>
-</tr>
-</tbody>
-</table>
-<p>See <a href="knowledge.html">Knowledge</a>.</p>
-<h2 id="board-circuitflow.board">Board —
-<code>circuitflow.board</code></h2>
-<table>
-<colgroup>
-<col style="width: 50%" />
-<col style="width: 50%" />
-</colgroup>
-<thead>
-<tr>
-<th>Name</th>
-<th>What it is</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>Board</code></td>
-<td>The protocol:
-<code>add/ready/claim/update/get/delete/move/list/report/reports</code></td>
-</tr>
-<tr>
-<td><code>MemoryBoard</code></td>
-<td>Ephemeral board (tests, embedding)</td>
-</tr>
-<tr>
-<td><code>SqliteBoard</code></td>
-<td>The local board: tickets + reports in the project’s sqlite file
-(WAL)</td>
-</tr>
-<tr>
-<td><code>PostgresBoard</code></td>
-<td>The shared board: Postgres via the <code>postgres</code> extra, URL
-from <code>DATABASE_URL</code>; <code>factory(board="postgres")</code>
-shorthand</td>
-</tr>
-<tr>
-<td><code>create_ticket</code> / <code>get_ticket</code> /
-<code>list_tickets</code> / <code>update_ticket</code> /
-<code>delete_ticket</code> / <code>move_ticket</code></td>
-<td>CRUD + lane moves over any board
-(<code>move_ticket(..., before_id=…)</code> stamps the lane order the
-factory claims from)</td>
-</tr>
-</tbody>
-</table>
-<p>A custom board (Jira/GitHub adapter, your own system) implements the
-same surface and feeds the plant unchanged. See <a
-href="factory.html">Factory</a>.</p>
-<h2 id="serving-the-plant-factory....serve">Serving the plant —
-<code>factory(...).serve()</code></h2>
-<p><code>serve()</code> runs the plant until stopped
-(<code>once()</code> takes one CI batch instead). With a lib-owned board
-it also serves the ticket board in the browser; <code>board_ui</code>
-overrides that default.</p>
-<table>
-<colgroup>
-<col style="width: 33%" />
-<col style="width: 33%" />
-<col style="width: 33%" />
-</colgroup>
-<thead>
-<tr>
-<th>Option</th>
-<th>Default</th>
-<th>What it does</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>host=</code></td>
-<td><code>127.0.0.1</code></td>
-<td>Bind address (loopback). A non-loopback bind
-<strong>requires</strong> <code>password=</code></td>
-</tr>
-<tr>
-<td><code>port=</code></td>
-<td><code>8000</code></td>
-<td>Board port (<code>port=0</code> picks a free one; read
-<code>plant.board_url</code>)</td>
-</tr>
-<tr>
-<td><code>password=</code></td>
-<td>env <code>CIRCUITFLOW_BOARD_PASSWORD</code>, else none</td>
-<td>Board login. No password = open on loopback only</td>
-</tr>
-<tr>
-<td><code>board_ui=</code></td>
-<td>follows board ownership</td>
-<td>Force the served board on (<code>True</code>) or run headless
-(<code>False</code>)</td>
-</tr>
-<tr>
-<td><code>poll_interval=</code></td>
-<td><code>0.5</code></td>
-<td>Seconds between claim polls</td>
-</tr>
-<tr>
-<td><code>start_paused=</code></td>
-<td><code>False</code></td>
-<td>Come up paused — the header’s <strong>▶ Run</strong> starts
-claiming</td>
-</tr>
-<tr>
-<td><code>stop_event=</code></td>
-<td>—</td>
-<td>A <code>threading.Event</code> the caller sets to stop
-<code>serve()</code></td>
-</tr>
-</tbody>
-</table>
-<p>The login form’s username defaults to <code>operator</code>; set it
-once with <code>factory(board_username=…)</code> (or in the board’s
-config panel). Options beyond serving — pipeline, lanes, gate, models,
-worktree scope — are declaration arguments on <code>factory(...)</code>
-itself; see <a href="factory.html">Factory</a>.</p>
-<h2 id="logging-and-debugging">Logging and debugging</h2>
-<p>The library logs through stdlib <code>logging</code> under the
-<code>circuitflow</code> namespace and is <strong>silent by
-default</strong> (a NullHandler; nothing prints or writes). Turn it on
-in code — or plug in your own handlers (JSON stdout, a database, an
-event API, your cloud’s handler) via <code>handlers=</code>; see <a
-href="logging.html">Logging</a> for examples-first variants:</p>
-<div class="sourceCode" id="cb1"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> configure_logging</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>configure_logging(<span class="st">&quot;DEBUG&quot;</span>)                          <span class="co"># stderr</span></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>configure_logging(<span class="st">&quot;DEBUG&quot;</span>, filename<span class="op">=</span><span class="st">&quot;factory.log&quot;</span>)  <span class="co"># a file</span></span></code></pre></div>
-<p>…or purely from the environment, picked up at import:</p>
-<div class="sourceCode" id="cb2"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="va">CIRCUITFLOW_LOG</span><span class="op">=</span>DEBUG <span class="va">CIRCUITFLOW_LOG_FILE</span><span class="op">=</span>factory.log <span class="ex">python</span> my_factory.py</span></code></pre></div>
-<p>What it covers: plant lifecycle (claims, pass outcomes, gate holds),
-connection-cycle backoff, spec splits (filed counts and failures), board
-actions, CLI model launch failures, and web-search provider refusals —
-ticket ids, counts, provider names and truncated error text. Prompts,
-ticket notes and credentials are never logged. Re-calling
-<code>configure_logging</code> replaces the previous handler.</p>
-<p>This is the lib’s run log, mirroring Circuitry’s Run Log entries in
-log form: every harness session logs its finish (exit, steps, tokens),
-every station logs start/finish (name, role, ticket, exit), retry edges
-log each attempt’s verdict and exhaustion, and factories log claims,
-pass outcomes, gate parks and splits as they happen — tail the file (or
-stderr) to follow a run live. See <a
-href="board.html#when-things-fail-what-you-see-where">When things fail</a>
-for what the board itself shows you without any logging at all.</p>
-<p>The same workflows and factories can also be tested and debugged
-visually in Circuitry Studio: run them on the canvas, follow the Run Log
-and the station monitor, and set breakpoints in the Python editor — the
-Studio IDE breakpoint-debugs Python (pause, step, inspect variables)
-while the workflow runs. Standalone, the lib’s part of that story is
-this logging plus the board’s trails and banners, and the trace runner:
-<code>circuitflow run &lt;file&gt;</code> executes the real code
-emitting per-node events and records the run
-(<code>circuitflow runs</code> / <code>inspect</code> read it back — see
-<a href="enterprise.html">In production</a>); breakpoints and step-through
-remain Studio-side (see <a href="flows.html">Flows</a> and <a
-href="debugging.html">Debugging</a>).</p>
-<h2 id="versioning-and-stability">Versioning and stability</h2>
-<p>1.0.0 is the first PyPI release. After 1.0 the shape does not
-jump:</p>
+<h2 id="configuration-and-environment">Configuration and
+environment</h2>
+<p>Runtime configuration is plain data (<code>CONFIG</code> in a
+module/CONFIG binding) and environment variables (credentials are never
+stored in code). Key references:</p>
 <ul>
-<li><strong>Additive-only growth</strong> — new names, keyword-only
-parameters with defaults, new <code>CONFIG</code> keys, new protocol
-implementations (a new <code>RunStore</code> backend never touches
-existing code).</li>
-<li><strong>No breaking signature changes</strong> outside a major
-version; deprecations warn for one minor release before removal, major
-changes ship with migration notes.</li>
-<li><strong>Run-record schema</strong> versions internally; old
-<code>.circuitflow/runs.db</code> files keep opening (columns are added,
-never renamed away).</li>
-<li><strong>Dialect bridges</strong> (LangGraph, ADK, CrewAI, …) are the
-fragile surface — upstream frameworks churn underneath them. They are
-compat-tested per release; an upstream rename is absorbed by the bridge
-so user files do not change.</li>
-<li>Per-release changes are listed in <code>CHANGELOG.md</code> at the
-repository root.</li>
+<li><strong>Models and credentials:</strong> <a
+href="models.html">Models</a> — provider/model/effort/
+<code>base_url</code>/<code>key</code>/<code>timeout</code>/<code>window</code>/<code>budget_tokens</code>/<code>fallback</code>
+bindings and conventional environment variable names.</li>
+<li><strong>Knowledge stores:</strong> <a
+href="knowledge.html">Knowledge</a> — <code>CONFIG["stores"]</code>
+engines.</li>
+<li><strong>Web search:</strong> <a
+href="models.html#web-search">Models</a> — <code>CONFIG["search"]</code>
+and <code>CIRCUITFLOW_SEARCH_*</code> variables.</li>
+<li><strong>HTTP/retries:</strong> <a
+href="enterprise.html#reliability-kwargs">In production</a> — call-site
+<code>retries</code>/<code>timeout</code>/<code>idempotency_key</code>
+and <code>CONFIG["http"]</code>.</li>
+<li><strong>Runtime environment:</strong> <a href="enterprise.html">In
+production</a> and the per-page references
+(<code>CIRCUITFLOW_RUN_DB</code>, <code>CIRCUITFLOW_LOG</code>,
+<code>CIRCUITFLOW_OTEL</code>, <code>CIRCUITFLOW_BOARD_*</code>,
+<code>JIRA_*</code>, <code>GH_TOKEN</code>, …).</li>
+<li><strong>Telemetry:</strong> <a
+href="observability.html">Observability</a> —
+<code>configure_telemetry</code> options and
+<code>CIRCUITFLOW_OTEL</code> / <code>OTEL_*</code> environment
+variables.</li>
 </ul>
+<h2 id="stability">Stability</h2>
+<p>After 1.0 growth is additive-only: new names, keyword-only parameters
+with defaults, new <code>CONFIG</code> keys and protocol
+implementations; no breaking signature changes outside a major version;
+deprecations warn one minor release before removal; dialect bridges are
+compatibility-tested per release. Per-release changes are listed in
+<code>CHANGELOG.md</code> at the repository root.</p>
+<p>Generated by <code>scripts/build_api_reference.py</code>; re-run it
+when public signatures or docstrings change.</p>
 
 </main>
 </body>

@@ -315,6 +315,20 @@ def make(
     budget = entry.get("budget_tokens")
     if budget:
         model = BudgetModel(model, int(budget))
+    try:
+        from ..telemetry import instrument_model, is_configured
+
+        if is_configured():
+            provider_label = entry.get("provider") or (
+                "cli" if entry.get("cli") or str(entry.get("model") or name) in DEFAULT_COMMANDS else None
+            )
+            model = instrument_model(
+                model,
+                provider=str(provider_label) if provider_label else None,
+                model_id=str(entry.get("model") or name),
+            )
+    except Exception:
+        pass
     return model
 
 def get(name: str) -> Model:

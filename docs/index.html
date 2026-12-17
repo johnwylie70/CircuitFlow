@@ -64,6 +64,11 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <h3>Models and knowledge</h3>
 <a href="models.html">Models</a>
 <a href="knowledge.html">Knowledge</a>
+<h3>Evaluation and observability</h3>
+<a href="evals.html">Evals</a>
+<a href="safety-evals.html">Safety Evals</a>
+<a href="observability.html">Observability</a>
+<a href="integrations.html">Integrations</a>
 <h3>In production</h3>
 <a href="enterprise.html">In production</a>
 <a href="deploy.html">Deploying</a>
@@ -72,10 +77,19 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <h3>Safety and governance</h3>
 <a href="safety.html">Safety and governance</a>
 <a href="sandbox.html">Sandboxing</a>
+<h3>Tutorials</h3>
+<a href="agent-lifecycle.html">Taking an agent to production</a>
+<a href="evaluating-agents.html">Evaluating your agent</a>
+<a href="checking-agent-safety.html">Checking your agent is safe</a>
+<a href="monitoring-agents.html">Monitoring your first agent</a>
 <h3>Reference</h3>
+<a href="api.html">API Reference</a>
+<a href="api-core.html">Core API</a>
+<a href="api-models.html">Models API</a>
+<a href="api-evals.html">Evals API</a>
+<a href="api-runtime.html">Runtime API</a>
 <a href="cli.html">CLI reference</a>
 <a href="migration.html">Coming from other frameworks</a>
-<a href="api.html">API at a glance</a>
 </nav>
 </aside>
 <main>
@@ -130,48 +144,74 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="
 <p>Open the same file in Circuitry Studio to edit the diagram and Python
 side by side—changes in either view update the other.</p>
 <hr />
+<h2 id="two-ways-to-start-circuitry-studio-optional-or-code">Two ways to
+start: Circuitry Studio (optional) or code</h2>
+<pre class="text"><code>Circuitry Studio (optional)                 Code-first
+draw / run / try models in editor           pip install circuitflow
+             │                                       │
+             └──── generate / export Python ─────────┘
+                              │
+                    CircuitFlow Python file  ← two-way editable in Studio
+                              │
+             evals → monitoring → safety → production rollout</code></pre>
+<ul>
+<li><strong>In Circuitry Studio</strong> you can model workflows and
+factories on the canvas, run them in the editor, try different models in
+the workflow editor and watch the outputs/Run Log. When ready,
+generate/export the Python file (or edit the code — the canvas and
+Python sync two-way).</li>
+<li><strong>The Python file is the release artifact</strong> used by
+evals, monitoring, CI and deployment. See <a
+href="agent-lifecycle.html">Taking an agent to production</a> for the team
+journey from prototype to production evaluation.</li>
+<li><strong>Trying models in the editor is exploration</strong>; save
+the customer questions that matter as a dataset and turn the comparison
+into a repeatable, CI-gated eval — see <a
+href="evaluating-agents.html">Evaluating your agent</a>.</li>
+</ul>
+<hr />
 <h2 id="deployable-software-factories">2. Deployable software
 factories</h2>
 <p>A <strong>factory</strong> turns a ticket board into an automated
 engineering pipeline (<code>plan → build → validate → review</code>),
 isolates parallel work in git worktrees, loops failed checks back with
 findings, and pauses at a human gate before running release steps:</p>
-<div class="sourceCode" id="cb4"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> factory</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>CONFIG <span class="op">=</span> {</span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;models&quot;</span>: {</span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;claude-code&quot;</span>: {</span>
-<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;provider&quot;</span>: <span class="st">&quot;cli&quot;</span>,</span>
-<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;cli&quot;</span>: <span class="st">&quot;claude-code&quot;</span>,</span>
-<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;model&quot;</span>: <span class="st">&quot;claude-opus-5-5&quot;</span>,</span>
-<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;effort&quot;</span>: <span class="st">&quot;high&quot;</span>,</span>
-<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>        },</span>
-<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;opencode&quot;</span>: {</span>
-<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;provider&quot;</span>: <span class="st">&quot;cli&quot;</span>,</span>
-<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;cli&quot;</span>: <span class="st">&quot;opencode&quot;</span>,</span>
-<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;model&quot;</span>: <span class="st">&quot;opencode-go/kimi-k3.1-pro&quot;</span>,</span>
-<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;effort&quot;</span>: <span class="st">&quot;deep&quot;</span>,</span>
-<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>        },</span>
-<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>    }</span>
-<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>release_factory <span class="op">=</span> factory(</span>
-<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a>    board<span class="op">=</span><span class="st">&quot;local&quot;</span>,</span>
-<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a>    project<span class="op">=</span><span class="st">&quot;/path/to/your-project&quot;</span>,</span>
-<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a>    model<span class="op">=</span><span class="st">&quot;claude-code&quot;</span>,</span>
-<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a>    fallback_model<span class="op">=</span><span class="st">&quot;opencode&quot;</span>,</span>
-<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a>    queue<span class="op">=</span>{<span class="st">&quot;status&quot;</span>: <span class="st">&quot;Ready for Factory&quot;</span>, <span class="st">&quot;label&quot;</span>: <span class="st">&quot;factory-ready&quot;</span>},</span>
-<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a>    lanes<span class="op">=</span><span class="dv">3</span>,</span>
-<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a>    worktrees<span class="op">=</span><span class="va">True</span>,</span>
-<span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a>    pipeline<span class="op">=</span>[<span class="st">&quot;plan&quot;</span>, <span class="st">&quot;build&quot;</span>, <span class="st">&quot;validate&quot;</span>, <span class="st">&quot;review&quot;</span>],</span>
-<span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a>    loopbacks<span class="op">=</span>{<span class="st">&quot;validate&quot;</span>: <span class="st">&quot;build&quot;</span>, <span class="st">&quot;review&quot;</span>: <span class="st">&quot;build&quot;</span>},</span>
-<span id="cb4-30"><a href="#cb4-30" aria-hidden="true" tabindex="-1"></a>    gate<span class="op">=</span><span class="st">&quot;human&quot;</span>,</span>
-<span id="cb4-31"><a href="#cb4-31" aria-hidden="true" tabindex="-1"></a>    then<span class="op">=</span>[<span class="st">&quot;integrate&quot;</span>, <span class="st">&quot;deploy&quot;</span>, <span class="st">&quot;release-pr&quot;</span>],</span>
-<span id="cb4-32"><a href="#cb4-32" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb4-33"><a href="#cb4-33" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-34"><a href="#cb4-34" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="va">__name__</span> <span class="op">==</span> <span class="st">&quot;__main__&quot;</span>:</span>
-<span id="cb4-35"><a href="#cb4-35" aria-hidden="true" tabindex="-1"></a>    release_factory.serve()</span></code></pre></div>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> factory</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>CONFIG <span class="op">=</span> {</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;models&quot;</span>: {</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;claude-code&quot;</span>: {</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;provider&quot;</span>: <span class="st">&quot;cli&quot;</span>,</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;cli&quot;</span>: <span class="st">&quot;claude-code&quot;</span>,</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;model&quot;</span>: <span class="st">&quot;claude-opus-5-5&quot;</span>,</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;effort&quot;</span>: <span class="st">&quot;high&quot;</span>,</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>        },</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;opencode&quot;</span>: {</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;provider&quot;</span>: <span class="st">&quot;cli&quot;</span>,</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;cli&quot;</span>: <span class="st">&quot;opencode&quot;</span>,</span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;model&quot;</span>: <span class="st">&quot;opencode-go/kimi-k3.1-pro&quot;</span>,</span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;effort&quot;</span>: <span class="st">&quot;deep&quot;</span>,</span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>        },</span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>release_factory <span class="op">=</span> factory(</span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a>    board<span class="op">=</span><span class="st">&quot;local&quot;</span>,</span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a>    project<span class="op">=</span><span class="st">&quot;/path/to/your-project&quot;</span>,</span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a>    model<span class="op">=</span><span class="st">&quot;claude-code&quot;</span>,</span>
+<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a>    fallback_model<span class="op">=</span><span class="st">&quot;opencode&quot;</span>,</span>
+<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a>    queue<span class="op">=</span>{<span class="st">&quot;status&quot;</span>: <span class="st">&quot;Ready for Factory&quot;</span>, <span class="st">&quot;label&quot;</span>: <span class="st">&quot;factory-ready&quot;</span>},</span>
+<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a>    lanes<span class="op">=</span><span class="dv">3</span>,</span>
+<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1"></a>    worktrees<span class="op">=</span><span class="va">True</span>,</span>
+<span id="cb5-28"><a href="#cb5-28" aria-hidden="true" tabindex="-1"></a>    pipeline<span class="op">=</span>[<span class="st">&quot;plan&quot;</span>, <span class="st">&quot;build&quot;</span>, <span class="st">&quot;validate&quot;</span>, <span class="st">&quot;review&quot;</span>],</span>
+<span id="cb5-29"><a href="#cb5-29" aria-hidden="true" tabindex="-1"></a>    loopbacks<span class="op">=</span>{<span class="st">&quot;validate&quot;</span>: <span class="st">&quot;build&quot;</span>, <span class="st">&quot;review&quot;</span>: <span class="st">&quot;build&quot;</span>},</span>
+<span id="cb5-30"><a href="#cb5-30" aria-hidden="true" tabindex="-1"></a>    gate<span class="op">=</span><span class="st">&quot;human&quot;</span>,</span>
+<span id="cb5-31"><a href="#cb5-31" aria-hidden="true" tabindex="-1"></a>    then<span class="op">=</span>[<span class="st">&quot;integrate&quot;</span>, <span class="st">&quot;deploy&quot;</span>, <span class="st">&quot;release-pr&quot;</span>],</span>
+<span id="cb5-32"><a href="#cb5-32" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb5-33"><a href="#cb5-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-34"><a href="#cb5-34" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="va">__name__</span> <span class="op">==</span> <span class="st">&quot;__main__&quot;</span>:</span>
+<span id="cb5-35"><a href="#cb5-35" aria-hidden="true" tabindex="-1"></a>    release_factory.serve()</span></code></pre></div>
 <p>A single developer can run <code>release_factory.serve()</code>
 locally—the process hosts the ticket board directly in your browser
 (matching Circuitry’s board) and syncs with Jira or GitHub when
@@ -227,26 +267,28 @@ amber</figcaption>
 <p>Requires <strong>Python 3.9 or newer</strong>. The core library uses
 the Python standard library only—no external dependencies are needed for
 flows, agents, harnesses, or factories:</p>
-<div class="sourceCode" id="cb5"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow</span></code></pre></div>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow</span></code></pre></div>
 <p>Install optional extras only for Postgres-backed boards or
 third-party framework dialects (CircuitFlow and Circuitry Studio can
 generate, run, or import workflows in the frameworks your team already
 runs):</p>
-<div class="sourceCode" id="cb6"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;circuitflow[langgraph]&quot;</span>   <span class="co"># LangGraph lane graphs</span></span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;circuitflow[adk]&quot;</span>         <span class="co"># Google ADK workflows as lane bodies</span></span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;circuitflow[maf]&quot;</span>         <span class="co"># Microsoft Agent Framework</span></span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;circuitflow[openai]&quot;</span>      <span class="co"># OpenAI Agents SDK</span></span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;circuitflow[beeai]&quot;</span>       <span class="co"># IBM BeeAI (Python &gt;=3.11,&lt;3.14)</span></span>
-<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;circuitflow[crewai]&quot;</span>      <span class="co"># CrewAI (Python &gt;=3.10,&lt;3.14)</span></span>
-<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;circuitflow[llama]&quot;</span>       <span class="co"># LlamaIndex Workflows</span></span>
-<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;circuitflow[strands]&quot;</span>     <span class="co"># Strands Agents (graph)</span></span>
-<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;circuitflow[postgres]&quot;</span>    <span class="co"># Postgres-backed boards</span></span></code></pre></div>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;circuitflow[langgraph]&quot;</span>   <span class="co"># LangGraph lane graphs</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;circuitflow[adk]&quot;</span>         <span class="co"># Google ADK workflows as lane bodies</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;circuitflow[maf]&quot;</span>         <span class="co"># Microsoft Agent Framework</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;circuitflow[openai]&quot;</span>      <span class="co"># OpenAI Agents SDK</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;circuitflow[beeai]&quot;</span>       <span class="co"># IBM BeeAI (Python &gt;=3.11,&lt;3.14)</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;circuitflow[crewai]&quot;</span>      <span class="co"># CrewAI (Python &gt;=3.10,&lt;3.14)</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;circuitflow[llama]&quot;</span>       <span class="co"># LlamaIndex Workflows</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;circuitflow[strands]&quot;</span>     <span class="co"># Strands Agents (graph)</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;circuitflow[postgres]&quot;</span>    <span class="co"># Postgres-backed boards</span></span></code></pre></div>
 <p>To install from source, clone the repository and run
 <code>pip install -e .</code> (or
 <code>pip install -e ".[langgraph,postgres]"</code> with your chosen
-extras).</p>
+extras). For OpenTelemetry tracing and metrics, add the
+<code>otel</code> extra:
+<code>pip install "circuitflow[otel]"</code>.</p>
 <hr />
 <h2 id="documentation-map">Documentation map</h2>
 <h3 id="getting-started">Getting started</h3>
@@ -299,6 +341,23 @@ href="models.html#costs-and-limits">costs/limits</a>, and windows</li>
 href="knowledge.html#vector-engines-you-can-plug-in">vector engines</a>,
 and RAG gateways</li>
 </ul>
+<h3 id="evaluation-and-observability">Evaluation and observability</h3>
+<ul>
+<li><a href="evals.html">Evals</a> — evaluation API reference: datasets,
+<code>evaluate</code>/<code>evaluate_async</code>/<code>evaluate_repeated</code>,
+metrics/reports, judges, <code>generate</code>/<code>load_review</code>
+benchmark workflow, CLI</li>
+<li><a href="safety-evals.html">Safety Evals</a> — probe packs, detectors,
+<code>safety_judge</code>, guardrails API
+(<code>GuardBlocked</code>/<code>run_guards</code>) and
+<code>guardrail_eval</code></li>
+<li><a href="observability.html">Observability</a> — OpenTelemetry traces,
+metrics, configuration, propagation, log bridge and instrumentation
+reference</li>
+<li><a href="integrations.html">Integrations</a> — connector matrix for
+observability/APM backends, evaluation platforms, identity, trackers,
+boards, deploy targets, and log/SIEM sinks</li>
+</ul>
 <h3 id="in-production">In production</h3>
 <ul>
 <li><a href="enterprise.html">In production</a> — run records, <a
@@ -324,14 +383,30 @@ and sandboxing</a>, and audit</li>
 <li><a href="sandbox.html">Sandboxing</a> — containing shell execution
 with Docker, OS sandboxes, or remote services</li>
 </ul>
+<h3 id="tutorials">Tutorials</h3>
+<ul>
+<li><a href="agent-lifecycle.html">Taking an agent to production</a> — the
+team playbook: optional Circuitry Studio Step 0 → code baseline →
+offline eval gates → pre-deploy readiness → staged rollout → production
+monitoring, sampled online evaluation, incidents and feedback</li>
+<li><a href="evaluating-agents.html">Evaluating your agent</a> —
+customer-question dataset walkthrough, first eval, kinds of evals,
+frontier→review→internal-model benchmark, CI gate</li>
+<li><a href="checking-agent-safety.html">Checking your agent is safe</a> —
+safety probe walkthrough, guardrail measurement, continuous safety
+checks, red-teaming checklist</li>
+<li><a href="monitoring-agents.html">Monitoring your first agent</a> — run
+records/logs → console traces → metrics → OTLP backends walkthrough</li>
+</ul>
 <h3 id="reference">Reference</h3>
 <ul>
-<li><a href="api.html">API</a> — every public symbol and the stability
+<li><a href="api.html">API Reference</a> — full generated reference: every
+public module, class, method, function and signature, plus the stability
 guarantee</li>
 <li><a href="cli.html">CLI reference</a> — <code>run</code>,
-<code>resume</code>, <code>schedule</code>, <code>runs</code>,
-<code>inspect</code>, <code>graph</code>, <code>new</code>,
-<code>deploy</code></li>
+<code>eval</code>, <code>resume</code>, <code>schedule</code>,
+<code>runs</code>, <code>inspect</code>, <code>graph</code>,
+<code>new</code>, <code>deploy</code></li>
 <li><a href="migration.html">Coming from other frameworks</a> — mapping
 LangGraph, CrewAI, and other frameworks to CircuitFlow</li>
 </ul>

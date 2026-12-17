@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "circuitflow"
-version = "1.0.2"
+version = "1.0.3"
 description = "A plain-Python workflow library and ready-made AI harness automation platform."
 readme = "README.md"
 requires-python = ">=3.9"
@@ -48,7 +48,7 @@ starlette = ["starlette"]
 stores = ["chromadb"]
 qdrant = ["qdrant-client"]
 pgvector = ["psycopg[binary]>=3.1"]
-otel = ["opentelemetry-api", "opentelemetry-sdk"]
+otel = ["opentelemetry-api", "opentelemetry-sdk", "opentelemetry-exporter-otlp-proto-http"]
 voice-local = ["sounddevice", "faster-whisper"]
 
 [tool.setuptools.packages.find]

@@ -159,6 +159,26 @@ logging.getLogger("circuitflow").addHandler(logging.StreamHandler())
 logging.getLogger("circuitflow").setLevel(logging.DEBUG)
 ```
 
+## OpenTelemetry, cloud and SIEM sinks
+
+`handlers=` accepts any stdlib or third-party `logging.Handler`, so cloud and
+SIEM log pipelines plug in without extra code:
+
+```python
+from circuitflow import configure_logging
+from circuitflow.telemetry import otel_log_handler
+
+configure_logging("INFO", handlers=[otel_log_handler(service_name="my-factory")])
+# or swap in watchtower.CloudWatchLogHandler, google-cloud-logging,
+# azure-eventhub, your Datadog/Splunk/Elastic handler, SysLogHandler, HTTPHandler...
+```
+
+`otel_log_handler` bridges `circuitflow` logs through OpenTelemetry
+(`pip install circuitflow[otel]`, OTLP/HTTP exporter included). See
+[Monitoring your first agent](monitoring-agents.md) and
+[Integrations](integrations.md#logging-siem-and-cloud-log-sinks)
+for the system matrix.
+
 ## Reference
 
 `configure_logging(level=None, *, filename=None, stream=None, handlers=None)`

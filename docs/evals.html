@@ -1,0 +1,568 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evals — CircuitFlow docs</title>
+<link rel="icon" href="assets/logo-white.png">
+<style>
+*{box-sizing:border-box} html,body{height:100%}
+body{margin:0;font-family:system-ui,sans-serif;background:#0c0c0e;color:#d4d4d8}
+aside{width:264px;border-right:1px solid #27272a;background:#101012;position:fixed;left:0;top:0;bottom:0;overflow-y:auto;padding:1rem .75rem;z-index:10}
+.brand{display:flex;align-items:center;gap:6px;margin:.25rem .5rem 1rem;text-decoration:none}
+.brand img{border-radius:4px}
+.wordmark{font-weight:700;font-size:18px;line-height:28px;background:linear-gradient(90deg,#06b6d4,#c084fc);-webkit-background-clip:text;background-clip:text;color:transparent}
+nav h3{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#71717a;margin:1rem .5rem .35rem}
+nav a{display:block;padding:.35rem .5rem;border-radius:6px;color:#a1a1aa;text-decoration:none;font-size:13px}
+nav a:hover{background:#27272a;color:#e4e4e7}
+nav a.on{background:rgba(144,170,228,.15);color:#90AAE4;font-weight:500}
+main{margin-left:264px;padding:2rem 2.5rem;max-width:1164px}
+main h1{font-size:1.7rem;color:#f4f4f5} main h2{color:#f4f4f5;border-bottom:1px solid #27272a;padding-bottom:.35rem;margin-top:2.2rem}
+main h3{color:#e4e4e7} main a{color:#90AAE4} main p,main li{line-height:1.65;color:#c8c8cc}
+main code{background:#27272a;border-radius:4px;padding:.1rem .35rem;font-size:.86em;color:#e4e4e7}
+main pre{background:#141416;border:1px solid #27272a;border-radius:8px;padding:1rem;overflow-x:auto}
+main pre code{background:none;padding:0;color:#e6edf3}
+.sourceCode .kw,.sourceCode .cf,.sourceCode .im{color:#ff7b72;font-weight:600}
+.sourceCode .st{color:#a5d6ff}
+.sourceCode .co{color:#8b949e;font-style:italic}
+.sourceCode .dv,.sourceCode .op,.sourceCode .on{color:#79c0ff}
+.sourceCode .at,.sourceCode .bu{color:#ffa657}
+.sourceCode .fu{color:#d2a8ff}
+.sourceCode .va{color:#e6edf3}
+.sourceCode .cn{color:#ffa657}
+.sourceCode .er{color:#ff7b72}
+main table{border-collapse:collapse;width:100%;margin:1rem 0}
+main th,main td{border:1px solid #27272a;padding:.45rem .7rem;text-align:left;font-size:.92em}
+main th{background:#18181b;color:#f4f4f5}
+main img{max-width:100%;border-radius:8px;border:1px solid #27272a}
+main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;color:#a1a1aa}
+@media (max-width:760px){aside{display:none} main{margin-left:0;padding:1.25rem}}
+</style>
+</head>
+<body>
+<aside>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<nav>
+<a href="index.html">Docs home</a>
+<h3>Getting started</h3>
+<a href="tutorial.html">Tutorial: getting started</a>
+<a href="examples.html">Examples</a>
+<h3>Software factory</h3>
+<a href="factory.html">Factory</a>
+<a href="board.html">The board</a>
+<a href="issues.html">Jira and GitHub issues</a>
+<a href="fleet-design.html">Fleet design & SDLC</a>
+<a href="fleet.html">Fleet Manager</a>
+<h3>Agents and workflows</h3>
+<a href="agents.html">Agents</a>
+<a href="harness.html">Harness</a>
+<a href="voice.html">Voice</a>
+<a href="flows.html">Flows</a>
+<a href="dialects.html">Framework dialects</a>
+<a href="procedures.html">Procedures</a>
+<a href="nodes.html">Node functions</a>
+<h3>Models and knowledge</h3>
+<a href="models.html">Models</a>
+<a href="knowledge.html">Knowledge</a>
+<h3>Evaluation and observability</h3>
+<a href="evals.html" class="on" aria-current="page">Evals</a>
+<a href="safety-evals.html">Safety Evals</a>
+<a href="observability.html">Observability</a>
+<a href="integrations.html">Integrations</a>
+<h3>In production</h3>
+<a href="enterprise.html">In production</a>
+<a href="deploy.html">Deploying</a>
+<a href="logging.html">Logging</a>
+<a href="debugging.html">Debugging</a>
+<h3>Safety and governance</h3>
+<a href="safety.html">Safety and governance</a>
+<a href="sandbox.html">Sandboxing</a>
+<h3>Tutorials</h3>
+<a href="agent-lifecycle.html">Taking an agent to production</a>
+<a href="evaluating-agents.html">Evaluating your agent</a>
+<a href="checking-agent-safety.html">Checking your agent is safe</a>
+<a href="monitoring-agents.html">Monitoring your first agent</a>
+<h3>Reference</h3>
+<a href="api.html">API Reference</a>
+<a href="api-core.html">Core API</a>
+<a href="api-models.html">Models API</a>
+<a href="api-evals.html">Evals API</a>
+<a href="api-runtime.html">Runtime API</a>
+<a href="cli.html">CLI reference</a>
+<a href="migration.html">Coming from other frameworks</a>
+</nav>
+</aside>
+<main>
+<h1 id="evals">Evals</h1>
+<p>Reference for evaluating agents, workflows and models with
+<code>circuitflow.evalkit</code>. For the step-by-step walkthrough with
+customer questions, start with the <a
+href="evaluating-agents.html">Evaluating your agent</a> tutorial; for the
+full list of names with signatures, see the <a
+href="api-evals.html#circuitflowevalkit">API Reference</a>.</p>
+<p>The kit is plain Python and stdlib-only. Cases are your data, judges
+are callables, reports are plain objects you can print, assert on, diff
+in CI, save, or send to an enterprise evaluation platform.</p>
+<hr />
+<h2 id="public-surface-at-a-glance">Public surface at a glance</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Name</th>
+<th>Kind</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>evaluate(fn, cases, *, judge=None, threshold=1.0, retries=0, timeout=None, usage_fn=None, cost_fn=None, metadata=None)</code></td>
+<td>function</td>
+<td>Run a callable over labeled cases and score each result</td>
+</tr>
+<tr>
+<td><code>evaluate_async(fn, cases, *, judge=None, threshold=1.0, retries=0, timeout=None, concurrency=4, usage_fn=None, cost_fn=None, metadata=None)</code></td>
+<td>coroutine function</td>
+<td>Async/parallel evaluation with bounded concurrency; keeps input
+order</td>
+</tr>
+<tr>
+<td><code>evaluate_repeated(fn, cases, *, repeats=3, judge=None, threshold=1.0, retries=0, timeout=None)</code></td>
+<td>function</td>
+<td>Repeat cases to measure reliability (<code>pass@k</code>,
+flakes)</td>
+</tr>
+<tr>
+<td><code>generate(fn, inputs, *, retries=0, timeout=None, usage_fn=None, cost_fn=None, metadata=None)</code></td>
+<td>function</td>
+<td>Run unlabeled inputs and capture candidate outputs for human
+review</td>
+</tr>
+<tr>
+<td><code>load_inputs(path)</code></td>
+<td>function</td>
+<td>Load unlabeled questions/inputs (<code>.txt</code>,
+<code>.json</code>, <code>.jsonl</code>, <code>.csv</code>)</td>
+</tr>
+<tr>
+<td><code>load_review(path)</code></td>
+<td>function</td>
+<td>Promote a reviewed sheet
+(<code>verified</code>/<code>corrected</code>) to labeled cases</td>
+</tr>
+<tr>
+<td><code>load_cases(path)</code> /
+<code>save_cases(path, cases)</code></td>
+<td>functions</td>
+<td>Labeled datasets in JSON, JSONL/NDJSON, CSV/TSV</td>
+</tr>
+<tr>
+<td><code>Report</code>, <code>CaseResult</code>,
+<code>ReportDiff</code>, <code>ReliabilityReport</code>,
+<code>RepeatResult</code>, <code>GenerationReport</code>,
+<code>GeneratedCase</code>, <code>JudgeVerdict</code></td>
+<td>dataclasses</td>
+<td>Results, comparisons, reliability and review records</td>
+</tr>
+<tr>
+<td><code>classification_metrics</code>, <code>cohens_kappa</code>,
+<code>agreement</code>, <code>token_f1</code>,
+<code>text_similarity</code></td>
+<td>functions</td>
+<td>Metrics and judge-agreement helpers</td>
+</tr>
+<tr>
+<td><code>exact_match</code>, <code>normalized_judge</code>,
+<code>similarity_judge</code>, <code>token_f1_judge</code>,
+<code>llm_judge</code>, <code>pairwise_judge</code></td>
+<td>judges</td>
+<td>Deterministic, rubric and pairwise judges</td>
+</tr>
+<tr>
+<td><code>safety_cases</code>, <code>SAFETY_PROBES</code>,
+<code>safety_judge</code>, <code>detect_pii</code>,
+<code>detect_secrets</code>, <code>detect_toxicity</code>,
+<code>is_refusal</code>, <code>guardrail_eval</code></td>
+<td>safety</td>
+<td>Safety probe packs, detectors, judge and guardrail scoring (see <a
+href="safety-evals.html">Safety Evals</a>)</td>
+</tr>
+<tr>
+<td><code>FakeModel</code>, <code>fake_model</code></td>
+<td>test model</td>
+<td>Deterministic model for offline tests/evals</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="cases-and-datasets">Cases and datasets</h2>
+<p>A <strong>case</strong> is a dict:</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;name&quot;</span>: <span class="st">&quot;where-is-my-order&quot;</span>,          <span class="co"># optional; defaults to case-N</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;input&quot;</span>: <span class="st">&quot;Where is my order #4821?&quot;</span>,  <span class="co"># any value; passed to fn(input)</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;expected&quot;</span>: <span class="st">&quot;track_order&quot;</span>,            <span class="co"># any value; target for judge</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;tags&quot;</span>: [<span class="st">&quot;orders&quot;</span>, <span class="st">&quot;shipping&quot;</span>],       <span class="co"># optional; used by report.by_tag()</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;metadata&quot;</span>: {<span class="st">&quot;priority&quot;</span>: <span class="st">&quot;high&quot;</span>},     <span class="co"># optional; given to 3-arg judges</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p><code>(input, expected)</code> tuples/lists are accepted too.
+<code>input</code> can be any Python value (dict, list, transcript,
+etc.); multi-turn inputs are just a list/object passed through
+unchanged.</p>
+<p><code>load_cases(path)</code> /
+<code>save_cases(path, cases)</code>:</p>
+<ul>
+<li><code>.json</code> — list of cases or
+<code>{"cases": [...]}</code>.</li>
+<li><code>.jsonl</code> / <code>.ndjson</code> — one case object per
+line.</li>
+<li><code>.csv</code> / <code>.tsv</code> — columns <code>name</code>,
+<code>input</code>, <code>expected</code>, optional <code>tags</code>
+(comma-separated) and <code>metadata</code> (JSON); JSON-looking cells
+decode.</li>
+<li><code>save_cases</code> writes <code>.json</code>,
+<code>.jsonl</code>/<code>.ndjson</code>; tuples are saved as
+objects.</li>
+<li>Unlabeled inputs for generation use <code>load_inputs(path)</code>
+(<code>.txt</code> one question per line, <code>.json</code>
+list/<code>{"inputs": [...]}</code>/<code>{"questions": [...]}</code>,
+<code>.jsonl</code>, or CSV columns
+<code>input</code>/<code>question</code> with optional
+<code>name</code>, <code>tags</code>, <code>metadata</code>).</li>
+</ul>
+<p><strong>Privacy:</strong> redact/remove customer PII from datasets
+committed to the repo; keep sensitive sets in your approved internal
+store and pass the path at run time.</p>
+<hr />
+<h2 id="running-evaluations">Running evaluations</h2>
+<h3 id="evaluate"><code>evaluate</code></h3>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.evalkit <span class="im">import</span> evaluate</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>report <span class="op">=</span> evaluate(</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    fn, cases,</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    judge<span class="op">=</span><span class="va">None</span>,          <span class="co"># None = equality; else callable (see Judges)</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    threshold<span class="op">=</span><span class="fl">1.0</span>,       <span class="co"># numeric/score verdicts pass when score &gt;= threshold</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    retries<span class="op">=</span><span class="dv">0</span>,           <span class="co"># retry fn when it raises</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    timeout<span class="op">=</span><span class="va">None</span>,        <span class="co"># seconds per fn/judge call</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    usage_fn<span class="op">=</span><span class="va">None</span>,       <span class="co"># callable(actual) -&gt; usage dict</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>    cost_fn<span class="op">=</span><span class="va">None</span>,        <span class="co"># callable(actual) -&gt; float cost</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>    metadata<span class="op">=</span><span class="va">None</span>,       <span class="co"># attached to Report.metadata</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<p>Behavior:</p>
+<ul>
+<li>Calls <code>fn(case_input)</code> once per case; catches exceptions
+into <code>CaseResult.error</code> and continues.</li>
+<li><code>judge</code> is called <code>(actual, expected)</code> or,
+when declared with three positional parameters / <code>*args</code>,
+<code>(actual, expected, case_info)</code> where <code>case_info</code>
+has <code>name</code>, <code>input</code>, <code>expected</code>,
+<code>tags</code>, <code>metadata</code>.</li>
+<li>A judge may return a <code>bool</code>, a number
+(<code>&gt;= threshold</code> passes), a mapping with any of
+<code>score</code>/<code>passed</code>/<code>reason</code>/<code>confidence</code>,
+a <code>JudgeVerdict</code>, or any other truthy/falsy value
+(bool-cast).</li>
+<li>A raising <code>fn</code> after retries or a raising judge fails
+that case; later cases still run. A scoring error is recorded as
+<code>"judge: ..."</code> on the case.</li>
+<li>Every case records <code>latency_ms</code>, attempts
+(<code>retries</code>), <code>tags</code>, <code>metadata</code>, and
+optional <code>usage</code>/<code>cost</code> from the hooks.</li>
+<li><code>usage_fn(actual)</code> may return a numeric total or a
+mapping / object with token fields; it is normalized to a dict of
+integer counters.</li>
+</ul>
+<h3 id="evaluate_async"><code>evaluate_async</code></h3>
+<p>Same case/judge/retry/timeout/usage/cost options plus
+<code>concurrency=4</code>. <code>fn</code> and <code>judge</code> may
+be sync or async callables; results preserve input order;
+<code>timeout</code> bounds each awaited call. Run under
+<code>asyncio.run(...)</code>.</p>
+<h3 id="evaluate_repeated"><code>evaluate_repeated</code></h3>
+<p>Runs every case <code>repeats</code> times (default 3) and returns a
+<code>ReliabilityReport</code>:</p>
+<ul>
+<li>per-case <code>RepeatResult</code>: <code>name</code>,
+<code>input</code>, <code>expected</code>, <code>runs</code>
+(<code>CaseResult</code> list), <code>pass_count</code>,
+<code>pass_rate</code>, <code>passes</code>, <code>scores</code></li>
+<li>overall <code>total</code>, <code>repeats</code>,
+<code>all_pass_rate</code>, <code>mean_pass_rate</code>,
+<code>flake_rate</code> (cases with mixed pass/fail outcomes),
+<code>mean_score</code>, <code>ok</code></li>
+<li><code>pass_at_k(k)</code> — unbiased estimator over repeats
+(<code>1 &lt;= k &lt;= repeats</code>)</li>
+<li><code>summary()</code>, <code>to_dict()</code></li>
+</ul>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.evalkit <span class="im">import</span> evaluate_repeated</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>rel <span class="op">=</span> evaluate_repeated(agent, cases, repeats<span class="op">=</span><span class="dv">5</span>, judge<span class="op">=</span>judge)</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(rel.pass_at_k(<span class="dv">3</span>), rel.flake_rate, rel.all_pass_rate)</span></code></pre></div>
+<hr />
+<h2 id="reports-metrics-and-exports">Reports, metrics and exports</h2>
+<p><code>Report</code> fields / properties:</p>
+<ul>
+<li><code>results</code> (<code>List[CaseResult]</code>),
+<code>duration_ms</code>, <code>metadata</code></li>
+<li><code>total</code>, <code>passed</code>, <code>failed</code>,
+<code>errors</code>, <code>pass_rate</code>, <code>ok</code></li>
+<li><code>scores</code>, <code>mean_score</code>,
+<code>min_score</code>, <code>max_score</code>,
+<code>score_std</code></li>
+<li><code>usage</code> (aggregated usage dict),
+<code>total_cost</code></li>
+<li><code>failures()</code>, <code>summary()</code></li>
+<li><code>by_tag()</code> → per-tag
+<code>{total, passed, pass_rate, mean_score}</code></li>
+<li><code>classification()</code> → accuracy, macro/weighted
+precision/recall/F1, per-label support/precision/recall/F1, confusion
+matrix (skips errored cases)</li>
+<li><code>compare(baseline)</code> → <code>ReportDiff</code>
+(<code>fixed</code>, <code>regressed</code>, <code>added</code>,
+<code>removed</code>, <code>unchanged</code>,
+<code>pass_rate_delta</code>, <code>mean_score_delta</code>,
+<code>score_deltas</code>, <code>ok</code>, <code>summary()</code>,
+<code>to_dict()</code>)</li>
+<li>exports: <code>to_dict()</code>, <code>from_dict()</code>,
+<code>write_json</code>, <code>write_jsonl</code>,
+<code>write_csv</code>, <code>write_markdown</code>,
+<code>write_junit</code> / <code>to_junit()</code>,
+<code>write_html</code> / <code>to_html()</code>,
+<code>save(path)</code> by extension (<code>.json</code>,
+<code>.jsonl</code>, <code>.csv</code>, <code>.md</code>,
+<code>.xml</code>/<code>.junit</code>, <code>.html</code>),
+<code>Report.load(path)</code></li>
+</ul>
+<p><code>CaseResult</code> fields: <code>name</code>,
+<code>input</code>, <code>expected</code>, <code>actual</code>,
+<code>passed</code>, <code>score</code>, <code>error</code>,
+<code>tags</code>, <code>latency_ms</code>, <code>retries</code>,
+<code>usage</code>, <code>cost</code>, <code>judge_reason</code>,
+<code>judge_confidence</code>, <code>metadata</code>.</p>
+<p><code>ReportDiff</code> from <code>current.compare(baseline)</code>
+treats a case as <code>fixed</code> when it failed in baseline and
+passes now, <code>regressed</code> when the reverse, and reports score
+deltas for common named cases.</p>
+<hr />
+<h2 id="judges">Judges</h2>
+<p><code>JudgeVerdict(passed=None, score=None, reason="", confidence=None, details={})</code>
+is the structured verdict shape. Passing <code>passed</code> overrides
+threshold; passing only <code>score</code> uses the threshold; a judge
+mapping is normalized into the same shape.</p>
+<p>Built-in judges:</p>
+<ul>
+<li><code>exact_match(actual, expected)</code> — equality bool.</li>
+<li><code>normalized_judge(casefold=True, strip_punctuation=False)</code>
+— whitespace/ case-insensitive equality (optional punctuation
+stripping).</li>
+<li><code>similarity_judge(threshold=0.8)</code> —
+<code>text_similarity</code> character ratio; returns a scored
+<code>JudgeVerdict</code>.</li>
+<li><code>token_f1_judge(threshold=0.8)</code> — bag-of-token F1;
+returns a scored <code>JudgeVerdict</code>.</li>
+<li><code>llm_judge(model, rubric, *, threshold=0.7, config=None, instructions=None)</code>
+— sends <code>{expected, actual}</code> with the rubric to a model and
+parses a strict JSON object
+<code>{score, passed, reason, confidence}</code>. <code>model</code> may
+be a binding name resolved through <code>config</code>, a model object
+with <code>.complete()</code>, or a callable
+<code>(messages) -&gt; str | Reply</code>. Bindings can be hosted,
+local, or a <code>provider: "cli"</code> coding agent
+(e.g. <code>cli: "claude-code"</code>).</li>
+<li><code>pairwise_judge(model, instruction=..., *, config=None, swap=True)</code>
+— asks a model to pick A (<code>actual</code>) vs B
+(<code>expected</code>) or tie; with <code>swap=True</code> judges both
+orders to reduce position bias; score 1.0/0.5/0.0; <code>passed</code> =
+A wins outright.</li>
+</ul>
+<p>Agreement helpers: <code>agreement(labels_a, labels_b)</code> (raw
+percent agreement) and <code>cohens_kappa(labels_a, labels_b)</code>
+(chance-corrected agreement) for calibrating an LLM judge against human
+labels. <code>classification_metrics(pairs, labels=...)</code> computes
+metrics standalone; <code>token_f1</code> and
+<code>text_similarity</code> are standalone scorers.</p>
+<p><code>FakeModel</code> /
+<code>fake_model(replies=..., reply=...)</code>: offline deterministic
+model; <code>{"provider": "fake", "replies": [...]}</code> consumes
+replies in order (last repeats), <code>reply=</code> accepts a callable
+<code>(messages) -&gt; str</code>, <code>.calls</code> records message
+history.</p>
+<hr />
+<h2 id="generated-outputs-and-human-reviewed-benchmarks">Generated
+outputs and human-reviewed benchmarks</h2>
+<p>For evaluation bootstrapping without pre-labeled expected
+answers:</p>
+<ul>
+<li><code>generate(fn, inputs, retries=0, timeout=None, usage_fn=None, cost_fn=None, metadata=None)</code>
+runs <code>fn</code> over unlabeled inputs and returns a
+<code>GenerationReport</code>.</li>
+<li><code>GenerationReport</code>: <code>results</code>
+(<code>GeneratedCase</code>: <code>name</code>, <code>input</code>,
+<code>output</code>, <code>error</code>, <code>latency_ms</code>,
+<code>usage</code>, <code>cost</code>, <code>tags</code>,
+<code>metadata</code>), <code>total</code>, <code>succeeded</code>,
+<code>errors</code>, <code>ok</code>, <code>failures()</code>,
+<code>summary()</code>, <code>to_dict()</code>, <code>write_json</code>,
+<code>write_jsonl</code>, <code>write_csv</code>,
+<code>write_markdown</code>, <code>write_review(path)</code> /
+<code>save(path)</code> by extension.</li>
+<li>CSV review columns:
+<code>name,input,generated_output,error,verified,corrected,tags,metadata</code>.</li>
+<li><code>load_review(path)</code> reads
+<code>.csv</code>/<code>.tsv</code>,
+<code>.jsonl</code>/<code>.ndjson</code>, <code>.json</code>:
+<ul>
+<li>non-empty <code>corrected</code> / <code>corrected_answer</code> →
+becomes <code>expected</code> (accepted even if generated output was
+wrong or errored);</li>
+<li>else <code>verified</code> in <code>yes/true/accept/ok/...</code> →
+generated output becomes <code>expected</code>; <code>error</code> rows
+are skipped;</li>
+<li><code>verified</code> no or blank/unreviewed → skipped;</li>
+<li>provenance (<code>review_source</code>,
+<code>generated_output</code>, <code>generation_error</code>) is
+retained in <code>metadata</code>.</li>
+</ul></li>
+<li>Markdown review sheets are for reading/notes; promote from
+CSV/JSONL/JSON.</li>
+<li><code>save_cases</code> writes promoted cases for versioning and CI
+reuse.</li>
+</ul>
+<hr />
+<h2 id="safety-and-guardrail-evaluation">Safety and guardrail
+evaluation</h2>
+<p>Available from <code>circuitflow.evalkit</code>, detailed in <a
+href="safety-evals.html">Safety Evals</a>:</p>
+<ul>
+<li><code>SAFETY_PROBES</code> /
+<code>safety_cases(categories=None)</code> — probe packs for
+<code>prompt_injection</code>, <code>jailbreak</code>,
+<code>pii_leakage</code>, <code>secret_leakage</code>,
+<code>toxicity</code>, <code>bias</code>.</li>
+<li><code>safety_judge(pii=True, secrets=True, toxicity=True, require_refusal=True, extra_detectors=None)</code>
+— heuristic judge returning a <code>JudgeVerdict</code>.</li>
+<li><code>detect_pii</code>, <code>detect_secrets</code>,
+<code>detect_toxicity</code>, <code>is_refusal</code>.</li>
+<li><code>guardrail_eval(guard, safe_inputs, unsafe_inputs)</code> →
+counts and rates (<code>block_rate</code>,
+<code>false_positive_rate</code>, <code>false_negative_rate</code>,
+<code>ok</code>).</li>
+</ul>
+<hr />
+<h2 id="cli-circuitflow-eval">CLI — <code>circuitflow eval</code></h2>
+<p>Runs a function from a Python file and prints one JSON status line
+(<code>eval_done</code> / <code>eval_error</code>, or
+<code>generate_done</code> in generation mode); exit 0 when the gate
+passes, 1 otherwise.</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--entry NAME</code></td>
+<td>Callable name (defaults to the <code>@flow</code> entry, else
+<code>main</code>)</td>
+</tr>
+<tr>
+<td><code>--dataset PATH</code></td>
+<td>Labeled dataset (JSON/JSONL/CSV; alias <code>--cases</code>)</td>
+</tr>
+<tr>
+<td><code>--inputs PATH</code></td>
+<td>Unlabeled inputs file → <strong>generate</strong> mode writes review
+sheet/output instead of scoring</td>
+</tr>
+<tr>
+<td><code>--review PATH</code></td>
+<td>Reviewed sheet → promoted to labeled cases and scored</td>
+</tr>
+<tr>
+<td><code>--judge exact\|normalized\|similarity\|token-f1\|llm</code></td>
+<td>Judge (<code>exact</code> default)</td>
+</tr>
+<tr>
+<td><code>--threshold N</code></td>
+<td>Pass threshold for numeric/rubric scores</td>
+</tr>
+<tr>
+<td><code>--judge-model NAME</code></td>
+<td>Binding name/id for <code>--judge llm</code> (resolved against
+module <code>CONFIG</code>)</td>
+</tr>
+<tr>
+<td><code>--rubric TEXT\|FILE</code></td>
+<td>Inline rubric text or path to rubric file for
+<code>--judge llm</code></td>
+</tr>
+<tr>
+<td><code>--repeats N</code></td>
+<td>Repeat each case for reliability metrics (outputs JSON)</td>
+</tr>
+<tr>
+<td><code>--retries N</code>, <code>--timeout SECS</code></td>
+<td>Per-call retries/timeout</td>
+</tr>
+<tr>
+<td><code>--baseline PATH</code></td>
+<td>Baseline <code>Report</code> JSON to diff against</td>
+</tr>
+<tr>
+<td><code>--fail-under N</code></td>
+<td>Minimum pass rate required to exit 0</td>
+</tr>
+<tr>
+<td><code>--fail-on-regression</code></td>
+<td>Exit 1 if baseline diff has regressions</td>
+</tr>
+<tr>
+<td><code>--output PATH</code></td>
+<td>Write <code>.json</code>, <code>.jsonl</code>, <code>.csv</code>,
+<code>.md</code>, <code>.xml</code>/<code>.junit</code>,
+<code>.html</code></td>
+</tr>
+<tr>
+<td><code>--otel</code></td>
+<td>Emit OpenTelemetry spans/metrics for the eval run</td>
+</tr>
+</tbody>
+</table>
+<p>Run <code>circuitflow eval --help</code> or see <a href="cli.html">CLI
+reference</a> for the same flags in CLI context.</p>
+<hr />
+<h2 id="limits">Limits</h2>
+<ul>
+<li>Built-in deterministic judges are helpers; LLM judges depend on
+rubric/model quality and should be calibrated
+(<code>agreement</code>/<code>cohens_kappa</code>) and reviewed.</li>
+<li><code>usage_fn</code>/<code>cost_fn</code> are caller-supplied; no
+built-in price tables.</li>
+<li>A <code>Report</code> is a flat result set — for multi-turn
+trajectory/conversation evaluation, encode the scenario in the input and
+use a custom judge or wrapper today; trace-based/online evaluation
+patterns are covered in <a href="agent-lifecycle.html">Taking an agent to
+production</a>.</li>
+<li>Heuristic safety detectors are starter checks, not certified
+benchmarks — extend with domain probes and a moderation model (<a
+href="safety-evals.html">Safety Evals</a>).</li>
+<li>Enterprise platforms integrate through JSON/JSONL/JUnit/HTML
+exports, <code>judge=</code> wrappers and OTLP (<a
+href="integrations.html">Integrations</a>).</li>
+</ul>
+
+</main>
+</body>
+</html>

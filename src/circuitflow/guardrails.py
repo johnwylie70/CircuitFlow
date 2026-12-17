@@ -62,22 +62,34 @@ def run_guards(guards: Sequence[Guard], value: Any, *, step: str = "",
                phase: str = "value") -> Any:
     """Run guards in order; the first block raises GuardBlocked.
     Returns the value unchanged when every guard passes."""
-    for guard in guards:
-        verdict = guard(value)
-        if verdict is None or verdict is True:
-            continue
-        if isinstance(verdict, str):
-            raise GuardBlocked(verdict, step=step, phase=phase)
-        if verdict is False:
-            raise GuardBlocked("rejected by %s guard %s"
-                               % (phase, getattr(guard, "__name__", repr(guard))),
-                               step=step, phase=phase)
-        # Any other truthy/falsy shape: only an explicit False blocks.
-        if not verdict:
-            raise GuardBlocked("rejected by %s guard %s"
-                               % (phase, getattr(guard, "__name__", repr(guard))),
-                               step=step, phase=phase)
-    return value
+    from .telemetry import counter, span
+
+    with span("circuitflow.guardrail", {
+        "circuitflow.step": step,
+        "circuitflow.phase": phase,
+        "circuitflow.guard.count": len(guards),
+    }) as guard_span:
+        for guard in guards:
+            verdict = guard(value)
+            if verdict is None or verdict is True:
+                continue
+            reason: Optional[str] = None
+            if isinstance(verdict, str):
+                reason = verdict
+            elif verdict is False or not verdict:
+                reason = "rejected by %s guard %s" % (
+                    phase, getattr(guard, "__name__", repr(guard)))
+            if reason is not None:
+                try:
+                    if hasattr(guard_span, "set_attribute"):
+                        guard_span.set_attribute("circuitflow.guardrail.blocked", True)
+                        guard_span.set_attribute("circuitflow.guardrail.reason", str(reason)[:500])
+                except Exception:
+                    pass
+                counter("circuitflow.guardrail.blocks", 1,
+                        {"step": step, "phase": phase})
+                raise GuardBlocked(reason, step=step, phase=phase)
+        return value
 
 
 __all__ = ["GuardBlocked", "run_guards", "normalise_guards"]

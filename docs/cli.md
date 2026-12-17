@@ -28,6 +28,37 @@ streaming one event per node boundary, and record the run.
 Ends with `{"status": "flow_done"|"flow_error"|"flow_parked", "runId": …}`;
 load errors and flow exceptions are one JSON line, exit 1.
 
+`--otel` emits OpenTelemetry spans/metrics for the run (see
+[Monitoring your first agent](monitoring-agents.md)).
+
+## `circuitflow eval FILE`
+
+Evaluate one callable over a dataset and print one JSON status line
+(`eval_done` / `eval_error`), exiting 0 when the gate passes and 1 otherwise.
+
+| Flag | Meaning |
+|---|---|
+| `--entry NAME` | Callable to evaluate (default: the `@flow` function, else `main`) |
+| `--dataset PATH` | JSON, JSONL/NDJSON or CSV dataset (alias `--cases`) |
+| `--inputs PATH` | Unlabeled inputs (`.txt`/`.json`/`.jsonl`/`.csv`): run in **generate** mode and write review outputs (`generate_done`) instead of scoring |
+| `--review PATH` | Reviewed generation sheet (`.csv`/`.jsonl`/`.json`): promote accepted/corrected rows to labeled cases and score against them |
+| `--judge exact\|normalized\|similarity\|token-f1\|llm` | Judge (`exact` default) |
+| `--threshold N` | Pass threshold for numeric/rubric scores |
+| `--judge-model NAME`, `--rubric TEXT\|FILE` | Model binding/id and rubric inline or rubric file path for `--judge llm` |
+| `--repeats N` | Repeat each case for reliability metrics (`pass@k`, flakes) |
+| `--retries N`, `--timeout SECS` | Per-call retry count and timeout |
+| `--baseline PATH` | Baseline report JSON to diff against (fixed/regressed/deltas) |
+| `--fail-under N` | Minimum pass rate required to exit 0 |
+| `--fail-on-regression` | Exit 1 when the baseline diff has regressions |
+| `--output PATH` | Write report/review sheet as `.json`, `.jsonl`, `.csv`, `.md`, `.xml`/`.junit` or `.html` |
+| `--otel` | Emit OpenTelemetry spans/metrics for the eval run |
+
+Typical golden-set workflow: run `--inputs examples/triage/new-questions.txt
+--output reports/review.csv` with a frontier model, review/verify or correct
+the CSV rows, then run `--review reports/review.csv` with the internal model.
+
+Full guide: [Evaluating your agent](evaluating-agents.md).
+
 ## `circuitflow resume RUN_ID [--answer JSON]…`
 
 Continue a `parked` run: replays stored answers plus the new one(s)

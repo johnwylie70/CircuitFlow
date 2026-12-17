@@ -64,6 +64,11 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <h3>Models and knowledge</h3>
 <a href="models.html">Models</a>
 <a href="knowledge.html">Knowledge</a>
+<h3>Evaluation and observability</h3>
+<a href="evals.html">Evals</a>
+<a href="safety-evals.html">Safety Evals</a>
+<a href="observability.html">Observability</a>
+<a href="integrations.html">Integrations</a>
 <h3>In production</h3>
 <a href="enterprise.html">In production</a>
 <a href="deploy.html">Deploying</a>
@@ -72,10 +77,19 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <h3>Safety and governance</h3>
 <a href="safety.html">Safety and governance</a>
 <a href="sandbox.html">Sandboxing</a>
+<h3>Tutorials</h3>
+<a href="agent-lifecycle.html">Taking an agent to production</a>
+<a href="evaluating-agents.html">Evaluating your agent</a>
+<a href="checking-agent-safety.html">Checking your agent is safe</a>
+<a href="monitoring-agents.html">Monitoring your first agent</a>
 <h3>Reference</h3>
+<a href="api.html">API Reference</a>
+<a href="api-core.html">Core API</a>
+<a href="api-models.html">Models API</a>
+<a href="api-evals.html">Evals API</a>
+<a href="api-runtime.html">Runtime API</a>
 <a href="cli.html" class="on" aria-current="page">CLI reference</a>
 <a href="migration.html">Coming from other frameworks</a>
-<a href="api.html">API at a glance</a>
 </nav>
 </aside>
 <main>
@@ -136,6 +150,100 @@ href="enterprise.html#human-approval-pauses">In production</a>)</td>
 <p>Ends with
 <code>{"status": "flow_done"|"flow_error"|"flow_parked", "runId": …}</code>;
 load errors and flow exceptions are one JSON line, exit 1.</p>
+<p><code>--otel</code> emits OpenTelemetry spans/metrics for the run
+(see <a href="monitoring-agents.html">Monitoring your first
+agent</a>).</p>
+<h2 id="circuitflow-eval-file"><code>circuitflow eval FILE</code></h2>
+<p>Evaluate one callable over a dataset and print one JSON status line
+(<code>eval_done</code> / <code>eval_error</code>), exiting 0 when the
+gate passes and 1 otherwise.</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--entry NAME</code></td>
+<td>Callable to evaluate (default: the <code>@flow</code> function, else
+<code>main</code>)</td>
+</tr>
+<tr>
+<td><code>--dataset PATH</code></td>
+<td>JSON, JSONL/NDJSON or CSV dataset (alias <code>--cases</code>)</td>
+</tr>
+<tr>
+<td><code>--inputs PATH</code></td>
+<td>Unlabeled inputs
+(<code>.txt</code>/<code>.json</code>/<code>.jsonl</code>/<code>.csv</code>):
+run in <strong>generate</strong> mode and write review outputs
+(<code>generate_done</code>) instead of scoring</td>
+</tr>
+<tr>
+<td><code>--review PATH</code></td>
+<td>Reviewed generation sheet
+(<code>.csv</code>/<code>.jsonl</code>/<code>.json</code>): promote
+accepted/corrected rows to labeled cases and score against them</td>
+</tr>
+<tr>
+<td><code>--judge exact\|normalized\|similarity\|token-f1\|llm</code></td>
+<td>Judge (<code>exact</code> default)</td>
+</tr>
+<tr>
+<td><code>--threshold N</code></td>
+<td>Pass threshold for numeric/rubric scores</td>
+</tr>
+<tr>
+<td><code>--judge-model NAME</code>,
+<code>--rubric TEXT\|FILE</code></td>
+<td>Model binding/id and rubric inline or rubric file path for
+<code>--judge llm</code></td>
+</tr>
+<tr>
+<td><code>--repeats N</code></td>
+<td>Repeat each case for reliability metrics (<code>pass@k</code>,
+flakes)</td>
+</tr>
+<tr>
+<td><code>--retries N</code>, <code>--timeout SECS</code></td>
+<td>Per-call retry count and timeout</td>
+</tr>
+<tr>
+<td><code>--baseline PATH</code></td>
+<td>Baseline report JSON to diff against (fixed/regressed/deltas)</td>
+</tr>
+<tr>
+<td><code>--fail-under N</code></td>
+<td>Minimum pass rate required to exit 0</td>
+</tr>
+<tr>
+<td><code>--fail-on-regression</code></td>
+<td>Exit 1 when the baseline diff has regressions</td>
+</tr>
+<tr>
+<td><code>--output PATH</code></td>
+<td>Write report/review sheet as <code>.json</code>,
+<code>.jsonl</code>, <code>.csv</code>, <code>.md</code>,
+<code>.xml</code>/<code>.junit</code> or <code>.html</code></td>
+</tr>
+<tr>
+<td><code>--otel</code></td>
+<td>Emit OpenTelemetry spans/metrics for the eval run</td>
+</tr>
+</tbody>
+</table>
+<p>Typical golden-set workflow: run
+<code>--inputs examples/triage/new-questions.txt --output reports/review.csv</code>
+with a frontier model, review/verify or correct the CSV rows, then run
+<code>--review reports/review.csv</code> with the internal model.</p>
+<p>Full guide: <a href="evaluating-agents.html">Evaluating your
+agent</a>.</p>
 <h2
 id="circuitflow-resume-run_id---answer-json"><code>circuitflow resume RUN_ID [--answer JSON]…</code></h2>
 <p>Continue a <code>parked</code> run: replays stored answers plus the

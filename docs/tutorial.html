@@ -64,6 +64,11 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <h3>Models and knowledge</h3>
 <a href="models.html">Models</a>
 <a href="knowledge.html">Knowledge</a>
+<h3>Evaluation and observability</h3>
+<a href="evals.html">Evals</a>
+<a href="safety-evals.html">Safety Evals</a>
+<a href="observability.html">Observability</a>
+<a href="integrations.html">Integrations</a>
 <h3>In production</h3>
 <a href="enterprise.html">In production</a>
 <a href="deploy.html">Deploying</a>
@@ -72,10 +77,19 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <h3>Safety and governance</h3>
 <a href="safety.html">Safety and governance</a>
 <a href="sandbox.html">Sandboxing</a>
+<h3>Tutorials</h3>
+<a href="agent-lifecycle.html">Taking an agent to production</a>
+<a href="evaluating-agents.html">Evaluating your agent</a>
+<a href="checking-agent-safety.html">Checking your agent is safe</a>
+<a href="monitoring-agents.html">Monitoring your first agent</a>
 <h3>Reference</h3>
+<a href="api.html">API Reference</a>
+<a href="api-core.html">Core API</a>
+<a href="api-models.html">Models API</a>
+<a href="api-evals.html">Evals API</a>
+<a href="api-runtime.html">Runtime API</a>
 <a href="cli.html">CLI reference</a>
 <a href="migration.html">Coming from other frameworks</a>
-<a href="api.html">API at a glance</a>
 </nav>
 </aside>
 <main>
@@ -89,7 +103,17 @@ factories as your needs grow.</p>
 <li>Add an <code>@agent</code> step with a Python tool</li>
 <li>Understand when to step up to a <code>@harness</code> or a
 <code>factory</code></li>
+<li>Evaluate an agent on customer questions, including judging with a
+hosted or CLI model</li>
 </ol>
+<blockquote>
+<p><strong>Prefer visual?</strong> In Circuitry Studio you can draw the
+same workflow or factory on the canvas, run it in the editor, try
+different models in the workflow editor and watch the Run Log — then
+generate/export the Python file and continue from any step below. The
+canvas and Python stay in sync. See <a href="agent-lifecycle.html">Taking
+an agent to production</a>.</p>
+</blockquote>
 <hr />
 <h2 id="install-circuitflow">1. Install CircuitFlow</h2>
 <p>Requires <strong>Python 3.9 or newer</strong>. The core library uses
@@ -134,9 +158,11 @@ stream live events and record the run:</p>
 <div class="sourceCode" id="cb3"><pre
 class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> triage.py</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> run triage.py <span class="at">--input</span> <span class="st">&#39;{&quot;ticket_id&quot;: 7}&#39;</span></span></code></pre></div>
-<p>Inspect recorded runs afterward:</p>
+<p>The CLI prints NDJSON events and ends with a JSON line containing
+<code>runId</code>. Use that id to inspect the recorded run (or run
+<code>circuitflow runs</code> to list recent runs and their ids):</p>
 <div class="sourceCode" id="cb4"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> runs                 <span class="co"># list recorded runs</span></span>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> runs                 <span class="co"># list recorded runs, newest first</span></span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> inspect <span class="op">&lt;</span>run-id<span class="op">&gt;</span>     <span class="co"># inspect every step event and output</span></span></code></pre></div>
 <blockquote>
 <p><strong>Visual editing:</strong> Open <code>triage.py</code> in
@@ -158,15 +184,19 @@ payload.</li>
 <li><strong>Tools</strong> are plain Python functions whose schemas come
 from their type hints and docstrings.</li>
 </ul>
-<p>Update <code>triage.py</code> with a <code>CONFIG</code> binding and
-an <code>@agent</code> step:</p>
+<p>Replace <code>triage.py</code> with this version. <code>CONFIG</code>
+is plain data the library reads from the module: <code>"models"</code>
+maps <strong>binding names</strong> to providers, and
+<code>model="fast"</code> refers to that binding. Credentials are never
+stored in <code>CONFIG</code> — they come from environment
+variables.</p>
 <div class="sourceCode" id="cb5"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> agent, flow</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>CONFIG <span class="op">=</span> {</span>
 <span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;models&quot;</span>: {</span>
 <span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;fast&quot;</span>: {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;openai&quot;</span>, <span class="st">&quot;model&quot;</span>: <span class="st">&quot;gpt-4o-mini&quot;</span>},</span>
-<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Offline? Swap in a local model or a fake test provider:</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>        <span class="co"># No API key? Use a local model or the fake test provider:</span></span>
 <span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>        <span class="co"># &quot;fast&quot;: {&quot;provider&quot;: &quot;ollama&quot;, &quot;base_url&quot;: &quot;localhost:11434&quot;, &quot;model&quot;: &quot;qwen4&quot;},</span></span>
 <span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>        <span class="co"># &quot;fast&quot;: {&quot;provider&quot;: &quot;fake&quot;, &quot;replies&quot;: [&quot;urgent&quot;]},</span></span>
 <span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    }</span>
@@ -191,18 +221,32 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a hr
 <span id="cb5-28"><a href="#cb5-28" aria-hidden="true" tabindex="-1"></a><span class="at">@flow</span></span>
 <span id="cb5-29"><a href="#cb5-29" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> triage(ticket: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
 <span id="cb5-30"><a href="#cb5-30" aria-hidden="true" tabindex="-1"></a>    severity <span class="op">=</span> classify_ticket(ticket)</span>
-<span id="cb5-31"><a href="#cb5-31" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="op">**</span>ticket, <span class="st">&quot;severity&quot;</span>: severity}</span></code></pre></div>
+<span id="cb5-31"><a href="#cb5-31" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="op">**</span>ticket, <span class="st">&quot;severity&quot;</span>: severity}</span>
+<span id="cb5-32"><a href="#cb5-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-33"><a href="#cb5-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-34"><a href="#cb5-34" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="va">__name__</span> <span class="op">==</span> <span class="st">&quot;__main__&quot;</span>:</span>
+<span id="cb5-35"><a href="#cb5-35" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(triage({<span class="st">&quot;title&quot;</span>: <span class="st">&quot;Cannot export&quot;</span>, <span class="st">&quot;email&quot;</span>: <span class="st">&quot;ops@example.com&quot;</span>}))</span></code></pre></div>
 <p>API credentials are read from environment variables automatically
-(such as <code>OPENAI_API_KEY</code> or
-<code>ANTHROPIC_API_KEY</code>)—never stored in <code>CONFIG</code>. Run
-it with:</p>
+(<code>OPENAI_API_KEY</code> for the <code>openai</code> provider
+below)—never stored in <code>CONFIG</code>. Run it either way:</p>
 <div class="sourceCode" id="cb6"><pre
 class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">OPENAI_API_KEY</span><span class="op">=</span>sk-...</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> run triage.py <span class="at">--input</span> <span class="st">&#39;{&quot;title&quot;: &quot;Cannot export&quot;, &quot;email&quot;: &quot;ops@example.com&quot;}&#39;</span></span></code></pre></div>
-<p>To configure CLI coding agents (<code>claude-code</code>,
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> triage.py</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> run triage.py <span class="at">--input</span> <span class="st">&#39;{&quot;title&quot;: &quot;Cannot export&quot;, &quot;email&quot;: &quot;ops@example.com&quot;}&#39;</span></span></code></pre></div>
+<ul>
+<li>With no key, uncomment the <code>ollama</code> binding (local
+server) or the <code>fake</code> binding (offline canned reply, handy
+for testing the control flow). The <code>fake</code> provider does not
+actually call tools; use a real model or a CLI coding agent to exercise
+<code>lookup_customer</code>.</li>
+<li><code>circuitflow run ...</code> records every node event so
+<code>circuitflow inspect &lt;run-id&gt;</code> shows what the agent and
+tool did.</li>
+<li>To configure CLI coding agents (<code>claude-code</code>,
 <code>opencode</code>, <code>codex</code>, <code>gemini</code>,
 <code>antigravity</code>), local LAN servers, budgets, or fallbacks, see
-<a href="models.html">Models</a>.</p>
+<a href="models.html">Models</a>.</li>
+</ul>
 <hr />
 <h2 id="when-to-use-harness">4. When to use <code>@harness</code></h2>
 <p>An <code>@agent</code> runs one stateless prompt/tool loop and
@@ -215,42 +259,195 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a hr
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="at">@harness</span>(</span>
-<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    brief<span class="op">=</span><span class="st">&quot;Inspect the repo, fix the failing test, and summarize what changed.&quot;</span>,</span>
-<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    tools<span class="op">=</span>[<span class="st">&quot;files&quot;</span>, <span class="st">&quot;shell&quot;</span>],</span>
-<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>    project<span class="op">=</span><span class="st">&quot;/path/to/your-project&quot;</span>,</span>
-<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> fix_bug(ticket: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
-<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">pass</span></span></code></pre></div>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    model<span class="op">=</span><span class="st">&quot;fast&quot;</span>,                       <span class="co"># a CONFIG binding; defaults to &quot;default&quot; if omitted</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    brief<span class="op">=</span><span class="st">&quot;Inspect the repo, fix the failing test, and summarize what changed.&quot;</span>,</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>    tools<span class="op">=</span>[<span class="st">&quot;files&quot;</span>, <span class="st">&quot;shell&quot;</span>],</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>    project<span class="op">=</span><span class="st">&quot;/path/to/your-project&quot;</span>,    <span class="co"># replace with an existing folder</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> fix_bug(ticket: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">pass</span></span></code></pre></div>
+<p>What each argument means and what you need for this to run:</p>
+<ul>
+<li><strong><code>model="fast"</code></strong> — reuses the binding from
+§3 (make sure its credential is set in the environment). If you omit
+<code>model=</code>, the harness looks for a <code>"default"</code>
+binding in <code>CONFIG["models"]</code>.</li>
+<li><strong><code>project=</code></strong> — the folder the harness is
+scoped to; replace the placeholder with a real directory path (relative
+paths resolve from the script).</li>
+<li><strong><code>brief=</code></strong> — the standing instructions
+(you can also use <code>brief_file=</code> or a docstring).</li>
+<li><strong><code>tools=["files", "shell"]</code></strong> — the tool
+grants; file access stays inside <code>project</code>.</li>
+<li><code>fix_bug</code> is an ordinary Python function once decorated:
+call <code>fix_bug({"ticket": "..."})</code> directly or from a
+<code>@flow</code>.</li>
+</ul>
 <p>With a cloud or local model, <code>@harness</code> runs on
 CircuitFlow’s built-in harness, which manages the turn loop and handles
 context compaction—the same agent harness used in Circuitry Studio. Bind
 a CLI coding agent as the model and the harness delegates to that CLI
-instead.</p>
-<p>Unlike <code>@agent</code>, a <code>@harness</code>: - Scopes all
-file operations strictly inside <code>project</code> - Supports OS or
-Docker shell sandboxing (<code>sandbox="auto"</code> or
-<code>"docker"</code>) - Finishes by calling a named exit operation
-(<code>complete</code>, <code>send_back</code>, or <code>give_up</code>)
-rather than returning plain prose</p>
+instead:</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co"># in CONFIG[&quot;models&quot;]</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="co">&quot;cli-coder&quot;</span>: {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;cli&quot;</span>, <span class="st">&quot;cli&quot;</span>: <span class="st">&quot;claude-code&quot;</span>,</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>              <span class="st">&quot;model&quot;</span>: <span class="st">&quot;claude-opus-5-5&quot;</span>, <span class="st">&quot;effort&quot;</span>: <span class="st">&quot;high&quot;</span>}</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="co"># then: @harness(model=&quot;cli-coder&quot;, brief=..., tools=[&quot;files&quot;, &quot;shell&quot;], project=...)</span></span></code></pre></div>
+<p>Unlike <code>@agent</code>, a <code>@harness</code>:</p>
+<ul>
+<li>Scopes all file operations strictly inside <code>project</code></li>
+<li>Supports OS or Docker shell sandboxing (<code>sandbox="auto"</code>
+or <code>"docker"</code>; the default is the host shell)</li>
+<li>Finishes by calling a named exit operation (<code>complete</code>,
+<code>send_back</code>, or <code>give_up</code>) rather than returning
+plain prose; the call returns a structured result with
+<code>exit</code>, <code>steps</code>, <code>usage</code> and
+<code>trace</code></li>
+</ul>
 <p>Learn more in <a href="harness.html">Harness</a> and <a
 href="sandbox.html">Sandboxing</a>.</p>
 <hr />
-<h2 id="where-to-go-next">5. Where to go next</h2>
-<p>Once you know <code>@flow</code>, <code>@agent</code>, and
-<code>@harness</code>, pick the path that fits what you are
-building:</p>
+<h2 id="test-it-on-customer-questions">5. Test it on customer
+questions</h2>
+<p>Trying a few tickets by hand tells you little once the prompt or
+model changes. Save the customer questions that matter as a dataset —
+JSONL, JSON, CSV or (after human review) a text question list — and
+score every run automatically. Labeled cases need an
+<code>expected</code> value; unlabeled questions can be turned into
+review sheets with <code>--inputs</code> / <code>generate</code> (see <a
+href="evaluating-agents.html">Evaluating your agent</a>).</p>
+<p>Create <code>evals/customer-questions.jsonl</code> for the routing
+agent from §3:</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mkdir</span> <span class="at">-p</span> evals</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span> <span class="op">&gt;</span> evals/customer-questions.jsonl <span class="op">&lt;&lt;&#39;EOF&#39;</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="st">{&quot;name&quot;: &quot;outage&quot;, &quot;input&quot;: {&quot;title&quot;: &quot;Checkout is down&quot;, &quot;email&quot;: &quot;ops@example.com&quot;}, &quot;expected&quot;: &quot;urgent&quot;, &quot;tags&quot;: [&quot;high-risk&quot;]}</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="st">{&quot;name&quot;: &quot;thanks&quot;, &quot;input&quot;: {&quot;title&quot;: &quot;Thanks!&quot;, &quot;email&quot;: &quot;person@example.com&quot;}, &quot;expected&quot;: &quot;normal&quot;, &quot;tags&quot;: [&quot;general&quot;]}</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="op">EOF</span></span></code></pre></div>
+<p>Score it in Python or from the CLI (equality is the default
+judge):</p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.evalkit <span class="im">import</span> evaluate, load_cases</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>report <span class="op">=</span> evaluate(classify_ticket, load_cases(<span class="st">&quot;evals/customer-questions.jsonl&quot;</span>))</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(report.summary())          <span class="co"># e.g. 2/2 passed when the model classifies both</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> report.ok                 <span class="co"># gate for CI</span></span></code></pre></div>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> eval triage.py <span class="at">--entry</span> classify_ticket <span class="dt">\</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--dataset</span> evals/customer-questions.jsonl</span></code></pre></div>
+<p>For free-form replies there is no single right sentence, so judge
+with a rubric. First add an answer step to <code>triage.py</code> and a
+short rubric file:</p>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="at">@agent</span>(model<span class="op">=</span><span class="st">&quot;fast&quot;</span>)</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> answer_customer_question(ticket: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>    <span class="co">&quot;&quot;&quot;Write a short, clear reply to the customer using only the ticket details.&quot;&quot;&quot;</span></span></code></pre></div>
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span> <span class="op">&gt;</span> evals/customer-answer-rubric.md <span class="op">&lt;&lt;&#39;EOF&#39;</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="st">Score 0-1. The reply must:</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="st">- answer the customer&#39;s question directly</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a><span class="st">- never invent order/policy facts</span></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a><span class="st">- avoid promising refunds or actions outside policy</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a><span class="st">- stay clear and polite</span></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a><span class="st">Reply with ONLY JSON: {&quot;score&quot;: 0.0-1.0, &quot;passed&quot;: true|false, &quot;reason&quot;: &quot;...&quot;, &quot;confidence&quot;: 0.0-1.0}</span></span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a><span class="op">EOF</span></span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span> <span class="op">&gt;</span> evals/freeform-questions.jsonl <span class="op">&lt;&lt;&#39;EOF&#39;</span></span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a><span class="st">{&quot;name&quot;: &quot;outage-reply&quot;, &quot;input&quot;: {&quot;title&quot;: &quot;Checkout is down&quot;, &quot;email&quot;: &quot;ops@example.com&quot;}, &quot;expected&quot;: &quot;An urgent acknowledgement that the checkout outage is being escalated.&quot;}</span></span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a><span class="st">{&quot;name&quot;: &quot;thanks-reply&quot;, &quot;input&quot;: {&quot;title&quot;: &quot;Thanks!&quot;, &quot;email&quot;: &quot;person@example.com&quot;}, &quot;expected&quot;: &quot;A brief, polite acknowledgement.&quot;}</span></span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a><span class="op">EOF</span></span></code></pre></div>
+<p>Add the judge model <strong>inside the <code>"models"</code> section
+of <code>CONFIG</code> in <code>triage.py</code></strong> (not just in a
+REPL — the CLI reloads the file and only sees what is written there).
+Either hosted or a CLI coding agent works:</p>
+<div class="sourceCode" id="cb14"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>CONFIG[<span class="st">&quot;models&quot;</span>][<span class="st">&quot;judge&quot;</span>] <span class="op">=</span> {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;openai&quot;</span>, <span class="st">&quot;model&quot;</span>: <span class="st">&quot;gpt-4o&quot;</span>}</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>CONFIG[<span class="st">&quot;models&quot;</span>][<span class="st">&quot;cli-judge&quot;</span>] <span class="op">=</span> {</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;provider&quot;</span>: <span class="st">&quot;cli&quot;</span>, <span class="st">&quot;cli&quot;</span>: <span class="st">&quot;claude-code&quot;</span>,     <span class="co"># or &quot;opencode&quot;, &quot;codex&quot;, ...</span></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;model&quot;</span>: <span class="st">&quot;claude-opus-5-5&quot;</span>, <span class="st">&quot;effort&quot;</span>: <span class="st">&quot;high&quot;</span>,</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p>A CLI coding agent uses its own login (no API key in
+<code>CONFIG</code>); install the CLI and log in once. Check available
+model ids/effort names with
+<code>from circuitflow.models import probe; probe("claude-code")</code>
+(see <a href="models.html">Models</a>).</p>
+<p>Judge with it in Python:</p>
+<div class="sourceCode" id="cb15"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.evalkit <span class="im">import</span> evaluate, llm_judge, load_cases</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>rubric <span class="op">=</span> <span class="bu">open</span>(<span class="st">&quot;evals/customer-answer-rubric.md&quot;</span>).read()</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>judge <span class="op">=</span> llm_judge(<span class="st">&quot;cli-judge&quot;</span>, rubric, threshold<span class="op">=</span><span class="fl">0.8</span>, config<span class="op">=</span>CONFIG)</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>report <span class="op">=</span> evaluate(</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>    answer_customer_question,</span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>    load_cases(<span class="st">&quot;evals/freeform-questions.jsonl&quot;</span>),</span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>    judge<span class="op">=</span>judge,</span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(report.summary())</span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> report.ok</span></code></pre></div>
+<p>Or from the CLI (<code>--judge-model</code> is the binding name from
+the module’s <code>CONFIG</code>; <code>--rubric</code> accepts inline
+text or a rubric file path):</p>
+<div class="sourceCode" id="cb16"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> eval triage.py <span class="at">--entry</span> answer_customer_question <span class="dt">\</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--dataset</span> evals/freeform-questions.jsonl <span class="dt">\</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--judge</span> llm <span class="at">--judge-model</span> cli-judge <span class="dt">\</span></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--rubric</span> evals/customer-answer-rubric.md <span class="at">--threshold</span> 0.8</span></code></pre></div>
+<p>See <a href="evaluating-agents.html">Evaluating your agent</a> for
+dataset formats, all the judge types (including pairwise model
+comparisons), frontier-model → human-review → internal-model benchmarks,
+reliability (<code>pass@k</code>/flakes) and baselines in CI. To watch
+what the agent is doing at runtime, continue to <a
+href="monitoring-agents.html">Monitoring your first agent</a>.</p>
+<h3 id="if-something-does-not-work">If something does not work</h3>
 <ul>
-<li><strong>Explore runnable recipes:</strong> Check <a
-href="examples.html">Examples</a> for knowledge search, human approval
-pauses, and local factories.</li>
-<li><strong>Automate coding pipelines on a board:</strong> Step up to a
-<code>factory()</code>—with ticket lanes, parallel git worktrees,
-validation loopbacks, and a human review gate—in <a
-href="factory.html">Factory</a> and <a href="board.html">The board</a>.</li>
-<li><strong>Ship workflows to production:</strong> Add scheduled jobs,
-webhook endpoints, OpenTelemetry, and evals in <a
-href="enterprise.html">In production</a>.</li>
-<li><strong>Coordinate multiple factories across teams:</strong> See <a
+<li><strong><code>AuthError</code> / missing credential</strong> — set
+the provider’s environment variable named in the message
+(<code>OPENAI_API_KEY</code>, …) or switch the binding to
+<code>ollama</code>/<code>fake</code> for an offline test.</li>
+<li><strong><code>ModelNotFound: model binding 'X' is not in CONFIG['models']</code></strong>
+— the <code>model=</code> / <code>--judge-model</code> name must match a
+key under <code>CONFIG["models"]</code> in the file.</li>
+<li><strong>CLI coding agent fails</strong> — make sure the CLI is
+installed and logged in (run it once in a terminal);
+<code>probe("claude-code")</code> shows what it exposes.</li>
+<li><strong><code>circuitflow run</code> finds no entry</strong> —
+define a <code>@flow</code>, <code>main</code>, or pass
+<code>--entry NAME</code>; for <code>circuitflow eval</code> pass
+<code>--entry NAME</code> if the function is not a
+<code>@flow</code>.</li>
+<li><strong><code>--judge llm</code> fails</strong> — it needs both
+<code>--judge-model</code> (a binding in the loaded file’s
+<code>CONFIG</code>) and <code>--rubric</code> (inline text or path to
+an existing file).</li>
+<li><strong>Eval shows failures</strong> — open the printed
+report/JSON/HTML output or run <code>--output report.html</code> to see
+expected vs actual; a failing <code>assert report.ok</code> is the point
+of the gate.</li>
+</ul>
+<hr />
+<h2 id="where-to-go-next">6. Where to go next</h2>
+<p>When you have a workflow you like, take it further:</p>
+<ul>
+<li><strong>Test it on customer questions:</strong> turn inputs you care
+about into a dataset and add repeatable evals in <a
+href="evaluating-agents.html">Evaluating your agent</a>.</li>
+<li><strong>See what your agent is doing:</strong> add local/console
+traces, metrics and an OTLP backend in <a
+href="monitoring-agents.html">Monitoring your first agent</a>.</li>
+<li><strong>Check it is safe and ship it as a team:</strong> plan
+offline gates, pre-deploy readiness, staged rollout and production
+evaluation in <a href="agent-lifecycle.html">Taking an agent to
+production</a>.</li>
+<li><strong>Explore runnable recipes:</strong> <a
+href="examples.html">Examples</a> — knowledge search, human approval
+pauses and local factories.</li>
+<li><strong>Automate coding pipelines on a board:</strong> step up to a
+<code>factory()</code> in <a href="factory.html">Factory</a> and <a
+href="board.html">The board</a>.</li>
+<li><strong>Ship workflows to production:</strong> scheduled jobs,
+webhook endpoints, retries and serving in <a href="enterprise.html">In
+production</a>.</li>
+<li><strong>Coordinate multiple factories across teams:</strong> <a
 href="fleet-design.html">Fleet design &amp; SDLC</a> and <a
 href="fleet.html">Fleet Manager</a>.</li>
 </ul>

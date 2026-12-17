@@ -1,195 +1,132 @@
-# API at a glance
+# API Reference
 
+Complete reference for CircuitFlow's public Python API, generated from the
+package source and docstrings by `scripts/build_api_reference.py`.
+Start with the task-oriented guides for explanations and runnable examples;
+use these pages for exact names, signatures, parameters, return annotations
+and docstrings.
 
-Every public name in `circuitflow`, one line each. The linked page for
-each group has the long form with examples. `from circuitflow import ...`
-covers the top block; the rest live under their modules.
+The reference is split by area:
 
-## Build steps
+| Area | What it covers |
+|---|---|
+| [API Reference — Core](api-core.md) | Agents, harnesses, flows, factories, tools, procedures, dialects |
+| [API Reference — Models](api-models.md) | Model bindings/clients, knowledge stores, node functions, media and output helpers |
+| [API Reference — Evals](api-evals.md) | Evaluation kit, judges, reports, safety helpers and guardrails |
+| [API Reference — Runtime](api-runtime.md) | Telemetry, run records, boards, serving, scheduling, jobs, sandboxing, cloud/fleet and utilities |
 
-| Name | What it is | Page |
+## Top-level package
+
+`import circuitflow` / `from circuitflow import ...` exposes the primary
+decorators and runtime objects below. Each links to its defining module and
+full signature in the detail pages.
+
+| Name | Kind | Module |
 |---|---|---|
-| `agent` | One model step: docstring prompt, tools, structured result | [Agents](agents.md) |
-| `harness` | A coding step: brief, project folder, tool grants, exit ops | [Harness](harness.md) |
-| `station` | A harness with a role (exits/tools/brief preset); docstring = extra instructions | [Factory](factory.md) |
-| `manager` | Declare a custom lane allocator (validated plan) | [Factory](factory.md) |
-| `factory` | The plant: shortform declaration or `@factory` longform lane | [Factory](factory.md) / [Examples](examples.md) |
-| `flow` | Marker: this function is a workflow (body is the structure) | [Flows](flows.md) |
-| `retry` / `RetryExhausted` | Bounded back-edge: verdict first, findings ride forward | [Flows](flows.md) |
-| `tool` / `Tool` / `define_tool` | A Python function as a model-callable tool | [Agents](agents.md) |
-| `proc` | Mark a function for automatic exposure as a tool | [Procedures](procedures.md) |
-| `stations` | Proxy usable inside a longform lane: `stations.build(work)` | [Factory](factory.md) |
-| `skills` / `load_skills` | SKILL.md packages appended to agent prompts / harness briefs | [Agents](agents.md#skills) |
+| `flow` | function | [circuitflow.flow](api-core.md#circuitflowflow) |
+| `agent` | function | [circuitflow.agent](api-core.md#circuitflowagent) |
+| `harness` | function | [circuitflow.harness.api](api-core.md#circuitflowharnessapi) |
+| `factory` | function | [circuitflow.factory](api-core.md#circuitflowfactory) |
+| `station` | function | [circuitflow.stations](api-core.md#circuitflowstations) |
+| `manager` | function | [circuitflow.factory](api-core.md#circuitflowfactory) |
+| `stations` | StationsProxy | [circuitflow.factory](api-core.md#circuitflowfactory) |
+| `merge_station_result` | function | [circuitflow.factory](api-core.md#circuitflowfactory) |
+| `FleetManager` | class | [circuitflow.fleet_server](api-runtime.md#circuitflowfleet_server) |
+| `RemoteFactory` | class | [circuitflow.fleet](api-runtime.md#circuitflowfleet) |
+| `retry` | function | [circuitflow.flow](api-core.md#circuitflowflow) |
+| `RetryExhausted` | class | [circuitflow.flow](api-core.md#circuitflowflow) |
+| `tool` | function | [circuitflow.tools](api-core.md#circuitflowtools) |
+| `proc` | function | [circuitflow.procs](api-core.md#circuitflowprocs) |
+| `create_ticket` | function | [circuitflow.board](api-runtime.md#circuitflowboard) |
+| `get_ticket` | function | [circuitflow.board](api-runtime.md#circuitflowboard) |
+| `list_tickets` | function | [circuitflow.board](api-runtime.md#circuitflowboard) |
+| `update_ticket` | function | [circuitflow.board](api-runtime.md#circuitflowboard) |
+| `delete_ticket` | function | [circuitflow.board](api-runtime.md#circuitflowboard) |
+| `move_ticket` | function | [circuitflow.board](api-runtime.md#circuitflowboard) |
+| `configure_logging` | function | [circuitflow.debuglog](api-runtime.md#circuitflowdebuglog) |
+| `LaneState` | class | [circuitflow.langgraph](api-core.md#circuitflowlanggraph) |
+| `build_lane_graph` | function | [circuitflow.langgraph](api-core.md#circuitflowlanggraph) |
+| `route_loopback` | function | [circuitflow.langgraph](api-core.md#circuitflowlanggraph) |
+| `run_lane_graph` | function | [circuitflow.langgraph](api-core.md#circuitflowlanggraph) |
+| `station_node` | function | [circuitflow.langgraph](api-core.md#circuitflowlanggraph) |
+| `stop_or_next` | function | [circuitflow.langgraph](api-core.md#circuitflowlanggraph) |
+| `GraphRunner` | class | [circuitflow.graphrunner](api-core.md#circuitflowgraphrunner) |
+| `run_graph` | function | [circuitflow.graphrunner](api-core.md#circuitflowgraphrunner) |
+| `arun_graph` | function | [circuitflow.graphrunner](api-core.md#circuitflowgraphrunner) |
+| `async_station_node` | function | [circuitflow.graphrunner](api-core.md#circuitflowgraphrunner) |
+| `build_lane_workflow` | function | [circuitflow.adk](api-core.md#circuitflowadk) |
+| `run_lane_workflow` | function | [circuitflow.adk](api-core.md#circuitflowadk) |
+| `station_event` | function | [circuitflow.adk](api-core.md#circuitflowadk) |
+| `build_lane_agents` | function | [circuitflow.openai_agents](api-core.md#circuitflowopenai_agents) |
+| `run_lane_agents` | function | [circuitflow.openai_agents](api-core.md#circuitflowopenai_agents) |
+| `set_default_model` | function | [circuitflow.openai_agents](api-core.md#circuitflowopenai_agents) |
+| `stash_result` | function | [circuitflow.openai_agents](api-core.md#circuitflowopenai_agents) |
+| `station_agent` | function | [circuitflow.openai_agents](api-core.md#circuitflowopenai_agents) |
+| `station_tool` | function | [circuitflow.openai_agents](api-core.md#circuitflowopenai_agents) |
+| `http` | _Http | [circuitflow.nodefns](api-core.md#circuitflownodefns) |
+| `gather` | function | [circuitflow.nodefns](api-core.md#circuitflownodefns) |
+| `wait` | _Wait | [circuitflow.nodefns](api-core.md#circuitflownodefns) |
+| `file` | _File | [circuitflow.nodefns](api-core.md#circuitflownodefns) |
+| `files` | _Files | [circuitflow.nodefns](api-core.md#circuitflownodefns) |
+| `save` | _Save | [circuitflow.nodefns](api-core.md#circuitflownodefns) |
+| `ui` | _Ui | [circuitflow.nodefns](api-core.md#circuitflownodefns) |
+| `vectorstore` | _Vectorstore | [circuitflow.nodefns](api-core.md#circuitflownodefns) |
+| `mcp` | _Mcp | [circuitflow.nodefns](api-core.md#circuitflownodefns) |
+| `env` | function | [circuitflow.nodefns](api-core.md#circuitflownodefns) |
+| `schedule` | function | [circuitflow.nodefns](api-core.md#circuitflownodefns) |
+| `next_run` | function | [circuitflow.nodefns](api-core.md#circuitflownodefns) |
+| `store` | function | [circuitflow.nodefns](api-core.md#circuitflownodefns) |
+| `board` | module | [circuitflow.board](api-runtime.md#circuitflowboard) |
+| `knowledge` | module | [circuitflow.knowledge](api-models.md#circuitflowknowledge) |
+| `models` | module | [circuitflow.models](api-models.md#circuitflowmodels) |
+| `imgops` | module | [circuitflow.imgops](api-models.md#circuitflowimgops) |
+| `database` | module | [circuitflow.database](api-models.md#circuitflowdatabase) |
+| `notify` | module | [circuitflow.notify](api-models.md#circuitflownotify) |
+| `vision` | module | [circuitflow.vision](api-models.md#circuitflowvision) |
+| `tovec` | module | [circuitflow.tovec](api-models.md#circuitflowtovec) |
+| `pdf` | module | [circuitflow.pdf](api-models.md#circuitflowpdf) |
+| `serve` | module | [circuitflow.serve](api-runtime.md#circuitflowserve) |
+| `report` | module | [circuitflow.report](api-models.md#circuitflowreport) |
+| `stores` | module | [circuitflow.stores](api-models.md#circuitflowstores) |
+| `plugin` | module | [circuitflow.plugin](api-models.md#circuitflowplugin) |
+| `runstore` | module | [circuitflow.runstore](api-runtime.md#circuitflowrunstore) |
+| `parks` | module | [circuitflow.parks](api-runtime.md#circuitflowparks) |
+| `scheduler` | module | [circuitflow.scheduler](api-runtime.md#circuitflowscheduler) |
+| `telemetry` | module | [circuitflow.telemetry](api-runtime.md#circuitflowtelemetry) |
+| `evalkit` | module | [circuitflow.evalkit](api-evals.md#circuitflowevalkit) |
+| `jobs` | module | [circuitflow.jobs](api-runtime.md#circuitflowjobs) |
+| `sandbox` | module | [circuitflow.sandbox](api-runtime.md#circuitflowsandbox) |
+| `guardrails` | module | [circuitflow.guardrails](api-evals.md#circuitflowguardrails) |
+| `voice` | module | [circuitflow.voice](api-models.md#circuitflowvoice) |
+| `skills` | module | [circuitflow.skills](api-core.md#circuitflowskills) |
+| `__version__` | str | [circuitflow](#top-level-package) |
 
-## Models — `circuitflow.models`
+## Configuration and environment
 
-| Name | What it is |
-|---|---|
-| `make(name, CONFIG)` / `get(name)` / `configure(CONFIG)` | Resolve a binding to a model object |
-| `probe(cli)` | Ask a CLI agent its exact model ids and effort levels |
-| `CliModel` | A CLI coding agent as a model (`model_id=`, `effort=`) |
-| `OpenAICompatModel` / `OllamaModel` | Hosted/LAN and native-Ollama wires |
-| `AnthropicModel` / `GoogleModel` | Native Anthropic Messages and Google Gemini wires |
-| `voice` | `VoiceSession`, `voice_agent`, `make_intent_step`, `voice_from_config`, `listen_local` (`[voice-local]`), `voice_route` / `voice_event_route` / `voice_websocket`, plus `OpenAICompat` / `Deepgram` / `ElevenLabs` / `LocalWhisper` adapters — see [Voice](voice.md) |
-| `find_executable` / `user_bin_dirs` / `clear_cache` | Where CLIs live, per platform |
-| `web_search` / `web_read` | Web lookup tools (harness `web` grant); providers via CONFIG `search` / env, Circuitry's keyless chain by default |
-| `Reply`, `ToolCall`, `Usage` | The reply shape every provider returns |
-| `CircuitFlowError` + `AuthError`, `RateLimit`, `ModelNotFound`, `ProviderDown`, `UnsupportedProvider`, `ModelReplyError`, `ContextOverflow` | Typed failures the loop acts on |
+Runtime configuration is plain data (`CONFIG` in a module/CONFIG binding) and
+environment variables (credentials are never stored in code). Key references:
 
-See [Models](models.md).
+- **Models and credentials:** [Models](models.md) — provider/model/effort/
+  `base_url`/`key`/`timeout`/`window`/`budget_tokens`/`fallback` bindings and
+  conventional environment variable names.
+- **Knowledge stores:** [Knowledge](knowledge.md) — `CONFIG["stores"]` engines.
+- **Web search:** [Models](models.md#web-search) — `CONFIG["search"]` and
+  `CIRCUITFLOW_SEARCH_*` variables.
+- **HTTP/retries:** [In production](enterprise.md#reliability-kwargs) — call-site
+  `retries`/`timeout`/`idempotency_key` and `CONFIG["http"]`.
+- **Runtime environment:** [In production](enterprise.md) and the per-page
+  references (`CIRCUITFLOW_RUN_DB`, `CIRCUITFLOW_LOG`, `CIRCUITFLOW_OTEL`,
+  `CIRCUITFLOW_BOARD_*`, `JIRA_*`, `GH_TOKEN`, ...).
+- **Telemetry:** [Observability](observability.md) — `configure_telemetry` options
+  and `CIRCUITFLOW_OTEL` / `OTEL_*` environment variables.
 
-## Node functions — every processing function, one line each
+## Stability
 
-What a workflow node compiles to, and the library call underneath it.
-`from circuitflow import ...` covers the first group; the rest live
-in their modules and import lazily (nothing pulls a backend until its
-function is called). Call examples for all of these are on
-[Node functions](nodes.md) and [In production](enterprise.md).
+After 1.0 growth is additive-only: new names, keyword-only parameters with
+defaults, new `CONFIG` keys and protocol implementations; no breaking
+signature changes outside a major version; deprecations warn one minor
+release before removal; dialect bridges are compatibility-tested per release.
+Per-release changes are listed in `CHANGELOG.md` at the repository root.
 
-| Family | Functions |
-|---|---|
-| `http` | `post`, `get`, `put`, `patch`, `delete`, `request`, `configure(CONFIG)` — JSON in/out with `retries=`, `timeout=`, `idempotency_key=`; HTTP errors return `{error, status, data}` |
-| `gather` | `gather(*branch_results)` → list, in branch order |
-| `wait` | `seconds(n[, value])` · `until(iso[, value])` |
-| `file` | `read(path)` · `write(path, data)` (passes data through) |
-| `files` | `iterate(dir)` → descriptors · `collect(dir, items)` |
-| `save` | `files(dest, items)` — tabular rows save as one CSV |
-| `ui` | `confirm(prompt)` · `choice(options, prompt)` · `form(fields, prompt)` · `message(text)` · `file(prompt)` — prompts in a terminal, auto-decide headless, park under `--park` |
-| `vectorstore` | `search(store, query=, top_k=)` · `register(name, store)` · `configure(CONFIG)` · `get(name)` |
-| `mcp` | `tools(server_id, filter=)`, `register_server(...)`, `configure(CONFIG)`, `close_all()`, `serve_stdio(tools)` |
-| `env` | `env(name, default=None)` |
-| `schedule` | `@schedule(cron=…)` / `@schedule(every=seconds)` / `@schedule(daily="HH:MM")` · `next_run(spec_or_fn)` |
-| `store` | `@store` — marks a retrieval helper (editor signal, inert at runtime) |
-| `imgops` `[images]` | `resize`, `rotate`, `flip`, `crop`, `convert`, `strip_metadata`, `watermark`, `layers`, `favicon_set`, `app_icon_set`, `canny`, `edge_detect`, `threshold`, `find_contours`, `detect_shapes` |
-| `database` `[db]` | `query(sql, params, *, engine, file, dsn, retries=, retry_backoff=)` → rows · `execute(…)` → `{rowcount}` (sqlite works stdlib-only) |
-| `notify` | `send(text, channel="slack", *, webhook_url=, …)` — slack/discord/teams/telegram/email, credentials from env |
-| `vision` `[vision]` | `ocr(image)` → `{text, lines}` · `remove_background(image)` → PNG result |
-| `tovec` `[tovec]` | `to_svg(image)` → SVG result |
-| `pdf` `[docs]` | `render(html, base_url=)` → PDF bytes |
-| `serve` | `build_app`/`webhook_app`/`serve` (`[serve]`), `flask_app`/`serve_flask` (`[flask]`), `django_view`/`django_urls` (`[django]`), `starlette_app` (`[starlette]`), `lambda_handler`, `stdlib_handler`/`serve_stdlib` — all accept `token=`/`auth=` |
-| `report` | `report(data, *, model=, template=, format=, config=)` → document + `outputExt`/mime hints |
-| `stores` | `chroma_store` (`[stores]`), `qdrant_store` (`[qdrant]`), `pgvector_store` (`[pgvector]`), `register_engines()` |
-| `plugin` | `load_plugin(manifest, *, base_url=, token_env=)` → operations as callables (`api.get_issue(…)`) and `.tools`; `Plugin` class; manifest as dict/JSON/path/URL |
-
-## Run records
-
-Run persistence lives in `circuitflow.runstore`.
-
-| Name | What it is |
-|---|---|
-| `RunStore` | Protocol: `start_run` / `record_event` / `finish_run` / `get_run` / `list_runs`, plus `park_run` / `resume_run` for human approval pauses |
-| `MemoryRunStore` | In-process store (tests, embedding) |
-| `SqliteRunStore` | The default store (`.circuitflow/runs.db`); custom backends implement the protocol |
-
-See [In production](enterprise.md).
-
-## Knowledge — `circuitflow.knowledge`
-
-| Name | What it is |
-|---|---|
-| `Knowledge` | A named store resolved from CONFIG; queryable with `search()` |
-| `MemoryStore` / `HttpStore` | In-process and HTTP store engines |
-| `register_engine(name, factory)` | Add a store engine (chroma/qdrant/…) as an extra |
-
-See [Knowledge](knowledge.md).
-
-## Board — `circuitflow.board`
-
-| Name | What it is |
-|---|---|
-| `Board` | The protocol: `add/ready/claim/update/get/delete/move/list/report/reports` |
-| `MemoryBoard` | Ephemeral board (tests, embedding) |
-| `SqliteBoard` | The local board: tickets + reports in the project's sqlite file (WAL) |
-| `PostgresBoard` | The shared board: Postgres via the `postgres` extra, URL from `DATABASE_URL`; `factory(board="postgres")` shorthand |
-| `create_ticket` / `get_ticket` / `list_tickets` / `update_ticket` / `delete_ticket` / `move_ticket` | CRUD + lane moves over any board (`move_ticket(..., before_id=…)` stamps the lane order the factory claims from) |
-
-A custom board (Jira/GitHub adapter, your own system) implements the
-same surface and feeds the plant unchanged. See [Factory](factory.md).
-
-## Serving the plant — `factory(...).serve()`
-
-`serve()` runs the plant until stopped (`once()` takes one CI batch
-instead). With a lib-owned board it also serves the ticket board in the
-browser; `board_ui` overrides that default.
-
-| Option | Default | What it does |
-|---|---|---|
-| `host=` | `127.0.0.1` | Bind address (loopback). A non-loopback bind **requires** `password=` |
-| `port=` | `8000` | Board port (`port=0` picks a free one; read `plant.board_url`) |
-| `password=` | env `CIRCUITFLOW_BOARD_PASSWORD`, else none | Board login. No password = open on loopback only |
-| `board_ui=` | follows board ownership | Force the served board on (`True`) or run headless (`False`) |
-| `poll_interval=` | `0.5` | Seconds between claim polls |
-| `start_paused=` | `False` | Come up paused — the header's **▶ Run** starts claiming |
-| `stop_event=` | — | A `threading.Event` the caller sets to stop `serve()` |
-
-The login form's username defaults to `operator`; set it once with
-`factory(board_username=…)` (or in the board's config panel). Options
-beyond serving — pipeline, lanes, gate, models, worktree scope — are
-declaration arguments on `factory(...)` itself; see [Factory](factory.md).
-
-## Logging and debugging
-
-The library logs through stdlib `logging` under the `circuitflow`
-namespace and is **silent by default** (a NullHandler; nothing prints or
-writes). Turn it on in code — or plug in your own handlers (JSON stdout,
-a database, an event API, your cloud's handler) via `handlers=`; see
-[Logging](logging.md) for examples-first variants:
-
-```python
-from circuitflow import configure_logging
-
-configure_logging("DEBUG")                          # stderr
-configure_logging("DEBUG", filename="factory.log")  # a file
-```
-
-…or purely from the environment, picked up at import:
-
-```bash
-CIRCUITFLOW_LOG=DEBUG CIRCUITFLOW_LOG_FILE=factory.log python my_factory.py
-```
-
-What it covers: plant lifecycle (claims, pass outcomes, gate holds),
-connection-cycle backoff, spec splits (filed counts and failures), board
-actions, CLI model launch failures, and web-search provider refusals —
-ticket ids, counts, provider names and truncated error text. Prompts,
-ticket notes and credentials are never logged. Re-calling
-`configure_logging` replaces the previous handler.
-
-This is the lib's run log, mirroring Circuitry's Run Log entries in log
-form: every harness session logs its finish (exit, steps, tokens), every
-station logs start/finish (name, role, ticket, exit), retry edges log
-each attempt's verdict and exhaustion, and factories log claims, pass
-outcomes, gate parks and splits as they happen — tail the file (or
-stderr) to follow a run live. See
-[When things fail](board.md#when-things-fail-what-you-see-where) for what
-the board itself shows you without any logging at all.
-
-The same workflows and factories can also be tested and debugged
-visually in Circuitry Studio: run them on the canvas, follow the Run Log
-and the station monitor, and set breakpoints in the Python editor — the
-Studio IDE breakpoint-debugs Python (pause, step, inspect variables)
-while the workflow runs. Standalone, the lib's part of that story is
-this logging plus the board's trails and banners, and the trace runner:
-`circuitflow run <file>` executes the real code emitting per-node
-events and records the run (`circuitflow runs` / `inspect` read it
-back — see [In production](enterprise.md)); breakpoints and
-step-through remain Studio-side (see [Flows](flows.md) and
-[Debugging](debugging.md)).
-
-## Versioning and stability
-
-1.0.0 is the first PyPI release. After 1.0 the shape does not jump:
-
-- **Additive-only growth** — new names, keyword-only parameters with
-  defaults, new `CONFIG` keys, new protocol implementations (a new
-  `RunStore` backend never touches existing code).
-- **No breaking signature changes** outside a major version;
-  deprecations warn for one minor release before removal, major
-  changes ship with migration notes.
-- **Run-record schema** versions internally; old `.circuitflow/runs.db`
-  files keep opening (columns are added, never renamed away).
-- **Dialect bridges** (LangGraph, ADK, CrewAI, …) are the fragile
-  surface — upstream frameworks churn underneath them. They are
-  compat-tested per release; an upstream rename is absorbed by the
-  bridge so user files do not change.
-- Per-release changes are listed in `CHANGELOG.md` at the repository root.
+Generated by `scripts/build_api_reference.py`; re-run it when public
+signatures or docstrings change.

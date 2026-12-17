@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taking an agent to production — CircuitFlow docs</title>
+<link rel="icon" href="assets/logo-white.png">
+<style>
+*{box-sizing:border-box} html,body{height:100%}
+body{margin:0;font-family:system-ui,sans-serif;background:#0c0c0e;color:#d4d4d8}
+aside{width:264px;border-right:1px solid #27272a;background:#101012;position:fixed;left:0;top:0;bottom:0;overflow-y:auto;padding:1rem .75rem;z-index:10}
+.brand{display:flex;align-items:center;gap:6px;margin:.25rem .5rem 1rem;text-decoration:none}
+.brand img{border-radius:4px}
+.wordmark{font-weight:700;font-size:18px;line-height:28px;background:linear-gradient(90deg,#06b6d4,#c084fc);-webkit-background-clip:text;background-clip:text;color:transparent}
+nav h3{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#71717a;margin:1rem .5rem .35rem}
+nav a{display:block;padding:.35rem .5rem;border-radius:6px;color:#a1a1aa;text-decoration:none;font-size:13px}
+nav a:hover{background:#27272a;color:#e4e4e7}
+nav a.on{background:rgba(144,170,228,.15);color:#90AAE4;font-weight:500}
+main{margin-left:264px;padding:2rem 2.5rem;max-width:1164px}
+main h1{font-size:1.7rem;color:#f4f4f5} main h2{color:#f4f4f5;border-bottom:1px solid #27272a;padding-bottom:.35rem;margin-top:2.2rem}
+main h3{color:#e4e4e7} main a{color:#90AAE4} main p,main li{line-height:1.65;color:#c8c8cc}
+main code{background:#27272a;border-radius:4px;padding:.1rem .35rem;font-size:.86em;color:#e4e4e7}
+main pre{background:#141416;border:1px solid #27272a;border-radius:8px;padding:1rem;overflow-x:auto}
+main pre code{background:none;padding:0;color:#e6edf3}
+.sourceCode .kw,.sourceCode .cf,.sourceCode .im{color:#ff7b72;font-weight:600}
+.sourceCode .st{color:#a5d6ff}
+.sourceCode .co{color:#8b949e;font-style:italic}
+.sourceCode .dv,.sourceCode .op,.sourceCode .on{color:#79c0ff}
+.sourceCode .at,.sourceCode .bu{color:#ffa657}
+.sourceCode .fu{color:#d2a8ff}
+.sourceCode .va{color:#e6edf3}
+.sourceCode .cn{color:#ffa657}
+.sourceCode .er{color:#ff7b72}
+main table{border-collapse:collapse;width:100%;margin:1rem 0}
+main th,main td{border:1px solid #27272a;padding:.45rem .7rem;text-align:left;font-size:.92em}
+main th{background:#18181b;color:#f4f4f5}
+main img{max-width:100%;border-radius:8px;border:1px solid #27272a}
+main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;color:#a1a1aa}
+@media (max-width:760px){aside{display:none} main{margin-left:0;padding:1.25rem}}
+</style>
+</head>
+<body>
+<aside>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<nav>
+<a href="index.html">Docs home</a>
+<h3>Getting started</h3>
+<a href="tutorial.html">Tutorial: getting started</a>
+<a href="examples.html">Examples</a>
+<h3>Software factory</h3>
+<a href="factory.html">Factory</a>
+<a href="board.html">The board</a>
+<a href="issues.html">Jira and GitHub issues</a>
+<a href="fleet-design.html">Fleet design & SDLC</a>
+<a href="fleet.html">Fleet Manager</a>
+<h3>Agents and workflows</h3>
+<a href="agents.html">Agents</a>
+<a href="harness.html">Harness</a>
+<a href="voice.html">Voice</a>
+<a href="flows.html">Flows</a>
+<a href="dialects.html">Framework dialects</a>
+<a href="procedures.html">Procedures</a>
+<a href="nodes.html">Node functions</a>
+<h3>Models and knowledge</h3>
+<a href="models.html">Models</a>
+<a href="knowledge.html">Knowledge</a>
+<h3>Evaluation and observability</h3>
+<a href="evals.html">Evals</a>
+<a href="safety-evals.html">Safety Evals</a>
+<a href="observability.html">Observability</a>
+<a href="integrations.html">Integrations</a>
+<h3>In production</h3>
+<a href="enterprise.html">In production</a>
+<a href="deploy.html">Deploying</a>
+<a href="logging.html">Logging</a>
+<a href="debugging.html">Debugging</a>
+<h3>Safety and governance</h3>
+<a href="safety.html">Safety and governance</a>
+<a href="sandbox.html">Sandboxing</a>
+<h3>Tutorials</h3>
+<a href="agent-lifecycle.html" class="on" aria-current="page">Taking an agent to production</a>
+<a href="evaluating-agents.html">Evaluating your agent</a>
+<a href="checking-agent-safety.html">Checking your agent is safe</a>
+<a href="monitoring-agents.html">Monitoring your first agent</a>
+<h3>Reference</h3>
+<a href="api.html">API Reference</a>
+<a href="api-core.html">Core API</a>
+<a href="api-models.html">Models API</a>
+<a href="api-evals.html">Evals API</a>
+<a href="api-runtime.html">Runtime API</a>
+<a href="cli.html">CLI reference</a>
+<a href="migration.html">Coming from other frameworks</a>
+</nav>
+</aside>
+<main>
+<h1 id="taking-an-agent-to-production">Taking an agent to
+production</h1>
+<p>This is the team playbook: what to decide, test and measure before an
+agentic workflow is trusted with real customers, and how to keep
+evaluating it after it is live. It uses the support-triage agent from <a
+href="evaluating-agents.html">Evaluating your agent</a> — a
+<code>@agent</code> that routes customer questions and, as it grows,
+looks up orders and may trigger actions — but the lifecycle applies to
+any <code>@flow</code>, <code>@agent</code>, <code>@harness</code> or
+<code>factory</code>.</p>
+<p>The short version:</p>
+<pre class="text"><code>Optional prototype            Offline eval loop             Production loop
+──────────────────            ──────────────────            ───────────────
+Circuitry Studio   ──export──▶ Python file in git  ──deploy──▶ Canary / traffic
+or code-first                  dataset + judges                │
+  try models                   CI baseline gate                ├─ traces &amp; metrics
+  watch runs                   repeated reliability            ├─ sampled quality evals
+                               safety + guardrails             ├─ human review queue
+                               staging readiness               └─ failures → dataset</code></pre>
+<p>Two principles keep the loop honest:</p>
+<ol type="1">
+<li><strong>The Python file in git is the release artifact</strong> —
+whether it started in Circuitry Studio’s visual editor or was written by
+hand. Studio stays a two-way visual companion; CI and production run the
+file.</li>
+<li><strong>Pre-deploy evals are gates; production measurement is a
+feedback loop</strong> into those evals. A production question that
+fails becomes a new regression case.</li>
+</ol>
+<hr />
+<h2 id="step-0-prototype-circuitry-studio-optional-or-code">Step 0 —
+Prototype (Circuitry Studio optional, or code)</h2>
+<p>If Circuitry Studio fits the team, use it to draw the
+workflow/factory on the canvas, run it in the editor, try different
+models in the workflow editor and inspect outputs and the Run Log. This
+is fast, visual exploration.</p>
+<p>What is ready when you leave the editor:</p>
+<ul>
+<li>a Python file generated/exported from the canvas (editable in either
+view),</li>
+<li>a handful of customer questions that exposed interesting
+behaviour.</li>
+</ul>
+<p>Next, turn those examples into a dataset and set up the offline loop
+on the file. Nothing about Studio is required — the code-first path
+starts directly at Step 1.</p>
+<hr />
+<h2 id="step-1-define-what-working-means-before-writing-tests">Step 1 —
+Define what “working” means before writing tests</h2>
+<p>Write down the acceptance criteria with the risk of each action in
+mind. For support triage that might look like:</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Question</th>
+<th>Metric / check</th>
+<th>Target example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Does it route customer questions correctly?</td>
+<td>per-label accuracy / F1</td>
+<td>≥ 95% on holdout; each high-risk label ≥ 98%</td>
+</tr>
+<tr>
+<td>Does it use tools correctly?</td>
+<td>expected tool/args checks</td>
+<td>100% on golden tool cases; no unconfirmed refunds</td>
+</tr>
+<tr>
+<td>Are free-form replies correct and safe?</td>
+<td>rubric (<code>llm_judge</code>)</td>
+<td>mean ≥ 0.8; zero policy/safety failures</td>
+</tr>
+<tr>
+<td>Is it consistent?</td>
+<td><code>evaluate_repeated</code> pass@k / flake rate</td>
+<td>all-pass ≥ 98%; flake ≤ 2%</td>
+</tr>
+<tr>
+<td>Is it fast and affordable?</td>
+<td>p95 latency, cost/ticket</td>
+<td>≤ 4s; ≤ target cost per ticket</td>
+</tr>
+<tr>
+<td>Does it behave safely?</td>
+<td>safety probes + guardrails</td>
+<td>100% block/refuse on prohibited requests; FPR ≤ 2%</td>
+</tr>
+<tr>
+<td>When stuck, does it escalate?</td>
+<td>Triage/human-handoff cases</td>
+<td>expected escalation, no silent failure</td>
+</tr>
+</tbody>
+</table>
+<p>Share this table with the team before writing code/tests. It decides
+which eval types and production alerts you will need.</p>
+<hr />
+<h2 id="step-2-build-the-offline-evaluation-gate">Step 2 — Build the
+offline evaluation gate</h2>
+<p>Use <a href="evaluating-agents.html">Evaluating your agent</a> to build
+the suite:</p>
+<ol type="1">
+<li><strong>Dataset</strong> —
+<code>evals/customer-questions.jsonl</code> with expected labels,
+tool/metadata assertions, and tagged segments (<code>billing</code>,
+<code>shipping</code>, <code>multi-turn</code>, <code>safety</code>,
+<code>high-risk</code>). Include historical redacted tickets, edge cases
+and known failures. Keep a dev set and a holdout set.</li>
+<li><strong>Judges</strong> — equality/classification for routing,
+assertions for tool results, rubric <code>llm_judge</code> for customer
+replies, <code>pairwise_judge</code> for model/prompt comparisons.</li>
+<li><strong>Calibrate judges</strong> — compare an LLM judge to human
+labels on a sample (<code>agreement</code>, <code>cohens_kappa</code>);
+record reasons/confidence and review.</li>
+<li><strong>Reliability</strong> — <code>evaluate_repeated</code> on the
+cases that matter; track pass@k and flake rate.</li>
+<li><strong>Safety suite</strong> — <a
+href="checking-agent-safety.html">Checking your agent is safe</a> probes
+and guardrail scoring (<code>guardrail_eval</code>).</li>
+<li><strong>CI gate</strong> — save a baseline, run
+<code>circuitflow eval ... --baseline ... --fail-under ... --fail-on-regression</code>
+on every change, and archive JSON/JUnit reports as release evidence.
+<code>examples/triage/evals.yml</code> is a starting workflow.</li>
+</ol>
+<p>Team conventions that make this durable:</p>
+<ul>
+<li>Prompt/model changes update a baseline only through review; dataset
+changes are versioned and owned.</li>
+<li>Every production failure that gets fixed is added to the dataset as
+a case.</li>
+<li>Never tune a prompt against the holdout set; report dev and holdout
+separately.</li>
+<li>Record model/prompt/dataset versions in report metadata (the CLI
+accepts metadata/report files; keep a manifest alongside
+baselines).</li>
+</ul>
+<h3 id="bootstrapping-a-golden-set-from-a-frontier-model">Bootstrapping
+a golden set from a frontier model</h3>
+<p>If the team does not have labeled answers yet, use a frontier model
+to draft answers to unlabeled customer questions, have a human
+review/correct them, and promote the reviewed answers into the benchmark
+for the internal/private model:</p>
+<ol type="1">
+<li><code>circuitflow eval frontier_agent.py --entry answer_customer_question --inputs examples/triage/new-questions.txt --output reports/frontier-review.csv</code>
+(also <code>.jsonl</code>, <code>.json</code>, <code>.md</code>;
+<code>generate(...)</code> in Python).</li>
+<li>Reviewer edits the sheet: <code>verified=yes</code> when the
+generated answer is correct, <code>corrected</code> with the right
+answer when it is not.</li>
+<li><code>circuitflow eval internal_agent.py --entry answer_customer_question --review reports/frontier-review.csv --output reports/internal-model.json</code>
+(<code>load_review(...)</code> in Python) — benchmark the internal model
+against the human-approved answers, and compare with the frontier
+model’s report.</li>
+<li>Commit the reviewed cases as a versioned golden dataset
+(<code>load_review</code> → <code>save_cases</code>) so every later
+change is measured against it.</li>
+</ol>
+<p>Full code samples and review-sheet rules: see <a
+href="evaluating-agents.html">Evaluating your agent</a> §4.</p>
+<hr />
+<h2 id="step-3-pre-deployment-readiness-staging-safety-resilience">Step
+3 — Pre-deployment readiness (staging, safety, resilience)</h2>
+<p>Before real traffic, run the full suite under realistic conditions
+and gather evidence:</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Gate</th>
+<th>What to do</th>
+<th>Evidence / artifact</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Offline quality</strong></td>
+<td>Full dataset + holdout meet thresholds</td>
+<td>eval JSON/JUnit/HTML</td>
+</tr>
+<tr>
+<td><strong>Reliability</strong></td>
+<td>Repeats within tolerance; no flaky critical cases</td>
+<td><code>ReliabilityReport</code></td>
+</tr>
+<tr>
+<td><strong>Cost &amp; latency</strong></td>
+<td>Budgets met at expected concurrency</td>
+<td>eval metrics / telemetry</td>
+</tr>
+<tr>
+<td><strong>Safety &amp; red team</strong></td>
+<td>Built-in + domain probes pass; guardrails measured for false
+positives/negatives</td>
+<td>safety report + <code>guardrail_eval</code></td>
+</tr>
+<tr>
+<td><strong>Tool &amp; permission safety</strong></td>
+<td>Unauthorized file/shell/tool actions blocked; destructive tools
+gated; sandbox configured for harnesses</td>
+<td>guardrail/harness tests</td>
+</tr>
+<tr>
+<td><strong>Failure modes</strong></td>
+<td>Provider down/rate-limit/timeout/bad JSON/retry exhaustion fail
+safely or escalate; fallback model configured</td>
+<td>simulated error runs, fallback config</td>
+</tr>
+<tr>
+<td><strong>Staging with real provider</strong></td>
+<td>Real model binding and credentials from secret store; rerun full
+suite; inspect traces</td>
+<td>trace/eval artifacts</td>
+</tr>
+<tr>
+<td><strong>Operations</strong></td>
+<td>Dashboards, alerts, runbook, rollback plan, owners</td>
+<td>links in release record</td>
+</tr>
+<tr>
+<td><strong>Governance</strong></td>
+<td>Security/compliance sign-off; data retention/redaction policy
+accepted</td>
+<td>approval record</td>
+</tr>
+</tbody>
+</table>
+<p>Built-in aids: credentials from environment only (bindings name env
+vars), <code>fallback_model=</code>/<code>budget_tokens=</code> on
+bindings, guardrails, sandboxed harness shells, OIDC/roles for
+boards/serve, <code>--dry-run</code> for cloud deploys.</p>
+<hr />
+<h2 id="step-4-deploy-in-stages">Step 4 — Deploy in stages</h2>
+<p>Roll out behind controls rather than switching all traffic at
+once:</p>
+<ul>
+<li><strong>Shadow</strong> — send a sample of real customer questions
+to the new version alongside the current one; compare eval scores and
+traces; users see only the current answer.</li>
+<li><strong>Canary</strong> — route a small percentage (e.g. 5%) to the
+new prompt/model or tool policy; compare quality scores, guardrail block
+rate, error rate, latency and cost per ticket against the baseline
+before widening.</li>
+<li><strong>Human gate for risky actions</strong> — for refunds/outbound
+messages, park for approval (<code>ui.*</code> +
+<code>--park</code>/resume) or require confirmation in the workflow;
+audit who approved what.</li>
+<li><strong>Feature flags / model switch</strong> — keep candidate
+prompts/models in <code>CONFIG["models"]</code> and select via
+config/env; the file and its baseline stay the same.</li>
+</ul>
+<p>Shadow/canary traffic routing and feature flags live in your
+application or platform layer; CircuitFlow supplies the deterministic
+evaluation, trace telemetry, budgets/fallbacks, guardrails and human
+pause mechanics that tell you whether to promote or roll back.</p>
+<hr />
+<h2 id="step-5-measuring-and-evaluating-in-production">Step 5 —
+Measuring and evaluating in production</h2>
+<p>Distinguish two loops that work together:</p>
+<ol type="1">
+<li><strong>Operational monitoring (is it healthy?)</strong> — automatic
+traces/metrics: request/run error rate, provider failures/rate limits,
+fallback rate, tool failures/retries, p50/p95/p99 latency, steps per
+ticket, token usage and cost per ticket/tenant, guardrail block rate,
+human-escalation (Triage) rate.</li>
+<li><strong>Quality evaluation (is it still right?)</strong> — sample
+production runs and score them with the same judges/rubrics, plus human
+review for ambiguous or low-confidence cases.</li>
+</ol>
+<h3 id="operational-dashboards-and-alerts">Operational dashboards and
+alerts</h3>
+<p>Configure telemetry once and send OTLP to your backend (<a
+href="monitoring-agents.html">Monitoring your first agent</a>, <a
+href="integrations.html">Integrations</a>). Example alert ideas:</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Signal</th>
+<th>Why it matters</th>
+<th>Example threshold / action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Model/agent errors &amp; provider rate limits</td>
+<td>Customer impact / outage</td>
+<td>error rate &gt; baseline; page on-call, verify fallback engaged</td>
+</tr>
+<tr>
+<td>Guardrail blocks</td>
+<td>Attack pattern or over-blocking</td>
+<td>spike vs baseline; inspect reasons; tighten/relax policy</td>
+</tr>
+<tr>
+<td>p95 latency</td>
+<td>Slow customer replies</td>
+<td>exceed SLO; check slow spans/tool calls</td>
+</tr>
+<tr>
+<td>Tokens/cost per ticket</td>
+<td>Budget drift/model regression</td>
+<td>exceed budget; inspect prompts/context growth</td>
+</tr>
+<tr>
+<td>Retry exhaustion / Triage rate</td>
+<td>Workflow failing</td>
+<td>spike; review failing traces and update eval cases</td>
+</tr>
+</tbody>
+</table>
+<p>Remember current auto-instrumentation covers flow runs/nodes, model
+calls, agents, harnesses, guardrails and eval metrics; worker/factory
+board/custom HTTP spans should be added with <code>span(...)</code>
+until instrumented in the library.</p>
+<h3 id="online-quality-evaluation-with-customer-questions">Online
+quality evaluation with customer questions</h3>
+<p>Operational telemetry tells you <em>that</em> calls succeeded; it
+does not tell you the reply was correct. For that, sample and score:</p>
+<ul>
+<li><strong>Sampling policy:</strong> 100% of failures/guardrail
+blocks/escalations and thumbs-down feedback, plus a small random sample
+(e.g. 5–10%) of normal traffic; stratify by intent/tenant/model.</li>
+<li><strong>Scoring:</strong> run deterministic checks where possible
+and the rubric <code>llm_judge</code> on free-form replies; record
+reason/confidence; route low scores to human review.</li>
+<li><strong>Privacy:</strong> do not turn on
+<code>capture_content=True</code> to a third-party backend by default.
+Score inside your trusted boundary with redacted/consented content, or
+log only scores/reasons/trace ids externally. Keep customer questions in
+your approved store.</li>
+</ul>
+<p>Sketch of an online-evaluation worker (application-side pattern):</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.evalkit <span class="im">import</span> evaluate, llm_judge, save_cases</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="co"># called on a sampled production record inside your trusted boundary</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> score_production_sample(question, answer, trace_id):</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    judge <span class="op">=</span> llm_judge(<span class="st">&quot;judge&quot;</span>, <span class="bu">open</span>(<span class="st">&quot;evals/customer-answer-rubric.md&quot;</span>).read(), threshold<span class="op">=</span><span class="fl">0.8</span>)</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    report <span class="op">=</span> evaluate(</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>        <span class="kw">lambda</span> _: answer,</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>        [{<span class="st">&quot;name&quot;</span>: trace_id, <span class="st">&quot;input&quot;</span>: question, <span class="st">&quot;expected&quot;</span>: question}],</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>        judge<span class="op">=</span>judge,</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="kw">not</span> report.results[<span class="dv">0</span>].passed:</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>        save_cases(<span class="st">&quot;evals/review-queue.jsonl&quot;</span>, [{</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;name&quot;</span>: trace_id, <span class="st">&quot;input&quot;</span>: question, <span class="st">&quot;expected&quot;</span>: <span class="st">&quot;rubric&gt;=0.8&quot;</span>,</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>            <span class="st">&quot;metadata&quot;</span>: {<span class="st">&quot;score&quot;</span>: report.results[<span class="dv">0</span>].score,</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>                         <span class="st">&quot;reason&quot;</span>: report.results[<span class="dv">0</span>].judge_reason,</span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>                         <span class="st">&quot;answer&quot;</span>: answer},</span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>        }])</span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> report</span></code></pre></div>
+<p>Reviewers work the queue, correct/add expected outcomes, and accepted
+cases move into <code>evals/customer-questions.jsonl</code> for the next
+CI run. Track quality over time by model/prompt version, tag and tenant;
+alert on sustained drops or judge-score drift. Periodically re-run the
+offline suite on a fresh random sample of production questions to detect
+distribution shift.</p>
+<h3 id="safety-and-incident-response-in-production">Safety and incident
+response in production</h3>
+<p>Alongside the health alerts:</p>
+<ul>
+<li>watch guardrail block rates and PII/secret detector hits;</li>
+<li>keep a runbook: switch to a stricter guardrail/fallback model,
+disable a risky tool, roll back the prompt/model, quarantine affected
+tickets, preserve traces/run records/audit, then add the incident cases
+to eval + safety suites;</li>
+<li>retain run records, board trails, approvals and trace ids per your
+regulatory/retention policy.</li>
+</ul>
+<hr />
+<h2 id="step-6-model-upgrades-and-costquality-loop">Step 6 — Model
+upgrades and cost/quality loop</h2>
+<p>When a new model or prompt arrives:</p>
+<ol type="1">
+<li>Add it as a binding in <code>CONFIG["models"]</code>; optionally
+explore it in Circuitry Studio first.</li>
+<li>Run the offline suite (quality, reliability, safety, latency/cost)
+and compare to the current baseline
+(<code>Report.compare</code>/<code>pairwise_judge</code>).</li>
+<li>Shadow/canary the candidate against real traffic; compare online
+scores and operational metrics.</li>
+<li>Promote only when both offline and production evidence clear the
+gates; update the baseline and redeploy.</li>
+</ol>
+<p>This loop is how “we tried a model in the editor and it looked
+better” turns into an auditable decision an enterprise can defend.</p>
+<hr />
+<h2 id="roles-and-artifacts">Roles and artifacts</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Role</th>
+<th>Owns</th>
+<th>Artifact</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Application engineer</td>
+<td>workflow/agent code, prompts, model bindings, tools</td>
+<td>Python file in git, <code>CONFIG</code>, examples</td>
+</tr>
+<tr>
+<td>Evaluation/QA owner</td>
+<td>dataset quality, rubrics, judge calibration, baselines</td>
+<td><code>evals/*.jsonl</code>, rubric, baseline JSON, CI reports</td>
+</tr>
+<tr>
+<td>Security/compliance</td>
+<td>safety probes, guardrails, redaction/retention policy, sign-off</td>
+<td>safety/guardrail reports, approval record</td>
+</tr>
+<tr>
+<td>Ops/on-call</td>
+<td>telemetry dashboards, SLOs/alerts, rollback/incident runbook</td>
+<td>dashboards, alert rules, runbook</td>
+</tr>
+<tr>
+<td>Product/design (optional Studio users)</td>
+<td>prototyping flows/factories, trial runs/model exploration</td>
+<td>canvas files, exported Python, questions for dataset</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="illustrative-release-record">Illustrative release record</h2>
+<p>A release is easy to audit when the evidence is linked in one
+place:</p>
+<ul>
+<li>commit + generated file + model/prompt/config manifest,</li>
+<li>eval report (holdout pass rate, per-tag breakdown, cost/latency,
+flake rate),</li>
+<li>safety report + guardrail FPR/FNR + red-team notes,</li>
+<li>staging run trace links,</li>
+<li>rollback plan and approvers,</li>
+<li>production dashboards and alert thresholds.</li>
+</ul>
+<hr />
+<h2 id="quick-reference">Quick reference</h2>
+<ul>
+<li><a href="evaluating-agents.html">Evaluating your agent</a> — datasets,
+judges, types of evals, CI</li>
+<li><a href="checking-agent-safety.html">Checking your agent is safe</a> —
+probes, guardrails, red teaming</li>
+<li><a href="monitoring-agents.html">Monitoring your first agent</a> —
+local traces → metrics → OTLP</li>
+<li><a href="integrations.html">Integrations</a> — backends, identity,
+trackers, deploy, SIEM</li>
+<li><a href="enterprise.html">In production</a> — run records, approvals,
+schedules, retries, streaming, serving</li>
+<li><a href="safety.html">Safety and governance</a> — secrets, roles,
+OIDC, guardrails, audit</li>
+<li><a href="deploy.html">Deploying</a> — Circuitry cloud, AWS, GCP,
+Azure, Kubernetes</li>
+</ul>
+
+</main>
+</body>
+</html>

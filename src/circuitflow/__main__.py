@@ -111,6 +111,16 @@ def _open_store(db_path: str):
 
 
 def _cmd_run(args) -> int:
+    if getattr(args, "otel", False):
+        try:
+            from .telemetry import configure_telemetry, is_configured
+
+            if not is_configured():
+                configure_telemetry(service_name="circuitflow-cli")
+        except Exception as exc:
+            print(json.dumps({"status": "flow_error",
+                              "error": "telemetry: %s: %s" % (type(exc).__name__, exc)}))
+            return 1
     try:
         module = _load(args.file)
     except Exception as exc:
@@ -447,6 +457,191 @@ def _cmd_bundle(args) -> int:
     return 0
 
 
+def _cmd_eval(args) -> int:
+    """Evaluate one callable in a Python file over a dataset; CI-friendly exit 0/1."""
+    from . import evalkit
+
+    if getattr(args, "otel", False):
+        try:
+            from .telemetry import configure_telemetry, is_configured
+
+            if not is_configured():
+                configure_telemetry(service_name="circuitflow-cli")
+        except Exception as exc:
+            print(json.dumps({"status": "eval_error",
+                              "error": "telemetry: %s: %s" % (type(exc).__name__, exc)}))
+            return 1
+
+    def fail(message: str) -> int:
+        print(json.dumps({"status": "eval_error", "error": message}))
+        return 1
+
+    try:
+        module = _load(args.file)
+    except Exception as exc:
+        return fail("load: %s: %s" % (type(exc).__name__, exc))
+    entry = args.entry or _flow_entry(module)
+    if not entry or not callable(getattr(module, entry, None)):
+        return fail("no callable entry — pass --entry NAME (or define a @flow / main)")
+    fn = getattr(module, entry)
+    if getattr(args, "inputs", None):
+        try:
+            inputs = evalkit.load_inputs(args.inputs)
+        except Exception as exc:
+            return fail("inputs: %s: %s" % (type(exc).__name__, exc))
+        try:
+            generated = evalkit.generate(
+                fn, inputs,
+                retries=int(args.retries or 0), timeout=args.timeout,
+                metadata={"name": "%s:%s" % (args.file, entry), "inputs": str(args.inputs)},
+            )
+        except Exception as exc:
+            return fail("generate: %s: %s" % (type(exc).__name__, exc))
+        output_path = None
+        if args.output:
+            try:
+                output_path = generated.save(args.output)
+            except Exception as exc:
+                return fail("output: %s: %s" % (type(exc).__name__, exc))
+        payload = {
+            "status": "generate_done", "ok": generated.ok,
+            "total": generated.total, "succeeded": generated.succeeded,
+            "errors": generated.errors, "duration_ms": generated.duration_ms,
+            "summary": generated.summary(),
+        }
+        if output_path:
+            payload["output"] = output_path
+        else:
+            payload["results"] = [r.to_dict() for r in generated.results]
+        print(json.dumps(payload, default=str))
+        return 0 if generated.ok else 1
+
+    if getattr(args, "review", None):
+        try:
+            cases = evalkit.load_review(args.review)
+        except Exception as exc:
+            return fail("review: %s: %s" % (type(exc).__name__, exc))
+        dataset_source = args.review
+    elif getattr(args, "dataset", None):
+        try:
+            cases = evalkit.load_cases(args.dataset)
+        except Exception as exc:
+            return fail("dataset: %s: %s" % (type(exc).__name__, exc))
+        dataset_source = args.dataset
+    else:
+        return fail("give --dataset (labeled cases), --review (reviewed sheet) or --inputs (generate outputs)")
+
+    judge_kind = str(args.judge or "exact").lower()
+    threshold = args.threshold
+    judge = None
+    if judge_kind == "exact":
+        threshold = 1.0 if threshold is None else float(threshold)
+    elif judge_kind == "normalized":
+        threshold = 1.0 if threshold is None else float(threshold)
+        judge = evalkit.normalized_judge()
+    elif judge_kind == "similarity":
+        threshold = 0.8 if threshold is None else float(threshold)
+        judge = evalkit.similarity_judge(threshold)
+    elif judge_kind in ("token-f1", "token_f1"):
+        threshold = 0.8 if threshold is None else float(threshold)
+        judge = evalkit.token_f1_judge(threshold)
+    elif judge_kind == "llm":
+        if not args.rubric:
+            return fail("--judge llm needs --rubric TEXT or a rubric file path")
+        if not args.judge_model:
+            return fail("--judge llm needs --judge-model NAME (a CONFIG binding or model id)")
+        threshold = 0.7 if threshold is None else float(threshold)
+        rubric_text = args.rubric
+        try:
+            from pathlib import Path
+
+            candidate = Path(rubric_text).expanduser()
+            if candidate.is_file():
+                rubric_text = candidate.read_text(encoding="utf-8")
+        except Exception:
+            pass
+        try:
+            judge = evalkit.llm_judge(
+                args.judge_model, rubric_text, threshold=threshold,
+                config=getattr(module, "CONFIG") if isinstance(getattr(module, "CONFIG"), dict) else None,
+            )
+        except Exception as exc:
+            return fail("judge setup: %s: %s" % (type(exc).__name__, exc))
+    else:
+        return fail("unknown --judge %r (exact, normalized, similarity, token-f1, llm)" % judge_kind)
+
+    meta = {"name": "%s:%s" % (args.file, entry), "dataset": str(dataset_source), "judge": judge_kind}
+    repeats = int(getattr(args, "repeats", 1) or 1)
+    if repeats > 1:
+        try:
+            report = evalkit.evaluate_repeated(
+                fn, cases, repeats=repeats, judge=judge, threshold=threshold,
+                retries=int(args.retries or 0), timeout=args.timeout,
+            )
+        except Exception as exc:
+            return fail("eval: %s: %s" % (type(exc).__name__, exc))
+        ok = report.ok
+        if args.fail_under is not None and report.all_pass_rate < float(args.fail_under):
+            ok = False
+        payload = {
+            "status": "eval_done", "ok": ok, "repeats": report.repeats,
+            "total": report.total, "all_pass_rate": report.all_pass_rate,
+            "mean_pass_rate": report.mean_pass_rate, "flake_rate": report.flake_rate,
+            "pass_at_1": report.pass_at_k(1), "summary": report.summary(),
+            "reliability": report.to_dict(),
+        }
+        if args.output:
+            from pathlib import Path
+            out = Path(args.output)
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(json.dumps(report.to_dict(), indent=2, default=str), encoding="utf-8")
+            payload["output"] = str(out)
+        print(json.dumps(payload, default=str))
+        return 0 if ok else 1
+
+    try:
+        report = evalkit.evaluate(
+            fn, cases, judge=judge, threshold=threshold,
+            retries=int(args.retries or 0), timeout=args.timeout,
+            metadata=meta,
+        )
+    except Exception as exc:
+        return fail("eval: %s: %s" % (type(exc).__name__, exc))
+    ok = report.ok
+    if args.fail_under is not None and report.pass_rate < float(args.fail_under):
+        ok = False
+    diff = None
+    if args.baseline:
+        try:
+            baseline = evalkit.Report.load(args.baseline)
+        except Exception as exc:
+            return fail("baseline: %s: %s" % (type(exc).__name__, exc))
+        diff = report.compare(baseline)
+        if args.fail_on_regression and not diff.ok:
+            ok = False
+    output_path = None
+    if args.output:
+        try:
+            output_path = report.save(args.output)
+        except Exception as exc:
+            return fail("output: %s: %s" % (type(exc).__name__, exc))
+    payload = {
+        "status": "eval_done", "ok": ok,
+        "passed": report.passed, "total": report.total,
+        "pass_rate": report.pass_rate, "mean_score": report.mean_score,
+        "duration_ms": report.duration_ms,
+        "failures": [r.name for r in report.failures()],
+        "summary": report.summary(),
+    }
+    if output_path:
+        payload["output"] = output_path
+    if diff is not None:
+        payload["diff"] = diff.to_dict()
+        payload["diff_summary"] = diff.summary()
+    print(json.dumps(payload, default=str))
+    return 0 if ok else 1
+
+
 def _cmd_graph(args) -> int:
     try:
         module = _load(args.file)
@@ -775,6 +970,44 @@ def main(argv: Optional[List[str]] = None) -> int:
                             help="run-record sqlite path (default: $CIRCUITFLOW_RUN_DB or .circuitflow/runs.db)")
     run_parser.add_argument("--park", action="store_true",
                             help="park at the first ui.* call (human approval pause); resume with `circuitflow resume`")
+    run_parser.add_argument("--otel", action="store_true",
+                            help="emit OpenTelemetry spans/metrics (pip install circuitflow[otel])")
+
+    eval_parser = sub.add_parser("eval", help="evaluate a Python callable over a dataset (CI-friendly)")
+    eval_parser.add_argument("file", help="Python file defining the callable to evaluate")
+    eval_parser.add_argument("--entry", default=None,
+                             help="callable name (default: the @flow function, else main)")
+    eval_parser.add_argument("--dataset", "--cases", dest="dataset", default=None,
+                             help="JSON, JSONL/NDJSON or CSV eval dataset")
+    eval_parser.add_argument("--review", default=None,
+                             help="reviewed generation sheet (.csv/.jsonl/.json) to promote to labeled cases")
+    eval_parser.add_argument("--inputs", default=None,
+                             help="unlabeled inputs (.txt/.json/.jsonl/.csv): generate outputs/review sheet instead of scoring")
+    eval_parser.add_argument("--judge", default="exact",
+                             choices=["exact", "normalized", "similarity", "token-f1", "llm"],
+                             help="how outputs are judged (default exact)")
+    eval_parser.add_argument("--threshold", type=float, default=None,
+                             help="pass threshold for numeric/rubric scores")
+    eval_parser.add_argument("--judge-model", default=None,
+                             help="model binding/id for --judge llm")
+    eval_parser.add_argument("--rubric", default=None,
+                             help="rubric text for --judge llm")
+    eval_parser.add_argument("--repeats", type=int, default=1,
+                             help="repeat each case N times for reliability metrics")
+    eval_parser.add_argument("--retries", type=int, default=0,
+                             help="retry count for failing fn calls")
+    eval_parser.add_argument("--timeout", type=float, default=None,
+                             help="per-call timeout in seconds")
+    eval_parser.add_argument("--baseline", default=None,
+                             help="baseline report JSON (from --output) to diff against")
+    eval_parser.add_argument("--fail-under", type=float, default=None,
+                             help="minimum pass rate (0..1) required to exit 0")
+    eval_parser.add_argument("--fail-on-regression", action="store_true",
+                             help="exit 1 when baseline comparison has regressions")
+    eval_parser.add_argument("--output", default=None,
+                             help="write report: .json, .xml/.junit or .html")
+    eval_parser.add_argument("--otel", action="store_true",
+                             help="emit OpenTelemetry spans/metrics for the eval run")
 
     graph_parser = sub.add_parser("graph", help="inventory marked callables as JSON")
     graph_parser.add_argument("file")
@@ -923,8 +1156,16 @@ def main(argv: Optional[List[str]] = None) -> int:
     args = parser.parse_args(argv)
     if getattr(args, "local", None):
         os.environ["CIRCUITFLOW_LOCAL"] = args.local
+    try:
+        from .telemetry import auto_configure_from_env
+        auto_configure_from_env()
+    except Exception as exc:
+        from .debuglog import get_logger
+        get_logger("cli").warning("telemetry auto-config failed: %s", exc)
     if args.command == "run":
         return _cmd_run(args)
+    if args.command == "eval":
+        return _cmd_eval(args)
     if args.command == "new":
         return _cmd_new(args)
     if args.command == "runs":

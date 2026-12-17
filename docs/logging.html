@@ -64,6 +64,11 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <h3>Models and knowledge</h3>
 <a href="models.html">Models</a>
 <a href="knowledge.html">Knowledge</a>
+<h3>Evaluation and observability</h3>
+<a href="evals.html">Evals</a>
+<a href="safety-evals.html">Safety Evals</a>
+<a href="observability.html">Observability</a>
+<a href="integrations.html">Integrations</a>
 <h3>In production</h3>
 <a href="enterprise.html">In production</a>
 <a href="deploy.html">Deploying</a>
@@ -72,10 +77,19 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <h3>Safety and governance</h3>
 <a href="safety.html">Safety and governance</a>
 <a href="sandbox.html">Sandboxing</a>
+<h3>Tutorials</h3>
+<a href="agent-lifecycle.html">Taking an agent to production</a>
+<a href="evaluating-agents.html">Evaluating your agent</a>
+<a href="checking-agent-safety.html">Checking your agent is safe</a>
+<a href="monitoring-agents.html">Monitoring your first agent</a>
 <h3>Reference</h3>
+<a href="api.html">API Reference</a>
+<a href="api-core.html">Core API</a>
+<a href="api-models.html">Models API</a>
+<a href="api-evals.html">Evals API</a>
+<a href="api-runtime.html">Runtime API</a>
 <a href="cli.html">CLI reference</a>
 <a href="migration.html">Coming from other frameworks</a>
-<a href="api.html">API at a glance</a>
 </nav>
 </aside>
 <main>
@@ -210,6 +224,24 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a h
 <span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>logging.getLogger(<span class="st">&quot;circuitflow&quot;</span>).addHandler(logging.StreamHandler())</span>
 <span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>logging.getLogger(<span class="st">&quot;circuitflow&quot;</span>).setLevel(logging.DEBUG)</span></code></pre></div>
+<h2 id="opentelemetry-cloud-and-siem-sinks">OpenTelemetry, cloud and
+SIEM sinks</h2>
+<p><code>handlers=</code> accepts any stdlib or third-party
+<code>logging.Handler</code>, so cloud and SIEM log pipelines plug in
+without extra code:</p>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> configure_logging</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.telemetry <span class="im">import</span> otel_log_handler</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>configure_logging(<span class="st">&quot;INFO&quot;</span>, handlers<span class="op">=</span>[otel_log_handler(service_name<span class="op">=</span><span class="st">&quot;my-factory&quot;</span>)])</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a><span class="co"># or swap in watchtower.CloudWatchLogHandler, google-cloud-logging,</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a><span class="co"># azure-eventhub, your Datadog/Splunk/Elastic handler, SysLogHandler, HTTPHandler...</span></span></code></pre></div>
+<p><code>otel_log_handler</code> bridges <code>circuitflow</code> logs
+through OpenTelemetry (<code>pip install circuitflow[otel]</code>,
+OTLP/HTTP exporter included). See <a
+href="monitoring-agents.html">Monitoring your first agent</a> and <a
+href="integrations.html#logging-siem-and-cloud-log-sinks">Integrations</a>
+for the system matrix.</p>
 <h2 id="reference">Reference</h2>
 <p><code>configure_logging(level=None, *, filename=None, stream=None, handlers=None)</code>
 → returns the <code>circuitflow</code> logger.</p>

@@ -1,5 +1,33 @@
 # Changelog
 
+## 1.0.3 — evaluation, safety evaluation, observability and API reference
+
+- **Evals (`circuitflow.evalkit`)** — JSON/JSONL/CSV datasets,
+  `evaluate`/`evaluate_async`/`evaluate_repeated`, classification/per-tag
+  metrics, latency/usage/cost hooks, LLM rubric and pairwise judges, reliability
+  (`pass@k`, flakes), JSON/JSONL/CSV/Markdown/JUnit/HTML exports, baseline
+  `ReportDiff`, `generate` → human review sheet → `load_review` golden-set
+  workflow, and the `circuitflow eval` CLI with `--inputs` / `--review` /
+  `--baseline` / CI gates.
+- **Safety evaluation** — built-in `SAFETY_PROBES`/`safety_cases`, PII/secret/
+  toxicity/refusal detectors, `safety_judge`, and `guardrail_eval` block/false
+  positive/negative scoring alongside `circuitflow.guardrails`.
+- **Observability (`circuitflow.telemetry`)** — OpenTelemetry tracing and
+  metrics configuration (`configure_telemetry`, OTLP/HTTP and gRPC endpoints,
+  `console=True` local span printing, sampling, resource attrs, content capture
+  opt-in), runner root/node spans, `gen_ai.*` model spans, agent/harness/
+  guardrail spans, eval metrics, trace-context propagation helpers, OTel log
+  handler, `otel_sink`/`inject_events`, `--otel` / `CIRCUITFLOW_OTEL` env
+  support; `[otel]` extra now includes the OTLP/HTTP exporter.
+- **Docs** — tutorial-first guides with customer-question dataset and optional
+  Circuitry Studio Step 0, dedicated `Evals` / `Safety Evals` / `Observability`
+  / `Integrations` reference pages, a production lifecycle playbook, a
+  runnable `examples/triage/` + CI workflow template, and generated API
+  reference pages (`api.md`, `api-core.md`, `api-models.md`, `api-evals.md`,
+  `api-runtime.md`) covering every public module, signature, parameter and
+  docstring.
+- **Packaging** — `__version__` aligned with the package version.
+
 ## 1.0.2 — project-supplied factory briefs and project context
 
 - **Factory** — station briefs are read from the project even when a lane runs

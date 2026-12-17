@@ -232,7 +232,7 @@ def agent(
         in_guards = _norm_guards(input_guards, "input_guards")
         out_guards = _norm_guards(output_guards, "output_guards")
 
-        def run(*args: Any, **kwargs: Any) -> Any:
+        def _run(*args: Any, **kwargs: Any) -> Any:
             provider = resolve_model(model, fn.__globals__, fn.__name__)
             config = fn.__globals__.get("CONFIG")
             config = config if isinstance(config, dict) else {}
@@ -306,6 +306,15 @@ def agent(
             raise StepLimit(
                 "%s did not finish within %d steps" % (fn.__name__, max_steps)
             )
+
+        def run(*args: Any, **kwargs: Any) -> Any:
+            from .telemetry import span as _span
+
+            with _span("circuitflow.agent", {
+                "circuitflow.agent": fn.__name__,
+                "gen_ai.operation.name": "invoke_agent",
+            }):
+                return _run(*args, **kwargs)
 
         run.__name__ = fn.__name__
         run.__qualname__ = fn.__qualname__

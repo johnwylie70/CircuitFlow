@@ -64,6 +64,11 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <h3>Models and knowledge</h3>
 <a href="models.html">Models</a>
 <a href="knowledge.html">Knowledge</a>
+<h3>Evaluation and observability</h3>
+<a href="evals.html">Evals</a>
+<a href="safety-evals.html">Safety Evals</a>
+<a href="observability.html">Observability</a>
+<a href="integrations.html">Integrations</a>
 <h3>In production</h3>
 <a href="enterprise.html">In production</a>
 <a href="deploy.html">Deploying</a>
@@ -72,10 +77,19 @@ main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;co
 <h3>Safety and governance</h3>
 <a href="safety.html">Safety and governance</a>
 <a href="sandbox.html">Sandboxing</a>
+<h3>Tutorials</h3>
+<a href="agent-lifecycle.html">Taking an agent to production</a>
+<a href="evaluating-agents.html">Evaluating your agent</a>
+<a href="checking-agent-safety.html">Checking your agent is safe</a>
+<a href="monitoring-agents.html">Monitoring your first agent</a>
 <h3>Reference</h3>
+<a href="api.html">API Reference</a>
+<a href="api-core.html">Core API</a>
+<a href="api-models.html">Models API</a>
+<a href="api-evals.html">Evals API</a>
+<a href="api-runtime.html">Runtime API</a>
 <a href="cli.html">CLI reference</a>
 <a href="migration.html">Coming from other frameworks</a>
-<a href="api.html">API at a glance</a>
 </nav>
 </aside>
 <main>
@@ -116,7 +130,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a hr
 log each verdict, and factories log claims, pass outcomes, gate parks,
 spec splits, connection backoffs and board actions. It never logs
 prompts, ticket notes or credentials. Full reference: <a
-href="api.html#logging-and-debugging">Logging and debugging</a>.</p>
+href="logging.html">Logging</a>.</p>
 <h2 id="on-the-served-board">On the served board</h2>
 <p>Failures surface where you are looking — split errors as a banner
 plus the spec’s trail, web-search provider trouble as a banner,
@@ -135,7 +149,7 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> runs                                       <span class="co"># every recorded run</span></span></code></pre></div>
 <p>In library code the same events arrive through <code>on_event=</code>
 on <code>circuitflow.core.runner.run</code> (see <a
-href="api.html#run-records">API</a>). Visual testing and breakpoint
+href="enterprise.html">In production</a>). Visual testing and breakpoint
 debugging of Python flows and factories live in Circuitry Studio, above;
 standalone, the live event stream, run records, parked-question
 inspection and this logging are the debugging story.</p>

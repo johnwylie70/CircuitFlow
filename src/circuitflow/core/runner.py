@@ -76,7 +76,15 @@ def run(flow_module: Any, entry: str, args: tuple = (), on_event: Optional[Calla
 
     def emit(event: dict) -> None:
         nonlocal active_run_id
+        if active_run_id is not None:
+            event["runId"] = active_run_id
         user_emit(event)
+        try:
+            from ..telemetry import observe_event
+
+            observe_event(event)
+        except Exception:
+            pass
         if active_run_id is not None:
             try:
                 run_store.record_event(active_run_id, event)
@@ -119,16 +127,22 @@ def run(flow_module: Any, entry: str, args: tuple = (), on_event: Optional[Calla
                     errored.discard(key)
                     started.pop(key, None)
                 else:
+                    ended = time.time()
+                    start = started.pop(key, ended)
                     emit({"nodeId": name, "status": "done", "output": arg,
-                          "startedAt": started.pop(key, time.time())})
+                          "startedAt": start, "endedAt": ended,
+                          "durationMs": max(0.0, (ended - start) * 1000.0)})
             return tracer
         if event == "exception":
             if isinstance(arg[1], (FlowCancelled, Parked)):
                 return tracer
             if depth.get(key, 0) == 1 and key not in errored:
+                ended = time.time()
+                start = started.pop(key, ended)
                 emit({"nodeId": name, "status": "error",
                       "output": "%s: %s" % (type(arg[1]).__name__, arg[1]),
-                      "startedAt": started.pop(key, time.time())})
+                      "startedAt": start, "endedAt": ended,
+                      "durationMs": max(0.0, (ended - start) * 1000.0)})
                 errored.add(key)
                 frame.f_trace_lines = False
             return tracer
@@ -144,11 +158,35 @@ def run(flow_module: Any, entry: str, args: tuple = (), on_event: Optional[Calla
     previous = sys.gettrace()
     sys.settrace(tracer)
     try:
-        if park_at_ui or park_answers is not None:
-            with park_context(park_answers or ()):
+        try:
+            from ..telemetry import span as _telemetry_span
+
+            root_cm = _telemetry_span(
+                "circuitflow.run",
+                {"circuitflow.entry": entry, "circuitflow.run_id": active_run_id or ""},
+            )
+            root_cm.__enter__()
+        except Exception:
+            root_cm = None
+        try:
+            if park_at_ui or park_answers is not None:
+                with park_context(park_answers or ()):
+                    result = entry_fn(*args)
+            else:
                 result = entry_fn(*args)
+        except Exception:
+            if root_cm is not None:
+                try:
+                    root_cm.__exit__(*sys.exc_info())
+                except Exception:
+                    pass
+            raise
         else:
-            result = entry_fn(*args)
+            if root_cm is not None:
+                try:
+                    root_cm.__exit__(None, None, None)
+                except Exception:
+                    pass
     except Parked as park:
         sys.settrace(previous)  # recording must not re-enter the tracer
         if active_run_id is not None and hasattr(run_store, "park_run"):

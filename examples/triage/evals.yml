@@ -1,0 +1,33 @@
+# Copy into .github/workflows/evals.yml (or adapt to your CI system).
+# Runs the customer-questions eval on every change and fails on a regression.
+name: circuitflow-evals
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install CircuitFlow
+        run: pip install "circuitflow[otel]"
+      - name: Run customer-questions eval
+        run: |
+          circuitflow eval examples/triage/triage.py \
+            --entry route_customer_question \
+            --dataset examples/triage/customer-questions.jsonl \
+            --baseline examples/triage/baseline.json \
+            --fail-under 0.95 --fail-on-regression \
+            --output examples/triage/reports/latest.xml
+      - name: Upload eval report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: circuitflow-eval-report
+          path: examples/triage/reports/

@@ -140,8 +140,7 @@ Failures are never silent on the board:
 
 For the timestamped, whole-process story, opt into the debug log —
 `configure_logging("DEBUG", filename="…")` in code or
-`CIRCUITFLOW_LOG=DEBUG` in the environment (see
-[API at a glance](api.md#logging-and-debugging)).
+`CIRCUITFLOW_LOG=DEBUG` in the environment (see [Logging](logging.md))).
 
 ## The board API: CRUD and move
 

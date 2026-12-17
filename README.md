@@ -179,8 +179,10 @@ From source: clone this repository and run `pip install -e .` (with extras as ne
 - **Agents & workflows:** [Agents](docs/agents.md) · [Harness](docs/harness.md) · [Voice](docs/voice.md) · [Flows](docs/flows.md) · [Framework dialects](docs/dialects.md) · [Procedures](docs/procedures.md) · [Node functions](docs/nodes.md)
 - **Models & knowledge:** [Models](docs/models.md) · [Knowledge](docs/knowledge.md)
 - **In production:** [In production](docs/enterprise.md) · [Deploying](docs/deploy.md) · [Logging](docs/logging.md) · [Debugging](docs/debugging.md)
+- **Evaluation & observability:** [Evals](docs/evals.md) · [Safety Evals](docs/safety-evals.md) · [Observability](docs/observability.md) · [Integrations](docs/integrations.md)
+- **Tutorials:** [Taking an agent to production](docs/agent-lifecycle.md) · [Evaluating your agent](docs/evaluating-agents.md) · [Checking your agent is safe](docs/checking-agent-safety.md) · [Monitoring your first agent](docs/monitoring-agents.md)
 - **Safety & governance:** [Safety](docs/safety.md) · [Sandboxing](docs/sandbox.md)
-- **Reference:** [API at a glance](docs/api.md) · [CLI reference](docs/cli.md) · [Coming from other frameworks](docs/migration.md) · [Examples](docs/examples.md)
+- **Reference:** [API Reference](docs/api.md) · [CLI reference](docs/cli.md) · [Coming from other frameworks](docs/migration.md) · [Examples](docs/examples.md)
 
 The same documentation is hosted at <https://www.circuitry.dev/docs/circuitflow>.
 

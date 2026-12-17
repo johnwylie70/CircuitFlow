@@ -69,6 +69,11 @@ environment and configuration, never code, and never logged.
   `None`/`True` to pass, `False` or a reason string to block with
   `GuardBlocked` naming step, phase and reason. Your existing
   validators plug in unchanged — see [Agents](agents.md#guardrails).
+- **Safety evaluation** — probe packs, PII/secret/toxicity detectors, a
+  safety judge, and guardrail scoring (block rate, false-positive rate)
+  live in [Checking your agent is safe](checking-agent-safety.md). Telemetry
+  records guardrail blocks as spans and counters
+  ([Monitoring your first agent](monitoring-agents.md)).
 
 ## Audit
 
