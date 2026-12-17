@@ -47,6 +47,7 @@ Evaluate one callable over a dataset and print one JSON status line
 | `--judge-model NAME`, `--rubric TEXT\|FILE` | Model binding/id and rubric inline or rubric file path for `--judge llm` |
 | `--repeats N` | Repeat each case for reliability metrics (`pass@k`, flakes) |
 | `--retries N`, `--timeout SECS` | Per-call retry count and timeout |
+| `--concurrency N` | Run cases in parallel (`>1` uses `evaluate_async`; default from `CONFIG["eval"]["concurrency"]`) |
 | `--baseline PATH` | Baseline report JSON to diff against (fixed/regressed/deltas) |
 | `--fail-under N` | Minimum pass rate required to exit 0 |
 | `--fail-on-regression` | Exit 1 when the baseline diff has regressions |

@@ -245,6 +245,12 @@ committed to the repo; keep sensitive sets in your approved internal
 store and pass the path at run time.</p>
 <hr />
 <h2 id="running-evaluations">Running evaluations</h2>
+<p><code>evaluate</code> runs cases one at a time — simple and
+order-deterministic. For large sets, declare parallelism instead:
+<code>evaluate_async(fn, cases, concurrency=N)</code> is bounded
+async-parallel and keeps input order; the CLI takes
+<code>--concurrency N</code>, defaulting to
+<code>CONFIG["eval"]["concurrency"]</code>.</p>
 <h3 id="evaluate"><code>evaluate</code></h3>
 <div class="sourceCode" id="cb2"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.evalkit <span class="im">import</span> evaluate</span>
@@ -521,6 +527,12 @@ module <code>CONFIG</code>)</td>
 <tr>
 <td><code>--retries N</code>, <code>--timeout SECS</code></td>
 <td>Per-call retries/timeout</td>
+</tr>
+<tr>
+<td><code>--concurrency N</code></td>
+<td>Run cases in parallel (<code>&gt;1</code> uses
+<code>evaluate_async</code>; default from
+<code>CONFIG["eval"]["concurrency"]</code>)</td>
 </tr>
 <tr>
 <td><code>--baseline PATH</code></td>

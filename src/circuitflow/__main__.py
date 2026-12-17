@@ -29,6 +29,7 @@ script can consume the stream without a traceback page.
 from __future__ import annotations
 
 import argparse
+import asyncio
 import importlib.util
 import json
 import os
@@ -600,11 +601,24 @@ def _cmd_eval(args) -> int:
         return 0 if ok else 1
 
     try:
-        report = evalkit.evaluate(
-            fn, cases, judge=judge, threshold=threshold,
-            retries=int(args.retries or 0), timeout=args.timeout,
-            metadata=meta,
-        )
+        config = getattr(module, "CONFIG", None)
+        if not isinstance(config, dict):
+            config = {}
+        concurrency = int(args.concurrency
+                           or (config.get("eval") or {}).get("concurrency")
+                           or 1)
+        if concurrency > 1:
+            report = asyncio.run(evalkit.evaluate_async(
+                fn, cases, judge=judge, threshold=threshold,
+                retries=int(args.retries or 0), timeout=args.timeout,
+                concurrency=concurrency, metadata=meta,
+            ))
+        else:
+            report = evalkit.evaluate(
+                fn, cases, judge=judge, threshold=threshold,
+                retries=int(args.retries or 0), timeout=args.timeout,
+                metadata=meta,
+            )
     except Exception as exc:
         return fail("eval: %s: %s" % (type(exc).__name__, exc))
     ok = report.ok
@@ -998,6 +1012,9 @@ def main(argv: Optional[List[str]] = None) -> int:
                              help="retry count for failing fn calls")
     eval_parser.add_argument("--timeout", type=float, default=None,
                              help="per-call timeout in seconds")
+    eval_parser.add_argument("--concurrency", type=int, default=None,
+                             help="run cases in parallel (1 = sequential, >1 uses "
+                                  "evaluate_async; default from CONFIG['eval']['concurrency'])")
     eval_parser.add_argument("--baseline", default=None,
                              help="baseline report JSON (from --output) to diff against")
     eval_parser.add_argument("--fail-under", type=float, default=None,

@@ -69,6 +69,11 @@ time.
 
 ## Running evaluations
 
+`evaluate` runs cases one at a time — simple and order-deterministic. For
+large sets, declare parallelism instead: `evaluate_async(fn, cases,
+concurrency=N)` is bounded async-parallel and keeps input order; the CLI
+takes `--concurrency N`, defaulting to `CONFIG["eval"]["concurrency"]`.
+
 ### `evaluate`
 
 ```python
@@ -258,6 +263,7 @@ when the gate passes, 1 otherwise.
 | `--rubric TEXT\|FILE` | Inline rubric text or path to rubric file for `--judge llm` |
 | `--repeats N` | Repeat each case for reliability metrics (outputs JSON) |
 | `--retries N`, `--timeout SECS` | Per-call retries/timeout |
+| `--concurrency N` | Run cases in parallel (`>1` uses `evaluate_async`; default from `CONFIG["eval"]["concurrency"]`) |
 | `--baseline PATH` | Baseline `Report` JSON to diff against |
 | `--fail-under N` | Minimum pass rate required to exit 0 |
 | `--fail-on-regression` | Exit 1 if baseline diff has regressions |

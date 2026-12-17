@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.6 — eval concurrency
+
+- **Evals** — `circuitflow eval --concurrency N` runs cases through
+  `evaluate_async` instead of one at a time; the default is declared in
+  `CONFIG["eval"]["concurrency"]`. `evaluate_async(..., concurrency=N)`
+  remains the Python seam; input order is preserved.
+
 ## 1.0.5 — the ticket's journey
 
 - **Docs** — new concept page **The ticket's journey**: tickets as

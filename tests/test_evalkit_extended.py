@@ -335,6 +335,31 @@ def test_generate_review_promote_to_benchmark(tmp_path):
         assert path.read_text().strip()
 
 
+def test_cli_eval_concurrency_flag_and_config(tmp_path, capsys):
+    target = tmp_path / "classify.py"
+    target.write_text("def classify(text):\n    return 'urgent' if 'down' in text else 'normal'\n")
+    dataset = tmp_path / "cases.jsonl"
+    dataset.write_text("\n".join([
+        json.dumps({"name": "a", "input": "down", "expected": "urgent"}),
+        json.dumps({"name": "b", "input": "thanks", "expected": "normal"}),
+        json.dumps({"name": "c", "input": "down again", "expected": "urgent"}),
+    ]))
+
+    # Explicit --concurrency takes the parallel path; results stay correct.
+    assert main(["eval", str(target), "--entry", "classify", "--dataset", str(dataset),
+                 "--concurrency", "3"]) == 0
+    payload = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
+    assert payload["ok"] is True and payload["passed"] == 3
+
+    # CONFIG["eval"]["concurrency"] declares it without the flag.
+    cfg = tmp_path / "classify_cfg.py"
+    cfg.write_text("CONFIG = {'eval': {'concurrency': 2}}\n"
+                   "def classify(text):\n    return 'urgent' if 'down' in text else 'normal'\n")
+    assert main(["eval", str(cfg), "--entry", "classify", "--dataset", str(dataset)]) == 0
+    payload = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
+    assert payload["ok"] is True and payload["passed"] == 3
+
+
 def test_cli_generate_then_review_then_eval(tmp_path, capsys):
     target = tmp_path / "model.py"
     target.write_text(

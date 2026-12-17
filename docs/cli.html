@@ -220,6 +220,12 @@ flakes)</td>
 <td>Per-call retry count and timeout</td>
 </tr>
 <tr>
+<td><code>--concurrency N</code></td>
+<td>Run cases in parallel (<code>&gt;1</code> uses
+<code>evaluate_async</code>; default from
+<code>CONFIG["eval"]["concurrency"]</code>)</td>
+</tr>
+<tr>
 <td><code>--baseline PATH</code></td>
 <td>Baseline report JSON to diff against (fixed/regressed/deltas)</td>
 </tr>
