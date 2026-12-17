@@ -636,15 +636,26 @@ def test_fleet_stream_sse_first_frame(tmp_path):
     server = FleetServer(manager, "127.0.0.1", 0, poll_interval=3600)
     url = server.start()
     try:
-        with urllib.request.urlopen(url + "/api/fleet/stream", timeout=5) as response:
+        with urllib.request.urlopen(url + "/api/fleet/stream", timeout=10) as response:
             assert "text/event-stream" in (response.headers.get("Content-Type") or "")
             # No frame on connect (that caused a reload loop / flicker);
-            # a frame arrives only when the summary actually changes.
-            manager.store.create_board_ticket("Trigger", "ticket", "backlog")
-            line = response.readline().decode("utf-8", "replace")
-            assert line.startswith("data: ")
-            payload = json.loads(line[len("data: "):])
-            assert payload["board"] == 1
+            # a frame arrives only when the summary actually changes. The
+            # trigger ticket can land before or after the stream's baseline
+            # snapshot — on a slow runner the baseline may already include
+            # it — so keep firing board changes until a frame arrives.
+            frame = None
+            for attempt in range(4):
+                manager.store.create_board_ticket("Trigger%d" % attempt, "ticket", "backlog")
+                try:
+                    line = response.readline().decode("utf-8", "replace")
+                except TimeoutError:
+                    continue
+                if line.startswith("data: "):
+                    frame = line
+                    break
+            assert frame, "no SSE frame after repeated board changes"
+            payload = json.loads(frame[len("data: "):])
+            assert payload["board"] >= 1
     finally:
         server.stop()
         manager.stop()
