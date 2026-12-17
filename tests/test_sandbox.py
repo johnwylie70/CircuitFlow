@@ -120,17 +120,21 @@ def test_seatbelt_confines_writes(tmp_path):
 
 
 def test_bwrap_argv_and_platform_guard(tmp_path, monkeypatch):
+    import sys as _sys
     from circuitflow.sandbox import BubblewrapSandbox
 
     argv = BubblewrapSandbox(network=False).argv("make test", tmp_path)
     assert argv[:2] == ["bwrap", "--die-with-parent"]
     assert "--ro-bind" in argv and "--unshare-net" in argv
     assert any(":/" not in a and str(tmp_path) in a for a in argv)
+    # Force a non-Linux platform so the guard raises on any host.
+    monkeypatch.setattr(_sys, "platform", "darwin")
     with pytest.raises(CircuitFlowError, match="Linux only"):
         BubblewrapSandbox().run("echo hi", tmp_path, 5)
 
 
-def test_systemd_argv_and_platform_guard(tmp_path):
+def test_systemd_argv_and_platform_guard(tmp_path, monkeypatch):
+    import sys as _sys
     from circuitflow.sandbox import SystemdSandbox
 
     argv = SystemdSandbox(memory="512M", cpus=2).argv("make test", tmp_path)
@@ -139,6 +143,8 @@ def test_systemd_argv_and_platform_guard(tmp_path):
     assert "PrivateNetwork=yes" in argv
     assert "MemoryMax=512M" in argv and "CPUQuota=200%" in argv
     assert any(a.startswith("ReadWritePaths=") for a in argv)
+    # Force a non-Linux platform so the guard raises on any host.
+    monkeypatch.setattr(_sys, "platform", "darwin")
     with pytest.raises(CircuitFlowError, match="Linux only"):
         SystemdSandbox().run("echo hi", tmp_path, 5)
 
