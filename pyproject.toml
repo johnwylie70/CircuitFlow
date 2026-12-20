@@ -5,13 +5,13 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "circuitflow"
 version = "1.1.0"
-description = "A plain-Python workflow library and ready-made AI harness automation platform."
+description = "An agentic workflow library and a ready-made AI harness automation platform."
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "John Wylie" }]
-keywords = ["workflow", "automation", "agents", "langgraph", "flowchart", "canvas", "ai", "llm", "visualization"]
+keywords = ["workflow", "automation", "agents", "agentic", "ai-agents", "claude-code", "software-factory", "workflow-automation", "orchestration", "langgraph", "flowchart", "canvas", "ai", "llm", "visualization"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
@@ -21,6 +21,13 @@ classifiers = [
     "Topic :: Software Development :: Libraries :: Python Modules",
     "Topic :: Scientific/Engineering :: Visualization",
 ]
+
+[project.urls]
+Homepage = "https://www.circuitry.dev/docs/circuitflow"
+Documentation = "https://www.circuitry.dev/docs/circuitflow"
+Source = "https://github.com/johnwylie70/CircuitFlow"
+Issues = "https://github.com/johnwylie70/CircuitFlow/issues"
+Changelog = "https://github.com/johnwylie70/CircuitFlow/blob/main/CHANGELOG.md"
 
 [project.scripts]
 circuitflow = "circuitflow.__main__:main"

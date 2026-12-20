@@ -4,7 +4,7 @@
 [![CI](https://github.com/johnwylie70/CircuitFlow/actions/workflows/ci.yml/badge.svg)](https://github.com/johnwylie70/CircuitFlow/actions/workflows/ci.yml)
 [![MIT licence](https://img.shields.io/badge/licence-MIT-green)](https://github.com/johnwylie70/CircuitFlow/blob/main/LICENSE)
 
-**CircuitFlow** is a plain-Python workflow library and a **ready-made AI harness automation platform**.
+**CircuitFlow** is an agentic workflow library and a **ready-made AI harness automation platform** — plain Python functions you own, with no graph boilerplate.
 
 Start small with `@flow` and `@agent` functions in a single script, spin up a **deployable software factory** on your own machine to turn tickets into reviewed PRs, or scale to a multi-team fleet with shared boards, human approval gates, and centralized governance. Everything is **100% customizable Python** you own—and if you prefer visual design, **[Circuitry Studio](https://www.circuitry.dev)** edits and generates the exact same files two-way.
 
