@@ -48,6 +48,7 @@ def triage(ticket: dict) -> dict:
 | Streaming tokens / events | `@agent(on_token=...)`, `on_event` / NDJSON CLI events, SSE serving |
 | Retry / timeout policy | Per-call kwargs (`retries=`, `timeout=`) + `CONFIG` defaults ([In production](enterprise.md#reliability-kwargs)) |
 | Cron / scheduled trigger | `@schedule(...)` + `circuitflow schedule` ([Schedules & jobs](scheduling.md#schedule-runner)) |
+| Named queues / task queues / worker pools | Named `Queue` + `@worker` + `put`/sources/sinks, with leases, retries, priority, dedupe and dead-letter ([Queues & workers](queues.md)); plus the factory board (tickets) and simple `SqliteJobQueue` |
 | Webhook endpoint | `circuitflow.serve` (FastAPI, Flask, Django, Starlette, Lambda, stdlib) with `token=` / `auth=` |
 | Eval / test harness | `{"provider": "fake"}` + `circuitflow.evalkit.evaluate` ([In production](enterprise.md#testing-and-evaluating)) |
 | Logging & tracing | Run records + [Logging](logging.md) handlers + optional OpenTelemetry sink |
@@ -60,6 +61,7 @@ def triage(ticket: dict) -> dict:
 - **CrewAI / BeeAI:** Replace declarative crew/task lists with a `@flow` calling `@agent` functions in sequence. The sequence stays readable as plain Python.
 - **LlamaIndex Workflows:** Event handlers become direct function calls and branches. Use the [LlamaIndex bridge](dialects.md#llamaindex-workflows) if you want to run an existing event-driven workflow inside a factory lane.
 - **OpenAI Agents / ADK / Strands / MAF:** Agent objects map to `@agent` functions; handoffs are plain calls; guardrails and sessions plug in as decorators ([Agents](agents.md), [Safety](safety.md)).
+- **Temporal / Prefect / Celery / Inngest:** Keep the engine when you need replay determinism, backfills, or a managed broker. Named queues (`Queue` + `@worker`, with leases, retries and dead-letter) are the in-library model for offloading work without a broker ([Queues & workers](queues.md)); the factory board covers ticket-shaped work and `SqliteJobQueue` covers simple flow-run dispatch. Keep the engine for replay determinism, backfills, or a managed broker.
 
 ---
 

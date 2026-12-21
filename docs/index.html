@@ -87,6 +87,7 @@ aside.open ~ #tooclose{display:block}
 <a href="enterprise.html">In production</a>
 <a href="runs.html">Durable runs</a>
 <a href="scheduling.html">Schedules & jobs</a>
+<a href="queues.html">Queues & workers</a>
 <a href="serving.html">Serving APIs & workers</a>
 <a href="deploy.html">Deploying</a>
 <a href="logging.html">Logging</a>
@@ -403,8 +404,11 @@ model</a>, and <a href="enterprise.html#telemetry">telemetry</a></li>
 href="runs.html#human-approval-pauses">approval pauses</a>,
 <code>resume</code> and the <code>RunStore</code> protocol</li>
 <li><a href="scheduling.html">Schedules &amp; jobs</a> —
-<code>@schedule</code> timers and cron, <a
-href="scheduling.html#jobs-and-workers">queues and workers</a></li>
+<code>@schedule</code> timers and cron,
+<code>enqueue</code>/<code>worker</code></li>
+<li><a href="queues.html">Queues &amp; workers</a> — named queues,
+sources, worker flows (<code>@worker</code>), leases, retries,
+dead-letter and the worker loop</li>
 <li><a href="serving.html">Serving APIs &amp; workers</a> — six HTTP
 dialects, <a href="serving.html#serving-apis-and-auth">auth hooks</a>, <a
 href="serving.html#streaming">SSE streaming</a> and

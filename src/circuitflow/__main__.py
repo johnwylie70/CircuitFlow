@@ -75,6 +75,7 @@ def _inventory(module: Any) -> dict:
         ("__circuitflow_proc__", "proc"),
         ("__circuitflow_schedule__", "schedule"),
         ("__circuitflow_store__", "store"),
+        ("__circuitflow_worker__", "worker"),
     )
     from .factory import Factory
 
@@ -409,6 +410,31 @@ _BUNDLE_TEMPLATES = {
         "to /webhook. Local testing and tiny hosts.\n",
     ),
 }
+
+
+def _cmd_queue(args) -> int:
+    from .queues import run_workers
+
+    if getattr(args, "queue_db", None):
+        os.environ["CIRCUITFLOW_QUEUE_DB"] = args.queue_db
+    module = _load(args.file)
+    db_path = _record_db_path(args)
+    store = _open_store(db_path) if db_path else None
+
+    def on_event(event: dict) -> None:
+        print(json.dumps(event, default=str), flush=True)
+
+    try:
+        summary = run_workers(module, once=bool(args.once),
+                              interval=float(args.interval),
+                              run_store=store, on_event=on_event,
+                              only=getattr(args, "queue", None) or None,
+                              lanes=getattr(args, "lanes", None))
+        print(json.dumps(summary, default=str), flush=True)
+    finally:
+        if store is not None:
+            store.close()
+    return 0
 
 
 def _cmd_bundle(args) -> int:
@@ -1076,6 +1102,23 @@ def main(argv: Optional[List[str]] = None) -> int:
     worker_parser.add_argument("--record-db", default=None,
                                  help="run-record sqlite path (same default as run)")
 
+    queue_parser = sub.add_parser("queue", help="run @worker functions on a module's named queues")
+    queue_parser.add_argument("file")
+    queue_parser.add_argument("--once", action="store_true",
+                              help="poll sources and drain claimable items, then exit")
+    queue_parser.add_argument("--interval", type=float, default=1.0,
+                              help="poll interval seconds (loop mode)")
+    queue_parser.add_argument("--queue", action="append", default=None,
+                              help="only run workers for this queue (repeatable)")
+    queue_parser.add_argument("--lanes", type=int, default=None,
+                              help="override every worker's lanes (threads)")
+    queue_parser.add_argument("--queue-db", default=None,
+                              help="sqlite queue db path (default: .circuitflow/queues.db)")
+    queue_parser.add_argument("--no-record", action="store_true",
+                              help="do not record worker runs")
+    queue_parser.add_argument("--record-db", default=None,
+                              help="run-record sqlite path (same default as run)")
+
     bundle_parser = sub.add_parser("bundle", help="write a runnable deploy directory for a flow file")
     bundle_parser.add_argument("file")
     bundle_parser.add_argument("--target", default="fastapi",
@@ -1197,6 +1240,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         return _cmd_enqueue(args)
     if args.command == "worker":
         return _cmd_worker(args)
+    if args.command == "queue":
+        return _cmd_queue(args)
     if args.command == "bundle":
         return _cmd_bundle(args)
     if args.command in ("login", "logout", "token", "whoami", "machine", "deploy", "factory", "open", "secrets", "usage"):

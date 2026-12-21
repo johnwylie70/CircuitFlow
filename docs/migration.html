@@ -87,6 +87,7 @@ aside.open ~ #tooclose{display:block}
 <a href="enterprise.html">In production</a>
 <a href="runs.html">Durable runs</a>
 <a href="scheduling.html">Schedules & jobs</a>
+<a href="queues.html">Queues & workers</a>
 <a href="serving.html">Serving APIs & workers</a>
 <a href="deploy.html">Deploying</a>
 <a href="logging.html">Logging</a>
@@ -215,6 +216,13 @@ href="enterprise.html#reliability-kwargs">In production</a>)</td>
 href="scheduling.html#schedule-runner">Schedules &amp; jobs</a>)</td>
 </tr>
 <tr>
+<td>Named queues / task queues / worker pools</td>
+<td>Named <code>Queue</code> + <code>@worker</code> +
+<code>put</code>/sources/sinks, with leases, retries, priority, dedupe
+and dead-letter (<a href="queues.html">Queues &amp; workers</a>); plus the
+factory board (tickets) and simple <code>SqliteJobQueue</code></td>
+</tr>
+<tr>
 <td>Webhook endpoint</td>
 <td><code>circuitflow.serve</code> (FastAPI, Flask, Django, Starlette,
 Lambda, stdlib) with <code>token=</code> / <code>auth=</code></td>
@@ -252,6 +260,14 @@ lane.</li>
 map to <code>@agent</code> functions; handoffs are plain calls;
 guardrails and sessions plug in as decorators (<a
 href="agents.html">Agents</a>, <a href="safety.html">Safety</a>).</li>
+<li><strong>Temporal / Prefect / Celery / Inngest:</strong> Keep the
+engine when you need replay determinism, backfills, or a managed broker.
+Named queues (<code>Queue</code> + <code>@worker</code>, with leases,
+retries and dead-letter) are the in-library model for offloading work
+without a broker (<a href="queues.html">Queues &amp; workers</a>); the
+factory board covers ticket-shaped work and <code>SqliteJobQueue</code>
+covers simple flow-run dispatch. Keep the engine for replay determinism,
+backfills, or a managed broker.</li>
 </ul>
 <hr />
 <h2 id="intentional-non-equivalents">Intentional non-equivalents</h2>

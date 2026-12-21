@@ -3,7 +3,9 @@
 Two ways to give work a clock and a queue, both recorded in the same
 durable run records — see [Durable runs](runs.md). Timers fire functions
 (`@schedule`); queues hand work to workers when you would rather offload
-it than answer inline.
+it than answer inline. Named queues with workers, leases and retries live on
+[Queues & workers](queues.md); this page covers timers and the simpler job
+queue. The factory's ticket board is its own queue — see [The board](board.md).
 
 ## Schedule runner
 
@@ -57,6 +59,40 @@ circuitflow worker --once     # one job, then exit (CI/cron)
 
 In library code that is `circuitflow.jobs.SqliteJobQueue` (`enqueue`/
 `claim`/`complete`/`fail`) and `process_one(queue, loader, run_store=store)`.
+
+This is the **current small queue**: one FIFO table with atomic claims and
+`done`/`failed` stamps. It has no claim lease or automatic recovery for a
+crashed worker, no retry/backoff/dead-letter policy, and no named queues.
+The factory's board is a separate ticket queue with its own states and gate
+— see [The board](board.md).
+
+## Named queues
+
+Durable named queues — multiple queues per program, sources, worker flows,
+leases/heartbeats, retries/backoff, priority/delay/dedupe, dead-letter hooks
+and a worker runner — have their own page: **[Queues & workers](queues.md)**.
+
+```python
+from circuitflow import flow, worker, Queue
+
+inbox = Queue("invoices", backend="sqlite", retries=3, lease_seconds=300)
+
+
+@worker(queue="invoices", lanes=4)
+@flow
+def handle_invoice(item: dict) -> dict:
+    ...
+
+
+inbox.put({"id": 7}, key="invoice:7")
+```
+
+```bash
+circuitflow queue jobs.py --once     # poll sources, drain claimable items
+```
+
+The factory board remains the factory's opinionated ticket queue; named
+queues do not change a factory ([The board](board.md)).
 
 ## The shape a small ops bot takes
 

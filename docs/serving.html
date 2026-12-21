@@ -87,6 +87,7 @@ aside.open ~ #tooclose{display:block}
 <a href="enterprise.html">In production</a>
 <a href="runs.html">Durable runs</a>
 <a href="scheduling.html">Schedules & jobs</a>
+<a href="queues.html">Queues & workers</a>
 <a href="serving.html" class="on" aria-current="page">Serving APIs & workers</a>
 <a href="deploy.html">Deploying</a>
 <a href="logging.html">Logging</a>
@@ -169,12 +170,26 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="
 <code>stdlib</code>. The bundle refuses a non-empty output directory
 unless <code>--force</code> is passed; your files are never overwritten
 silently.</p>
+<h2 id="queues">Queues</h2>
+<p>An API route is a natural intake seam for long-running work: the
+request enqueues an item and answers <code>202</code> with an item id,
+while a worker flow claims and runs it — the named-queue model (sources
+→ queue → worker) described on <a href="queues.html">Queues &amp;
+workers</a>. The flow file stays plain Python either way.
+<code>queue_route(inbox)</code> from <code>circuitflow.serve</code>
+builds that route for any serve dialect:</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.serve <span class="im">import</span> build_app, queue_route</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>app <span class="op">=</span> build_app({<span class="st">&quot;/invoices&quot;</span>: queue_route(inbox)})   <span class="co"># 202 {&quot;id&quot;, &quot;queue&quot;, &quot;status&quot;: &quot;queued&quot;}</span></span></code></pre></div>
 <h2 id="where-to-go-next">Where to go next</h2>
 <ul>
 <li><a href="deploy.html">Deploying</a> — machines, AWS, GCP, Azure and
 Kubernetes</li>
-<li><a href="scheduling.html">Schedules &amp; jobs</a> — handing work to
+<li><a href="queues.html">Queues &amp; workers</a> — handing work to
 workers</li>
+<li><a href="scheduling.html">Schedules &amp; jobs</a> — timers and the
+simple job queue</li>
 <li><a href="nodes.html">Node functions</a> — <code>http</code>,
 <code>serve</code> and the rest behind workflow nodes</li>
 </ul>

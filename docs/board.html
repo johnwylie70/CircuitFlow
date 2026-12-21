@@ -87,6 +87,7 @@ aside.open ~ #tooclose{display:block}
 <a href="enterprise.html">In production</a>
 <a href="runs.html">Durable runs</a>
 <a href="scheduling.html">Schedules & jobs</a>
+<a href="queues.html">Queues & workers</a>
 <a href="serving.html">Serving APIs & workers</a>
 <a href="deploy.html">Deploying</a>
 <a href="logging.html">Logging</a>
@@ -110,11 +111,16 @@ aside.open ~ #tooclose{display:block}
 <h1 id="the-board-how-a-ticket-moves">The board: how a ticket moves</h1>
 <p>The board is where work is picked, watched and disposed of. The plant
 claims only from <strong>Queued</strong>; everything else is the human’s
-curation surface and the trail of what happened. For tickets that cross
-factories and the Fleet Manager — peers, send-backs with comments,
-sign-off — see <a href="journey.html">The ticket’s journey</a>. The same
-operations are plain functions over any board object — the served
-board’s UI and your code drive one API (full table under <a
+curation surface and the trail of what happened. <strong>The board is
+the factory’s ticket queue</strong> — lanes, specs, acceptance and the
+gate. General-purpose named queues for non-factory pipelines (sources →
+queue → worker, usable from plain workflows and API-backed flows) are a
+separate primitive — see <a href="queues.html">Queues &amp; workers</a>;
+they do not change the factory. For tickets that cross factories and the
+Fleet Manager — peers, send-backs with comments, sign-off — see <a
+href="journey.html">The ticket’s journey</a>. The same operations are
+plain functions over any board object — the served board’s UI and your
+code drive one API (full table under <a
 href="#the-board-api-crud-and-move">The board API</a>):</p>
 <div class="sourceCode" id="cb1"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> create_ticket, list_tickets, move_ticket</span>

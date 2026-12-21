@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Queues & workers — CircuitFlow docs</title>
+<link rel="icon" href="assets/logo-white.png">
+<style>
+*{box-sizing:border-box} html,body{height:100%}
+html{background:#0c0c0e;overscroll-behavior-y:none}
+body{margin:0;font-family:system-ui,sans-serif;background:#0c0c0e;color:#d4d4d8;overscroll-behavior-y:none}
+aside{width:264px;border-right:1px solid #27272a;background:#101012;position:fixed;left:0;top:0;bottom:0;overflow-y:auto;padding:1rem .75rem;z-index:10}
+.brand{display:flex;align-items:center;gap:6px;margin:.25rem .5rem 1rem;text-decoration:none}
+.brand img{border-radius:4px}
+.wordmark{font-weight:700;font-size:18px;line-height:28px;background:linear-gradient(90deg,#06b6d4,#c084fc);-webkit-background-clip:text;background-clip:text;color:transparent}
+nav h3{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#71717a;margin:1rem .5rem .35rem}
+nav a{display:block;padding:.35rem .5rem;border-radius:6px;color:#a1a1aa;text-decoration:none;font-size:13px}
+nav a:hover{background:#27272a;color:#e4e4e7}
+nav a.on{background:rgba(144,170,228,.15);color:#90AAE4;font-weight:500}
+main{margin-left:264px;padding:2rem 2.5rem;max-width:1164px}
+main h1{font-size:1.7rem;color:#f4f4f5} main h2{color:#f4f4f5;border-bottom:1px solid #27272a;padding-bottom:.35rem;margin-top:2.2rem}
+main h3{color:#e4e4e7} main a{color:#90AAE4} main p,main li{line-height:1.65;color:#c8c8cc}
+main code{background:#27272a;border-radius:4px;padding:.1rem .35rem;font-size:.86em;color:#e4e4e7}
+main pre{background:#141416;border:1px solid #27272a;border-radius:8px;padding:1rem;overflow-x:auto}
+main pre code{background:none;padding:0;color:#e6edf3}
+.sourceCode .kw,.sourceCode .cf,.sourceCode .im{color:#ff7b72;font-weight:600}
+.sourceCode .st{color:#a5d6ff}
+.sourceCode .co{color:#8b949e;font-style:italic}
+.sourceCode .dv,.sourceCode .op,.sourceCode .on{color:#79c0ff}
+.sourceCode .at,.sourceCode .bu{color:#ffa657}
+.sourceCode .fu{color:#d2a8ff}
+.sourceCode .va{color:#e6edf3}
+.sourceCode .cn{color:#ffa657}
+.sourceCode .er{color:#ff7b72}
+main table{border-collapse:collapse;width:100%;margin:1rem 0}
+main th,main td{border:1px solid #27272a;padding:.45rem .7rem;text-align:left;font-size:.92em}
+main th{background:#18181b;color:#f4f4f5}
+main img{max-width:100%;border-radius:8px;border:1px solid #27272a}
+main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;color:#a1a1aa}
+#tocbar{display:none}
+#tocbtn{display:none;width:2.75rem;height:2.75rem;border-radius:9999px;border:0;background:#2563eb;color:#fff;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.5);font-size:1.2rem}
+#tooclose{display:none;position:fixed;top:.5rem;right:.75rem;z-index:30;border:0;background:none;color:#a1a1aa;font-size:1.25rem;cursor:pointer;padding:.5rem}
+#tocbackdrop{display:none;position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.5);backdrop-filter:blur(4px)}
+aside.open ~ #tocbackdrop{display:block}
+aside.open ~ #tooclose{display:block}
+@media (max-width:760px){aside{width:20rem;transform:translateX(-100%);transition:transform .2s ease}aside.open{transform:translateX(0);box-shadow:0 0 40px rgba(0,0,0,.6)}main{margin-left:0;padding:1.25rem}#tocbar{display:block;padding:0.5rem 0.75rem 0}#tocbtn{display:inline-flex}}
+</style>
+</head>
+<body>
+<aside>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<nav>
+<a href="index.html">Docs home</a>
+<h3>Getting started</h3>
+<a href="tutorial.html">Tutorial: getting started</a>
+<a href="examples.html">Examples</a>
+<a href="agent-lifecycle.html">Taking an agent to production</a>
+<h3>Software factory</h3>
+<a href="factory.html">Factory</a>
+<a href="board.html">The board</a>
+<a href="journey.html">The ticket's journey</a>
+<a href="recipes.html">Recipes</a>
+<a href="issues.html">Jira and GitHub issues</a>
+<a href="fleet-design.html">Fleet design & SDLC</a>
+<a href="fleet.html">Fleet Manager</a>
+<h3>Agents and workflows</h3>
+<a href="agents.html">Agents</a>
+<a href="harness.html">Harness</a>
+<a href="voice.html">Voice</a>
+<a href="flows.html">Flows</a>
+<a href="dialects.html">Framework dialects</a>
+<a href="procedures.html">Procedures</a>
+<a href="nodes.html">Node functions</a>
+<h3>Models and knowledge</h3>
+<a href="models.html">Models</a>
+<a href="knowledge.html">Knowledge</a>
+<h3>Evaluation and observability</h3>
+<a href="evaluating-agents.html">Evaluating your agent</a>
+<a href="judges.html">Judges</a>
+<a href="evals.html">Evals</a>
+<a href="checking-agent-safety.html">Checking your agent is safe</a>
+<a href="safety-evals.html">Safety Evals</a>
+<a href="monitoring-agents.html">Monitoring your first agent</a>
+<a href="observability.html">Observability</a>
+<a href="integrations.html">Integrations</a>
+<h3>In production</h3>
+<a href="enterprise.html">In production</a>
+<a href="runs.html">Durable runs</a>
+<a href="scheduling.html">Schedules & jobs</a>
+<a href="queues.html" class="on" aria-current="page">Queues & workers</a>
+<a href="serving.html">Serving APIs & workers</a>
+<a href="deploy.html">Deploying</a>
+<a href="logging.html">Logging</a>
+<a href="debugging.html">Debugging</a>
+<h3>Safety and governance</h3>
+<a href="guardrails.html">Guardrails</a>
+<a href="safety.html">Safety and governance</a>
+<a href="sandbox.html">Sandboxing</a>
+<h3>Reference</h3>
+<a href="api.html">API Reference</a>
+<a href="api-core.html">Core API</a>
+<a href="api-models.html">Models API</a>
+<a href="api-evals.html">Evals API</a>
+<a href="api-runtime.html">Runtime API</a>
+<a href="cli.html">CLI reference</a>
+<a href="migration.html">Coming from other frameworks</a>
+</nav>
+</aside>
+<div id="tocbar"><button id="tocbtn" aria-label="Table of contents" onclick="document.querySelector('aside').classList.toggle('open')">&#9776;</button></div>
+<main>
+<h1 id="queues-workers">Queues &amp; workers</h1>
+<p>A queue is a durable boundary <strong>between runs</strong>:
+producers put items in, worker flows claim one item at a time, and
+people can inspect, pause and retry the queue. It is deliberately not a
+step inside a flow — a worker is a plain <code>@flow</code> function
+that receives one item as its input.</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> flow, worker, Queue</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>inbox <span class="op">=</span> Queue(<span class="st">&quot;invoices&quot;</span>, backend<span class="op">=</span><span class="st">&quot;sqlite&quot;</span>, retries<span class="op">=</span><span class="dv">3</span>, lease_seconds<span class="op">=</span><span class="dv">300</span>)</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="at">@worker</span>(queue<span class="op">=</span><span class="st">&quot;invoices&quot;</span>, lanes<span class="op">=</span><span class="dv">4</span>)</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="at">@flow</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> handle_invoice(item: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">&quot;id&quot;</span>: item[<span class="st">&quot;id&quot;</span>], <span class="st">&quot;status&quot;</span>: <span class="st">&quot;paid&quot;</span>}</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>inbox.put({<span class="st">&quot;id&quot;</span>: <span class="dv">7</span>, <span class="st">&quot;total&quot;</span>: <span class="fl">42.0</span>}, key<span class="op">=</span><span class="st">&quot;invoice:7&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> queue billing.py <span class="at">--once</span>     <span class="co"># poll sources, drain claimable items</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> queue billing.py            <span class="co"># worker loop (Ctrl-C stops)</span></span></code></pre></div>
+<p>The library is stdlib-only by default; queues live behind a backend
+protocol (memory, sqlite, Postgres, or any object with the same
+methods). The same <code>Queue</code> declaration runs inside Circuitry
+(where the Queue node compiles to this Python) and standalone.</p>
+<h2 id="declaring-a-queue">Declaring a queue</h2>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>Queue(</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    name,</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    <span class="op">*</span>,</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    backend<span class="op">=</span><span class="va">None</span>,          <span class="co"># &quot;memory&quot; | &quot;sqlite&quot; | &quot;postgres&quot; | backend object</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    path<span class="op">=</span><span class="va">None</span>,             <span class="co"># sqlite file; default .circuitflow/queues.db (or CIRCUITFLOW_QUEUE_DB)</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    dsn<span class="op">=</span><span class="va">None</span>,              <span class="co"># postgres URL (or CIRCUITFLOW_QUEUE_DSN / DATABASE_URL)</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    retries<span class="op">=</span><span class="dv">0</span>,             <span class="co"># retries after the first attempt (total attempts = retries + 1)</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    lease_seconds<span class="op">=</span><span class="fl">300.0</span>,   <span class="co"># how long a claim stays valid before the reaper returns it</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    backoff_seconds<span class="op">=</span><span class="fl">1.0</span>,   <span class="co"># first retry delay; doubles per attempt, capped at max_backoff</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>    max_backoff<span class="op">=</span><span class="fl">300.0</span>,</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>    priority<span class="op">=</span><span class="dv">0</span>,            <span class="co"># default priority; higher is claimed first</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>    concurrency<span class="op">=</span><span class="va">None</span>,      <span class="co"># max simultaneously leased items</span></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>    rate_limit<span class="op">=</span><span class="va">None</span>,       <span class="co"># max claims per rolling 60 seconds</span></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>    sources<span class="op">=</span><span class="va">None</span>,          <span class="co"># single-provider intake adapters (see Sources)</span></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>    on_fail<span class="op">=</span><span class="va">None</span>,          <span class="co"># callable or message/database/http sink (see Dead-letter)</span></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<p><code>backend=None</code> resolves from
+<code>CIRCUITFLOW_QUEUE_BACKEND</code> (default <code>sqlite</code>).
+Named queues are independent: <code>Queue("invoices", …)</code> and
+<code>Queue("emails", …)</code> can share a backend file but never see
+each other’s items. Optional <code>[postgres]</code> extra installs
+<code>psycopg</code> for the shared Postgres backend.</p>
+<h2 id="producing">Producing</h2>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>item_id <span class="op">=</span> inbox.put(</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    {<span class="st">&quot;id&quot;</span>: <span class="dv">7</span>, <span class="st">&quot;total&quot;</span>: <span class="fl">42.0</span>},</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    key<span class="op">=</span><span class="st">&quot;invoice:7&quot;</span>,     <span class="co"># idempotency key: repeats return the existing item id</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    priority<span class="op">=</span><span class="dv">5</span>,          <span class="co"># optional per-item priority (higher first)</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    delay<span class="op">=</span><span class="dv">60</span>,            <span class="co"># optional seconds before the item becomes claimable</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<p>Items are dicts. <code>key</code> dedupes repeated puts across the
+queue: a second put with the same key returns the existing item’s id and
+creates no new row. <code>delay</code> is a claim delay, not a sleep
+loop: the row waits in <code>queued</code> until its
+<code>availableAt</code> passes.</p>
+<h2 id="consuming-worker-and-the-queue-loop">Consuming:
+<code>@worker</code> and the queue loop</h2>
+<p>Mark a function as a worker with
+<code>@worker(queue="…", lanes=N)</code>; stack it over
+<code>@flow</code>. The body receives the item payload as its input and
+returns the result stored on the item. <code>lanes</code> sets how many
+worker lanes share the queue when the loop runs (default 1);
+<code>lease_seconds</code> can be overridden per worker.</p>
+<p>Run workers in code:</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.queues <span class="im">import</span> run_workers, process_one</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>summary <span class="op">=</span> run_workers(module, once<span class="op">=</span><span class="va">True</span>)   <span class="co"># poll sources, drain claimable items, exit</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>run_workers(module)                        <span class="co"># loop until Ctrl-C</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>done <span class="op">=</span> process_one(queue, handle_invoice)  <span class="co"># claim one item, run, stamp done/failed</span></span></code></pre></div>
+<p><code>run_workers</code> finds <code>@worker</code> functions on a
+module (or iterable), reuses the <code>Queue</code> objects declared
+there by name (defaulting to a <code>Queue(name)</code> when no
+declaration exists), runs <strong>each worker lane</strong> in a thread,
+reaps expired leases, and polls sources. <code>once=True</code> returns
+a summary:</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>{<span class="st">&quot;processed&quot;</span>: <span class="dv">2</span>, <span class="st">&quot;done&quot;</span>: <span class="dv">2</span>, <span class="st">&quot;failed&quot;</span>: <span class="dv">0</span>, <span class="st">&quot;dead&quot;</span>: <span class="dv">0</span>,</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a> <span class="st">&quot;queues&quot;</span>: {<span class="st">&quot;invoices&quot;</span>: {<span class="st">&quot;done&quot;</span>: <span class="dv">2</span>, <span class="st">&quot;failed&quot;</span>: <span class="dv">0</span>, <span class="st">&quot;dead&quot;</span>: <span class="dv">0</span>, <span class="st">&quot;sources&quot;</span>: <span class="dv">1</span>}}}</span></code></pre></div>
+<p>From the CLI, <code>circuitflow queue FILE</code> runs the same loop
+(<code>--once</code>, <code>--interval</code>, <code>--queue</code>,
+<code>--lanes</code>, <code>--queue-db</code>, <code>--record-db</code>
+/ <code>--no-record</code>). <code>--queue NAME</code> restricts the run
+to one queue (repeatable); <code>--lanes N</code> overrides every
+worker’s declared lane count. Worker runs are recorded like any other
+run when a run store is opened.</p>
+<h3 id="leases-heartbeats-and-recovery">Leases, heartbeats and
+recovery</h3>
+<p><code>claim()</code> atomically leases the next due item
+(<code>priority</code> high → low, then <code>availableAt</code>, then
+insertion order) for <code>lease_seconds</code>. While
+<code>process_one</code> runs the handler it renews the lease every
+third of the lease length in a daemon heartbeat thread, so long work is
+not mistaken for a dead worker. A crashed worker’s lease expires;
+<code>reap()</code> (called by the worker loop) returns it to
+<code>failed</code> for retry, or moves it to <code>dead</code> after
+the retry budget. Claims are safe across threads and processes on the
+same sqlite file (<code>BEGIN IMMEDIATE</code>) and on Postgres
+(<code>FOR UPDATE SKIP LOCKED</code>).</p>
+<p>Manual methods on a queue:</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Method</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>claim(worker_id=…, lease_seconds=…)</code></td>
+<td>Lease the next due item; returns its envelope (or
+<code>None</code>).</td>
+</tr>
+<tr>
+<td><code>heartbeat(item_id, worker_id=…, lease_seconds=…)</code></td>
+<td>Extend a held lease.</td>
+</tr>
+<tr>
+<td><code>complete(item_id, result=…, worker_id=…)</code></td>
+<td>Mark the item <code>done</code> and store its result.</td>
+</tr>
+<tr>
+<td><code>fail(item_id, error=…, worker_id=…)</code></td>
+<td>Retry with backoff or dead-letter (<code>on_fail</code> fires once
+on <code>dead</code>).</td>
+</tr>
+<tr>
+<td><code>reap(now=…)</code></td>
+<td>Return expired leases to the queue (or dead-letter them).</td>
+</tr>
+<tr>
+<td><code>retry(item_id)</code></td>
+<td>Requeue a dead/failed/done item with a fresh attempt budget.</td>
+</tr>
+<tr>
+<td><code>get(item_id)</code> / <code>list(state=…, limit=…)</code> /
+<code>stats()</code></td>
+<td>Inspect items and counts by state.</td>
+</tr>
+<tr>
+<td><code>pause()</code> / <code>resume()</code> /
+<code>paused()</code></td>
+<td>Stop or resume claiming (items stay put).</td>
+</tr>
+<tr>
+<td><code>close()</code></td>
+<td>Close the backend connection (sqlite/Postgres).</td>
+</tr>
+</tbody>
+</table>
+<p>Item states: <code>queued</code> → <code>leased</code> →
+<code>done</code>; failures move to <code>failed</code> (waiting for
+backoff, then claimable again) until attempts exceed
+<code>retries</code>, then <code>dead</code>. <code>concurrency</code>
+and <code>rate_limit</code> are checked at claim time;
+<code>pause</code> holds claims until resumed.</p>
+<h2 id="sources">Sources</h2>
+<p>A source is a <strong>single-provider intake adapter</strong>
+attached to the queue. The queue runner polls it with
+<code>poll_sources()</code>, respecting each source’s <code>every</code>
+seconds (state is stored in the queue meta, so restarts do not poll
+faster than declared). <code>run_workers</code> polls sources in loop
+mode and once on <code>--once</code>; you can also call
+<code>inbox.poll_sources()</code> yourself. Anything that needs several
+steps before enqueueing belongs in a feeder flow that calls
+<code>inbox.put()</code>.</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>inbox <span class="op">=</span> Queue(</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;invoices&quot;</span>,</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    backend<span class="op">=</span><span class="st">&quot;sqlite&quot;</span>,</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    sources<span class="op">=</span>[</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>        {<span class="st">&quot;kind&quot;</span>: <span class="st">&quot;database&quot;</span>, <span class="st">&quot;label&quot;</span>: <span class="st">&quot;Unpaid invoices&quot;</span>, <span class="st">&quot;backend&quot;</span>: <span class="st">&quot;sqlite&quot;</span>,</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>         <span class="st">&quot;file&quot;</span>: <span class="st">&quot;billing.db&quot;</span>,</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>         <span class="st">&quot;sql&quot;</span>: <span class="st">&quot;select id, total from invoices where state = &#39;new&#39;&quot;</span>, <span class="st">&quot;every&quot;</span>: <span class="dv">60</span>,</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>         <span class="st">&quot;key&quot;</span>: <span class="st">&quot;invoice:</span><span class="sc">{id}</span><span class="st">&quot;</span>},              <span class="co"># optional dedupe key template per row</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>        {<span class="st">&quot;kind&quot;</span>: <span class="st">&quot;start&quot;</span>, <span class="st">&quot;label&quot;</span>: <span class="st">&quot;Every minute&quot;</span>, <span class="st">&quot;nodeType&quot;</span>: <span class="st">&quot;schedule&quot;</span>,</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>         <span class="st">&quot;every&quot;</span>: <span class="dv">60</span>, <span class="st">&quot;payload&quot;</span>: {<span class="st">&quot;tick&quot;</span>: <span class="va">True</span>}},</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>    ],</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>    on_fail<span class="op">=</span>{<span class="st">&quot;kind&quot;</span>: <span class="st">&quot;message&quot;</span>, <span class="st">&quot;label&quot;</span>: <span class="st">&quot;Ops alerts&quot;</span>,</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>             <span class="st">&quot;channel&quot;</span>: <span class="st">&quot;slack&quot;</span>, <span class="st">&quot;webhookUrl&quot;</span>: <span class="st">&quot;</span><span class="sc">{{</span><span class="st">env.OPS_SLACK_WEBHOOK</span><span class="sc">}}</span><span class="st">&quot;</span>},</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Source <code>kind</code></th>
+<th>Fields</th>
+<th>Behaviour</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>database</code></td>
+<td><code>backend</code> (or <code>engine</code>), <code>sql</code>,
+<code>params</code>, <code>file</code>/<code>sqliteFile</code>,
+<code>dsn</code>, <code>every</code>, optional <code>key</code> template
+or <code>key_field</code></td>
+<td>Queries rows and puts each row as an item.</td>
+</tr>
+<tr>
+<td><code>start</code> (<code>nodeType: "schedule"</code>)</td>
+<td><code>every</code> or <code>cron</code>/<code>daily</code>, optional
+<code>payload</code></td>
+<td>Puts the payload on each runtime tick.</td>
+</tr>
+<tr>
+<td><code>start</code> (<code>nodeType: "webhook"</code>)</td>
+<td>—</td>
+<td>Not polled: mount <code>circuitflow.serve.queue_route(inbox)</code>
+on a route, or call <code>inbox.put(request)</code> from your own HTTP
+handler.</td>
+</tr>
+</tbody>
+</table>
+<p><code>{{env.NAME}}</code> references in adapter/sink descriptors
+resolve from the environment. A failing source is reported in
+<code>poll_sources()</code>’s results and logged; it never stops the
+queue.</p>
+<p>For a webhook source, mount a queue route on any
+<code>circuitflow.serve</code> dialect instead of polling:</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.serve <span class="im">import</span> build_app, queue_route</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>app <span class="op">=</span> build_app({<span class="st">&quot;/invoices&quot;</span>: queue_route(inbox)})   <span class="co"># POST -&gt; 202 {&quot;id&quot;, &quot;queue&quot;, &quot;status&quot;}</span></span></code></pre></div>
+<p><code>queue_route(queue, key=None, priority=None, delay=None)</code>
+enqueues the POSTed JSON object as the item and answers <code>202</code>
+with its id, so the request returns before any worker runs. It works
+with every serve dialect (FastAPI, Flask, Django, Starlette, Lambda,
+stdlib) and honours their <code>token=</code> / <code>auth=</code>
+gates.</p>
+<h2 id="dead-letter-hook-on_fail">Dead-letter hook
+(<code>on_fail</code>)</h2>
+<p>When an item dies (<code>attempts &gt; retries</code>),
+<code>on_fail</code> fires once with the item envelope (<code>id</code>,
+<code>queue</code>, <code>item</code>, <code>error</code>,
+<code>attempts</code>, state, times). It can be a callable or a
+descriptor using the existing node configs:</p>
+<ul>
+<li><code>{"kind": "message", "label": "Ops alerts", "channel": "slack", "webhookUrl": "{{env.OPS_SLACK_WEBHOOK}}"}</code>
+— <code>notify.send</code>;</li>
+<li><code>{"kind": "database", …}</code> — <code>database.execute</code>
+(same fields as the database source);</li>
+<li><code>{"kind": "http"|"plugin"|"action", "url": …, "method": …, "body": …}</code>
+— <code>http.post</code>;</li>
+<li>a callable (<code>on_fail=envelope -&gt; None</code>) for anything
+else.</li>
+</ul>
+<p>A hook failure is logged and never loses the dead-letter state.</p>
+<h2 id="feeder-flows-queue.put-inside-a-flow">Feeder flows:
+<code>queue.put</code> inside a flow</h2>
+<p>A flow can hand work off with <code>inbox.put(...)</code>; this is
+the explicit form for multi-step intake and the feeder side of a queue
+boundary:</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="at">@flow</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> watch_invoices(<span class="bu">input</span>: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    rows <span class="op">=</span> database.query(<span class="st">&quot;select id, payload from invoices where state = &#39;new&#39;&quot;</span>)</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> row <span class="kw">in</span> rows:</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>        inbox.put(row, key<span class="op">=</span><span class="st">&quot;invoice:</span><span class="sc">%s</span><span class="st">&quot;</span> <span class="op">%</span> row[<span class="st">&quot;id&quot;</span>])</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">&quot;queued&quot;</span>: <span class="bu">len</span>(rows)}</span></code></pre></div>
+<h2 id="circuitry-canvas">Circuitry canvas</h2>
+<p>In Circuitry Studio the same model is a thin <strong>Queue</strong>
+node with reference wires:</p>
+<ul>
+<li>existing <strong>source</strong> nodes attach to the queue — written
+into <code>sources=[…]</code> with the node type as <code>kind</code>
+and its display name as <code>label</code>. Built-in poll adapters cover
+a database query and a schedule Start; a webhook Start enqueues through
+<code>circuitflow.serve.queue_route(inbox)</code>. Other integrations
+use a feeder flow (<code>Send to queue</code>) or a custom adapter
+descriptor; the writer warns when a source node has no built-in
+adapter;</li>
+<li>the queue attaches to a worker flow’s Start — written as
+<code>@worker(queue=…, lanes=…)</code> above <code>@flow</code>;</li>
+<li>a queue-level failure sink attaches to the queue for
+<code>on_fail={…}</code>;</li>
+<li>Slack/DB/API nodes after the worker’s work stay ordinary data-flow
+steps;</li>
+<li>a feeder flow drops a <strong>Send to queue</strong> step, written
+as <code>inbox.put(...)</code>.</li>
+</ul>
+<p>Readers rebuild those side nodes by label on open, so code and canvas
+stay two views of the same file. Selecting the <strong>Queue</strong>
+node edits the declaration fields (name, backend, retries, lease,
+backoff, priority, concurrency, rate limit, path/DSN); selecting a
+reference wire shows its role and edits the worker lane count for
+<code>@worker</code>. A queue is never a queue-in-the-middle node. Item
+inspection, pause/resume and retries use the queue object
+(<code>stats()</code>, <code>list()</code>, <code>pause()</code>,
+<code>retry()</code>) or the <code>circuitflow queue FILE</code>
+runner.</p>
+<h2 id="what-queues-do-not-do">What queues do not do</h2>
+<p>Queues provide lease/retry/recovery semantics, not workflow-engine
+replay determinism or exactly-once execution. A handler can run again
+after a crash or lease expiry — make side effects idempotent using the
+item <code>key</code> or your own idempotency key. Workflow determinism,
+backfills and lineage stay with engines such as Temporal/Dagster (and
+CircuitFlow’s dialect bridges).</p>
+<h2 id="where-to-go-next">Where to go next</h2>
+<ul>
+<li><a href="scheduling.html">Schedules &amp; jobs</a> — timers and the
+simpler job queue</li>
+<li><a href="runs.html">Durable runs</a> — run records and approval
+pauses</li>
+<li><a href="serving.html">Serving APIs &amp; workers</a> — HTTP seams for
+enqueuing work</li>
+<li><a href="cli.html">CLI reference</a> — <code>queue</code>,
+<code>enqueue</code>, <code>worker</code></li>
+</ul>
+
+</main>
+<button id="tooclose" aria-label="Close table of contents" onclick="document.querySelector('aside').classList.remove('open')">&#10005;</button>
+<div id="tocbackdrop" onclick="document.querySelector('aside').classList.remove('open')"></div>
+<script>document.querySelectorAll('aside a').forEach(function(a){a.addEventListener('click',function(){document.querySelector('aside').classList.remove('open')})});</script>
+</body>
+</html>

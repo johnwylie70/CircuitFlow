@@ -3209,6 +3209,842 @@ Activate parking/replay for this context (the runner does this).
 
 ---
 
+## circuitflow.queues
+
+Named durable queues — the boundary between runs.
+
+A queue is where work waits between *runs*: producers put items in, a worker
+flow claims one item at a time, and people can inspect, pause and retry the
+queue. It is deliberately not a node inside a flow.
+
+    from circuitflow import flow, worker, Queue
+
+    inbox = Queue("invoices", backend="sqlite", retries=3, lease_seconds=300)
+
+    @worker(queue="invoices", lanes=4)
+    @flow
+    def handle_invoice(item: dict) -> dict:
+            ...
+
+    inbox.put({"id": 7, "total": 42.0}, key="invoice:7")
+
+What a queue gives you, stdlib-only by default:
+
+- **Named queues** — many per program, each with its own policy and backend
+  (memory / sqlite / postgres / any object with the same methods).
+- **Leases + heartbeats + a reaper** — a worker claims an item for a lease;
+  ``process_one`` heartbeats while the handler runs; expired leases return
+  to the queue (or dead-letter after the retry budget). A crashed worker no
+  longer strands an item in "running" forever.
+- **Retries with exponential backoff** and a terminal **dead-letter** state;
+  an ``on_fail`` hook (callable or a message/database descriptor) fires once
+  when an item dies.
+- **Priority, delayed delivery and idempotency keys** — higher priority is
+  claimed first; ``delay=`` waits before the item is claimable; a ``key``
+  dedupes repeated puts (returning the existing item's id).
+- **Pause/resume, concurrency and rate limits** — checked at claim time.
+- **Sources** — single-provider intake adapters (database poll, schedule
+  tick) driven by ``poll_sources()``; multi-step intake belongs in a feeder
+  flow that calls ``queue.put``.
+- **Traceable runs** — ``process_one`` runs the handler through the trace
+  runner when given a RunStore, so every item attempt lands in the same
+  durable run records as any other flow.
+
+### MemoryQueueBackend
+
+**class**
+
+```python
+class MemoryQueueBackend() -> None
+```
+
+In-process queue store — tests and embedding.
+
+#### put (method)
+
+```python
+def put(queue: str, row: Dict[str, Any]) -> Tuple[Dict[str, Any], bool]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `queue` | str |  | positional or keyword |
+| `row` | Dict[str, Any] |  | positional or keyword |
+
+#### claim (method)
+
+```python
+def claim(queue: str, worker_id: str, lease_seconds: float, now: float, concurrency: Optional[int], rate_limit: Optional[int]) -> Optional[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `queue` | str |  | positional or keyword |
+| `worker_id` | str |  | positional or keyword |
+| `lease_seconds` | float |  | positional or keyword |
+| `now` | float |  | positional or keyword |
+| `concurrency` | Optional[int] |  | positional or keyword |
+| `rate_limit` | Optional[int] |  | positional or keyword |
+
+#### get (method)
+
+```python
+def get(queue: str, item_id: str) -> Optional[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `queue` | str |  | positional or keyword |
+| `item_id` | str |  | positional or keyword |
+
+#### list (method)
+
+```python
+def list(queue: str, state: Optional[str] = None, limit: int = 50) -> List[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `queue` | str |  | positional or keyword |
+| `state` | Optional[str] | None | positional or keyword |
+| `limit` | int | 50 | positional or keyword |
+
+#### counts (method)
+
+```python
+def counts(queue: str) -> Dict[str, int]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `queue` | str |  | positional or keyword |
+
+#### heartbeat (method)
+
+```python
+def heartbeat(queue: str, item_id: str, worker_id: Optional[str], lease_expires_at: float, now: float) -> Optional[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `queue` | str |  | positional or keyword |
+| `item_id` | str |  | positional or keyword |
+| `worker_id` | Optional[str] |  | positional or keyword |
+| `lease_expires_at` | float |  | positional or keyword |
+| `now` | float |  | positional or keyword |
+
+#### complete (method)
+
+```python
+def complete(queue: str, item_id: str, worker_id: Optional[str], result_json: Optional[str], now: float) -> Optional[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `queue` | str |  | positional or keyword |
+| `item_id` | str |  | positional or keyword |
+| `worker_id` | Optional[str] |  | positional or keyword |
+| `result_json` | Optional[str] |  | positional or keyword |
+| `now` | float |  | positional or keyword |
+
+#### mark_failed (method)
+
+```python
+def mark_failed(queue: str, item_id: str, worker_id: Optional[str], state: str, available_at: float, error: str, now: float, dead_at: Optional[float] = None) -> Optional[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `queue` | str |  | positional or keyword |
+| `item_id` | str |  | positional or keyword |
+| `worker_id` | Optional[str] |  | positional or keyword |
+| `state` | str |  | positional or keyword |
+| `available_at` | float |  | positional or keyword |
+| `error` | str |  | positional or keyword |
+| `now` | float |  | positional or keyword |
+| `dead_at` | Optional[float] | None | positional or keyword |
+
+#### reap (method)
+
+```python
+def reap(queue: str, now: float, settle: Callable[[Dict[str, Any]], Dict[str, Any]]) -> List[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `queue` | str |  | positional or keyword |
+| `now` | float |  | positional or keyword |
+| `settle` | Callable[[Dict[str, Any]], Dict[str, Any]] |  | positional or keyword |
+
+#### requeue (method)
+
+```python
+def requeue(queue: str, item_id: str, now: float) -> Optional[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `queue` | str |  | positional or keyword |
+| `item_id` | str |  | positional or keyword |
+| `now` | float |  | positional or keyword |
+
+#### set_meta (method)
+
+```python
+def set_meta(queue: str, key: str, value: Optional[str]) -> None
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `queue` | str |  | positional or keyword |
+| `key` | str |  | positional or keyword |
+| `value` | Optional[str] |  | positional or keyword |
+
+#### get_meta (method)
+
+```python
+def get_meta(queue: str, key: str) -> Optional[str]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `queue` | str |  | positional or keyword |
+| `key` | str |  | positional or keyword |
+
+#### close (method)
+
+```python
+def close() -> None
+```
+
+### PostgresQueueBackend
+
+**class**
+
+```python
+class PostgresQueueBackend(dsn: str) -> None
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `dsn` | str |  | positional or keyword |
+
+Shared queues in Postgres (`pip install circuitflow[postgres]`).
+
+#### put (method)
+
+```python
+def put(queue: str, row: Dict[str, Any]) -> Tuple[Dict[str, Any], bool]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `queue` | str |  | positional or keyword |
+| `row` | Dict[str, Any] |  | positional or keyword |
+
+#### claim (method)
+
+```python
+def claim(queue: str, worker_id: str, lease_seconds: float, now: float, concurrency: Optional[int], rate_limit: Optional[int]) -> Optional[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `queue` | str |  | positional or keyword |
+| `worker_id` | str |  | positional or keyword |
+| `lease_seconds` | float |  | positional or keyword |
+| `now` | float |  | positional or keyword |
+| `concurrency` | Optional[int] |  | positional or keyword |
+| `rate_limit` | Optional[int] |  | positional or keyword |
+
+#### get (method)
+
+```python
+def get(queue: str, item_id: str) -> Optional[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `queue` | str |  | positional or keyword |
+| `item_id` | str |  | positional or keyword |
+
+#### list (method)
+
+```python
+def list(queue: str, state: Optional[str] = None, limit: int = 50) -> List[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `queue` | str |  | positional or keyword |
+| `state` | Optional[str] | None | positional or keyword |
+| `limit` | int | 50 | positional or keyword |
+
+#### counts (method)
+
+```python
+def counts(queue: str) -> Dict[str, int]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `queue` | str |  | positional or keyword |
+
+#### heartbeat (method)
+
+```python
+def heartbeat(queue: str, item_id: str, worker_id: Optional[str], lease_expires_at: float, now: float) -> Optional[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `queue` | str |  | positional or keyword |
+| `item_id` | str |  | positional or keyword |
+| `worker_id` | Optional[str] |  | positional or keyword |
+| `lease_expires_at` | float |  | positional or keyword |
+| `now` | float |  | positional or keyword |
+
+#### complete (method)
+
+```python
+def complete(queue: str, item_id: str, worker_id: Optional[str], result_json: Optional[str], now: float) -> Optional[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `queue` | str |  | positional or keyword |
+| `item_id` | str |  | positional or keyword |
+| `worker_id` | Optional[str] |  | positional or keyword |
+| `result_json` | Optional[str] |  | positional or keyword |
+| `now` | float |  | positional or keyword |
+
+#### mark_failed (method)
+
+```python
+def mark_failed(queue: str, item_id: str, worker_id: Optional[str], state: str, available_at: float, error: str, now: float, dead_at: Optional[float] = None) -> Optional[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `queue` | str |  | positional or keyword |
+| `item_id` | str |  | positional or keyword |
+| `worker_id` | Optional[str] |  | positional or keyword |
+| `state` | str |  | positional or keyword |
+| `available_at` | float |  | positional or keyword |
+| `error` | str |  | positional or keyword |
+| `now` | float |  | positional or keyword |
+| `dead_at` | Optional[float] | None | positional or keyword |
+
+#### reap (method)
+
+```python
+def reap(queue: str, now: float, settle: Callable[[Dict[str, Any]], Dict[str, Any]]) -> List[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `queue` | str |  | positional or keyword |
+| `now` | float |  | positional or keyword |
+| `settle` | Callable[[Dict[str, Any]], Dict[str, Any]] |  | positional or keyword |
+
+#### requeue (method)
+
+```python
+def requeue(queue: str, item_id: str, now: float) -> Optional[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `queue` | str |  | positional or keyword |
+| `item_id` | str |  | positional or keyword |
+| `now` | float |  | positional or keyword |
+
+#### set_meta (method)
+
+```python
+def set_meta(queue: str, key: str, value: Optional[str]) -> None
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `queue` | str |  | positional or keyword |
+| `key` | str |  | positional or keyword |
+| `value` | Optional[str] |  | positional or keyword |
+
+#### get_meta (method)
+
+```python
+def get_meta(queue: str, key: str) -> Optional[str]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `queue` | str |  | positional or keyword |
+| `key` | str |  | positional or keyword |
+
+#### close (method)
+
+```python
+def close() -> None
+```
+
+### Queue
+
+**class**
+
+```python
+class Queue(name: str, *, backend: Any = None, path: Optional[str] = None, dsn: Optional[str] = None, retries: int = 0, lease_seconds: float = 300.0, backoff_seconds: float = 1.0, max_backoff: float = 300.0, priority: float = 0, concurrency: Optional[int] = None, rate_limit: Optional[int] = None, sources: Optional[Iterable[Any]] = None, on_fail: Optional[Any] = None, db: Optional[str] = None) -> None
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `name` | str |  | positional or keyword |
+| `backend` | Any | None | keyword only |
+| `path` | Optional[str] | None | keyword only |
+| `dsn` | Optional[str] | None | keyword only |
+| `retries` | int | 0 | keyword only |
+| `lease_seconds` | float | 300.0 | keyword only |
+| `backoff_seconds` | float | 1.0 | keyword only |
+| `max_backoff` | float | 300.0 | keyword only |
+| `priority` | float | 0 | keyword only |
+| `concurrency` | Optional[int] | None | keyword only |
+| `rate_limit` | Optional[int] | None | keyword only |
+| `sources` | Optional[Iterable[Any]] | None | keyword only |
+| `on_fail` | Optional[Any] | None | keyword only |
+| `db` | Optional[str] | None | keyword only |
+
+A named durable queue. See module docstring for the surface.
+
+#### put (method)
+
+```python
+def put(item: Dict[str, Any], *, key: Optional[str] = None, priority: Optional[float] = None, delay: float = 0.0) -> str
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `item` | Dict[str, Any] |  | positional or keyword |
+| `key` | Optional[str] | None | keyword only |
+| `priority` | Optional[float] | None | keyword only |
+| `delay` | float | 0.0 | keyword only |
+
+Enqueue `item`; returns the item id. A repeated `key` dedupes and
+returns the existing item's id without creating a new row.
+
+#### paused (method)
+
+```python
+def paused() -> bool
+```
+
+#### pause (method)
+
+```python
+def pause() -> None
+```
+
+#### resume (method)
+
+```python
+def resume() -> None
+```
+
+#### claim (method)
+
+```python
+def claim(*, worker_id: Optional[str] = None, lease_seconds: Optional[float] = None) -> Optional[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `worker_id` | Optional[str] | None | keyword only |
+| `lease_seconds` | Optional[float] | None | keyword only |
+
+Atomically lease the next due item and return its envelope, or None.
+
+#### heartbeat (method)
+
+```python
+def heartbeat(item_id: str, *, worker_id: Optional[str] = None, lease_seconds: Optional[float] = None) -> Optional[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `item_id` | str |  | positional or keyword |
+| `worker_id` | Optional[str] | None | keyword only |
+| `lease_seconds` | Optional[float] | None | keyword only |
+
+#### complete (method)
+
+```python
+def complete(item_id: str, result: Any = None, *, worker_id: Optional[str] = None) -> Optional[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `item_id` | str |  | positional or keyword |
+| `result` | Any | None | positional or keyword |
+| `worker_id` | Optional[str] | None | keyword only |
+
+#### fail (method)
+
+```python
+def fail(item_id: str, error: str = '', *, worker_id: Optional[str] = None) -> Optional[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `item_id` | str |  | positional or keyword |
+| `error` | str | '' | positional or keyword |
+| `worker_id` | Optional[str] | None | keyword only |
+
+Fail a leased item: retry with backoff, or dead-letter + on_fail.
+
+#### reap (method)
+
+```python
+def reap(now: Optional[float] = None) -> List[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `now` | Optional[float] | None | positional or keyword |
+
+Return expired leases to the queue (or dead-letter them).
+
+#### get (method)
+
+```python
+def get(item_id: str) -> Optional[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `item_id` | str |  | positional or keyword |
+
+#### list (method)
+
+```python
+def list(*, state: Optional[str] = None, limit: int = 50) -> List[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `state` | Optional[str] | None | keyword only |
+| `limit` | int | 50 | keyword only |
+
+#### stats (method)
+
+```python
+def stats() -> Dict[str, int]
+```
+
+#### retry (method)
+
+```python
+def retry(item_id: str) -> Optional[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `item_id` | str |  | positional or keyword |
+
+Requeue a dead/failed/done item with a fresh attempt budget.
+
+#### close (method)
+
+```python
+def close() -> None
+```
+
+#### poll_sources (method)
+
+```python
+def poll_sources(*, now: Optional[float] = None, force: bool = False) -> Dict[str, Any]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `now` | Optional[float] | None | keyword only |
+| `force` | bool | False | keyword only |
+
+Run the queue's source adapters once; returns {queued, sources}.
+
+Each source's cadence (`every` seconds) is tracked in queue meta so
+restarting the worker does not re-poll faster than declared. A
+descriptor without `every` polls on every call.
+
+### SqliteQueueBackend
+
+**class**
+
+```python
+class SqliteQueueBackend(path: str = '.circuitflow/queues.db') -> None
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `path` | str | '.circuitflow/queues.db' | positional or keyword |
+
+One sqlite file holding every named queue (`circuitflow/queues.db`).
+
+Safe across threads and processes: claims run inside a `BEGIN IMMEDIATE`
+transaction, so two workers (or two plants) cannot claim the same item.
+
+#### put (method)
+
+```python
+def put(queue: str, row: Dict[str, Any]) -> Tuple[Dict[str, Any], bool]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `queue` | str |  | positional or keyword |
+| `row` | Dict[str, Any] |  | positional or keyword |
+
+#### claim (method)
+
+```python
+def claim(queue: str, worker_id: str, lease_seconds: float, now: float, concurrency: Optional[int], rate_limit: Optional[int]) -> Optional[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `queue` | str |  | positional or keyword |
+| `worker_id` | str |  | positional or keyword |
+| `lease_seconds` | float |  | positional or keyword |
+| `now` | float |  | positional or keyword |
+| `concurrency` | Optional[int] |  | positional or keyword |
+| `rate_limit` | Optional[int] |  | positional or keyword |
+
+#### get (method)
+
+```python
+def get(queue: str, item_id: str) -> Optional[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `queue` | str |  | positional or keyword |
+| `item_id` | str |  | positional or keyword |
+
+#### list (method)
+
+```python
+def list(queue: str, state: Optional[str] = None, limit: int = 50) -> List[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `queue` | str |  | positional or keyword |
+| `state` | Optional[str] | None | positional or keyword |
+| `limit` | int | 50 | positional or keyword |
+
+#### counts (method)
+
+```python
+def counts(queue: str) -> Dict[str, int]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `queue` | str |  | positional or keyword |
+
+#### heartbeat (method)
+
+```python
+def heartbeat(queue: str, item_id: str, worker_id: Optional[str], lease_expires_at: float, now: float) -> Optional[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `queue` | str |  | positional or keyword |
+| `item_id` | str |  | positional or keyword |
+| `worker_id` | Optional[str] |  | positional or keyword |
+| `lease_expires_at` | float |  | positional or keyword |
+| `now` | float |  | positional or keyword |
+
+#### complete (method)
+
+```python
+def complete(queue: str, item_id: str, worker_id: Optional[str], result_json: Optional[str], now: float) -> Optional[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `queue` | str |  | positional or keyword |
+| `item_id` | str |  | positional or keyword |
+| `worker_id` | Optional[str] |  | positional or keyword |
+| `result_json` | Optional[str] |  | positional or keyword |
+| `now` | float |  | positional or keyword |
+
+#### mark_failed (method)
+
+```python
+def mark_failed(queue: str, item_id: str, worker_id: Optional[str], state: str, available_at: float, error: str, now: float, dead_at: Optional[float] = None) -> Optional[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `queue` | str |  | positional or keyword |
+| `item_id` | str |  | positional or keyword |
+| `worker_id` | Optional[str] |  | positional or keyword |
+| `state` | str |  | positional or keyword |
+| `available_at` | float |  | positional or keyword |
+| `error` | str |  | positional or keyword |
+| `now` | float |  | positional or keyword |
+| `dead_at` | Optional[float] | None | positional or keyword |
+
+#### reap (method)
+
+```python
+def reap(queue: str, now: float, settle: Callable[[Dict[str, Any]], Dict[str, Any]]) -> List[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `queue` | str |  | positional or keyword |
+| `now` | float |  | positional or keyword |
+| `settle` | Callable[[Dict[str, Any]], Dict[str, Any]] |  | positional or keyword |
+
+#### requeue (method)
+
+```python
+def requeue(queue: str, item_id: str, now: float) -> Optional[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `queue` | str |  | positional or keyword |
+| `item_id` | str |  | positional or keyword |
+| `now` | float |  | positional or keyword |
+
+#### set_meta (method)
+
+```python
+def set_meta(queue: str, key: str, value: Optional[str]) -> None
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `queue` | str |  | positional or keyword |
+| `key` | str |  | positional or keyword |
+| `value` | Optional[str] |  | positional or keyword |
+
+#### get_meta (method)
+
+```python
+def get_meta(queue: str, key: str) -> Optional[str]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `queue` | str |  | positional or keyword |
+| `key` | str |  | positional or keyword |
+
+#### close (method)
+
+```python
+def close() -> None
+```
+
+### find_workers
+
+```python
+def find_workers(target: Any) -> List[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `target` | Any |  | positional or keyword |
+
+[{name, fn, spec}] for every @worker-marked function on a module/iterable.
+
+### process_one
+
+```python
+def process_one(queue: Queue, handler: Callable[..., Any], *, worker_id: Optional[str] = None, heartbeat: bool = True, module: Any = None, entry_name: Optional[str] = None, run_store: Any = None, on_event: Optional[Callable[[dict], None]] = None) -> Optional[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `queue` | Queue |  | positional or keyword |
+| `handler` | Callable[..., Any] |  | positional or keyword |
+| `worker_id` | Optional[str] | None | keyword only |
+| `heartbeat` | bool | True | keyword only |
+| `module` | Any | None | keyword only |
+| `entry_name` | Optional[str] | None | keyword only |
+| `run_store` | Any | None | keyword only |
+| `on_event` | Optional[Callable[[dict], None]] | None | keyword only |
+
+Claim one item, run `handler(payload)`, and stamp done/failed.
+
+While the handler runs a daemon heartbeat renews the lease every third of
+its length, so long work is not mistaken for a dead worker. Returns the
+finished envelope (state done/failed/dead), or None when the queue has no
+claimable item. A handler exception is recorded on the item and the
+queue keeps going; KeyboardInterrupt fails the attempt and propagates.
+
+### run_workers
+
+```python
+def run_workers(target: Any, *, queues: Optional[Iterable[Queue]] = None, once: bool = False, interval: float = 1.0, stop_event: Optional[threading.Event] = None, run_store: Any = None, on_event: Optional[Callable[[dict], None]] = None, only: Optional[Iterable[str]] = None, lanes: Optional[int] = None) -> Dict[str, Any]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `target` | Any |  | positional or keyword |
+| `queues` | Optional[Iterable[Queue]] | None | keyword only |
+| `once` | bool | False | keyword only |
+| `interval` | float | 1.0 | keyword only |
+| `stop_event` | Optional[threading.Event] | None | keyword only |
+| `run_store` | Any | None | keyword only |
+| `on_event` | Optional[Callable[[dict], None]] | None | keyword only |
+| `only` | Optional[Iterable[str]] | None | keyword only |
+| `lanes` | Optional[int] | None | keyword only |
+
+Run every `@worker` function in `target` (a module or iterable).
+
+Each worker's `lanes` is its concurrency: in loop mode that many worker
+threads share the queue; `once=True` drains what is claimable now (and
+polls sources once) and returns a summary. A queue object in the module
+is reused; a worker naming a queue with no declaration gets a default
+Queue with the same name (env/CONFIG resolves its backend).
+
+`only=[...]` restricts the run to the named queues (CLI `--queue`);
+`lanes=N` overrides every worker's declared lane count (CLI `--lanes`).
+
+### worker
+
+```python
+def worker(fn: Optional[Callable[..., Any]] = None, *, queue: str, lanes: int = 1, lease_seconds: Optional[float] = None) -> Any
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `fn` | Optional[Callable[..., Any]] | None | positional or keyword |
+| `queue` | str |  | keyword only |
+| `lanes` | int | 1 | keyword only |
+| `lease_seconds` | Optional[float] | None | keyword only |
+
+Mark a function as a queue worker; usable stacked over `@flow`:
+
+    @worker(queue="invoices", lanes=4)
+    @flow
+    def handle_invoice(item: dict) -> dict:
+            ...
+
+The decorator only attaches the binding (like `@schedule`); the body is
+the plain handler. `lanes` is the default worker count for the queue.
+
+### Constants
+
+| Name | Value |
+|---|---|
+| `STATES` | `('queued', 'leased', 'done', 'failed', 'dead')` |
+
+---
+
 ## circuitflow.runstore
 
 Run records — what a flow run did, kept (DESIGN §75 P0).
@@ -4192,6 +5028,31 @@ Stdlib only — no Mangum needed for the proxy contract:
 The event path selects the route (a trailing-path match also
 accepts stage prefixes); the JSON body is the flow input and the
 result maps through the same response contract as HTTP dialects.
+
+### queue_route
+
+``python
+def queue_route(queue: Any, *, key: Optional[str] = None, priority: Optional[float] = None, delay: Optional[float] = None) -> Callable[[Dict[str, Any]], Dict[str, Any]]
+``
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `queue` | Any |  | positional or keyword |
+| `key` | Optional[str] | None | keyword only |
+| `priority` | Optional[float] | None | keyword only |
+| `delay` | Optional[float] | None | keyword only |
+
+A serve route that enqueues a POSTed JSON body onto a named Queue.
+
+Mount it like any flow route:
+
+    from circuitflow.serve import build_app, queue_route
+    app = build_app({"/invoices": queue_route(inbox)})
+
+The request returns immediately with `202` and the item id
+(`{"id": ..., "queue": ..., "status": "queued"}`); a worker
+process drains the queue. Optional `key=` gives every request the
+same idempotency key; leave it unset for one item per request.
 
 ### serve
 

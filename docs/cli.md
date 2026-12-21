@@ -95,7 +95,25 @@ circuitflow worker --once             # one job then exit
 
 `--entry`/`--input-file` as in `run`; worker runs are recorded like
 `run` (same `--record-db`/`--no-record` flags). Claims are atomic, so
-several workers can share one queue file.
+several workers can share one queue file. This is the simple job queue (FIFO table, no lease/retry policy); for named
+durable queues, sources and `@worker` flows see [Queues & workers](queues.md).
+
+## `circuitflow queue FILE [--once] [--interval S] [--queue NAME] [--lanes N]`
+
+Run `@worker` flows on a module's named queues (`.circuitflow/queues.db`,
+`--queue-db` overrides):
+
+```bash
+circuitflow queue billing.py --once     # poll sources, drain claimable items
+circuitflow queue billing.py            # worker loop (Ctrl-C stops)
+circuitflow queue billing.py --queue invoices --lanes 4
+```
+
+`--once` polls sources once and drains what is claimable, printing a JSON
+summary; `--interval` sets the loop poll delay; `--queue` (repeatable) limits
+the run to named queues; `--lanes N` overrides every worker's lane count.
+Worker runs are recorded like `run` (`--no-record` / `--record-db`). See
+[Queues & workers](queues.md).
 
 ## `circuitflow bundle FILE [--target DIALECT] [--out DIR]`
 

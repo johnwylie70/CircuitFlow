@@ -87,6 +87,7 @@ aside.open ~ #tooclose{display:block}
 <a href="enterprise.html">In production</a>
 <a href="runs.html">Durable runs</a>
 <a href="scheduling.html" class="on" aria-current="page">Schedules & jobs</a>
+<a href="queues.html">Queues & workers</a>
 <a href="serving.html">Serving APIs & workers</a>
 <a href="deploy.html">Deploying</a>
 <a href="logging.html">Logging</a>
@@ -111,7 +112,11 @@ aside.open ~ #tooclose{display:block}
 <p>Two ways to give work a clock and a queue, both recorded in the same
 durable run records — see <a href="runs.html">Durable runs</a>. Timers
 fire functions (<code>@schedule</code>); queues hand work to workers
-when you would rather offload it than answer inline.</p>
+when you would rather offload it than answer inline. Named queues with
+workers, leases and retries live on <a href="queues.html">Queues &amp;
+workers</a>; this page covers timers and the simpler job queue. The
+factory’s ticket board is its own queue — see <a href="board.html">The
+board</a>.</p>
 <h2 id="schedule-runner">Schedule runner</h2>
 <p><code>@schedule</code> marks a function timer-triggered; the runner
 is the timer. One poll — <code>run_due</code> — fires what is due,
@@ -157,31 +162,60 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="
 (<code>enqueue</code>/
 <code>claim</code>/<code>complete</code>/<code>fail</code>) and
 <code>process_one(queue, loader, run_store=store)</code>.</p>
+<p>This is the <strong>current small queue</strong>: one FIFO table with
+atomic claims and <code>done</code>/<code>failed</code> stamps. It has
+no claim lease or automatic recovery for a crashed worker, no
+retry/backoff/dead-letter policy, and no named queues. The factory’s
+board is a separate ticket queue with its own states and gate — see <a
+href="board.html">The board</a>.</p>
+<h2 id="named-queues">Named queues</h2>
+<p>Durable named queues — multiple queues per program, sources, worker
+flows, leases/heartbeats, retries/backoff, priority/delay/dedupe,
+dead-letter hooks and a worker runner — have their own page: <strong><a
+href="queues.html">Queues &amp; workers</a></strong>.</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> flow, worker, Queue</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>inbox <span class="op">=</span> Queue(<span class="st">&quot;invoices&quot;</span>, backend<span class="op">=</span><span class="st">&quot;sqlite&quot;</span>, retries<span class="op">=</span><span class="dv">3</span>, lease_seconds<span class="op">=</span><span class="dv">300</span>)</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="at">@worker</span>(queue<span class="op">=</span><span class="st">&quot;invoices&quot;</span>, lanes<span class="op">=</span><span class="dv">4</span>)</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="at">@flow</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> handle_invoice(item: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>    ...</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>inbox.put({<span class="st">&quot;id&quot;</span>: <span class="dv">7</span>}, key<span class="op">=</span><span class="st">&quot;invoice:7&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> queue jobs.py <span class="at">--once</span>     <span class="co"># poll sources, drain claimable items</span></span></code></pre></div>
+<p>The factory board remains the factory’s opinionated ticket queue;
+named queues do not change a factory (<a href="board.html">The
+board</a>).</p>
 <h2 id="the-shape-a-small-ops-bot-takes">The shape a small ops bot
 takes</h2>
 <p>Two integrations, a schedule, one board — whole:</p>
-<div class="sourceCode" id="cb4"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> notify, schedule</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.board <span class="im">import</span> SqliteBoard, create_ticket, list_tickets</span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>board <span class="op">=</span> SqliteBoard(<span class="st">&quot;ops.db&quot;</span>)                     <span class="co"># the factory db you already run</span></span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="at">@schedule</span>(every<span class="op">=</span><span class="dv">300</span>)</span>
-<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> slack_to_board():</span>
-<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>    <span class="co">&quot;&quot;&quot;Mirror new Slack alerts onto the board&#39;s Triage lane.&quot;&quot;&quot;</span></span>
-<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>    alerts <span class="op">=</span> fetch_alerts()                       <span class="co"># your own code, your API</span></span>
-<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>    known <span class="op">=</span> {t[<span class="st">&quot;title&quot;</span>] <span class="cf">for</span> t <span class="kw">in</span> list_tickets(board)}</span>
-<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>    created <span class="op">=</span> <span class="dv">0</span></span>
-<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> alert <span class="kw">in</span> alerts:</span>
-<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> alert[<span class="st">&quot;title&quot;</span>] <span class="kw">not</span> <span class="kw">in</span> known:           <span class="co"># dedupe against the board</span></span>
-<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>            create_ticket(board, {<span class="st">&quot;id&quot;</span>: alert[<span class="st">&quot;id&quot;</span>], <span class="st">&quot;title&quot;</span>: alert[<span class="st">&quot;title&quot;</span>], <span class="st">&quot;list&quot;</span>: <span class="st">&quot;Triage&quot;</span>})</span>
-<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>            created <span class="op">+=</span> <span class="dv">1</span></span>
-<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> created:</span>
-<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>        notify.send(<span class="st">&quot;</span><span class="sc">%d</span><span class="st"> new alerts on the board&quot;</span> <span class="op">%</span> created, channel<span class="op">=</span><span class="st">&quot;slack&quot;</span>)</span>
-<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">&quot;created&quot;</span>: created}</span></code></pre></div>
-<div class="sourceCode" id="cb5"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> schedule ops.py     <span class="co"># fires every 5 minutes, recorded</span></span></code></pre></div>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> notify, schedule</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.board <span class="im">import</span> SqliteBoard, create_ticket, list_tickets</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>board <span class="op">=</span> SqliteBoard(<span class="st">&quot;ops.db&quot;</span>)                     <span class="co"># the factory db you already run</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="at">@schedule</span>(every<span class="op">=</span><span class="dv">300</span>)</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> slack_to_board():</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>    <span class="co">&quot;&quot;&quot;Mirror new Slack alerts onto the board&#39;s Triage lane.&quot;&quot;&quot;</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>    alerts <span class="op">=</span> fetch_alerts()                       <span class="co"># your own code, your API</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>    known <span class="op">=</span> {t[<span class="st">&quot;title&quot;</span>] <span class="cf">for</span> t <span class="kw">in</span> list_tickets(board)}</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>    created <span class="op">=</span> <span class="dv">0</span></span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> alert <span class="kw">in</span> alerts:</span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> alert[<span class="st">&quot;title&quot;</span>] <span class="kw">not</span> <span class="kw">in</span> known:           <span class="co"># dedupe against the board</span></span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>            create_ticket(board, {<span class="st">&quot;id&quot;</span>: alert[<span class="st">&quot;id&quot;</span>], <span class="st">&quot;title&quot;</span>: alert[<span class="st">&quot;title&quot;</span>], <span class="st">&quot;list&quot;</span>: <span class="st">&quot;Triage&quot;</span>})</span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>            created <span class="op">+=</span> <span class="dv">1</span></span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> created:</span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>        notify.send(<span class="st">&quot;</span><span class="sc">%d</span><span class="st"> new alerts on the board&quot;</span> <span class="op">%</span> created, channel<span class="op">=</span><span class="st">&quot;slack&quot;</span>)</span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">&quot;created&quot;</span>: created}</span></code></pre></div>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> schedule ops.py     <span class="co"># fires every 5 minutes, recorded</span></span></code></pre></div>
 <h2 id="where-to-go-next">Where to go next</h2>
 <ul>
 <li><a href="runs.html">Durable runs</a> — the records every firing lands

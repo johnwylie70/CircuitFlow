@@ -87,6 +87,7 @@ aside.open ~ #tooclose{display:block}
 <a href="enterprise.html">In production</a>
 <a href="runs.html">Durable runs</a>
 <a href="scheduling.html">Schedules & jobs</a>
+<a href="queues.html">Queues & workers</a>
 <a href="serving.html">Serving APIs & workers</a>
 <a href="deploy.html">Deploying</a>
 <a href="logging.html">Logging</a>
@@ -299,7 +300,26 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="
 <p><code>--entry</code>/<code>--input-file</code> as in
 <code>run</code>; worker runs are recorded like <code>run</code> (same
 <code>--record-db</code>/<code>--no-record</code> flags). Claims are
-atomic, so several workers can share one queue file.</p>
+atomic, so several workers can share one queue file. This is the simple
+job queue (FIFO table, no lease/retry policy); for named durable queues,
+sources and <code>@worker</code> flows see <a href="queues.html">Queues
+&amp; workers</a>.</p>
+<h2
+id="circuitflow-queue-file---once---interval-s---queue-name---lanes-n"><code>circuitflow queue FILE [--once] [--interval S] [--queue NAME] [--lanes N]</code></h2>
+<p>Run <code>@worker</code> flows on a module’s named queues
+(<code>.circuitflow/queues.db</code>, <code>--queue-db</code>
+overrides):</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> queue billing.py <span class="at">--once</span>     <span class="co"># poll sources, drain claimable items</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> queue billing.py            <span class="co"># worker loop (Ctrl-C stops)</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> queue billing.py <span class="at">--queue</span> invoices <span class="at">--lanes</span> 4</span></code></pre></div>
+<p><code>--once</code> polls sources once and drains what is claimable,
+printing a JSON summary; <code>--interval</code> sets the loop poll
+delay; <code>--queue</code> (repeatable) limits the run to named queues;
+<code>--lanes N</code> overrides every worker’s lane count. Worker runs
+are recorded like <code>run</code> (<code>--no-record</code> /
+<code>--record-db</code>). See <a href="queues.html">Queues &amp;
+workers</a>.</p>
 <h2
 id="circuitflow-bundle-file---target-dialect---out-dir"><code>circuitflow bundle FILE [--target DIALECT] [--out DIR]</code></h2>
 <p>Write a runnable deploy directory: a copy of the flow file, a

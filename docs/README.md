@@ -221,7 +221,8 @@ To install from source, clone the repository and run `pip install -e .` (or `pip
 
 - [In production](enterprise.md) — [retries](enterprise.md#reliability-kwargs), [tests that don't call a real model](enterprise.md#testing-and-evaluating), and [telemetry](enterprise.md#telemetry)
 - [Durable runs](runs.md) — run records (`runs`/`inspect`), [approval pauses](runs.md#human-approval-pauses), `resume` and the `RunStore` protocol
-- [Schedules & jobs](scheduling.md) — `@schedule` timers and cron, [queues and workers](scheduling.md#jobs-and-workers)
+- [Schedules & jobs](scheduling.md) — `@schedule` timers and cron, `enqueue`/`worker`
+- [Queues & workers](queues.md) — named queues, sources, worker flows (`@worker`), leases, retries, dead-letter and the worker loop
 - [Serving APIs & workers](serving.md) — six HTTP dialects, [auth hooks](serving.md#serving-apis-and-auth), [SSE streaming](serving.md#streaming) and `bundle`
 - [Deploying](deploy.md) — Circuitry cloud machines and deploying to AWS, GCP, Azure, or Kubernetes
 - [Logging](logging.md) — opt-in logging to console, files, JSON, databases, or cloud sinks

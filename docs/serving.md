@@ -72,8 +72,24 @@ Targets: `fastapi`, `flask`, `django`, `starlette`, `lambda`, `stdlib`.
 The bundle refuses a non-empty output directory unless `--force` is
 passed; your files are never overwritten silently.
 
+## Queues
+
+An API route is a natural intake seam for long-running work: the request
+enqueues an item and answers `202` with an item id, while a worker flow claims
+and runs it — the named-queue model (sources → queue → worker) described on
+[Queues & workers](queues.md). The flow file stays plain Python either way.
+`queue_route(inbox)` from `circuitflow.serve` builds that route for any serve
+dialect:
+
+```python
+from circuitflow.serve import build_app, queue_route
+
+app = build_app({"/invoices": queue_route(inbox)})   # 202 {"id", "queue", "status": "queued"}
+```
+
 ## Where to go next
 
 - [Deploying](deploy.md) — machines, AWS, GCP, Azure and Kubernetes
-- [Schedules & jobs](scheduling.md) — handing work to workers
+- [Queues & workers](queues.md) — handing work to workers
+- [Schedules & jobs](scheduling.md) — timers and the simple job queue
 - [Node functions](nodes.md) — `http`, `serve` and the rest behind workflow nodes

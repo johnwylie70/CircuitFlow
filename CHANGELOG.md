@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.2.0 — named durable queues and workers
+
+- **Queues** — new `circuitflow.queues` module + top-level `Queue` and `@worker`:
+  named durable queues (memory / SQLite / Postgres backends) with atomic
+  claims, lease + heartbeat + reaper recovery, retries/backoff, dead-letter
+  (`on_fail` hook or message/database/http sink), priority, delayed delivery,
+  idempotency-key dedupe, pause/resume, concurrency and rate limits.
+- **Workers** — `@worker(queue=…, lanes=…)` over any `@flow`; `process_one`,
+  `run_workers`, source adapters (`database` poll, `start` schedule) via
+  `poll_sources`; CLI `circuitflow queue FILE [--once]`.
+- **Docs / canvas** — new **Queues & workers** page (`docs/queues.md`, API
+  reference regenerated); Circuitry canvas Queue / Send-to-queue nodes and
+  reference-wired sources/worker/on_fail; two-way writer/reader codegen
+  (`Queue(...)`, `@worker`, `queue.put`, labeled attachments); LangGraph/ADK/
+  MAF/dialect writers absorb queue boundaries with a named warning.
+- **Tests** — `tests/test_queues.py`; flow-pair `queue-boundary.test.ts`.
+
 ## 1.1.0 — eval tools, budget cap, recipes
 
 - **Evals** — `cases_from_events` (recorded run events become cases —

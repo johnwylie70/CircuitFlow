@@ -224,6 +224,33 @@ def build_app(routes: Routes, *, path: str = "/webhook", title: str = "CircuitFl
     return app
 
 
+def queue_route(queue: Any, *, key: Optional[str] = None,
+                priority: Optional[float] = None,
+                delay: Optional[float] = None) -> Callable[[Dict[str, Any]], Dict[str, Any]]:
+    """A serve route that enqueues a POSTed JSON body onto a named Queue.
+
+    Mount it like any flow route:
+
+        from circuitflow.serve import build_app, queue_route
+        app = build_app({"/invoices": queue_route(inbox)})
+
+    The request returns immediately with `202` and the item id
+    (`{"id": ..., "queue": ..., "status": "queued"}`); a worker
+    process drains the queue. Optional `key=` gives every request the
+    same idempotency key; leave it unset for one item per request.
+    """
+    queue_name = getattr(queue, "name", None)
+
+    def route(payload: Dict[str, Any]) -> Dict[str, Any]:
+        item_id = queue.put(payload, key=key, priority=priority,
+                            delay=0.0 if delay is None else delay)
+        return {"statusCode": 202,
+                "body": {"id": item_id, "queue": queue_name, "status": "queued"}}
+
+    route.__name__ = "queue_route_%s" % (queue_name or "queue")
+    return route
+
+
 def webhook_app(flow_fn: Callable[..., Any], path: str = "/webhook", **kwargs: Any) -> Any:
     """One flow function as one webhook endpoint (the single-route form)."""
     return build_app({path: flow_fn}, **kwargs)
@@ -612,6 +639,6 @@ def serve_stdlib(routes: Routes, *, path: str = "/webhook", host: str = "127.0.0
         server.server_close()
 
 
-__all__ = ["build_app", "webhook_app", "serve", "flask_app", "serve_flask",
+__all__ = ["build_app", "webhook_app", "queue_route", "serve", "flask_app", "serve_flask",
            "lambda_handler", "django_view", "django_urls", "starlette_app",
            "stdlib_handler", "serve_stdlib"]

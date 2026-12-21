@@ -5,7 +5,8 @@ schedule, for other people, at 3am when it breaks — asks for a few more
 things. The pieces that carry that load each have their own page:
 
 - [Durable runs](runs.md) — run records, approval pauses, `resume`, and the `RunStore` protocol
-- [Schedules & jobs](scheduling.md) — `@schedule` timers and cron, queues and workers
+- [Schedules & jobs](scheduling.md) — `@schedule` timers and cron, and the simple enqueue/worker queue
+- [Queues & workers](queues.md) — named durable queues, sources, `@worker` flows, leases, retries and dead-letter hooks
 - [Serving APIs & workers](serving.md) — six HTTP dialects, auth hooks, SSE streaming, `bundle`
 
 None of it changes your flow file. You switch each piece on where you

@@ -87,6 +87,7 @@ aside.open ~ #tooclose{display:block}
 <a href="enterprise.html">In production</a>
 <a href="runs.html">Durable runs</a>
 <a href="scheduling.html">Schedules & jobs</a>
+<a href="queues.html">Queues & workers</a>
 <a href="serving.html">Serving APIs & workers</a>
 <a href="deploy.html">Deploying</a>
 <a href="logging.html">Logging</a>
@@ -6833,6 +6834,2096 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb266-1"><a 
 </table>
 <p>Activate parking/replay for this context (the runner does this).</p>
 <hr />
+<h2 id="circuitflow.queues">circuitflow.queues</h2>
+<p>Named durable queues — the boundary between runs.</p>
+<p>A queue is where work waits between <em>runs</em>: producers put
+items in, a worker flow claims one item at a time, and people can
+inspect, pause and retry the queue. It is deliberately not a node inside
+a flow.</p>
+<pre><code>from circuitflow import flow, worker, Queue
+
+inbox = Queue(&quot;invoices&quot;, backend=&quot;sqlite&quot;, retries=3, lease_seconds=300)
+
+@worker(queue=&quot;invoices&quot;, lanes=4)
+@flow
+def handle_invoice(item: dict) -&gt; dict:
+        ...
+
+inbox.put({&quot;id&quot;: 7, &quot;total&quot;: 42.0}, key=&quot;invoice:7&quot;)</code></pre>
+<p>What a queue gives you, stdlib-only by default:</p>
+<ul>
+<li><strong>Named queues</strong> — many per program, each with its own
+policy and backend (memory / sqlite / postgres / any object with the
+same methods).</li>
+<li><strong>Leases + heartbeats + a reaper</strong> — a worker claims an
+item for a lease; <code>process_one</code> heartbeats while the handler
+runs; expired leases return to the queue (or dead-letter after the retry
+budget). A crashed worker no longer strands an item in “running”
+forever.</li>
+<li><strong>Retries with exponential backoff</strong> and a terminal
+<strong>dead-letter</strong> state; an <code>on_fail</code> hook
+(callable or a message/database descriptor) fires once when an item
+dies.</li>
+<li><strong>Priority, delayed delivery and idempotency keys</strong> —
+higher priority is claimed first; <code>delay=</code> waits before the
+item is claimable; a <code>key</code> dedupes repeated puts (returning
+the existing item’s id).</li>
+<li><strong>Pause/resume, concurrency and rate limits</strong> — checked
+at claim time.</li>
+<li><strong>Sources</strong> — single-provider intake adapters (database
+poll, schedule tick) driven by <code>poll_sources()</code>; multi-step
+intake belongs in a feeder flow that calls <code>queue.put</code>.</li>
+<li><strong>Traceable runs</strong> — <code>process_one</code> runs the
+handler through the trace runner when given a RunStore, so every item
+attempt lands in the same durable run records as any other flow.</li>
+</ul>
+<h3 id="memoryqueuebackend">MemoryQueueBackend</h3>
+<p><strong>class</strong></p>
+<div class="sourceCode" id="cb268"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb268-1"><a href="#cb268-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> MemoryQueueBackend() <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<p>In-process queue store — tests and embedding.</p>
+<h4 id="put-method">put (method)</h4>
+<div class="sourceCode" id="cb269"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb269-1"><a href="#cb269-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> put(queue: <span class="bu">str</span>, row: Dict[<span class="bu">str</span>, Any]) <span class="op">-&gt;</span> Tuple[Dict[<span class="bu">str</span>, Any], <span class="bu">bool</span>]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>queue</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>row</code></td>
+<td>Dict[str, Any]</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="claim-method-5">claim (method)</h4>
+<div class="sourceCode" id="cb270"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb270-1"><a href="#cb270-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> claim(queue: <span class="bu">str</span>, worker_id: <span class="bu">str</span>, lease_seconds: <span class="bu">float</span>, now: <span class="bu">float</span>, concurrency: Optional[<span class="bu">int</span>], rate_limit: Optional[<span class="bu">int</span>]) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>queue</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>worker_id</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>lease_seconds</code></td>
+<td>float</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>now</code></td>
+<td>float</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>concurrency</code></td>
+<td>Optional[int]</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>rate_limit</code></td>
+<td>Optional[int]</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="get-method-6">get (method)</h4>
+<div class="sourceCode" id="cb271"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb271-1"><a href="#cb271-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> get(queue: <span class="bu">str</span>, item_id: <span class="bu">str</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>queue</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>item_id</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="list-method-4">list (method)</h4>
+<div class="sourceCode" id="cb272"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb272-1"><a href="#cb272-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> <span class="bu">list</span>(queue: <span class="bu">str</span>, state: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, limit: <span class="bu">int</span> <span class="op">=</span> <span class="dv">50</span>) <span class="op">-&gt;</span> List[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>queue</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>state</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>limit</code></td>
+<td>int</td>
+<td>50</td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="counts-method">counts (method)</h4>
+<div class="sourceCode" id="cb273"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb273-1"><a href="#cb273-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> counts(queue: <span class="bu">str</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, <span class="bu">int</span>]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>queue</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="heartbeat-method-1">heartbeat (method)</h4>
+<div class="sourceCode" id="cb274"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb274-1"><a href="#cb274-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> heartbeat(queue: <span class="bu">str</span>, item_id: <span class="bu">str</span>, worker_id: Optional[<span class="bu">str</span>], lease_expires_at: <span class="bu">float</span>, now: <span class="bu">float</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>queue</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>item_id</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>worker_id</code></td>
+<td>Optional[str]</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>lease_expires_at</code></td>
+<td>float</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>now</code></td>
+<td>float</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="complete-method-1">complete (method)</h4>
+<div class="sourceCode" id="cb275"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb275-1"><a href="#cb275-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> complete(queue: <span class="bu">str</span>, item_id: <span class="bu">str</span>, worker_id: Optional[<span class="bu">str</span>], result_json: Optional[<span class="bu">str</span>], now: <span class="bu">float</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>queue</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>item_id</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>worker_id</code></td>
+<td>Optional[str]</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>result_json</code></td>
+<td>Optional[str]</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>now</code></td>
+<td>float</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="mark_failed-method">mark_failed (method)</h4>
+<div class="sourceCode" id="cb276"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb276-1"><a href="#cb276-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> mark_failed(queue: <span class="bu">str</span>, item_id: <span class="bu">str</span>, worker_id: Optional[<span class="bu">str</span>], state: <span class="bu">str</span>, available_at: <span class="bu">float</span>, error: <span class="bu">str</span>, now: <span class="bu">float</span>, dead_at: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>queue</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>item_id</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>worker_id</code></td>
+<td>Optional[str]</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>state</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>available_at</code></td>
+<td>float</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>error</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>now</code></td>
+<td>float</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>dead_at</code></td>
+<td>Optional[float]</td>
+<td>None</td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="reap-method">reap (method)</h4>
+<div class="sourceCode" id="cb277"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb277-1"><a href="#cb277-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> reap(queue: <span class="bu">str</span>, now: <span class="bu">float</span>, settle: Callable[[Dict[<span class="bu">str</span>, Any]], Dict[<span class="bu">str</span>, Any]]) <span class="op">-&gt;</span> List[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>queue</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>now</code></td>
+<td>float</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>settle</code></td>
+<td>Callable[[Dict[str, Any]], Dict[str, Any]]</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="requeue-method">requeue (method)</h4>
+<div class="sourceCode" id="cb278"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb278-1"><a href="#cb278-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> requeue(queue: <span class="bu">str</span>, item_id: <span class="bu">str</span>, now: <span class="bu">float</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>queue</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>item_id</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>now</code></td>
+<td>float</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="set_meta-method-1">set_meta (method)</h4>
+<div class="sourceCode" id="cb279"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb279-1"><a href="#cb279-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> set_meta(queue: <span class="bu">str</span>, key: <span class="bu">str</span>, value: Optional[<span class="bu">str</span>]) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>queue</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>key</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>value</code></td>
+<td>Optional[str]</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="get_meta-method-1">get_meta (method)</h4>
+<div class="sourceCode" id="cb280"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb280-1"><a href="#cb280-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> get_meta(queue: <span class="bu">str</span>, key: <span class="bu">str</span>) <span class="op">-&gt;</span> Optional[<span class="bu">str</span>]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>queue</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>key</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="close-method-4">close (method)</h4>
+<div class="sourceCode" id="cb281"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb281-1"><a href="#cb281-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> close() <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<h3 id="postgresqueuebackend">PostgresQueueBackend</h3>
+<p><strong>class</strong></p>
+<div class="sourceCode" id="cb282"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb282-1"><a href="#cb282-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> PostgresQueueBackend(dsn: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dsn</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<p>Shared queues in Postgres
+(<code>pip install circuitflow[postgres]</code>).</p>
+<h4 id="put-method-1">put (method)</h4>
+<div class="sourceCode" id="cb283"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb283-1"><a href="#cb283-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> put(queue: <span class="bu">str</span>, row: Dict[<span class="bu">str</span>, Any]) <span class="op">-&gt;</span> Tuple[Dict[<span class="bu">str</span>, Any], <span class="bu">bool</span>]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>queue</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>row</code></td>
+<td>Dict[str, Any]</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="claim-method-6">claim (method)</h4>
+<div class="sourceCode" id="cb284"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb284-1"><a href="#cb284-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> claim(queue: <span class="bu">str</span>, worker_id: <span class="bu">str</span>, lease_seconds: <span class="bu">float</span>, now: <span class="bu">float</span>, concurrency: Optional[<span class="bu">int</span>], rate_limit: Optional[<span class="bu">int</span>]) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>queue</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>worker_id</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>lease_seconds</code></td>
+<td>float</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>now</code></td>
+<td>float</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>concurrency</code></td>
+<td>Optional[int]</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>rate_limit</code></td>
+<td>Optional[int]</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="get-method-7">get (method)</h4>
+<div class="sourceCode" id="cb285"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb285-1"><a href="#cb285-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> get(queue: <span class="bu">str</span>, item_id: <span class="bu">str</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>queue</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>item_id</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="list-method-5">list (method)</h4>
+<div class="sourceCode" id="cb286"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb286-1"><a href="#cb286-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> <span class="bu">list</span>(queue: <span class="bu">str</span>, state: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, limit: <span class="bu">int</span> <span class="op">=</span> <span class="dv">50</span>) <span class="op">-&gt;</span> List[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>queue</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>state</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>limit</code></td>
+<td>int</td>
+<td>50</td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="counts-method-1">counts (method)</h4>
+<div class="sourceCode" id="cb287"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb287-1"><a href="#cb287-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> counts(queue: <span class="bu">str</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, <span class="bu">int</span>]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>queue</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="heartbeat-method-2">heartbeat (method)</h4>
+<div class="sourceCode" id="cb288"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb288-1"><a href="#cb288-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> heartbeat(queue: <span class="bu">str</span>, item_id: <span class="bu">str</span>, worker_id: Optional[<span class="bu">str</span>], lease_expires_at: <span class="bu">float</span>, now: <span class="bu">float</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>queue</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>item_id</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>worker_id</code></td>
+<td>Optional[str]</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>lease_expires_at</code></td>
+<td>float</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>now</code></td>
+<td>float</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="complete-method-2">complete (method)</h4>
+<div class="sourceCode" id="cb289"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb289-1"><a href="#cb289-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> complete(queue: <span class="bu">str</span>, item_id: <span class="bu">str</span>, worker_id: Optional[<span class="bu">str</span>], result_json: Optional[<span class="bu">str</span>], now: <span class="bu">float</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>queue</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>item_id</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>worker_id</code></td>
+<td>Optional[str]</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>result_json</code></td>
+<td>Optional[str]</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>now</code></td>
+<td>float</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="mark_failed-method-1">mark_failed (method)</h4>
+<div class="sourceCode" id="cb290"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb290-1"><a href="#cb290-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> mark_failed(queue: <span class="bu">str</span>, item_id: <span class="bu">str</span>, worker_id: Optional[<span class="bu">str</span>], state: <span class="bu">str</span>, available_at: <span class="bu">float</span>, error: <span class="bu">str</span>, now: <span class="bu">float</span>, dead_at: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>queue</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>item_id</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>worker_id</code></td>
+<td>Optional[str]</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>state</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>available_at</code></td>
+<td>float</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>error</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>now</code></td>
+<td>float</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>dead_at</code></td>
+<td>Optional[float]</td>
+<td>None</td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="reap-method-1">reap (method)</h4>
+<div class="sourceCode" id="cb291"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb291-1"><a href="#cb291-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> reap(queue: <span class="bu">str</span>, now: <span class="bu">float</span>, settle: Callable[[Dict[<span class="bu">str</span>, Any]], Dict[<span class="bu">str</span>, Any]]) <span class="op">-&gt;</span> List[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>queue</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>now</code></td>
+<td>float</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>settle</code></td>
+<td>Callable[[Dict[str, Any]], Dict[str, Any]]</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="requeue-method-1">requeue (method)</h4>
+<div class="sourceCode" id="cb292"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb292-1"><a href="#cb292-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> requeue(queue: <span class="bu">str</span>, item_id: <span class="bu">str</span>, now: <span class="bu">float</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>queue</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>item_id</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>now</code></td>
+<td>float</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="set_meta-method-2">set_meta (method)</h4>
+<div class="sourceCode" id="cb293"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb293-1"><a href="#cb293-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> set_meta(queue: <span class="bu">str</span>, key: <span class="bu">str</span>, value: Optional[<span class="bu">str</span>]) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>queue</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>key</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>value</code></td>
+<td>Optional[str]</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="get_meta-method-2">get_meta (method)</h4>
+<div class="sourceCode" id="cb294"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb294-1"><a href="#cb294-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> get_meta(queue: <span class="bu">str</span>, key: <span class="bu">str</span>) <span class="op">-&gt;</span> Optional[<span class="bu">str</span>]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>queue</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>key</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="close-method-5">close (method)</h4>
+<div class="sourceCode" id="cb295"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb295-1"><a href="#cb295-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> close() <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<h3 id="queue">Queue</h3>
+<p><strong>class</strong></p>
+<div class="sourceCode" id="cb296"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb296-1"><a href="#cb296-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Queue(name: <span class="bu">str</span>, <span class="op">*</span>, backend: Any <span class="op">=</span> <span class="va">None</span>, path: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, dsn: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, retries: <span class="bu">int</span> <span class="op">=</span> <span class="dv">0</span>, lease_seconds: <span class="bu">float</span> <span class="op">=</span> <span class="fl">300.0</span>, backoff_seconds: <span class="bu">float</span> <span class="op">=</span> <span class="fl">1.0</span>, max_backoff: <span class="bu">float</span> <span class="op">=</span> <span class="fl">300.0</span>, priority: <span class="bu">float</span> <span class="op">=</span> <span class="dv">0</span>, concurrency: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>, rate_limit: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>, sources: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>, on_fail: Optional[Any] <span class="op">=</span> <span class="va">None</span>, db: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>backend</code></td>
+<td>Any</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>path</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>dsn</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>retries</code></td>
+<td>int</td>
+<td>0</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>lease_seconds</code></td>
+<td>float</td>
+<td>300.0</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>backoff_seconds</code></td>
+<td>float</td>
+<td>1.0</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>max_backoff</code></td>
+<td>float</td>
+<td>300.0</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>priority</code></td>
+<td>float</td>
+<td>0</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>concurrency</code></td>
+<td>Optional[int]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>rate_limit</code></td>
+<td>Optional[int]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>sources</code></td>
+<td>Optional[Iterable[Any]]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>on_fail</code></td>
+<td>Optional[Any]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>db</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+</tbody>
+</table>
+<p>A named durable queue. See module docstring for the surface.</p>
+<h4 id="put-method-2">put (method)</h4>
+<div class="sourceCode" id="cb297"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb297-1"><a href="#cb297-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> put(item: Dict[<span class="bu">str</span>, Any], <span class="op">*</span>, key: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, priority: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>, delay: <span class="bu">float</span> <span class="op">=</span> <span class="fl">0.0</span>) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>item</code></td>
+<td>Dict[str, Any]</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>key</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>priority</code></td>
+<td>Optional[float]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>delay</code></td>
+<td>float</td>
+<td>0.0</td>
+<td>keyword only</td>
+</tr>
+</tbody>
+</table>
+<p>Enqueue <code>item</code>; returns the item id. A repeated
+<code>key</code> dedupes and returns the existing item’s id without
+creating a new row.</p>
+<h4 id="paused-method">paused (method)</h4>
+<div class="sourceCode" id="cb298"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb298-1"><a href="#cb298-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> paused() <span class="op">-&gt;</span> <span class="bu">bool</span></span></code></pre></div>
+<h4 id="pause-method">pause (method)</h4>
+<div class="sourceCode" id="cb299"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb299-1"><a href="#cb299-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> pause() <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<h4 id="resume-method">resume (method)</h4>
+<div class="sourceCode" id="cb300"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb300-1"><a href="#cb300-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> resume() <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<h4 id="claim-method-7">claim (method)</h4>
+<div class="sourceCode" id="cb301"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb301-1"><a href="#cb301-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> claim(<span class="op">*</span>, worker_id: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, lease_seconds: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>worker_id</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>lease_seconds</code></td>
+<td>Optional[float]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+</tbody>
+</table>
+<p>Atomically lease the next due item and return its envelope, or
+None.</p>
+<h4 id="heartbeat-method-3">heartbeat (method)</h4>
+<div class="sourceCode" id="cb302"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb302-1"><a href="#cb302-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> heartbeat(item_id: <span class="bu">str</span>, <span class="op">*</span>, worker_id: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, lease_seconds: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>item_id</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>worker_id</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>lease_seconds</code></td>
+<td>Optional[float]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+</tbody>
+</table>
+<h4 id="complete-method-3">complete (method)</h4>
+<div class="sourceCode" id="cb303"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb303-1"><a href="#cb303-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> complete(item_id: <span class="bu">str</span>, result: Any <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, worker_id: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>item_id</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>result</code></td>
+<td>Any</td>
+<td>None</td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>worker_id</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+</tbody>
+</table>
+<h4 id="fail-method-1">fail (method)</h4>
+<div class="sourceCode" id="cb304"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb304-1"><a href="#cb304-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> fail(item_id: <span class="bu">str</span>, error: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, <span class="op">*</span>, worker_id: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>item_id</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>error</code></td>
+<td>str</td>
+<td>’’</td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>worker_id</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+</tbody>
+</table>
+<p>Fail a leased item: retry with backoff, or dead-letter + on_fail.</p>
+<h4 id="reap-method-2">reap (method)</h4>
+<div class="sourceCode" id="cb305"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb305-1"><a href="#cb305-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> reap(now: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> List[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>now</code></td>
+<td>Optional[float]</td>
+<td>None</td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<p>Return expired leases to the queue (or dead-letter them).</p>
+<h4 id="get-method-8">get (method)</h4>
+<div class="sourceCode" id="cb306"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb306-1"><a href="#cb306-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> get(item_id: <span class="bu">str</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>item_id</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="list-method-6">list (method)</h4>
+<div class="sourceCode" id="cb307"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb307-1"><a href="#cb307-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> <span class="bu">list</span>(<span class="op">*</span>, state: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, limit: <span class="bu">int</span> <span class="op">=</span> <span class="dv">50</span>) <span class="op">-&gt;</span> List[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>state</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>limit</code></td>
+<td>int</td>
+<td>50</td>
+<td>keyword only</td>
+</tr>
+</tbody>
+</table>
+<h4 id="stats-method">stats (method)</h4>
+<div class="sourceCode" id="cb308"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb308-1"><a href="#cb308-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> stats() <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, <span class="bu">int</span>]</span></code></pre></div>
+<h4 id="retry-method">retry (method)</h4>
+<div class="sourceCode" id="cb309"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb309-1"><a href="#cb309-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> retry(item_id: <span class="bu">str</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>item_id</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<p>Requeue a dead/failed/done item with a fresh attempt budget.</p>
+<h4 id="close-method-6">close (method)</h4>
+<div class="sourceCode" id="cb310"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb310-1"><a href="#cb310-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> close() <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<h4 id="poll_sources-method">poll_sources (method)</h4>
+<div class="sourceCode" id="cb311"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb311-1"><a href="#cb311-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> poll_sources(<span class="op">*</span>, now: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>, force: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>now</code></td>
+<td>Optional[float]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>force</code></td>
+<td>bool</td>
+<td>False</td>
+<td>keyword only</td>
+</tr>
+</tbody>
+</table>
+<p>Run the queue’s source adapters once; returns {queued, sources}.</p>
+<p>Each source’s cadence (<code>every</code> seconds) is tracked in
+queue meta so restarting the worker does not re-poll faster than
+declared. A descriptor without <code>every</code> polls on every
+call.</p>
+<h3 id="sqlitequeuebackend">SqliteQueueBackend</h3>
+<p><strong>class</strong></p>
+<div class="sourceCode" id="cb312"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb312-1"><a href="#cb312-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> SqliteQueueBackend(path: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;.circuitflow/queues.db&#39;</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>path</code></td>
+<td>str</td>
+<td>‘.circuitflow/queues.db’</td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<p>One sqlite file holding every named queue
+(<code>circuitflow/queues.db</code>).</p>
+<p>Safe across threads and processes: claims run inside a
+<code>BEGIN IMMEDIATE</code> transaction, so two workers (or two plants)
+cannot claim the same item.</p>
+<h4 id="put-method-3">put (method)</h4>
+<div class="sourceCode" id="cb313"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb313-1"><a href="#cb313-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> put(queue: <span class="bu">str</span>, row: Dict[<span class="bu">str</span>, Any]) <span class="op">-&gt;</span> Tuple[Dict[<span class="bu">str</span>, Any], <span class="bu">bool</span>]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>queue</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>row</code></td>
+<td>Dict[str, Any]</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="claim-method-8">claim (method)</h4>
+<div class="sourceCode" id="cb314"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb314-1"><a href="#cb314-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> claim(queue: <span class="bu">str</span>, worker_id: <span class="bu">str</span>, lease_seconds: <span class="bu">float</span>, now: <span class="bu">float</span>, concurrency: Optional[<span class="bu">int</span>], rate_limit: Optional[<span class="bu">int</span>]) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>queue</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>worker_id</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>lease_seconds</code></td>
+<td>float</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>now</code></td>
+<td>float</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>concurrency</code></td>
+<td>Optional[int]</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>rate_limit</code></td>
+<td>Optional[int]</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="get-method-9">get (method)</h4>
+<div class="sourceCode" id="cb315"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb315-1"><a href="#cb315-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> get(queue: <span class="bu">str</span>, item_id: <span class="bu">str</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>queue</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>item_id</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="list-method-7">list (method)</h4>
+<div class="sourceCode" id="cb316"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb316-1"><a href="#cb316-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> <span class="bu">list</span>(queue: <span class="bu">str</span>, state: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, limit: <span class="bu">int</span> <span class="op">=</span> <span class="dv">50</span>) <span class="op">-&gt;</span> List[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>queue</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>state</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>limit</code></td>
+<td>int</td>
+<td>50</td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="counts-method-2">counts (method)</h4>
+<div class="sourceCode" id="cb317"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb317-1"><a href="#cb317-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> counts(queue: <span class="bu">str</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, <span class="bu">int</span>]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>queue</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="heartbeat-method-4">heartbeat (method)</h4>
+<div class="sourceCode" id="cb318"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb318-1"><a href="#cb318-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> heartbeat(queue: <span class="bu">str</span>, item_id: <span class="bu">str</span>, worker_id: Optional[<span class="bu">str</span>], lease_expires_at: <span class="bu">float</span>, now: <span class="bu">float</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>queue</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>item_id</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>worker_id</code></td>
+<td>Optional[str]</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>lease_expires_at</code></td>
+<td>float</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>now</code></td>
+<td>float</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="complete-method-4">complete (method)</h4>
+<div class="sourceCode" id="cb319"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb319-1"><a href="#cb319-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> complete(queue: <span class="bu">str</span>, item_id: <span class="bu">str</span>, worker_id: Optional[<span class="bu">str</span>], result_json: Optional[<span class="bu">str</span>], now: <span class="bu">float</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>queue</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>item_id</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>worker_id</code></td>
+<td>Optional[str]</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>result_json</code></td>
+<td>Optional[str]</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>now</code></td>
+<td>float</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="mark_failed-method-2">mark_failed (method)</h4>
+<div class="sourceCode" id="cb320"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb320-1"><a href="#cb320-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> mark_failed(queue: <span class="bu">str</span>, item_id: <span class="bu">str</span>, worker_id: Optional[<span class="bu">str</span>], state: <span class="bu">str</span>, available_at: <span class="bu">float</span>, error: <span class="bu">str</span>, now: <span class="bu">float</span>, dead_at: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>queue</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>item_id</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>worker_id</code></td>
+<td>Optional[str]</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>state</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>available_at</code></td>
+<td>float</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>error</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>now</code></td>
+<td>float</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>dead_at</code></td>
+<td>Optional[float]</td>
+<td>None</td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="reap-method-3">reap (method)</h4>
+<div class="sourceCode" id="cb321"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb321-1"><a href="#cb321-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> reap(queue: <span class="bu">str</span>, now: <span class="bu">float</span>, settle: Callable[[Dict[<span class="bu">str</span>, Any]], Dict[<span class="bu">str</span>, Any]]) <span class="op">-&gt;</span> List[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>queue</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>now</code></td>
+<td>float</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>settle</code></td>
+<td>Callable[[Dict[str, Any]], Dict[str, Any]]</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="requeue-method-2">requeue (method)</h4>
+<div class="sourceCode" id="cb322"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb322-1"><a href="#cb322-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> requeue(queue: <span class="bu">str</span>, item_id: <span class="bu">str</span>, now: <span class="bu">float</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>queue</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>item_id</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>now</code></td>
+<td>float</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="set_meta-method-3">set_meta (method)</h4>
+<div class="sourceCode" id="cb323"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb323-1"><a href="#cb323-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> set_meta(queue: <span class="bu">str</span>, key: <span class="bu">str</span>, value: Optional[<span class="bu">str</span>]) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>queue</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>key</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>value</code></td>
+<td>Optional[str]</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="get_meta-method-3">get_meta (method)</h4>
+<div class="sourceCode" id="cb324"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb324-1"><a href="#cb324-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> get_meta(queue: <span class="bu">str</span>, key: <span class="bu">str</span>) <span class="op">-&gt;</span> Optional[<span class="bu">str</span>]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>queue</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>key</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="close-method-7">close (method)</h4>
+<div class="sourceCode" id="cb325"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb325-1"><a href="#cb325-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> close() <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<h3 id="find_workers">find_workers</h3>
+<div class="sourceCode" id="cb326"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb326-1"><a href="#cb326-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> find_workers(target: Any) <span class="op">-&gt;</span> List[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>target</code></td>
+<td>Any</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<p>[{name, fn, spec}] for every <span class="citation"
+data-cites="worker-marked">@worker-marked</span> function on a
+module/iterable.</p>
+<h3 id="process_one-1">process_one</h3>
+<div class="sourceCode" id="cb327"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb327-1"><a href="#cb327-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> process_one(queue: Queue, handler: Callable[..., Any], <span class="op">*</span>, worker_id: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, heartbeat: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>, module: Any <span class="op">=</span> <span class="va">None</span>, entry_name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, run_store: Any <span class="op">=</span> <span class="va">None</span>, on_event: Optional[Callable[[<span class="bu">dict</span>], <span class="va">None</span>]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>queue</code></td>
+<td>Queue</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>handler</code></td>
+<td>Callable[…, Any]</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>worker_id</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>heartbeat</code></td>
+<td>bool</td>
+<td>True</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>module</code></td>
+<td>Any</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>entry_name</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>run_store</code></td>
+<td>Any</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>on_event</code></td>
+<td>Optional[Callable[[dict], None]]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+</tbody>
+</table>
+<p>Claim one item, run <code>handler(payload)</code>, and stamp
+done/failed.</p>
+<p>While the handler runs a daemon heartbeat renews the lease every
+third of its length, so long work is not mistaken for a dead worker.
+Returns the finished envelope (state done/failed/dead), or None when the
+queue has no claimable item. A handler exception is recorded on the item
+and the queue keeps going; KeyboardInterrupt fails the attempt and
+propagates.</p>
+<h3 id="run_workers">run_workers</h3>
+<div class="sourceCode" id="cb328"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb328-1"><a href="#cb328-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run_workers(target: Any, <span class="op">*</span>, queues: Optional[Iterable[Queue]] <span class="op">=</span> <span class="va">None</span>, once: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>, interval: <span class="bu">float</span> <span class="op">=</span> <span class="fl">1.0</span>, stop_event: Optional[threading.Event] <span class="op">=</span> <span class="va">None</span>, run_store: Any <span class="op">=</span> <span class="va">None</span>, on_event: Optional[Callable[[<span class="bu">dict</span>], <span class="va">None</span>]] <span class="op">=</span> <span class="va">None</span>, only: Optional[Iterable[<span class="bu">str</span>]] <span class="op">=</span> <span class="va">None</span>, lanes: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>target</code></td>
+<td>Any</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>queues</code></td>
+<td>Optional[Iterable<a href="#queue">Queue</a>]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>once</code></td>
+<td>bool</td>
+<td>False</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>interval</code></td>
+<td>float</td>
+<td>1.0</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>stop_event</code></td>
+<td>Optional[threading.Event]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>run_store</code></td>
+<td>Any</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>on_event</code></td>
+<td>Optional[Callable[[dict], None]]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>only</code></td>
+<td>Optional[Iterable[str]]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>lanes</code></td>
+<td>Optional[int]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+</tbody>
+</table>
+<p>Run every <code>@worker</code> function in <code>target</code> (a
+module or iterable).</p>
+<p>Each worker’s <code>lanes</code> is its concurrency: in loop mode
+that many worker threads share the queue; <code>once=True</code> drains
+what is claimable now (and polls sources once) and returns a summary. A
+queue object in the module is reused; a worker naming a queue with no
+declaration gets a default Queue with the same name (env/CONFIG resolves
+its backend).</p>
+<p><code>only=[...]</code> restricts the run to the named queues (CLI
+<code>--queue</code>); <code>lanes=N</code> overrides every worker’s
+declared lane count (CLI <code>--lanes</code>).</p>
+<h3 id="worker">worker</h3>
+<div class="sourceCode" id="cb329"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb329-1"><a href="#cb329-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> worker(fn: Optional[Callable[..., Any]] <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, queue: <span class="bu">str</span>, lanes: <span class="bu">int</span> <span class="op">=</span> <span class="dv">1</span>, lease_seconds: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fn</code></td>
+<td>Optional[Callable[…, Any]]</td>
+<td>None</td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>queue</code></td>
+<td>str</td>
+<td></td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>lanes</code></td>
+<td>int</td>
+<td>1</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>lease_seconds</code></td>
+<td>Optional[float]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+</tbody>
+</table>
+<p>Mark a function as a queue worker; usable stacked over
+<code>@flow</code>:</p>
+<pre><code>@worker(queue=&quot;invoices&quot;, lanes=4)
+@flow
+def handle_invoice(item: dict) -&gt; dict:
+        ...</code></pre>
+<p>The decorator only attaches the binding (like
+<code>@schedule</code>); the body is the plain handler.
+<code>lanes</code> is the default worker count for the queue.</p>
+<h3 id="constants-5">Constants</h3>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>STATES</code></td>
+<td><code>('queued', 'leased', 'done', 'failed', 'dead')</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
 <h2 id="circuitflow.runstore">circuitflow.runstore</h2>
 <p>Run records — what a flow run did, kept (DESIGN §75 P0).</p>
 <p>A <code>RunStore</code> is the seam between the trace runner and
@@ -6861,13 +8952,13 @@ logging’s cousin, not its replacement: logs narrate, run records answer
 “what did that run do, step by step” after the process is gone.</p>
 <h3 id="memoryrunstore">MemoryRunStore</h3>
 <p><strong>class</strong></p>
-<div class="sourceCode" id="cb268"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb268-1"><a href="#cb268-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> MemoryRunStore() <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb332"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb332-1"><a href="#cb332-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> MemoryRunStore() <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <p>In-process store for tests and embedding. Loses everything on
 exit.</p>
 <h4 id="start_run-method">start_run (method)</h4>
-<div class="sourceCode" id="cb269"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb269-1"><a href="#cb269-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> start_run(entry: <span class="bu">str</span>, args: <span class="bu">tuple</span> <span class="op">=</span> ()) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
+<div class="sourceCode" id="cb333"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb333-1"><a href="#cb333-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> start_run(entry: <span class="bu">str</span>, args: <span class="bu">tuple</span> <span class="op">=</span> ()) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -6893,8 +8984,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb269-1"><a 
 </tbody>
 </table>
 <h4 id="record_event-method">record_event (method)</h4>
-<div class="sourceCode" id="cb270"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb270-1"><a href="#cb270-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> record_event(run_id: <span class="bu">str</span>, event: Dict[<span class="bu">str</span>, Any]) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb334"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb334-1"><a href="#cb334-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> record_event(run_id: <span class="bu">str</span>, event: Dict[<span class="bu">str</span>, Any]) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -6920,8 +9011,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb270-1"><a 
 </tbody>
 </table>
 <h4 id="finish_run-method">finish_run (method)</h4>
-<div class="sourceCode" id="cb271"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb271-1"><a href="#cb271-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> finish_run(run_id: <span class="bu">str</span>, status: <span class="bu">str</span>, <span class="op">*</span>, result: Any <span class="op">=</span> <span class="va">None</span>, error: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb335"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb335-1"><a href="#cb335-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> finish_run(run_id: <span class="bu">str</span>, status: <span class="bu">str</span>, <span class="op">*</span>, result: Any <span class="op">=</span> <span class="va">None</span>, error: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -6959,8 +9050,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb271-1"><a 
 </tbody>
 </table>
 <h4 id="park_run-method">park_run (method)</h4>
-<div class="sourceCode" id="cb272"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb272-1"><a href="#cb272-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> park_run(run_id: <span class="bu">str</span>, question: Dict[<span class="bu">str</span>, Any], answers: Sequence[Any] <span class="op">=</span> ()) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb336"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb336-1"><a href="#cb336-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> park_run(run_id: <span class="bu">str</span>, question: Dict[<span class="bu">str</span>, Any], answers: Sequence[Any] <span class="op">=</span> ()) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -6992,8 +9083,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb272-1"><a 
 </tbody>
 </table>
 <h4 id="resume_run-method">resume_run (method)</h4>
-<div class="sourceCode" id="cb273"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb273-1"><a href="#cb273-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> resume_run(run_id: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb337"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb337-1"><a href="#cb337-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> resume_run(run_id: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7013,8 +9104,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb273-1"><a 
 </tbody>
 </table>
 <h4 id="get_run-method">get_run (method)</h4>
-<div class="sourceCode" id="cb274"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb274-1"><a href="#cb274-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> get_run(run_id: <span class="bu">str</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<div class="sourceCode" id="cb338"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb338-1"><a href="#cb338-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> get_run(run_id: <span class="bu">str</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7034,8 +9125,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb274-1"><a 
 </tbody>
 </table>
 <h4 id="list_runs-method">list_runs (method)</h4>
-<div class="sourceCode" id="cb275"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb275-1"><a href="#cb275-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> list_runs(limit: <span class="bu">int</span> <span class="op">=</span> <span class="dv">20</span>) <span class="op">-&gt;</span> List[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<div class="sourceCode" id="cb339"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb339-1"><a href="#cb339-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> list_runs(limit: <span class="bu">int</span> <span class="op">=</span> <span class="dv">20</span>) <span class="op">-&gt;</span> List[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7056,8 +9147,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb275-1"><a 
 </table>
 <h3 id="runstore">RunStore</h3>
 <p><strong>protocol</strong> — base: Protocol</p>
-<div class="sourceCode" id="cb276"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb276-1"><a href="#cb276-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> RunStore(<span class="op">*</span>args, <span class="op">**</span>kwargs)</span></code></pre></div>
+<div class="sourceCode" id="cb340"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb340-1"><a href="#cb340-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> RunStore(<span class="op">*</span>args, <span class="op">**</span>kwargs)</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7085,8 +9176,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb276-1"><a 
 <p>The run-record seam. Implementations: MemoryRunStore,
 SqliteRunStore.</p>
 <h4 id="start_run-method-1">start_run (method)</h4>
-<div class="sourceCode" id="cb277"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb277-1"><a href="#cb277-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> start_run(entry: <span class="bu">str</span>, args: <span class="bu">tuple</span> <span class="op">=</span> ()) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
+<div class="sourceCode" id="cb341"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb341-1"><a href="#cb341-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> start_run(entry: <span class="bu">str</span>, args: <span class="bu">tuple</span> <span class="op">=</span> ()) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7113,8 +9204,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb277-1"><a 
 </table>
 <p>Open a record for one run; returns its run id.</p>
 <h4 id="record_event-method-1">record_event (method)</h4>
-<div class="sourceCode" id="cb278"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb278-1"><a href="#cb278-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> record_event(run_id: <span class="bu">str</span>, event: Dict[<span class="bu">str</span>, Any]) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb342"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb342-1"><a href="#cb342-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> record_event(run_id: <span class="bu">str</span>, event: Dict[<span class="bu">str</span>, Any]) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7141,8 +9232,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb278-1"><a 
 </table>
 <p>Append one runner event ({nodeId, status, output, startedAt}).</p>
 <h4 id="finish_run-method-1">finish_run (method)</h4>
-<div class="sourceCode" id="cb279"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb279-1"><a href="#cb279-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> finish_run(run_id: <span class="bu">str</span>, status: <span class="bu">str</span>, <span class="op">*</span>, result: Any <span class="op">=</span> <span class="va">None</span>, error: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb343"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb343-1"><a href="#cb343-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> finish_run(run_id: <span class="bu">str</span>, status: <span class="bu">str</span>, <span class="op">*</span>, result: Any <span class="op">=</span> <span class="va">None</span>, error: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7181,8 +9272,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb279-1"><a 
 </table>
 <p>Close the record: done | error | cancelled.</p>
 <h4 id="get_run-method-1">get_run (method)</h4>
-<div class="sourceCode" id="cb280"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb280-1"><a href="#cb280-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> get_run(run_id: <span class="bu">str</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<div class="sourceCode" id="cb344"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb344-1"><a href="#cb344-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> get_run(run_id: <span class="bu">str</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7203,8 +9294,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb280-1"><a 
 </table>
 <p>One run with its events, newest-record shape; None when unknown.</p>
 <h4 id="list_runs-method-1">list_runs (method)</h4>
-<div class="sourceCode" id="cb281"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb281-1"><a href="#cb281-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> list_runs(limit: <span class="bu">int</span> <span class="op">=</span> <span class="dv">20</span>) <span class="op">-&gt;</span> List[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<div class="sourceCode" id="cb345"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb345-1"><a href="#cb345-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> list_runs(limit: <span class="bu">int</span> <span class="op">=</span> <span class="dv">20</span>) <span class="op">-&gt;</span> List[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7225,8 +9316,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb281-1"><a 
 </table>
 <p>Run summaries, newest first (no events).</p>
 <h4 id="park_run-method-1">park_run (method)</h4>
-<div class="sourceCode" id="cb282"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb282-1"><a href="#cb282-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> park_run(run_id: <span class="bu">str</span>, question: Dict[<span class="bu">str</span>, Any], answers: Sequence[Any] <span class="op">=</span> ()) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb346"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb346-1"><a href="#cb346-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> park_run(run_id: <span class="bu">str</span>, question: Dict[<span class="bu">str</span>, Any], answers: Sequence[Any] <span class="op">=</span> ()) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7260,8 +9351,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb282-1"><a 
 <p>Mark the run parked at a <code>ui.*</code> question (human approval
 pause).</p>
 <h4 id="resume_run-method-1">resume_run (method)</h4>
-<div class="sourceCode" id="cb283"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb283-1"><a href="#cb283-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> resume_run(run_id: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb347"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb347-1"><a href="#cb347-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> resume_run(run_id: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7283,8 +9374,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb283-1"><a 
 <p>Mark a parked run running again (replay in progress).</p>
 <h3 id="sqliterunstore">SqliteRunStore</h3>
 <p><strong>class</strong></p>
-<div class="sourceCode" id="cb284"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb284-1"><a href="#cb284-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> SqliteRunStore(path: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;:memory:&#39;</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb348"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb348-1"><a href="#cb348-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> SqliteRunStore(path: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;:memory:&#39;</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7308,8 +9399,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb284-1"><a 
 <code>.circuitflow/runs.db</code>. Safe to share across threads (one
 lock, one connection).</p>
 <h4 id="start_run-method-2">start_run (method)</h4>
-<div class="sourceCode" id="cb285"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb285-1"><a href="#cb285-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> start_run(entry: <span class="bu">str</span>, args: <span class="bu">tuple</span> <span class="op">=</span> ()) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
+<div class="sourceCode" id="cb349"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb349-1"><a href="#cb349-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> start_run(entry: <span class="bu">str</span>, args: <span class="bu">tuple</span> <span class="op">=</span> ()) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7335,8 +9426,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb285-1"><a 
 </tbody>
 </table>
 <h4 id="record_event-method-2">record_event (method)</h4>
-<div class="sourceCode" id="cb286"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb286-1"><a href="#cb286-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> record_event(run_id: <span class="bu">str</span>, event: Dict[<span class="bu">str</span>, Any]) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb350"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb350-1"><a href="#cb350-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> record_event(run_id: <span class="bu">str</span>, event: Dict[<span class="bu">str</span>, Any]) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7362,8 +9453,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb286-1"><a 
 </tbody>
 </table>
 <h4 id="finish_run-method-2">finish_run (method)</h4>
-<div class="sourceCode" id="cb287"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb287-1"><a href="#cb287-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> finish_run(run_id: <span class="bu">str</span>, status: <span class="bu">str</span>, <span class="op">*</span>, result: Any <span class="op">=</span> <span class="va">None</span>, error: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb351"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb351-1"><a href="#cb351-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> finish_run(run_id: <span class="bu">str</span>, status: <span class="bu">str</span>, <span class="op">*</span>, result: Any <span class="op">=</span> <span class="va">None</span>, error: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7401,8 +9492,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb287-1"><a 
 </tbody>
 </table>
 <h4 id="park_run-method-2">park_run (method)</h4>
-<div class="sourceCode" id="cb288"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb288-1"><a href="#cb288-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> park_run(run_id: <span class="bu">str</span>, question: Dict[<span class="bu">str</span>, Any], answers: Sequence[Any] <span class="op">=</span> ()) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb352"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb352-1"><a href="#cb352-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> park_run(run_id: <span class="bu">str</span>, question: Dict[<span class="bu">str</span>, Any], answers: Sequence[Any] <span class="op">=</span> ()) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7434,8 +9525,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb288-1"><a 
 </tbody>
 </table>
 <h4 id="resume_run-method-2">resume_run (method)</h4>
-<div class="sourceCode" id="cb289"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb289-1"><a href="#cb289-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> resume_run(run_id: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb353"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb353-1"><a href="#cb353-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> resume_run(run_id: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7455,8 +9546,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb289-1"><a 
 </tbody>
 </table>
 <h4 id="get_run-method-2">get_run (method)</h4>
-<div class="sourceCode" id="cb290"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb290-1"><a href="#cb290-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> get_run(run_id: <span class="bu">str</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<div class="sourceCode" id="cb354"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb354-1"><a href="#cb354-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> get_run(run_id: <span class="bu">str</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7476,8 +9567,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb290-1"><a 
 </tbody>
 </table>
 <h4 id="list_runs-method-2">list_runs (method)</h4>
-<div class="sourceCode" id="cb291"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb291-1"><a href="#cb291-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> list_runs(limit: <span class="bu">int</span> <span class="op">=</span> <span class="dv">20</span>) <span class="op">-&gt;</span> List[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<div class="sourceCode" id="cb355"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb355-1"><a href="#cb355-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> list_runs(limit: <span class="bu">int</span> <span class="op">=</span> <span class="dv">20</span>) <span class="op">-&gt;</span> List[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7496,9 +9587,9 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb291-1"><a 
 </tr>
 </tbody>
 </table>
-<h4 id="close-method-4">close (method)</h4>
-<div class="sourceCode" id="cb292"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb292-1"><a href="#cb292-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> close() <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<h4 id="close-method-8">close (method)</h4>
+<div class="sourceCode" id="cb356"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb356-1"><a href="#cb356-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> close() <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <hr />
 <h2 id="circuitflow.sandbox">circuitflow.sandbox</h2>
 <p>Sandbox execution backends for harness shell commands.</p>
@@ -7535,8 +9626,8 @@ seam a microVM or remote-executor plugs into next, behind the same
 <code>run(command, cwd, timeout)</code> shape.</p>
 <h3 id="bubblewrapsandbox">BubblewrapSandbox</h3>
 <p><strong>class</strong></p>
-<div class="sourceCode" id="cb294"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb294-1"><a href="#cb294-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> BubblewrapSandbox(<span class="op">*</span>, network: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb358"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb358-1"><a href="#cb358-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> BubblewrapSandbox(<span class="op">*</span>, network: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7561,8 +9652,8 @@ read-write.</p>
 a private tmpfs. Needs <code>bwrap</code> on PATH (apt/dnf: bubblewrap).
 Linux only.</p>
 <h4 id="argv-method">argv (method)</h4>
-<div class="sourceCode" id="cb295"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb295-1"><a href="#cb295-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> argv(command: <span class="bu">str</span>, cwd: Path) <span class="op">-&gt;</span> <span class="bu">list</span></span></code></pre></div>
+<div class="sourceCode" id="cb359"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb359-1"><a href="#cb359-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> argv(command: <span class="bu">str</span>, cwd: Path) <span class="op">-&gt;</span> <span class="bu">list</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7588,8 +9679,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb295-1"><a 
 </tbody>
 </table>
 <h4 id="run-method">run (method)</h4>
-<div class="sourceCode" id="cb296"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb296-1"><a href="#cb296-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run(command: <span class="bu">str</span>, cwd: Path, timeout: <span class="bu">float</span> <span class="op">=</span> <span class="fl">120.0</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<div class="sourceCode" id="cb360"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb360-1"><a href="#cb360-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run(command: <span class="bu">str</span>, cwd: Path, timeout: <span class="bu">float</span> <span class="op">=</span> <span class="fl">120.0</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7622,8 +9713,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb296-1"><a 
 </table>
 <h3 id="dockersandbox">DockerSandbox</h3>
 <p><strong>class</strong></p>
-<div class="sourceCode" id="cb297"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb297-1"><a href="#cb297-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> DockerSandbox(image: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;python:3.12-slim&#39;</span>, <span class="op">*</span>, network: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>, memory: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, cpus: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>, user: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb361"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb361-1"><a href="#cb361-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> DockerSandbox(image: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;python:3.12-slim&#39;</span>, <span class="op">*</span>, network: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>, memory: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, cpus: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>, user: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7673,8 +9764,8 @@ mounted.</p>
 given. The container shell is <code>sh -lc</code> so the model’s command
 language stays the familiar one.</p>
 <h4 id="argv-method-1">argv (method)</h4>
-<div class="sourceCode" id="cb298"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb298-1"><a href="#cb298-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> argv(command: <span class="bu">str</span>, cwd: Path) <span class="op">-&gt;</span> <span class="bu">list</span></span></code></pre></div>
+<div class="sourceCode" id="cb362"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb362-1"><a href="#cb362-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> argv(command: <span class="bu">str</span>, cwd: Path) <span class="op">-&gt;</span> <span class="bu">list</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7700,8 +9791,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb298-1"><a 
 </tbody>
 </table>
 <h4 id="run-method-1">run (method)</h4>
-<div class="sourceCode" id="cb299"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb299-1"><a href="#cb299-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run(command: <span class="bu">str</span>, cwd: Path, timeout: <span class="bu">float</span> <span class="op">=</span> <span class="fl">120.0</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<div class="sourceCode" id="cb363"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb363-1"><a href="#cb363-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run(command: <span class="bu">str</span>, cwd: Path, timeout: <span class="bu">float</span> <span class="op">=</span> <span class="fl">120.0</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7734,12 +9825,12 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb299-1"><a 
 </table>
 <h3 id="localsandbox">LocalSandbox</h3>
 <p><strong>class</strong></p>
-<div class="sourceCode" id="cb300"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb300-1"><a href="#cb300-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> LocalSandbox()</span></code></pre></div>
+<div class="sourceCode" id="cb364"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb364-1"><a href="#cb364-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> LocalSandbox()</span></code></pre></div>
 <p>Run the command on the host, in the project folder (the default).</p>
 <h4 id="run-method-2">run (method)</h4>
-<div class="sourceCode" id="cb301"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb301-1"><a href="#cb301-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run(command: <span class="bu">str</span>, cwd: Path, timeout: <span class="bu">float</span> <span class="op">=</span> <span class="fl">120.0</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<div class="sourceCode" id="cb365"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb365-1"><a href="#cb365-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run(command: <span class="bu">str</span>, cwd: Path, timeout: <span class="bu">float</span> <span class="op">=</span> <span class="fl">120.0</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7772,8 +9863,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb301-1"><a 
 </table>
 <h3 id="seatbeltsandbox">SeatbeltSandbox</h3>
 <p><strong>class</strong></p>
-<div class="sourceCode" id="cb302"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb302-1"><a href="#cb302-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> SeatbeltSandbox(<span class="op">*</span>, network: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb366"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb366-1"><a href="#cb366-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> SeatbeltSandbox(<span class="op">*</span>, network: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7800,8 +9891,8 @@ project folder (and /dev, so redirects to /dev/null keep working). Reads
 are not confined — this contains writes and network, which is the honest
 claim for Seatbelt from a shell. macOS only.</p>
 <h4 id="profile-method">profile (method)</h4>
-<div class="sourceCode" id="cb303"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb303-1"><a href="#cb303-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> profile(cwd: Path) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
+<div class="sourceCode" id="cb367"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb367-1"><a href="#cb367-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> profile(cwd: Path) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7821,8 +9912,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb303-1"><a 
 </tbody>
 </table>
 <h4 id="run-method-3">run (method)</h4>
-<div class="sourceCode" id="cb304"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb304-1"><a href="#cb304-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run(command: <span class="bu">str</span>, cwd: Path, timeout: <span class="bu">float</span> <span class="op">=</span> <span class="fl">120.0</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<div class="sourceCode" id="cb368"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb368-1"><a href="#cb368-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run(command: <span class="bu">str</span>, cwd: Path, timeout: <span class="bu">float</span> <span class="op">=</span> <span class="fl">120.0</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7855,8 +9946,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb304-1"><a 
 </table>
 <h3 id="servicesandbox">ServiceSandbox</h3>
 <p><strong>class</strong></p>
-<div class="sourceCode" id="cb305"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb305-1"><a href="#cb305-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ServiceSandbox(endpoint: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, token: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, token_env: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, network: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>, max_bytes: <span class="bu">int</span> <span class="op">=</span> <span class="dv">25000000</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb369"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb369-1"><a href="#cb369-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ServiceSandbox(endpoint: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, token: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, token_env: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, network: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>, max_bytes: <span class="bu">int</span> <span class="op">=</span> <span class="dv">25000000</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7917,8 +10008,8 @@ simply not echo a file). Paths in responses are validated: absolute or
 <code>..</code> paths are rejected, never written outside the
 project.</p>
 <h4 id="run-method-4">run (method)</h4>
-<div class="sourceCode" id="cb307"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb307-1"><a href="#cb307-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run(command: <span class="bu">str</span>, cwd: Path, timeout: <span class="bu">float</span> <span class="op">=</span> <span class="fl">120.0</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<div class="sourceCode" id="cb371"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb371-1"><a href="#cb371-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run(command: <span class="bu">str</span>, cwd: Path, timeout: <span class="bu">float</span> <span class="op">=</span> <span class="fl">120.0</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7951,8 +10042,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb307-1"><a 
 </table>
 <h3 id="systemdsandbox">SystemdSandbox</h3>
 <p><strong>class</strong></p>
-<div class="sourceCode" id="cb308"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb308-1"><a href="#cb308-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> SystemdSandbox(<span class="op">*</span>, network: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>, memory: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, cpus: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb372"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb372-1"><a href="#cb372-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> SystemdSandbox(<span class="op">*</span>, network: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>, memory: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, cpus: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7990,8 +10081,8 @@ MemoryMax/CPUQuota. Needs a systemd user session on the host — the
 normal case on a Linux server or CI runner; in a container without
 systemd this backend is unavailable and <code>auto</code> moves on.</p>
 <h4 id="argv-method-2">argv (method)</h4>
-<div class="sourceCode" id="cb309"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb309-1"><a href="#cb309-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> argv(command: <span class="bu">str</span>, cwd: Path) <span class="op">-&gt;</span> <span class="bu">list</span></span></code></pre></div>
+<div class="sourceCode" id="cb373"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb373-1"><a href="#cb373-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> argv(command: <span class="bu">str</span>, cwd: Path) <span class="op">-&gt;</span> <span class="bu">list</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -8017,8 +10108,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb309-1"><a 
 </tbody>
 </table>
 <h4 id="run-method-5">run (method)</h4>
-<div class="sourceCode" id="cb310"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb310-1"><a href="#cb310-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run(command: <span class="bu">str</span>, cwd: Path, timeout: <span class="bu">float</span> <span class="op">=</span> <span class="fl">120.0</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<div class="sourceCode" id="cb374"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb374-1"><a href="#cb374-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run(command: <span class="bu">str</span>, cwd: Path, timeout: <span class="bu">float</span> <span class="op">=</span> <span class="fl">120.0</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -8051,8 +10142,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb310-1"><a 
 </table>
 <h3 id="windowsjobsandbox">WindowsJobSandbox</h3>
 <p><strong>class</strong></p>
-<div class="sourceCode" id="cb311"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb311-1"><a href="#cb311-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> WindowsJobSandbox(<span class="op">*</span>, memory_mb: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>, max_processes: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>, network: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb375"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb375-1"><a href="#cb375-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> WindowsJobSandbox(<span class="op">*</span>, memory_mb: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>, max_processes: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>, network: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -8090,8 +10181,8 @@ closing the job kills the tree when the command ends or times out.
 Labelled as exactly that — if you need filesystem/network isolation on
 Windows, use DockerSandbox. Windows only.</p>
 <h4 id="run-method-6">run (method)</h4>
-<div class="sourceCode" id="cb312"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb312-1"><a href="#cb312-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run(command: <span class="bu">str</span>, cwd: Path, timeout: <span class="bu">float</span> <span class="op">=</span> <span class="fl">120.0</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<div class="sourceCode" id="cb376"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb376-1"><a href="#cb376-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run(command: <span class="bu">str</span>, cwd: Path, timeout: <span class="bu">float</span> <span class="op">=</span> <span class="fl">120.0</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -8123,8 +10214,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb312-1"><a 
 </tbody>
 </table>
 <h3 id="resolve_sandbox">resolve_sandbox</h3>
-<div class="sourceCode" id="cb313"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb313-1"><a href="#cb313-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> resolve_sandbox(spec: Any) <span class="op">-&gt;</span> Any</span></code></pre></div>
+<div class="sourceCode" id="cb377"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb377-1"><a href="#cb377-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> resolve_sandbox(spec: Any) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -8190,8 +10281,8 @@ the poll loop.</li>
 shape, minus the webhook.</p>
 <h3 id="memoryschedulestate">MemoryScheduleState</h3>
 <p><strong>class</strong></p>
-<div class="sourceCode" id="cb315"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb315-1"><a href="#cb315-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> MemoryScheduleState(initial: Optional[Dict[<span class="bu">str</span>, _dt.datetime]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb379"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb379-1"><a href="#cb379-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> MemoryScheduleState(initial: Optional[Dict[<span class="bu">str</span>, _dt.datetime]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -8217,9 +10308,9 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb315-1"><a 
 </tbody>
 </table>
 <p>In-process last-firing stamps, for tests and embedding.</p>
-<h4 id="get-method-6">get (method)</h4>
-<div class="sourceCode" id="cb316"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb316-1"><a href="#cb316-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> get(name: <span class="bu">str</span>) <span class="op">-&gt;</span> Optional[_dt.datetime]</span></code></pre></div>
+<h4 id="get-method-10">get (method)</h4>
+<div class="sourceCode" id="cb380"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb380-1"><a href="#cb380-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> get(name: <span class="bu">str</span>) <span class="op">-&gt;</span> Optional[_dt.datetime]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -8239,8 +10330,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb316-1"><a 
 </tbody>
 </table>
 <h4 id="mark-method">mark (method)</h4>
-<div class="sourceCode" id="cb317"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb317-1"><a href="#cb317-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> mark(name: <span class="bu">str</span>, when: _dt.datetime) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb381"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb381-1"><a href="#cb381-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> mark(name: <span class="bu">str</span>, when: _dt.datetime) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -8265,13 +10356,13 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb317-1"><a 
 </tr>
 </tbody>
 </table>
-<h4 id="close-method-5">close (method)</h4>
-<div class="sourceCode" id="cb318"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb318-1"><a href="#cb318-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> close() <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<h4 id="close-method-9">close (method)</h4>
+<div class="sourceCode" id="cb382"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb382-1"><a href="#cb382-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> close() <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <h3 id="sqliteschedulestate">SqliteScheduleState</h3>
 <p><strong>class</strong></p>
-<div class="sourceCode" id="cb319"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb319-1"><a href="#cb319-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> SqliteScheduleState(path: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;:memory:&#39;</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb383"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb383-1"><a href="#cb383-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> SqliteScheduleState(path: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;:memory:&#39;</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -8292,9 +10383,9 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb319-1"><a 
 </table>
 <p>Last-firing stamps in one sqlite file (the CLI’s
 <code>.circuitflow/schedule.db</code>).</p>
-<h4 id="get-method-7">get (method)</h4>
-<div class="sourceCode" id="cb320"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb320-1"><a href="#cb320-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> get(name: <span class="bu">str</span>) <span class="op">-&gt;</span> Optional[_dt.datetime]</span></code></pre></div>
+<h4 id="get-method-11">get (method)</h4>
+<div class="sourceCode" id="cb384"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb384-1"><a href="#cb384-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> get(name: <span class="bu">str</span>) <span class="op">-&gt;</span> Optional[_dt.datetime]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -8314,8 +10405,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb320-1"><a 
 </tbody>
 </table>
 <h4 id="mark-method-1">mark (method)</h4>
-<div class="sourceCode" id="cb321"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb321-1"><a href="#cb321-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> mark(name: <span class="bu">str</span>, when: _dt.datetime) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb385"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb385-1"><a href="#cb385-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> mark(name: <span class="bu">str</span>, when: _dt.datetime) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -8340,12 +10431,12 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb321-1"><a 
 </tr>
 </tbody>
 </table>
-<h4 id="close-method-6">close (method)</h4>
-<div class="sourceCode" id="cb322"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb322-1"><a href="#cb322-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> close() <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<h4 id="close-method-10">close (method)</h4>
+<div class="sourceCode" id="cb386"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb386-1"><a href="#cb386-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> close() <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <h3 id="find_scheduled">find_scheduled</h3>
-<div class="sourceCode" id="cb323"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb323-1"><a href="#cb323-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> find_scheduled(target: Any) <span class="op">-&gt;</span> List[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<div class="sourceCode" id="cb387"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb387-1"><a href="#cb387-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> find_scheduled(target: Any) <span class="op">-&gt;</span> List[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -8368,8 +10459,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb323-1"><a 
 data-cites="schedule">@schedule</span> function on a
 module/iterable.</p>
 <h3 id="is_due">is_due</h3>
-<div class="sourceCode" id="cb324"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb324-1"><a href="#cb324-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> is_due(spec: Dict[<span class="bu">str</span>, Any], <span class="op">*</span>, now: _dt.datetime, last: Optional[_dt.datetime], catch_up: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> <span class="bu">bool</span></span></code></pre></div>
+<div class="sourceCode" id="cb388"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb388-1"><a href="#cb388-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> is_due(spec: Dict[<span class="bu">str</span>, Any], <span class="op">*</span>, now: _dt.datetime, last: Optional[_dt.datetime], catch_up: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> <span class="bu">bool</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -8407,8 +10498,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb324-1"><a 
 </tbody>
 </table>
 <h3 id="run_due">run_due</h3>
-<div class="sourceCode" id="cb325"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb325-1"><a href="#cb325-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run_due(target: Any, <span class="op">*</span>, now: Optional[_dt.datetime] <span class="op">=</span> <span class="va">None</span>, state: Any <span class="op">=</span> <span class="va">None</span>, catch_up: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>, run_store: Any <span class="op">=</span> <span class="va">None</span>, on_event: Optional[Callable[[<span class="bu">dict</span>], <span class="va">None</span>]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> List[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<div class="sourceCode" id="cb389"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb389-1"><a href="#cb389-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run_due(target: Any, <span class="op">*</span>, now: Optional[_dt.datetime] <span class="op">=</span> <span class="va">None</span>, state: Any <span class="op">=</span> <span class="va">None</span>, catch_up: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>, run_store: Any <span class="op">=</span> <span class="va">None</span>, on_event: Optional[Callable[[<span class="bu">dict</span>], <span class="va">None</span>]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> List[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -8520,8 +10611,8 @@ event path — no extra</li>
 dialect without its extra fails naming the exact
 <code>pip install</code>.</p>
 <h3 id="build_app">build_app</h3>
-<div class="sourceCode" id="cb327"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb327-1"><a href="#cb327-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> build_app(routes: Routes, <span class="op">*</span>, path: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;/webhook&#39;</span>, title: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;CircuitFlow&#39;</span>, token: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, auth: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, stream: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
+<div class="sourceCode" id="cb391"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb391-1"><a href="#cb391-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> build_app(routes: Routes, <span class="op">*</span>, path: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;/webhook&#39;</span>, title: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;CircuitFlow&#39;</span>, token: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, auth: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, stream: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -8582,8 +10673,8 @@ endpoint.</p>
 <code>path</code>) or a <code>{"/path": flow_fn}</code> mapping. Returns
 the FastAPI app (unrun).</p>
 <h3 id="django_urls">django_urls</h3>
-<div class="sourceCode" id="cb328"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb328-1"><a href="#cb328-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> django_urls(routes: Routes, <span class="op">*</span>, path: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;/webhook&#39;</span>, token: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, auth: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, stream: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> <span class="bu">list</span></span></code></pre></div>
+<div class="sourceCode" id="cb392"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb392-1"><a href="#cb392-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> django_urls(routes: Routes, <span class="op">*</span>, path: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;/webhook&#39;</span>, token: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, auth: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, stream: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> <span class="bu">list</span></span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -8639,8 +10730,8 @@ urlpatterns = [path(&quot;api/&quot;, include(django_urls({&quot;/triage&quot;: 
 <p>Path converters are not interpreted: route keys are literal paths
 (leading slash optional), matching the other dialects.</p>
 <h3 id="django_view">django_view</h3>
-<div class="sourceCode" id="cb330"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb330-1"><a href="#cb330-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> django_view(flow_fn: Callable[..., Any], <span class="op">*</span>, token: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, auth: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, stream: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
+<div class="sourceCode" id="cb394"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb394-1"><a href="#cb394-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> django_view(flow_fn: Callable[..., Any], <span class="op">*</span>, token: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, auth: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, stream: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -8690,8 +10781,8 @@ session cookie) and answers the shared contract: token header gate,
 response-node shape honoured, flow exceptions as 500
 <code>{"error": ...}</code>.</p>
 <h3 id="flask_app">flask_app</h3>
-<div class="sourceCode" id="cb331"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb331-1"><a href="#cb331-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> flask_app(routes: Routes, <span class="op">*</span>, path: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;/webhook&#39;</span>, token: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, auth: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, stream: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
+<div class="sourceCode" id="cb395"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb395-1"><a href="#cb395-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> flask_app(routes: Routes, <span class="op">*</span>, path: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;/webhook&#39;</span>, token: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, auth: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, stream: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -8746,8 +10837,8 @@ endpoint.</p>
 <code>gunicorn 'app:flask_app(routes)'</code>. Same payload/result/token
 contract as the FastAPI dialect.</p>
 <h3 id="lambda_handler">lambda_handler</h3>
-<div class="sourceCode" id="cb332"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb332-1"><a href="#cb332-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> lambda_handler(routes: Routes, <span class="op">*</span>, path: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;/webhook&#39;</span>, token: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, auth: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, stream: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> Callable[..., Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<div class="sourceCode" id="cb396"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb396-1"><a href="#cb396-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> lambda_handler(routes: Routes, <span class="op">*</span>, path: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;/webhook&#39;</span>, token: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, auth: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, stream: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> Callable[..., Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -8803,9 +10894,56 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb332-1"><a 
 <p>The event path selects the route (a trailing-path match also accepts
 stage prefixes); the JSON body is the flow input and the result maps
 through the same response contract as HTTP dialects.</p>
+<h3 id="queue_route">queue_route</h3>
+<p><code>python def queue_route(queue: Any, *, key: Optional[str] = None, priority: Optional[float] = None, delay: Optional[float] = None) -&gt; Callable[[Dict[str, Any]], Dict[str, Any]]</code></p>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>queue</code></td>
+<td>Any</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>key</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>priority</code></td>
+<td>Optional[float]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>delay</code></td>
+<td>Optional[float]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+</tbody>
+</table>
+<p>A serve route that enqueues a POSTed JSON body onto a named
+Queue.</p>
+<p>Mount it like any flow route:</p>
+<pre><code>from circuitflow.serve import build_app, queue_route
+app = build_app({&quot;/invoices&quot;: queue_route(inbox)})</code></pre>
+<p>The request returns immediately with <code>202</code> and the item id
+(<code>{"id": ..., "queue": ..., "status": "queued"}</code>); a worker
+process drains the queue. Optional <code>key=</code> gives every request
+the same idempotency key; leave it unset for one item per request.</p>
 <h3 id="serve">serve</h3>
-<div class="sourceCode" id="cb334"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb334-1"><a href="#cb334-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> serve(routes: Routes, <span class="op">*</span>, path: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;/webhook&#39;</span>, host: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;127.0.0.1&#39;</span>, port: <span class="bu">int</span> <span class="op">=</span> <span class="dv">8000</span>, <span class="op">**</span>kwargs: Any) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb399"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb399-1"><a href="#cb399-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> serve(routes: Routes, <span class="op">*</span>, path: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;/webhook&#39;</span>, host: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;127.0.0.1&#39;</span>, port: <span class="bu">int</span> <span class="op">=</span> <span class="dv">8000</span>, <span class="op">**</span>kwargs: Any) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -8850,8 +10988,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb334-1"><a 
 </table>
 <p>Build the app and run it under uvicorn (blocking).</p>
 <h3 id="serve_flask">serve_flask</h3>
-<div class="sourceCode" id="cb335"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb335-1"><a href="#cb335-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> serve_flask(routes: Routes, <span class="op">*</span>, path: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;/webhook&#39;</span>, host: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;127.0.0.1&#39;</span>, port: <span class="bu">int</span> <span class="op">=</span> <span class="dv">8000</span>, <span class="op">**</span>kwargs: Any) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb400"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb400-1"><a href="#cb400-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> serve_flask(routes: Routes, <span class="op">*</span>, path: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;/webhook&#39;</span>, host: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;127.0.0.1&#39;</span>, port: <span class="bu">int</span> <span class="op">=</span> <span class="dv">8000</span>, <span class="op">**</span>kwargs: Any) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -8897,8 +11035,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb335-1"><a 
 <p>Run the Flask dialect locally (development; production:
 gunicorn).</p>
 <h3 id="serve_stdlib">serve_stdlib</h3>
-<div class="sourceCode" id="cb336"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb336-1"><a href="#cb336-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> serve_stdlib(routes: Routes, <span class="op">*</span>, path: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;/webhook&#39;</span>, host: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;127.0.0.1&#39;</span>, port: <span class="bu">int</span> <span class="op">=</span> <span class="dv">8000</span>, token: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, auth: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, stream: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb401"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb401-1"><a href="#cb401-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> serve_stdlib(routes: Routes, <span class="op">*</span>, path: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;/webhook&#39;</span>, host: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;127.0.0.1&#39;</span>, port: <span class="bu">int</span> <span class="op">=</span> <span class="dv">8000</span>, token: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, auth: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, stream: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -8961,8 +11099,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb336-1"><a 
 </table>
 <p>Serve the routes on stdlib http.server, blocking. Local testing.</p>
 <h3 id="starlette_app">starlette_app</h3>
-<div class="sourceCode" id="cb337"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb337-1"><a href="#cb337-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> starlette_app(routes: Routes, <span class="op">*</span>, path: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;/webhook&#39;</span>, token: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, auth: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, stream: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
+<div class="sourceCode" id="cb402"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb402-1"><a href="#cb402-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> starlette_app(routes: Routes, <span class="op">*</span>, path: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;/webhook&#39;</span>, token: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, auth: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, stream: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -9015,8 +11153,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb337-1"><a 
 <p>Same contract as <code>build_app</code>; run under uvicorn/gunicorn
 ASGI workers like any Starlette application.</p>
 <h3 id="stdlib_handler">stdlib_handler</h3>
-<div class="sourceCode" id="cb338"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb338-1"><a href="#cb338-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> stdlib_handler(routes: Routes, <span class="op">*</span>, path: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;/webhook&#39;</span>, token: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, auth: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, stream: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
+<div class="sourceCode" id="cb403"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb403-1"><a href="#cb403-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> stdlib_handler(routes: Routes, <span class="op">*</span>, path: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;/webhook&#39;</span>, token: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, auth: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, stream: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -9071,8 +11209,8 @@ routes.</p>
 <code>serve_stdlib</code>, or mount the class in your own
 HTTPServer.</p>
 <h3 id="webhook_app">webhook_app</h3>
-<div class="sourceCode" id="cb339"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb339-1"><a href="#cb339-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> webhook_app(flow_fn: Callable[..., Any], path: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;/webhook&#39;</span>, <span class="op">*</span>, <span class="op">**</span>kwargs: Any) <span class="op">-&gt;</span> Any</span></code></pre></div>
+<div class="sourceCode" id="cb404"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb404-1"><a href="#cb404-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> webhook_app(flow_fn: Callable[..., Any], path: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;/webhook&#39;</span>, <span class="op">*</span>, <span class="op">**</span>kwargs: Any) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -9142,8 +11280,8 @@ an OTLP exporter at them and the spans/metrics here flow in without
 per-vendor code.</p>
 <h3 id="tracedmodel">TracedModel</h3>
 <p><strong>class</strong></p>
-<div class="sourceCode" id="cb341"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb341-1"><a href="#cb341-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> TracedModel(inner: Any, <span class="op">*</span>, provider: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, model_id: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb406"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb406-1"><a href="#cb406-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> TracedModel(inner: Any, <span class="op">*</span>, provider: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, model_id: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -9180,9 +11318,9 @@ span.</p>
 <p>Delegates all attributes/other methods to the wrapped model. Safe to
 wrap even when telemetry is off — calls pass straight through with no
 span.</p>
-<h4 id="complete-method-1">complete (method)</h4>
-<div class="sourceCode" id="cb342"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb342-1"><a href="#cb342-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> complete(messages: Any, tools: Any <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, <span class="op">**</span>kwargs: Any) <span class="op">-&gt;</span> Any</span></code></pre></div>
+<h4 id="complete-method-5">complete (method)</h4>
+<div class="sourceCode" id="cb407"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb407-1"><a href="#cb407-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> complete(messages: Any, tools: Any <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, <span class="op">**</span>kwargs: Any) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -9214,8 +11352,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb342-1"><a 
 </tbody>
 </table>
 <h4 id="stream_complete-method">stream_complete (method)</h4>
-<div class="sourceCode" id="cb343"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb343-1"><a href="#cb343-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> stream_complete(messages: Any, tools: Any <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, <span class="op">**</span>kwargs: Any) <span class="op">-&gt;</span> Any</span></code></pre></div>
+<div class="sourceCode" id="cb408"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb408-1"><a href="#cb408-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> stream_complete(messages: Any, tools: Any <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, <span class="op">**</span>kwargs: Any) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -9247,8 +11385,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb343-1"><a 
 </tbody>
 </table>
 <h3 id="auto_configure_from_env">auto_configure_from_env</h3>
-<div class="sourceCode" id="cb344"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb344-1"><a href="#cb344-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> auto_configure_from_env() <span class="op">-&gt;</span> <span class="bu">bool</span></span></code></pre></div>
+<div class="sourceCode" id="cb409"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb409-1"><a href="#cb409-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> auto_configure_from_env() <span class="op">-&gt;</span> <span class="bu">bool</span></span></code></pre></div>
 <p>Configure telemetry from <code>CIRCUITFLOW_OTEL</code> when set.</p>
 <p>Values: unset/<code>0</code>/<code>false</code> do nothing;
 <code>1</code>/<code>true</code> uses the globally configured OTel SDK;
@@ -9256,8 +11394,8 @@ any other value is treated as an OTLP endpoint URL
 (<code>http://...</code> or <code>grpc://...</code> selects the OTLP
 protocol).</p>
 <h3 id="configure_telemetry">configure_telemetry</h3>
-<div class="sourceCode" id="cb345"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb345-1"><a href="#cb345-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> configure_telemetry(service_name: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;circuitflow&#39;</span>, <span class="op">*</span>, tracer: Any <span class="op">=</span> <span class="va">None</span>, meter: Any <span class="op">=</span> <span class="va">None</span>, tracer_provider: Any <span class="op">=</span> <span class="va">None</span>, meter_provider: Any <span class="op">=</span> <span class="va">None</span>, otlp_endpoint: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, otlp_protocol: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;http&#39;</span>, console: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>, resource_attributes: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, sample_ratio: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>, capture_content: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>, service_version: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<div class="sourceCode" id="cb410"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb410-1"><a href="#cb410-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> configure_telemetry(service_name: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;circuitflow&#39;</span>, <span class="op">*</span>, tracer: Any <span class="op">=</span> <span class="va">None</span>, meter: Any <span class="op">=</span> <span class="va">None</span>, tracer_provider: Any <span class="op">=</span> <span class="va">None</span>, meter_provider: Any <span class="op">=</span> <span class="va">None</span>, otlp_endpoint: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, otlp_protocol: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;http&#39;</span>, console: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>, resource_attributes: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, sample_ratio: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>, capture_content: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>, service_version: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -9363,8 +11501,8 @@ configured OpenTelemetry tracer/meter
 <code>tracer</code>, <code>meter</code>, <code>capture_content</code>).
 Call <code>reset_telemetry()</code> in tests or to turn it off.</p>
 <h3 id="counter">counter</h3>
-<div class="sourceCode" id="cb346"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb346-1"><a href="#cb346-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> counter(name: <span class="bu">str</span>, value: <span class="bu">float</span> <span class="op">=</span> <span class="dv">1</span>, attributes: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb411"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb411-1"><a href="#cb411-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> counter(name: <span class="bu">str</span>, value: <span class="bu">float</span> <span class="op">=</span> <span class="dv">1</span>, attributes: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -9404,12 +11542,12 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb346-1"><a 
 <p>Record an OpenTelemetry counter (no-op when no meter is
 configured).</p>
 <h3 id="current_trace_id">current_trace_id</h3>
-<div class="sourceCode" id="cb347"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb347-1"><a href="#cb347-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> current_trace_id() <span class="op">-&gt;</span> Optional[<span class="bu">str</span>]</span></code></pre></div>
+<div class="sourceCode" id="cb412"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb412-1"><a href="#cb412-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> current_trace_id() <span class="op">-&gt;</span> Optional[<span class="bu">str</span>]</span></code></pre></div>
 <p>Hex trace id of the active span, or None when unavailable.</p>
 <h3 id="extract_trace_headers">extract_trace_headers</h3>
-<div class="sourceCode" id="cb348"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb348-1"><a href="#cb348-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> extract_trace_headers(carrier: Mapping[<span class="bu">str</span>, <span class="bu">str</span>]) <span class="op">-&gt;</span> Any</span></code></pre></div>
+<div class="sourceCode" id="cb413"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb413-1"><a href="#cb413-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> extract_trace_headers(carrier: Mapping[<span class="bu">str</span>, <span class="bu">str</span>]) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -9431,8 +11569,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb348-1"><a 
 <p>Extract W3C trace context from incoming headers into an OTel
 context.</p>
 <h3 id="histogram">histogram</h3>
-<div class="sourceCode" id="cb349"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb349-1"><a href="#cb349-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> histogram(name: <span class="bu">str</span>, value: <span class="bu">float</span>, attributes: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, unit: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb414"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb414-1"><a href="#cb414-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> histogram(name: <span class="bu">str</span>, value: <span class="bu">float</span>, attributes: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, unit: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -9478,8 +11616,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb349-1"><a 
 <p>Record an OpenTelemetry histogram (no-op when no meter is
 configured).</p>
 <h3 id="inject_events">inject_events</h3>
-<div class="sourceCode" id="cb350"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb350-1"><a href="#cb350-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> inject_events(events: Iterable[Dict[<span class="bu">str</span>, Any]], sink: Callable[[Dict[<span class="bu">str</span>, Any]], <span class="va">None</span>]) <span class="op">-&gt;</span> <span class="bu">int</span></span></code></pre></div>
+<div class="sourceCode" id="cb415"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb415-1"><a href="#cb415-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> inject_events(events: Iterable[Dict[<span class="bu">str</span>, Any]], sink: Callable[[Dict[<span class="bu">str</span>, Any]], <span class="va">None</span>]) <span class="op">-&gt;</span> <span class="bu">int</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -9507,8 +11645,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb350-1"><a 
 <p>Replay recorded events through a sink; returns how many were
 sent.</p>
 <h3 id="inject_trace_headers">inject_trace_headers</h3>
-<div class="sourceCode" id="cb351"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb351-1"><a href="#cb351-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> inject_trace_headers(carrier: Optional[Dict[<span class="bu">str</span>, <span class="bu">str</span>]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, <span class="bu">str</span>]</span></code></pre></div>
+<div class="sourceCode" id="cb416"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb416-1"><a href="#cb416-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> inject_trace_headers(carrier: Optional[Dict[<span class="bu">str</span>, <span class="bu">str</span>]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, <span class="bu">str</span>]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -9530,8 +11668,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb351-1"><a 
 <p>Inject W3C trace context (<code>traceparent</code>) into a header
 dict for propagation.</p>
 <h3 id="instrument_model">instrument_model</h3>
-<div class="sourceCode" id="cb352"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb352-1"><a href="#cb352-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> instrument_model(model: Any, <span class="op">*</span>, provider: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, model_id: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
+<div class="sourceCode" id="cb417"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb417-1"><a href="#cb417-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> instrument_model(model: Any, <span class="op">*</span>, provider: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, model_id: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -9564,11 +11702,11 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb352-1"><a 
 </table>
 <p>Wrap any model object so its calls emit GenAI spans/metrics.</p>
 <h3 id="is_configured">is_configured</h3>
-<div class="sourceCode" id="cb353"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb353-1"><a href="#cb353-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> is_configured() <span class="op">-&gt;</span> <span class="bu">bool</span></span></code></pre></div>
+<div class="sourceCode" id="cb418"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb418-1"><a href="#cb418-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> is_configured() <span class="op">-&gt;</span> <span class="bu">bool</span></span></code></pre></div>
 <h3 id="observe_event">observe_event</h3>
-<div class="sourceCode" id="cb354"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb354-1"><a href="#cb354-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> observe_event(event: Dict[<span class="bu">str</span>, Any]) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb419"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb419-1"><a href="#cb419-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> observe_event(event: Dict[<span class="bu">str</span>, Any]) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -9590,8 +11728,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb354-1"><a 
 <p>Feed a runner event to the configured telemetry sink (called by
 runner).</p>
 <h3 id="otel_log_handler">otel_log_handler</h3>
-<div class="sourceCode" id="cb355"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb355-1"><a href="#cb355-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> otel_log_handler(logger_provider: Any <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, endpoint: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, service_name: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;circuitflow&#39;</span>, level: Any <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
+<div class="sourceCode" id="cb420"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb420-1"><a href="#cb420-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> otel_log_handler(logger_provider: Any <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, endpoint: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, service_name: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;circuitflow&#39;</span>, level: Any <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -9638,8 +11776,8 @@ any stdlib logger. Requires the <code>[otel]</code> extra; raises a
 named CircuitFlowError when OpenTelemetry logging support is
 unavailable.</p>
 <h3 id="otel_sink">otel_sink</h3>
-<div class="sourceCode" id="cb356"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb356-1"><a href="#cb356-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> otel_sink(tracer: Any <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, service_name: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;circuitflow&#39;</span>, include_output: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> Callable[[Dict[<span class="bu">str</span>, Any]], <span class="va">None</span>]</span></code></pre></div>
+<div class="sourceCode" id="cb421"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb421-1"><a href="#cb421-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> otel_sink(tracer: Any <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, service_name: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;circuitflow&#39;</span>, include_output: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> Callable[[Dict[<span class="bu">str</span>, Any]], <span class="va">None</span>]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -9677,13 +11815,13 @@ execution.</p>
 (<code>pip install circuitflow[otel]</code>), but a test double or
 another vendor’s tracer with the same protocol works.</p>
 <h3 id="reset_telemetry">reset_telemetry</h3>
-<div class="sourceCode" id="cb357"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb357-1"><a href="#cb357-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> reset_telemetry() <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb422"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb422-1"><a href="#cb422-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> reset_telemetry() <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <p>Disable telemetry and drop the active tracer/meter (tests,
 teardown).</p>
 <h3 id="span">span</h3>
-<div class="sourceCode" id="cb358"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb358-1"><a href="#cb358-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> span(name: <span class="bu">str</span>, attributes: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb423"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb423-1"><a href="#cb423-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> span(name: <span class="bu">str</span>, attributes: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>)</span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -9717,8 +11855,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb358-1"><a 
 <p>Context manager for a span; a no-op when telemetry is not
 configured.</p>
 <h3 id="use_trace_context">use_trace_context</h3>
-<div class="sourceCode" id="cb359"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb359-1"><a href="#cb359-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> use_trace_context(carrier: Mapping[<span class="bu">str</span>, <span class="bu">str</span>])</span></code></pre></div>
+<div class="sourceCode" id="cb424"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb424-1"><a href="#cb424-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> use_trace_context(carrier: Mapping[<span class="bu">str</span>, <span class="bu">str</span>])</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -9765,12 +11903,12 @@ defined in the flow module’s own file — the editor maps those names to
 canvas nodes by its ‘# node:’ markers.</p>
 <h3 id="flowcancelled">FlowCancelled</h3>
 <p><strong>class</strong> — base: Exception</p>
-<div class="sourceCode" id="cb360"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb360-1"><a href="#cb360-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> FlowCancelled</span></code></pre></div>
+<div class="sourceCode" id="cb425"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb425-1"><a href="#cb425-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> FlowCancelled</span></code></pre></div>
 <p>Raised from the trace hook when stop() is requested.</p>
 <h3 id="run">run</h3>
-<div class="sourceCode" id="cb361"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb361-1"><a href="#cb361-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run(flow_module: Any, entry: <span class="bu">str</span>, args: <span class="bu">tuple</span> <span class="op">=</span> (), on_event: Optional[Callable[[<span class="bu">dict</span>], <span class="va">None</span>]] <span class="op">=</span> <span class="va">None</span>, should_stop: Optional[Callable[[], <span class="bu">bool</span>]] <span class="op">=</span> <span class="va">None</span>, run_store: Any <span class="op">=</span> <span class="va">None</span>, run_id: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, park_at_ui: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>, park_answers: Any <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
+<div class="sourceCode" id="cb426"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb426-1"><a href="#cb426-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run(flow_module: Any, entry: <span class="bu">str</span>, args: <span class="bu">tuple</span> <span class="op">=</span> (), on_event: Optional[Callable[[<span class="bu">dict</span>], <span class="va">None</span>]] <span class="op">=</span> <span class="va">None</span>, should_stop: Optional[Callable[[], <span class="bu">bool</span>]] <span class="op">=</span> <span class="va">None</span>, run_store: Any <span class="op">=</span> <span class="va">None</span>, run_id: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, park_at_ui: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>, park_answers: Any <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -9864,7 +12002,7 @@ as <code>run_id</code>, or leave it None and one is opened here.
 Recording never changes the flow’s behaviour — a store failure is logged
 and swallowed, not raised into user code (DESIGN §75: enterprise
 machinery lives behind the seam).</p>
-<h3 id="constants-5">Constants</h3>
+<h3 id="constants-6">Constants</h3>
 <table>
 <thead>
 <tr>

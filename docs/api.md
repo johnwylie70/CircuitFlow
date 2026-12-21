@@ -37,6 +37,8 @@ full signature in the detail pages.
 | `RetryExhausted` | class | [circuitflow.flow](api-core.md#circuitflowflow) |
 | `tool` | function | [circuitflow.tools](api-core.md#circuitflowtools) |
 | `proc` | function | [circuitflow.procs](api-core.md#circuitflowprocs) |
+| `Queue` | class | [circuitflow.queues](api-runtime.md#circuitflowqueues) |
+| `worker` | function | [circuitflow.queues](api-runtime.md#circuitflowqueues) |
 | `create_ticket` | function | [circuitflow.board](api-runtime.md#circuitflowboard) |
 | `get_ticket` | function | [circuitflow.board](api-runtime.md#circuitflowboard) |
 | `list_tickets` | function | [circuitflow.board](api-runtime.md#circuitflowboard) |
@@ -95,6 +97,7 @@ full signature in the detail pages.
 | `telemetry` | module | [circuitflow.telemetry](api-runtime.md#circuitflowtelemetry) |
 | `evalkit` | module | [circuitflow.evalkit](api-evals.md#circuitflowevalkit) |
 | `jobs` | module | [circuitflow.jobs](api-runtime.md#circuitflowjobs) |
+| `queues` | module | [circuitflow.queues](api-runtime.md#circuitflowqueues) |
 | `sandbox` | module | [circuitflow.sandbox](api-runtime.md#circuitflowsandbox) |
 | `guardrails` | module | [circuitflow.guardrails](api-evals.md#circuitflowguardrails) |
 | `voice` | module | [circuitflow.voice](api-models.md#circuitflowvoice) |

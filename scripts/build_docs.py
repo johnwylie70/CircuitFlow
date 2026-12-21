@@ -56,6 +56,7 @@ PAGES = [
     ("enterprise", "enterprise.md", "In production", "In production"),
     ("runs", "runs.md", "Durable runs", "In production"),
     ("scheduling", "scheduling.md", "Schedules & jobs", "In production"),
+    ("queues", "queues.md", "Queues & workers", "In production"),
     ("serving", "serving.md", "Serving APIs & workers", "In production"),
     ("deploy", "deploy.md", "Deploying", "In production"),
     ("logging", "logging.md", "Logging", "In production"),
