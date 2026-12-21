@@ -486,7 +486,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb12-1"><a h
 </tr>
 </tbody>
 </table>
-<h3 id="constants">Constants</h3>
+<h3 id="constants-circuitflow.allocation">Constants
+(circuitflow.allocation)</h3>
 <table>
 <thead>
 <tr>
@@ -1823,7 +1824,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb65-1"><a h
 </table>
 <p>Update fields on a ticket (<code>state=</code>, <code>list=</code>,
 <code>order=</code>, <code>trail=</code>…).</p>
-<h3 id="constants-1">Constants</h3>
+<h3 id="constants-circuitflow.board">Constants (circuitflow.board)</h3>
 <table>
 <thead>
 <tr>
@@ -2557,7 +2558,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb106-1"><a 
 </tbody>
 </table>
 <p>The footer reading: input/output, e.g. “0.05m/1.25m”.</p>
-<h3 id="constants-2">Constants</h3>
+<h3 id="constants-circuitflow.board_server">Constants
+(circuitflow.board_server)</h3>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -3503,7 +3505,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb145-1"><a 
 </tr>
 </tbody>
 </table>
-<h3 id="constants-3">Constants</h3>
+<h3 id="constants-circuitflow.cloud">Constants (circuitflow.cloud)</h3>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -4718,7 +4720,7 @@ done on the peer’s board. <code>peers</code> maps
 Fleet peer nodes supply it. Unreachable peers wait (never crash a
 claim); a timeout sends the ticket back with a named roadblock rather
 than passing silently.</p>
-<h3 id="constants-4">Constants</h3>
+<h3 id="constants-circuitflow.fleet">Constants (circuitflow.fleet)</h3>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -6853,7 +6855,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb267-1"><a 
 </tr>
 </tbody>
 </table>
-<h3 id="constants-5">Constants</h3>
+<h3 id="constants-circuitflow.fleet_server">Constants
+(circuitflow.fleet_server)</h3>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -7365,7 +7368,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb289-1"><a 
 <h4 id="close-method-3">close (method)</h4>
 <div class="sourceCode" id="cb290"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb290-1"><a href="#cb290-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> close() <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
-<h3 id="process_one">process_one</h3>
+<h3 id="process_one-circuitflow.jobs-function">process_one
+(circuitflow.jobs, function)</h3>
 <div class="sourceCode" id="cb291"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb291-1"><a href="#cb291-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> process_one(queue: SqliteJobQueue, loader: Callable[[<span class="bu">str</span>], Any], <span class="op">*</span>, run_store: Any <span class="op">=</span> <span class="va">None</span>, on_event: Optional[Callable[[<span class="bu">dict</span>], <span class="va">None</span>]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
 <table>
@@ -9539,7 +9543,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb360-1"><a 
 <p>[{name, fn, spec}] for every <span class="citation"
 data-cites="worker-marked">@worker-marked</span> function on a
 module/iterable.</p>
-<h3 id="process_one-1">process_one</h3>
+<h3 id="process_one-circuitflow.queues-function">process_one
+(circuitflow.queues, function)</h3>
 <div class="sourceCode" id="cb361"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb361-1"><a href="#cb361-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> process_one(queue: Queue, handler: Callable[..., Any], <span class="op">*</span>, worker_id: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, heartbeat: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>, module: Any <span class="op">=</span> <span class="va">None</span>, entry_name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, run_store: Any <span class="op">=</span> <span class="va">None</span>, on_event: Optional[Callable[[<span class="bu">dict</span>], <span class="va">None</span>]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
 <table>
@@ -9738,7 +9743,8 @@ def handle_invoice(item: dict) -&gt; dict:
 <p>The decorator only attaches the binding (like
 <code>@schedule</code>); the body is the plain handler.
 <code>lanes</code> is the default worker count for the queue.</p>
-<h3 id="constants-6">Constants</h3>
+<h3 id="constants-circuitflow.queues">Constants
+(circuitflow.queues)</h3>
 <table>
 <thead>
 <tr>
@@ -13040,7 +13046,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb469-1"><a 
 </tbody>
 </table>
 <p>Default checkout path for a named worktree.</p>
-<h3 id="constants-7">Constants</h3>
+<h3 id="constants-circuitflow.worktrees">Constants
+(circuitflow.worktrees)</h3>
 <table>
 <thead>
 <tr>
@@ -13188,7 +13195,8 @@ as <code>run_id</code>, or leave it None and one is opened here.
 Recording never changes the flow’s behaviour — a store failure is logged
 and swallowed, not raised into user code (DESIGN §75: enterprise
 machinery lives behind the seam).</p>
-<h3 id="constants-8">Constants</h3>
+<h3 id="constants-circuitflow.core.runner">Constants
+(circuitflow.core.runner)</h3>
 <table>
 <thead>
 <tr>

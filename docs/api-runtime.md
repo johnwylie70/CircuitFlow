@@ -176,7 +176,7 @@ def worktree_decision_for_lands(lands: str, feature_key: Any) -> Any
 | `lands` | str |  | positional or keyword |
 | `feature_key` | Any |  | positional or keyword |
 
-### Constants
+### Constants (circuitflow.allocation)
 
 | Name | Value |
 |---|---|
@@ -806,7 +806,7 @@ def update_ticket(board: Any, ticket_id: str, *, **fields: Any) -> Dict[str, Any
 
 Update fields on a ticket (`state=`, `list=`, `order=`, `trail=`...).
 
-### Constants
+### Constants (circuitflow.board)
 
 | Name | Value |
 |---|---|
@@ -1246,7 +1246,7 @@ def format_token_usage(usage: Any) -> str
 
 The footer reading: input/output, e.g. "0.05m/1.25m".
 
-### Constants
+### Constants (circuitflow.board_server)
 
 | Name | Value |
 |---|---|
@@ -1718,7 +1718,7 @@ def write_files(out: Path, files: Dict[str, str], force: bool = False) -> List[s
 | `files` | Dict[str, str] |  | positional or keyword |
 | `force` | bool | False | positional or keyword |
 
-### Constants
+### Constants (circuitflow.cloud)
 
 | Name | Value |
 |---|---|
@@ -2308,7 +2308,7 @@ done on the peer's board. ``peers`` maps ``{factory_ref_or_id:
 Unreachable peers wait (never crash a claim); a timeout sends the
 ticket back with a named roadblock rather than passing silently.
 
-### Constants
+### Constants (circuitflow.fleet)
 
 | Name | Value |
 |---|---|
@@ -3208,7 +3208,7 @@ def unquote_id(segment: str) -> str
 |---|---|---|---|
 | `segment` | str |  | positional or keyword |
 
-### Constants
+### Constants (circuitflow.fleet_server)
 
 | Name | Value |
 |---|---|
@@ -3494,7 +3494,7 @@ def list_jobs(limit: int = 20) -> List[Dict[str, Any]]
 def close() -> None
 ```
 
-### process_one
+### process_one (circuitflow.jobs, function)
 
 ```python
 def process_one(queue: SqliteJobQueue, loader: Callable[[str], Any], *, run_store: Any = None, on_event: Optional[Callable[[dict], None]] = None) -> Optional[Dict[str, Any]]
@@ -4418,7 +4418,7 @@ def find_workers(target: Any) -> List[Dict[str, Any]]
 
 [{name, fn, spec}] for every @worker-marked function on a module/iterable.
 
-### process_one
+### process_one (circuitflow.queues, function)
 
 ```python
 def process_one(queue: Queue, handler: Callable[..., Any], *, worker_id: Optional[str] = None, heartbeat: bool = True, module: Any = None, entry_name: Optional[str] = None, run_store: Any = None, on_event: Optional[Callable[[dict], None]] = None) -> Optional[Dict[str, Any]]
@@ -4495,7 +4495,7 @@ Mark a function as a queue worker; usable stacked over `@flow`:
 The decorator only attaches the binding (like `@schedule`); the body is
 the plain handler. `lanes` is the default worker count for the queue.
 
-### Constants
+### Constants (circuitflow.queues)
 
 | Name | Value |
 |---|---|
@@ -6090,7 +6090,7 @@ def worktree_path(project: Any, name: str, *, base_dir: str = '.circuitflow/work
 
 Default checkout path for a named worktree.
 
-### Constants
+### Constants (circuitflow.worktrees)
 
 | Name | Value |
 |---|---|
@@ -6172,7 +6172,7 @@ None and one is opened here. Recording never changes the flow's
 behaviour — a store failure is logged and swallowed, not raised into
 user code (DESIGN §75: enterprise machinery lives behind the seam).
 
-### Constants
+### Constants (circuitflow.core.runner)
 
 | Name | Value |
 |---|---|

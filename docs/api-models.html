@@ -1294,7 +1294,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb38-1"><a h
 </tbody>
 </table>
 <p>Teach the runtime a store engine (chroma, qdrant, pgvector, …).</p>
-<h3 id="resolve">resolve</h3>
+<h3 id="resolve-circuitflow.knowledge-function">resolve
+(circuitflow.knowledge, function)</h3>
 <div class="sourceCode" id="cb39"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> resolve(attachment: Any, config: Mapping[<span class="bu">str</span>, Any]) <span class="op">-&gt;</span> Knowledge</span></code></pre></div>
 <table>
@@ -1516,12 +1517,14 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb45-1"><a h
 </table>
 <p>Yield text deltas as Anthropic streams them, closing with the
 assembled final Reply (text blocks + tool_use blocks).</p>
-<h3 id="autherror">AuthError</h3>
+<h3 id="autherror-circuitflow.models-class">AuthError
+(circuitflow.models, class)</h3>
 <p><strong>class</strong> — base: CircuitFlowError</p>
 <div class="sourceCode" id="cb46"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> AuthError</span></code></pre></div>
 <p>No usable credential. The message names the variable to set.</p>
-<h3 id="circuitflowerror">CircuitFlowError</h3>
+<h3 id="circuitflowerror-circuitflow.models-class">CircuitFlowError
+(circuitflow.models, class)</h3>
 <p><strong>class</strong> — base: Exception</p>
 <div class="sourceCode" id="cb47"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> CircuitFlowError</span></code></pre></div>
@@ -1636,7 +1639,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb49-1"><a h
 </tr>
 </tbody>
 </table>
-<h3 id="contextoverflow">ContextOverflow</h3>
+<h3 id="contextoverflow-circuitflow.models-class">ContextOverflow
+(circuitflow.models, class)</h3>
 <p><strong>class</strong> — base: CircuitFlowError</p>
 <div class="sourceCode" id="cb50"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb50-1"><a href="#cb50-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ContextOverflow</span></code></pre></div>
@@ -1902,7 +1906,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb57-1"><a h
 </table>
 <p>Yield text deltas from Gemini’s SSE stream, closing with the
 assembled final Reply (functionCall parts become ToolCalls).</p>
-<h3 id="model">Model</h3>
+<h3 id="model-circuitflow.models-class">Model (circuitflow.models,
+class)</h3>
 <p><strong>protocol</strong> — base: Protocol</p>
 <div class="sourceCode" id="cb58"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb58-1"><a href="#cb58-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Model(<span class="op">*</span>args, <span class="op">**</span>kwargs)</span></code></pre></div>
@@ -1970,13 +1975,15 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb59-1"><a h
 </tr>
 </tbody>
 </table>
-<h3 id="modelnotfound">ModelNotFound</h3>
+<h3 id="modelnotfound-circuitflow.models-class">ModelNotFound
+(circuitflow.models, class)</h3>
 <p><strong>class</strong> — base: CircuitFlowError</p>
 <div class="sourceCode" id="cb60"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb60-1"><a href="#cb60-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ModelNotFound</span></code></pre></div>
 <p>A binding named in the file is not defined anywhere the runtime can
 see.</p>
-<h3 id="modelreplyerror">ModelReplyError</h3>
+<h3 id="modelreplyerror-circuitflow.models-class">ModelReplyError
+(circuitflow.models, class)</h3>
 <p><strong>class</strong> — base: CircuitFlowError</p>
 <div class="sourceCode" id="cb61"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb61-1"><a href="#cb61-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ModelReplyError</span></code></pre></div>
@@ -2216,13 +2223,15 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb67-1"><a h
 class="citation" data-cites="agent">@agent</span>(on_token=…). Tool-call
 fragments are accumulated by index and surface only on the final
 reply.</p>
-<h3 id="providerdown">ProviderDown</h3>
+<h3 id="providerdown-circuitflow.models-class">ProviderDown
+(circuitflow.models, class)</h3>
 <p><strong>class</strong> — base: CircuitFlowError</p>
 <div class="sourceCode" id="cb68"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb68-1"><a href="#cb68-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ProviderDown</span></code></pre></div>
 <p>The endpoint is unreachable, refused the connection, or broke its own
 protocol.</p>
-<h3 id="ratelimit">RateLimit</h3>
+<h3 id="ratelimit-circuitflow.models-class">RateLimit
+(circuitflow.models, class)</h3>
 <p><strong>class</strong> — base: CircuitFlowError</p>
 <div class="sourceCode" id="cb69"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb69-1"><a href="#cb69-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> RateLimit(message: <span class="bu">str</span>, retry_after: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>)</span></code></pre></div>
@@ -2252,7 +2261,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb69-1"><a h
 </table>
 <p>The provider asked us to slow down; <code>retry_after</code> may be
 set.</p>
-<h3 id="reply">Reply</h3>
+<h3 id="reply-circuitflow.models-class">Reply (circuitflow.models,
+class)</h3>
 <p><strong>dataclass</strong></p>
 <div class="sourceCode" id="cb70"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb70-1"><a href="#cb70-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Reply(text: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, tool_calls: List[ToolCall] <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>, usage: Usage <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>, finish_reason: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, raw: Any <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
@@ -2277,7 +2287,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb70-1"><a h
 </tr>
 <tr>
 <td><code>tool_calls</code></td>
-<td>List<a href="#toolcall">ToolCall</a></td>
+<td>List[ToolCall]</td>
 <td>default_factory=&lt;class ‘list’&gt;</td>
 </tr>
 <tr>
@@ -2299,7 +2309,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb70-1"><a h
 </table>
 <p>What a model returns for one turn.</p>
 <h4 id="wants_tools-property">wants_tools <code>property</code></h4>
-<h3 id="toolcall">ToolCall</h3>
+<h3 id="toolcall-circuitflow.models-class">ToolCall (circuitflow.models,
+class)</h3>
 <p><strong>dataclass</strong></p>
 <div class="sourceCode" id="cb71"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb71-1"><a href="#cb71-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ToolCall(<span class="bu">id</span>: <span class="bu">str</span>, name: <span class="bu">str</span>, arguments: Dict[<span class="bu">str</span>, Any] <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>, raw_arguments: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
@@ -2335,12 +2346,15 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb71-1"><a h
 </tbody>
 </table>
 <p>One tool invocation requested by the model.</p>
-<h3 id="unsupportedprovider">UnsupportedProvider</h3>
+<h3
+id="unsupportedprovider-circuitflow.models-class">UnsupportedProvider
+(circuitflow.models, class)</h3>
 <p><strong>class</strong> — base: CircuitFlowError</p>
 <div class="sourceCode" id="cb72"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb72-1"><a href="#cb72-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> UnsupportedProvider</span></code></pre></div>
 <p>The binding asks for a provider this build cannot speak yet.</p>
-<h3 id="usage">Usage</h3>
+<h3 id="usage-circuitflow.models-class">Usage (circuitflow.models,
+class)</h3>
 <p><strong>dataclass</strong></p>
 <div class="sourceCode" id="cb73"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb73-1"><a href="#cb73-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Usage(prompt_tokens: <span class="bu">int</span> <span class="op">=</span> <span class="dv">0</span>, completion_tokens: <span class="bu">int</span> <span class="op">=</span> <span class="dv">0</span>, total_tokens: <span class="bu">int</span> <span class="op">=</span> <span class="dv">0</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
@@ -2374,7 +2388,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb73-1"><a h
 <div class="sourceCode" id="cb74"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb74-1"><a href="#cb74-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> clear_cache() <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <p>Forget what was found (call after installing a tool mid-session).</p>
-<h3 id="configure">configure</h3>
+<h3 id="configure-circuitflow.models-function">configure
+(circuitflow.models, function)</h3>
 <div class="sourceCode" id="cb75"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb75-1"><a href="#cb75-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> configure(config: Optional[Mapping[<span class="bu">str</span>, Any]]) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
@@ -2425,7 +2440,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb76-1"><a h
 </tbody>
 </table>
 <p>The full path to a CLI tool, or None. Cached per process.</p>
-<h3 id="get">get</h3>
+<h3 id="get-circuitflow.models-function">get (circuitflow.models,
+function)</h3>
 <div class="sourceCode" id="cb77"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb77-1"><a href="#cb77-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> get(name: <span class="bu">str</span>) <span class="op">-&gt;</span> Model</span></code></pre></div>
 <table>
@@ -2448,7 +2464,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb77-1"><a h
 </table>
 <p>The process-configured binding (after
 <code>configure(CONFIG)</code>).</p>
-<h3 id="make">make</h3>
+<h3 id="make-circuitflow.models-function">make (circuitflow.models,
+function)</h3>
 <div class="sourceCode" id="cb78"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb78-1"><a href="#cb78-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> make(name: <span class="bu">str</span>, config: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, environ: Optional[Mapping[<span class="bu">str</span>, <span class="bu">str</span>]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Model</span></code></pre></div>
 <table>
@@ -2556,7 +2573,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb80-1"><a h
 </table>
 <p>The directories an installer is likely to have used on this
 platform.</p>
-<h3 id="constants">Constants</h3>
+<h3 id="constants-circuitflow.models">Constants
+(circuitflow.models)</h3>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -5043,7 +5061,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb152-1"><a 
 </table>
 <p>Search the web. Returns {ok, query, results:[{title,url,snippet}],
 engine, note}.</p>
-<h3 id="constants-1">Constants</h3>
+<h3 id="constants-circuitflow.websearch">Constants
+(circuitflow.websearch)</h3>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -5397,7 +5416,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb162-1"><a 
 </tr>
 </tbody>
 </table>
-<h3 id="configure-1">configure</h3>
+<h3 id="configure-circuitflow.models.registry-function">configure
+(circuitflow.models.registry, function)</h3>
 <div class="sourceCode" id="cb163"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb163-1"><a href="#cb163-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> configure(config: Optional[Mapping[<span class="bu">str</span>, Any]]) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
@@ -5420,7 +5440,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb163-1"><a 
 </table>
 <p>Set the process-wide default (the runner and power users use
 this).</p>
-<h3 id="get-1">get</h3>
+<h3 id="get-circuitflow.models.registry-function">get
+(circuitflow.models.registry, function)</h3>
 <div class="sourceCode" id="cb164"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb164-1"><a href="#cb164-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> get(name: <span class="bu">str</span>) <span class="op">-&gt;</span> Model</span></code></pre></div>
 <table>
@@ -5443,7 +5464,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb164-1"><a 
 </table>
 <p>The process-configured binding (after
 <code>configure(CONFIG)</code>).</p>
-<h3 id="make-1">make</h3>
+<h3 id="make-circuitflow.models.registry-function">make
+(circuitflow.models.registry, function)</h3>
 <div class="sourceCode" id="cb165"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb165-1"><a href="#cb165-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> make(name: <span class="bu">str</span>, config: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, environ: Optional[Mapping[<span class="bu">str</span>, <span class="bu">str</span>]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Model</span></code></pre></div>
 <table>
@@ -5487,7 +5509,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb165-1"><a 
 <code>budget_tokens=</code> caps this instance’s total spend,
 <code>fallback="&lt;binding name&gt;"</code> answers from another
 binding when the primary is rate-limited or down.</p>
-<h3 id="resolve-1">resolve</h3>
+<h3 id="resolve-circuitflow.models.registry-function">resolve
+(circuitflow.models.registry, function)</h3>
 <div class="sourceCode" id="cb166"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb166-1"><a href="#cb166-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> resolve(binding: Any, module_globals: Mapping[<span class="bu">str</span>, Any], step_name: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;this step&#39;</span>) <span class="op">-&gt;</span> Model</span></code></pre></div>
 <table>
@@ -5522,7 +5545,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb166-1"><a 
 </table>
 <p>A decorator’s <code>model=</code> -&gt; a model: an instance, or a
 name in the file’s CONFIG.</p>
-<h3 id="constants-2">Constants</h3>
+<h3 id="constants-circuitflow.models.registry">Constants
+(circuitflow.models.registry)</h3>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -5570,22 +5594,26 @@ and the compaction. The one exception is a CLI model, which may keep a
 session; it exposes <code>session()</code> when it does.</p>
 <p>Provider differences stop here. The agent loop, the harness and the
 factory never branch on which model is behind the interface.</p>
-<h3 id="autherror-1">AuthError</h3>
+<h3 id="autherror-circuitflow.models.base-class">AuthError
+(circuitflow.models.base, class)</h3>
 <p><strong>class</strong> — base: CircuitFlowError</p>
 <div class="sourceCode" id="cb167"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb167-1"><a href="#cb167-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> AuthError</span></code></pre></div>
 <p>No usable credential. The message names the variable to set.</p>
-<h3 id="circuitflowerror-1">CircuitFlowError</h3>
+<h3 id="circuitflowerror-circuitflow.models.base-class">CircuitFlowError
+(circuitflow.models.base, class)</h3>
 <p><strong>class</strong> — base: Exception</p>
 <div class="sourceCode" id="cb168"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb168-1"><a href="#cb168-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> CircuitFlowError</span></code></pre></div>
 <p>Base of everything this library raises.</p>
-<h3 id="contextoverflow-1">ContextOverflow</h3>
+<h3 id="contextoverflow-circuitflow.models.base-class">ContextOverflow
+(circuitflow.models.base, class)</h3>
 <p><strong>class</strong> — base: CircuitFlowError</p>
 <div class="sourceCode" id="cb169"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb169-1"><a href="#cb169-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ContextOverflow</span></code></pre></div>
 <p>The conversation no longer fits the model. The harness compacts.</p>
-<h3 id="model-1">Model</h3>
+<h3 id="model-circuitflow.models.base-class">Model
+(circuitflow.models.base, class)</h3>
 <p><strong>protocol</strong> — base: Protocol</p>
 <div class="sourceCode" id="cb170"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb170-1"><a href="#cb170-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Model(<span class="op">*</span>args, <span class="op">**</span>kwargs)</span></code></pre></div>
@@ -5653,25 +5681,29 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb171-1"><a 
 </tr>
 </tbody>
 </table>
-<h3 id="modelnotfound-1">ModelNotFound</h3>
+<h3 id="modelnotfound-circuitflow.models.base-class">ModelNotFound
+(circuitflow.models.base, class)</h3>
 <p><strong>class</strong> — base: CircuitFlowError</p>
 <div class="sourceCode" id="cb172"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb172-1"><a href="#cb172-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ModelNotFound</span></code></pre></div>
 <p>A binding named in the file is not defined anywhere the runtime can
 see.</p>
-<h3 id="modelreplyerror-1">ModelReplyError</h3>
+<h3 id="modelreplyerror-circuitflow.models.base-class">ModelReplyError
+(circuitflow.models.base, class)</h3>
 <p><strong>class</strong> — base: CircuitFlowError</p>
 <div class="sourceCode" id="cb173"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb173-1"><a href="#cb173-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ModelReplyError</span></code></pre></div>
 <p>The model answered in a shape the step could not use (e.g. bad
 JSON).</p>
-<h3 id="providerdown-1">ProviderDown</h3>
+<h3 id="providerdown-circuitflow.models.base-class">ProviderDown
+(circuitflow.models.base, class)</h3>
 <p><strong>class</strong> — base: CircuitFlowError</p>
 <div class="sourceCode" id="cb174"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb174-1"><a href="#cb174-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ProviderDown</span></code></pre></div>
 <p>The endpoint is unreachable, refused the connection, or broke its own
 protocol.</p>
-<h3 id="ratelimit-1">RateLimit</h3>
+<h3 id="ratelimit-circuitflow.models.base-class">RateLimit
+(circuitflow.models.base, class)</h3>
 <p><strong>class</strong> — base: CircuitFlowError</p>
 <div class="sourceCode" id="cb175"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb175-1"><a href="#cb175-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> RateLimit(message: <span class="bu">str</span>, retry_after: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>)</span></code></pre></div>
@@ -5701,7 +5733,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb175-1"><a 
 </table>
 <p>The provider asked us to slow down; <code>retry_after</code> may be
 set.</p>
-<h3 id="reply-1">Reply</h3>
+<h3 id="reply-circuitflow.models.base-class">Reply
+(circuitflow.models.base, class)</h3>
 <p><strong>dataclass</strong></p>
 <div class="sourceCode" id="cb176"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb176-1"><a href="#cb176-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Reply(text: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, tool_calls: List[ToolCall] <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>, usage: Usage <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>, finish_reason: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, raw: Any <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
@@ -5726,7 +5759,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb176-1"><a 
 </tr>
 <tr>
 <td><code>tool_calls</code></td>
-<td>List<a href="#toolcall">ToolCall</a></td>
+<td>List[ToolCall]</td>
 <td>default_factory=&lt;class ‘list’&gt;</td>
 </tr>
 <tr>
@@ -5753,7 +5786,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb176-1"><a 
 <div class="sourceCode" id="cb177"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb177-1"><a href="#cb177-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> StepLimit</span></code></pre></div>
 <p>A step used its whole tool budget without finishing.</p>
-<h3 id="toolcall-1">ToolCall</h3>
+<h3 id="toolcall-circuitflow.models.base-class">ToolCall
+(circuitflow.models.base, class)</h3>
 <p><strong>dataclass</strong></p>
 <div class="sourceCode" id="cb178"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb178-1"><a href="#cb178-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ToolCall(<span class="bu">id</span>: <span class="bu">str</span>, name: <span class="bu">str</span>, arguments: Dict[<span class="bu">str</span>, Any] <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>, raw_arguments: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
@@ -5789,12 +5823,15 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb178-1"><a 
 </tbody>
 </table>
 <p>One tool invocation requested by the model.</p>
-<h3 id="unsupportedprovider-1">UnsupportedProvider</h3>
+<h3
+id="unsupportedprovider-circuitflow.models.base-class">UnsupportedProvider
+(circuitflow.models.base, class)</h3>
 <p><strong>class</strong> — base: CircuitFlowError</p>
 <div class="sourceCode" id="cb179"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb179-1"><a href="#cb179-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> UnsupportedProvider</span></code></pre></div>
 <p>The binding asks for a provider this build cannot speak yet.</p>
-<h3 id="usage-1">Usage</h3>
+<h3 id="usage-circuitflow.models.base-class">Usage
+(circuitflow.models.base, class)</h3>
 <p><strong>dataclass</strong></p>
 <div class="sourceCode" id="cb180"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb180-1"><a href="#cb180-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Usage(prompt_tokens: <span class="bu">int</span> <span class="op">=</span> <span class="dv">0</span>, completion_tokens: <span class="bu">int</span> <span class="op">=</span> <span class="dv">0</span>, total_tokens: <span class="bu">int</span> <span class="op">=</span> <span class="dv">0</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>

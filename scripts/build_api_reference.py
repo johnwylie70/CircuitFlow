@@ -20,7 +20,7 @@ import re
 import sys
 import types
 from pathlib import Path
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
@@ -156,8 +156,8 @@ def _doc_block(obj: Any) -> List[str]:
     return out + [""]
 
 
-def _format_function(name: str, fn: Any) -> List[str]:
-    out: List[str] = [f"### {name}", "", "```python"]
+def _format_function(name: str, fn: Any, display_name: str = "") -> List[str]:
+    out: List[str] = [f"### {display_name or name}", "", "```python"]
     sig, params = _signature_params(fn)
     ret = _return_annotation(fn)
     prefix = "async def" if inspect.iscoroutinefunction(fn) else "def"
@@ -200,8 +200,8 @@ def _class_methods(cls: type) -> List[Tuple[str, Any, str]]:
     return members
 
 
-def _format_class(name: str, cls: type) -> List[str]:
-    out: List[str] = [f"### {name}", ""]
+def _format_class(name: str, cls: type, display_name: str = "") -> List[str]:
+    out: List[str] = [f"### {display_name or name}", ""]
     bases = []
     for base in getattr(cls, "__bases__", ()):
         if base is object:
@@ -354,7 +354,8 @@ def _module_list() -> List[Tuple[str, types.ModuleType]]:
     return modules
 
 
-def _module_section(full_name: str, module: types.ModuleType) -> List[str]:
+def _module_section(full_name: str, module: types.ModuleType,
+                    qualify: Optional[set] = None) -> List[str]:
     out: List[str] = [f"## {full_name}", ""]
     mod_doc = inspect.getdoc(module)
     if mod_doc:
@@ -366,13 +367,18 @@ def _module_section(full_name: str, module: types.ModuleType) -> List[str]:
     funcs = [(n, o, k) for n, o, k in entries if k != "class" and k != "constant"]
     classes = [(n, o, k) for n, o, k in entries if k == "class"]
     constants = [(n, o, k) for n, o, k in entries if k == "constant"]
-    for name, obj, _kind in classes:
-        out.extend(_format_class(name, obj))
+    qualify = qualify or set()
+
+    def heading(name: str, kind: str) -> str:
+        return f"{name} ({full_name}, {kind})" if name in qualify else name
+
+    for name, obj, kind in classes:
+        out.extend(_format_class(name, obj, heading(name, kind)))
     for name, obj, kind in funcs:
         if kind == "function" or kind == "coroutine":
-            out.extend(_format_function(name, obj))
+            out.extend(_format_function(name, obj, heading(name, kind)))
         else:
-            out.append(f"### {name}")
+            out.append(f"### {heading(name, kind)}")
             out.append("")
             out.append("```python")
             try:
@@ -382,7 +388,8 @@ def _module_section(full_name: str, module: types.ModuleType) -> List[str]:
             out.append("```")
             out.append("")
     if constants:
-        out.extend(["### Constants", "", "| Name | Value |", "|---|---|"])
+        constants_heading = f"Constants ({full_name})" if "Constants" in qualify else "Constants"
+        out.extend([f"### {constants_heading}", "", "| Name | Value |", "|---|---|"])
         for name, obj, _kind in constants:
             rep = repr(obj)
             if len(rep) > MAX_CONST_REPR:
@@ -533,13 +540,42 @@ def build() -> Dict[str, str]:
             "",
         ]
         entries = by_cat[slug_]
+        # API pages combine several modules. A symbol name (or the per-module
+        # "Constants" table) repeated on one page would otherwise render two
+        # headings with the same anchor, sending deep links to the wrong
+        # section; qualify only the colliding headings with their module.
+        def heading_slug(heading: str) -> str:
+            value = re.sub(r"[^\w\s-]", "", heading.lower()).strip()
+            return re.sub(r"\s+", "-", value)
+
+        heading_counts: Dict[str, int] = {}
+        for full, _mod, public in entries:
+            if full == "circuitflow" or not public:
+                continue
+            for n, _obj, kind in public:
+                if kind != "constant":
+                    key = heading_slug(n)
+                    heading_counts[key] = heading_counts.get(key, 0) + 1
+            if any(kind == "constant" for _n, _obj, kind in public):
+                key = heading_slug("Constants")
+                heading_counts[key] = heading_counts.get(key, 0) + 1
+        # Qualify by the rendered slug, not the raw name: `Factory` and
+        # `factory` (or `circuitflow.harness.session` vs `Session`) collide
+        # once GitHub slugs lowercase and strip punctuation.
+        qualify = {name for name, count in
+                   [(n, heading_counts.get(heading_slug(n), 0))
+                    for full, _mod, public in entries
+                    if full != "circuitflow" and public
+                    for n, _obj, kind in public if kind != "constant"] +
+                   [("Constants", heading_counts.get(heading_slug("Constants"), 0))]
+                   if count > 1}
         for full, mod, public in entries:
             # Root package is documented via the top-level table on api.md.
             if full == "circuitflow":
                 continue
             if not public:
                 continue
-            lines.extend(_module_section(full, mod))
+            lines.extend(_module_section(full, mod, qualify))
             lines.extend(["---", ""])
         tail = [
             "Generated by `scripts/build_api_reference.py`; re-run it when public",

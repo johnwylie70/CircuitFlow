@@ -254,7 +254,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a hr
 (<code>ctx -&gt; Event</code>). Wrap it with ADK’s
 <code>node(fn, name=...)</code> to place it in a workflow, or use it
 through <code>build_lane_workflow</code>.</p>
-<h3 id="arun_lane_workflow">arun_lane_workflow</h3>
+<h3 id="arun_lane_workflow-circuitflow.adk-coroutine">arun_lane_workflow
+(circuitflow.adk, coroutine)</h3>
 <div class="sourceCode" id="cb3"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="cf">async</span> <span class="kw">def</span> arun_lane_workflow(workflow: Any, ticket: Dict[<span class="bu">str</span>, Any], <span class="op">*</span>, app_name: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;circuitflow-lane&#39;</span>, on_event: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
@@ -325,7 +326,9 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a hr
 </table>
 <p>Await an ADK workflow over one envelope (the async caller’s
 form).</p>
-<h3 id="build_lane_workflow">build_lane_workflow</h3>
+<h3
+id="build_lane_workflow-circuitflow.adk-function">build_lane_workflow
+(circuitflow.adk, function)</h3>
 <div class="sourceCode" id="cb4"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> build_lane_workflow(steps: Iterable[Any], <span class="op">*</span>, loopbacks: Optional[Dict[<span class="bu">str</span>, Union[<span class="bu">str</span>, Tuple[<span class="bu">str</span>, <span class="bu">int</span>]]]] <span class="op">=</span> <span class="va">None</span>, name: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;lane&#39;</span>, project: Any <span class="op">=</span> <span class="va">None</span>, model: Any <span class="op">=</span> <span class="va">None</span>, extra_tools: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
@@ -394,7 +397,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a hr
 <p>The terminal node hand-written graphs route END_ROUTE to: it runs
 nothing, writes nothing, and has no outgoing edges, so the branch ends
 with the exit the stopping station left in state.</p>
-<h3 id="route_for_exit">route_for_exit</h3>
+<h3 id="route_for_exit-circuitflow.adk-function">route_for_exit
+(circuitflow.adk, function)</h3>
 <div class="sourceCode" id="cb6"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> route_for_exit(exit_name: <span class="bu">str</span>, <span class="op">*</span>, loopback_target: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, within_bound: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
 <table>
@@ -431,7 +435,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a hr
 every bridge shares: within-bound <code>send_back</code> routes back,
 exhaustion and give_up/error end the branch, anything else goes
 forward.</p>
-<h3 id="run_lane_workflow">run_lane_workflow</h3>
+<h3 id="run_lane_workflow-circuitflow.adk-function">run_lane_workflow
+(circuitflow.adk, function)</h3>
 <div class="sourceCode" id="cb7"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run_lane_workflow(workflow: Any, ticket: Dict[<span class="bu">str</span>, Any], <span class="op">*</span>, app_name: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;circuitflow-lane&#39;</span>, on_event: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
@@ -584,7 +589,8 @@ onto <code>ctx.state</code>, and returns the ADK Event carrying the
 route the graph’s edges match. Generated longform node functions call
 this so their bodies stay a readable station call plus one line; the
 merge/attempts semantics stay lib-owned, identical across dialects.</p>
-<h3 id="station_node">station_node</h3>
+<h3 id="station_node-circuitflow.adk-function">station_node
+(circuitflow.adk, function)</h3>
 <div class="sourceCode" id="cb10"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> station_node(step: Any, <span class="op">*</span>, project: Any <span class="op">=</span> <span class="va">None</span>, model: Any <span class="op">=</span> <span class="va">None</span>, loopback: Optional[Union[<span class="bu">str</span>, Tuple[<span class="bu">str</span>, <span class="bu">int</span>]]] <span class="op">=</span> <span class="va">None</span>, extra_tools: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Callable[[Any], Any]</span></code></pre></div>
 <table>
@@ -663,7 +669,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a h
 (<code>ctx -&gt; Event</code>). Wrap it with ADK’s
 <code>node(fn, name=...)</code> to place it in a workflow, or use it
 through <code>build_lane_workflow</code>.</p>
-<h3 id="constants">Constants</h3>
+<h3 id="constants-circuitflow.adk">Constants (circuitflow.adk)</h3>
 <table>
 <thead>
 <tr>
@@ -887,7 +893,8 @@ everything else returns the next step’s name.</p>
 (<code>pip install circuitflow[beeai]</code>; it requires Python
 &gt;=3.11,&lt;3.14): importing this module never requires it; building
 or running a workflow does.</p>
-<h3 id="lanestate">LaneState</h3>
+<h3 id="lanestate-circuitflow.beeai-class">LaneState (circuitflow.beeai,
+class)</h3>
 <p><strong>class</strong> — base: BaseModel</p>
 <div class="sourceCode" id="cb15"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> LaneState(<span class="op">*</span>, work: <span class="bu">dict</span> <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>, exit: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, findings: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, attempts: <span class="bu">dict</span> <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
@@ -957,7 +964,9 @@ __pydantic_extra__: A dictionary containing extra values, if [`extra`][pydantic.
     is set to `&#39;allow&#39;`.
 __pydantic_fields_set__: The names of fields explicitly set during instantiation.
 __pydantic_private__: Values of private attributes set on the model instance.</code></pre>
-<h3 id="apply_station_result">apply_station_result</h3>
+<h3
+id="apply_station_result-circuitflow.beeai-function">apply_station_result
+(circuitflow.beeai, function)</h3>
 <div class="sourceCode" id="cb17"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> apply_station_result(state: Any, result: Any, station: <span class="bu">str</span>, <span class="op">*</span>, loopback: Optional[Union[<span class="bu">str</span>, Tuple[<span class="bu">str</span>, <span class="bu">int</span>]]] <span class="op">=</span> <span class="va">None</span>, next_name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
 <table>
@@ -1042,7 +1051,9 @@ onto the state, and returns the route the step function should return.
 Generated longform step functions call this so their bodies stay a
 readable station call plus one line; the merge/attempts semantics stay
 lib-owned, identical across dialects.</p>
-<h3 id="arun_lane_workflow-1">arun_lane_workflow</h3>
+<h3
+id="arun_lane_workflow-circuitflow.beeai-coroutine">arun_lane_workflow
+(circuitflow.beeai, coroutine)</h3>
 <div class="sourceCode" id="cb18"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="cf">async</span> <span class="kw">def</span> arun_lane_workflow(workflow: Any, ticket: Dict[<span class="bu">str</span>, Any], <span class="op">*</span>, state_cls: Any <span class="op">=</span> <span class="va">None</span>, on_event: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
@@ -1113,7 +1124,9 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb18-1"><a h
 </table>
 <p>Await a BeeAI workflow over one envelope (the async caller’s
 form).</p>
-<h3 id="build_lane_workflow-1">build_lane_workflow</h3>
+<h3
+id="build_lane_workflow-circuitflow.beeai-function">build_lane_workflow
+(circuitflow.beeai, function)</h3>
 <div class="sourceCode" id="cb19"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> build_lane_workflow(steps: Iterable[Any], <span class="op">*</span>, loopbacks: Optional[Dict[<span class="bu">str</span>, Union[<span class="bu">str</span>, Tuple[<span class="bu">str</span>, <span class="bu">int</span>]]]] <span class="op">=</span> <span class="va">None</span>, name: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;lane&#39;</span>, project: Any <span class="op">=</span> <span class="va">None</span>, model: Any <span class="op">=</span> <span class="va">None</span>, extra_tools: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
@@ -1201,7 +1214,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb19-1"><a h
 target’s name on a within-bound <code>send_back</code> — the same shape
 the shortform pipeline runs. Returns the workflow; invoke it via
 <code>run_lane_workflow</code>.</p>
-<h3 id="lane_state_cls">lane_state_cls</h3>
+<h3 id="lane_state_cls-circuitflow.beeai-function">lane_state_cls
+(circuitflow.beeai, function)</h3>
 <div class="sourceCode" id="cb20"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> lane_state_cls(work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
@@ -1245,7 +1259,8 @@ in <code>work</code> and
 <code>exit</code>/<code>findings</code>/<code>attempts</code> beside it
 (the key names are parameters, so a graph with its own state shape keeps
 its names).</p>
-<h3 id="route_for_exit-1">route_for_exit</h3>
+<h3 id="route_for_exit-circuitflow.beeai-function">route_for_exit
+(circuitflow.beeai, function)</h3>
 <div class="sourceCode" id="cb21"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> route_for_exit(exit_name: <span class="bu">str</span>, <span class="op">*</span>, loopback_target: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, within_bound: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>, next_name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
 <table>
@@ -1288,7 +1303,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb21-1"><a h
 every bridge shares: within-bound <code>send_back</code> names the
 loop-back target, exhaustion and give_up/error return END, anything else
 names the next step (or NEXT when none is known).</p>
-<h3 id="run_lane_workflow-1">run_lane_workflow</h3>
+<h3 id="run_lane_workflow-circuitflow.beeai-function">run_lane_workflow
+(circuitflow.beeai, function)</h3>
 <div class="sourceCode" id="cb22"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run_lane_workflow(workflow: Any, ticket: Dict[<span class="bu">str</span>, Any], <span class="op">*</span>, state_cls: Any <span class="op">=</span> <span class="va">None</span>, on_event: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
@@ -1363,7 +1379,8 @@ longform-lane one-liner:</p>
 <pre><code>@factory(board=&quot;local&quot;, gate=&quot;human&quot;)
 def release(ticket):
     return run_lane_workflow(workflow, ticket)</code></pre>
-<h3 id="station_step">station_step</h3>
+<h3 id="station_step-circuitflow.beeai-function">station_step
+(circuitflow.beeai, function)</h3>
 <div class="sourceCode" id="cb24"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> station_step(step: Any, <span class="op">*</span>, project: Any <span class="op">=</span> <span class="va">None</span>, model: Any <span class="op">=</span> <span class="va">None</span>, loopback: Optional[Union[<span class="bu">str</span>, Tuple[<span class="bu">str</span>, <span class="bu">int</span>]]] <span class="op">=</span> <span class="va">None</span>, next_name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, extra_tools: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Callable[[Any], <span class="bu">str</span>]</span></code></pre></div>
 <table>
@@ -1448,7 +1465,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb24-1"><a h
 (<code>state -&gt; next-step-name</code>). Add it with
 <code>workflow.add_step(name, fn)</code>, or use it through
 <code>build_lane_workflow</code>.</p>
-<h3 id="constants-1">Constants</h3>
+<h3 id="constants-circuitflow.beeai">Constants (circuitflow.beeai)</h3>
 <table>
 <thead>
 <tr>
@@ -1538,7 +1555,8 @@ it on <code>self.state</code>.</p>
 (<code>pip install circuitflow[crewai]</code>; it requires Python
 &gt;=3.10,&lt;3.14): importing this module never requires it; building
 or running a flow does.</p>
-<h3 id="lanestate-1">LaneState</h3>
+<h3 id="lanestate-circuitflow.crewai-class">LaneState
+(circuitflow.crewai, class)</h3>
 <p><strong>class</strong> — base: BaseModel</p>
 <div class="sourceCode" id="cb26"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> LaneState(<span class="op">*</span>, work: <span class="bu">dict</span> <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>, exit: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, findings: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, attempts: <span class="bu">dict</span> <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
@@ -1608,7 +1626,9 @@ __pydantic_extra__: A dictionary containing extra values, if [`extra`][pydantic.
     is set to `&#39;allow&#39;`.
 __pydantic_fields_set__: The names of fields explicitly set during instantiation.
 __pydantic_private__: Values of private attributes set on the model instance.</code></pre>
-<h3 id="apply_station_result-1">apply_station_result</h3>
+<h3
+id="apply_station_result-circuitflow.crewai-function">apply_station_result
+(circuitflow.crewai, function)</h3>
 <div class="sourceCode" id="cb28"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> apply_station_result(state: Any, result: Any, station: <span class="bu">str</span>, <span class="op">*</span>, loopback: Optional[Union[<span class="bu">str</span>, Tuple[<span class="bu">str</span>, <span class="bu">int</span>]]] <span class="op">=</span> <span class="va">None</span>, next_name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
 <table>
@@ -1694,7 +1714,9 @@ onto the state, and returns the label the router method should return.
 Generated longform methods call this so their bodies stay a readable
 station call plus one line; the merge/attempts semantics stay lib-owned,
 identical across dialects.</p>
-<h3 id="arun_lane_workflow-2">arun_lane_workflow</h3>
+<h3
+id="arun_lane_workflow-circuitflow.crewai-coroutine">arun_lane_workflow
+(circuitflow.crewai, coroutine)</h3>
 <div class="sourceCode" id="cb29"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="cf">async</span> <span class="kw">def</span> arun_lane_workflow(flow_obj: Any, ticket: Dict[<span class="bu">str</span>, Any], <span class="op">*</span>, on_event: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
@@ -1758,7 +1780,9 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb29-1"><a h
 </tbody>
 </table>
 <p>Await a CrewAI flow over one envelope (the async caller’s form).</p>
-<h3 id="build_lane_workflow-2">build_lane_workflow</h3>
+<h3
+id="build_lane_workflow-circuitflow.crewai-function">build_lane_workflow
+(circuitflow.crewai, function)</h3>
 <div class="sourceCode" id="cb30"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> build_lane_workflow(steps: Iterable[Any], <span class="op">*</span>, loopbacks: Optional[Dict[<span class="bu">str</span>, Union[<span class="bu">str</span>, Tuple[<span class="bu">str</span>, <span class="bu">int</span>]]]] <span class="op">=</span> <span class="va">None</span>, name: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;lane&#39;</span>, project: Any <span class="op">=</span> <span class="va">None</span>, model: Any <span class="op">=</span> <span class="va">None</span>, extra_tools: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
@@ -1845,7 +1869,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb30-1"><a h
 <code>{"validate": ("build", 2)}</code>) becomes a router label with
 attempts counters — the same shape the shortform pipeline runs. Returns
 a flow instance; invoke it via <code>run_lane_workflow</code>.</p>
-<h3 id="lane_state_cls-1">lane_state_cls</h3>
+<h3 id="lane_state_cls-circuitflow.crewai-function">lane_state_cls
+(circuitflow.crewai, function)</h3>
 <div class="sourceCode" id="cb31"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> lane_state_cls(work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
@@ -1889,7 +1914,8 @@ in <code>work</code> and
 <code>exit</code>/<code>findings</code>/<code>attempts</code> beside it
 (the key names are parameters, so a flow with its own state shape keeps
 its names).</p>
-<h3 id="route_for_exit-2">route_for_exit</h3>
+<h3 id="route_for_exit-circuitflow.crewai-function">route_for_exit
+(circuitflow.crewai, function)</h3>
 <div class="sourceCode" id="cb32"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> route_for_exit(exit_name: <span class="bu">str</span>, <span class="op">*</span>, loopback_target: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, within_bound: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>, next_name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
 <table>
@@ -1933,7 +1959,8 @@ every bridge shares: within-bound <code>send_back</code> names the
 loop-back target, exhaustion and give_up/error return END_LABEL,
 anything else names the next station (<code>to_end</code> when
 none).</p>
-<h3 id="run_lane_workflow-2">run_lane_workflow</h3>
+<h3 id="run_lane_workflow-circuitflow.crewai-function">run_lane_workflow
+(circuitflow.crewai, function)</h3>
 <div class="sourceCode" id="cb33"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run_lane_workflow(flow_obj: Any, ticket: Dict[<span class="bu">str</span>, Any], <span class="op">*</span>, on_event: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
@@ -2088,7 +2115,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb35-1"><a h
 decorates it with <code>@router("to_&lt;station&gt;")</code> (and
 <code>@start()</code> for the first station); hand-written flows call
 the same shape directly.</p>
-<h3 id="constants-2">Constants</h3>
+<h3 id="constants-circuitflow.crewai">Constants
+(circuitflow.crewai)</h3>
 <table>
 <thead>
 <tr>
@@ -2143,7 +2171,8 @@ passes park at the gate, then-steps run, and the watcher keeps claiming
 while a pass waits. The runtime owns intake, manager, lanes, worktrees,
 gate and report around the lane interior; only the interior is
 yours.</p>
-<h3 id="factory">Factory</h3>
+<h3 id="factory-circuitflow.factory-class">Factory (circuitflow.factory,
+class)</h3>
 <p><strong>class</strong></p>
 <div class="sourceCode" id="cb38"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Factory(<span class="op">*</span>, board: Any <span class="op">=</span> <span class="st">&#39;local&#39;</span>, project: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;.&#39;</span>, queue: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, manager: Any <span class="op">=</span> <span class="va">None</span>, lanes: <span class="bu">int</span> <span class="op">=</span> <span class="dv">3</span>, worktrees: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>, pipeline: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>, lane: Optional[Callable[..., Any]] <span class="op">=</span> <span class="va">None</span>, loopbacks: Optional[Dict[Any, Any]] <span class="op">=</span> <span class="va">None</span>, loopback_retries: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>, gate: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, then: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>, stations: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>, gate_handler: Optional[Callable[[List[Dict[<span class="bu">str</span>, Any]]], Dict[<span class="bu">str</span>, <span class="bu">str</span>]]] <span class="op">=</span> <span class="va">None</span>, name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, board_name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, board_username: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, board_project: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, model: Any <span class="op">=</span> <span class="va">None</span>, utility_model: Any <span class="op">=</span> <span class="va">None</span>, fallback_model: Any <span class="op">=</span> <span class="va">None</span>, max_steps: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>, max_duration: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>, maximize_throughput: Optional[<span class="bu">bool</span>] <span class="op">=</span> <span class="va">None</span>, house_rules: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, local_test_strategy: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, cloud_test_strategy: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, environment: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, worktree_scope: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;ticket&#39;</span>, worktree_onboard: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;symlink&#39;</span>, max_worktrees: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>, max_threads: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>, station_trace: Optional[<span class="bu">bool</span>] <span class="op">=</span> <span class="va">None</span>, show_token_usage: Optional[<span class="bu">bool</span>] <span class="op">=</span> <span class="va">None</span>, budget_tokens: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>, lane_names: Optional[Dict[<span class="bu">str</span>, <span class="bu">str</span>]] <span class="op">=</span> <span class="va">None</span>, github: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, jira: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, splitter: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], List[Dict[<span class="bu">str</span>, Any]]]] <span class="op">=</span> <span class="va">None</span>, spec_split_brief_file: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, config: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, fleet: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, triggers: Optional[List[Dict[<span class="bu">str</span>, Any]]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
@@ -2722,7 +2751,8 @@ plant’s own board, §26.12) at <code>http://host:port</code> — see
 <code>self.board_url</code> while running. <code>board_ui</code>
 overrides the derived default; <code>password</code> (or
 CIRCUITFLOW_BOARD_PASSWORD) puts the served board behind a login.</p>
-<h3 id="manager">Manager</h3>
+<h3 id="manager-circuitflow.factory-class">Manager (circuitflow.factory,
+class)</h3>
 <p><strong>class</strong></p>
 <div class="sourceCode" id="cb50"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb50-1"><a href="#cb50-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Manager(fn: Callable[..., Any], <span class="op">*</span>, model: Any <span class="op">=</span> <span class="st">&#39;default&#39;</span>, brief_file: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
@@ -2803,7 +2833,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb52-1"><a h
 <p>Bound to the lane that is running: each call runs that station with
 the lane’s project folder. Outside a lane there is no station to
 call.</p>
-<h3 id="factory-1">factory</h3>
+<h3 id="factory-circuitflow.factory-function">factory
+(circuitflow.factory, function)</h3>
 <div class="sourceCode" id="cb53"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> factory(_fn: Optional[Callable[..., Any]] <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, board: Any <span class="op">=</span> <span class="st">&#39;local&#39;</span>, project: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;.&#39;</span>, queue: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, manager: Any <span class="op">=</span> <span class="va">None</span>, lanes: <span class="bu">int</span> <span class="op">=</span> <span class="dv">3</span>, worktrees: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>, pipeline: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>, lane: Optional[Callable[..., Any]] <span class="op">=</span> <span class="va">None</span>, loopbacks: Optional[Dict[Any, Any]] <span class="op">=</span> <span class="va">None</span>, loopback_retries: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>, gate: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, then: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>, stations: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>, gate_handler: Optional[Callable[[List[Dict[<span class="bu">str</span>, Any]]], Dict[<span class="bu">str</span>, <span class="bu">str</span>]]] <span class="op">=</span> <span class="va">None</span>, name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, board_name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, board_username: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, board_project: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, model: Any <span class="op">=</span> <span class="va">None</span>, utility_model: Any <span class="op">=</span> <span class="va">None</span>, fallback_model: Any <span class="op">=</span> <span class="va">None</span>, max_steps: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>, max_duration: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>, maximize_throughput: Optional[<span class="bu">bool</span>] <span class="op">=</span> <span class="va">None</span>, house_rules: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, local_test_strategy: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, cloud_test_strategy: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, environment: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, worktree_scope: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;ticket&#39;</span>, worktree_onboard: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;symlink&#39;</span>, max_worktrees: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>, max_threads: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>, station_trace: Optional[<span class="bu">bool</span>] <span class="op">=</span> <span class="va">None</span>, show_token_usage: Optional[<span class="bu">bool</span>] <span class="op">=</span> <span class="va">None</span>, lane_names: Optional[Dict[<span class="bu">str</span>, <span class="bu">str</span>]] <span class="op">=</span> <span class="va">None</span>, github: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, jira: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, splitter: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], List[Dict[<span class="bu">str</span>, Any]]]] <span class="op">=</span> <span class="va">None</span>, spec_split_brief_file: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, config: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, fleet: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, triggers: Optional[List[Dict[<span class="bu">str</span>, Any]]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
@@ -3092,7 +3123,8 @@ run.</p>
 <p>Model names (<code>model=</code>, <code>utility_model=</code>,
 <code>fallback_model=</code>) resolve against CONFIG — this file’s
 CONFIG by default, or <code>config=</code> given.</p>
-<h3 id="manager-1">manager</h3>
+<h3 id="manager-circuitflow.factory-function">manager
+(circuitflow.factory, function)</h3>
 <div class="sourceCode" id="cb54"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb54-1"><a href="#cb54-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> manager(_fn: Optional[Callable[..., Any]] <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, model: Any <span class="op">=</span> <span class="st">&#39;default&#39;</span>, brief_file: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
@@ -3174,7 +3206,8 @@ exit/steps/usage/trace/compacted — never merge);</li>
 <code>plan_for_build</code>/<code>plan_for_check</code>.</li>
 </ul>
 <p>Library machinery — bodies call it, they don’t edit it.</p>
-<h3 id="constants-3">Constants</h3>
+<h3 id="constants-circuitflow.factory">Constants
+(circuitflow.factory)</h3>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -3969,7 +4002,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb73-1"><a h
 <h4 id="schema-method">schema (method)</h4>
 <div class="sourceCode" id="cb74"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb74-1"><a href="#cb74-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> schema() <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
-<h3 id="missingexit">MissingExit</h3>
+<h3 id="missingexit-circuitflow.harness-class">MissingExit
+(circuitflow.harness, class)</h3>
 <p><strong>class</strong> — base: CircuitFlowError</p>
 <div class="sourceCode" id="cb75"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb75-1"><a href="#cb75-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> MissingExit</span></code></pre></div>
@@ -4016,7 +4050,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb76-1"><a h
 </tbody>
 </table>
 <p>What a compaction would replace, and what it would keep verbatim.</p>
-<h3 id="session">Session</h3>
+<h3 id="session-circuitflow.harness-class">Session (circuitflow.harness,
+class)</h3>
 <p><strong>class</strong></p>
 <div class="sourceCode" id="cb77"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb77-1"><a href="#cb77-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Session(model: Model, brief: <span class="bu">str</span>, context: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, tools: Optional[Mapping[<span class="bu">str</span>, Callable[..., Any]]] <span class="op">=</span> <span class="va">None</span>, extra_tools: Optional[Sequence[Tool]] <span class="op">=</span> <span class="va">None</span>, knowledge: Optional[Sequence[knowledge_api.Knowledge]] <span class="op">=</span> <span class="va">None</span>, workspace: Optional[Workspace] <span class="op">=</span> <span class="va">None</span>, exits: Optional[Sequence[ExitDefinition]] <span class="op">=</span> <span class="va">None</span>, max_steps: <span class="bu">int</span> <span class="op">=</span> <span class="dv">20</span>, max_nudges: <span class="bu">int</span> <span class="op">=</span> <span class="dv">2</span>, context_share: <span class="bu">float</span> <span class="op">=</span> <span class="fl">0.55</span>, sleep: Callable[[<span class="bu">float</span>], <span class="va">None</span>] <span class="op">=</span> <span class="op">&lt;</span>built<span class="op">-</span><span class="kw">in</span> function sleep<span class="op">&gt;</span>, duration: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>, clock: Callable[[], <span class="bu">float</span>] <span class="op">=</span> <span class="op">&lt;</span>built<span class="op">-</span><span class="kw">in</span> function monotonic<span class="op">&gt;</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
@@ -4062,7 +4097,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb77-1"><a h
 </tr>
 <tr>
 <td><code>extra_tools</code></td>
-<td>Optional[Sequence<a href="#tool">Tool</a>]</td>
+<td>Optional[Sequence[Tool]]</td>
 <td>None</td>
 <td>positional or keyword</td>
 </tr>
@@ -4168,7 +4203,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb79-1"><a h
 </table>
 <p>Compact when the trigger fires (or now, when forced). Returns whether
 it did.</p>
-<h3 id="sessionresult">SessionResult</h3>
+<h3 id="sessionresult-circuitflow.harness-class">SessionResult
+(circuitflow.harness, class)</h3>
 <p><strong>dataclass</strong></p>
 <div class="sourceCode" id="cb80"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb80-1"><a href="#cb80-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> SessionResult(exit: Exit, messages: List[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>, trace: List[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>, steps: <span class="bu">int</span> <span class="op">=</span> <span class="dv">0</span>, usage: Usage <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>, compacted: <span class="bu">int</span> <span class="op">=</span> <span class="dv">0</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
@@ -4651,7 +4687,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb97-1"><a h
 </table>
 <p>Expand group names (<code>files</code>, <code>shell</code>) and drop
 duplicates, keeping order.</p>
-<h3 id="harness">harness</h3>
+<h3 id="harness-circuitflow.harness-function">harness
+(circuitflow.harness, function)</h3>
 <div class="sourceCode" id="cb98"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb98-1"><a href="#cb98-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> harness(_fn: Optional[F] <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, model: Any <span class="op">=</span> <span class="st">&#39;default&#39;</span>, brief: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, brief_file: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, context: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, tools: Iterable[Any] <span class="op">=</span> (<span class="st">&#39;files&#39;</span>, <span class="st">&#39;shell&#39;</span>), knowledge: Optional[Sequence[Any]] <span class="op">=</span> <span class="va">None</span>, procs: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>, project: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;.&#39;</span>, exits: Optional[Sequence[<span class="bu">str</span>]] <span class="op">=</span> <span class="va">None</span>, max_steps: <span class="bu">int</span> <span class="op">=</span> <span class="dv">20</span>, duration: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>, max_nudges: <span class="bu">int</span> <span class="op">=</span> <span class="dv">2</span>, context_share: <span class="bu">float</span> <span class="op">=</span> <span class="fl">0.55</span>, sandbox: Any <span class="op">=</span> <span class="va">None</span>, tool_guards: Any <span class="op">=</span> <span class="va">None</span>, skills: Any <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
@@ -5171,7 +5208,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb110-1"><a 
 </table>
 <p>Non-empty, in the asked shape, and meaningfully shorter than what it
 replaces.</p>
-<h3 id="constants-4">Constants</h3>
+<h3 id="constants-circuitflow.harness">Constants
+(circuitflow.harness)</h3>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -5318,7 +5356,8 @@ via <code>work_key=</code>/<code>exit_key=</code>/….</p>
 <p><code>langgraph</code> is an optional extra
 (<code>pip install circuitflow[langgraph]</code>): importing this module
 never requires it; building a graph does.</p>
-<h3 id="lanestate-2">LaneState</h3>
+<h3 id="lanestate-circuitflow.langgraph-class">LaneState
+(circuitflow.langgraph, class)</h3>
 <p><strong>class</strong> — base: dict</p>
 <div class="sourceCode" id="cb112"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb112-1"><a href="#cb112-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> LaneState</span></code></pre></div>
@@ -5486,7 +5525,8 @@ lane boundary to Triage). The longform-lane one-liner:</p>
 <pre><code>@factory(board=&quot;local&quot;, gate=&quot;human&quot;)
 def release(ticket, stations):
     return run_lane_graph(lane_graph, ticket)</code></pre>
-<h3 id="station_node-1">station_node</h3>
+<h3 id="station_node-circuitflow.langgraph-function">station_node
+(circuitflow.langgraph, function)</h3>
 <div class="sourceCode" id="cb117"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb117-1"><a href="#cb117-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> station_node(step: StepLike, <span class="op">*</span>, project: Any <span class="op">=</span> <span class="va">None</span>, model: Any <span class="op">=</span> <span class="va">None</span>, loopback: Optional[Union[<span class="bu">str</span>, Tuple[<span class="bu">str</span>, <span class="bu">int</span>]]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>, extra_tools: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Callable[[Dict[<span class="bu">str</span>, Any]], Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
 <table>
@@ -5670,7 +5710,9 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb120-1"><a 
 <p>Placeholder for docs/type hints only — the runtime event classes are
 built by <code>lane_event_cls</code> (pydantic rides with the
 extra).</p>
-<h3 id="apply_station_result-2">apply_station_result</h3>
+<h3
+id="apply_station_result-circuitflow.llama-function">apply_station_result
+(circuitflow.llama, function)</h3>
 <div class="sourceCode" id="cb121"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb121-1"><a href="#cb121-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> apply_station_result(ev: Any, result: Any, station: <span class="bu">str</span>, <span class="op">*</span>, events: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, loopback: Optional[Union[<span class="bu">str</span>, Tuple[<span class="bu">str</span>, <span class="bu">int</span>]]] <span class="op">=</span> <span class="va">None</span>, next_name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
@@ -5765,7 +5807,9 @@ to their event classes (the bridge builds it for you in
 <code>build_lane_workflow</code>; hand-written workflows pass their own
 classes, or omit it to get the state dict wrapped in a StopEvent / a
 fresh lane event for the target).</p>
-<h3 id="arun_lane_workflow-3">arun_lane_workflow</h3>
+<h3
+id="arun_lane_workflow-circuitflow.llama-coroutine">arun_lane_workflow
+(circuitflow.llama, coroutine)</h3>
 <div class="sourceCode" id="cb122"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb122-1"><a href="#cb122-1" aria-hidden="true" tabindex="-1"></a><span class="cf">async</span> <span class="kw">def</span> arun_lane_workflow(workflow: Any, ticket: Dict[<span class="bu">str</span>, Any], <span class="op">*</span>, on_event: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
@@ -5830,7 +5874,9 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb122-1"><a 
 </table>
 <p>Await a LlamaIndex workflow over one envelope (the async caller’s
 form).</p>
-<h3 id="build_lane_workflow-3">build_lane_workflow</h3>
+<h3
+id="build_lane_workflow-circuitflow.llama-function">build_lane_workflow
+(circuitflow.llama, function)</h3>
 <div class="sourceCode" id="cb123"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb123-1"><a href="#cb123-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> build_lane_workflow(steps: Iterable[Any], <span class="op">*</span>, loopbacks: Optional[Dict[<span class="bu">str</span>, Union[<span class="bu">str</span>, Tuple[<span class="bu">str</span>, <span class="bu">int</span>]]]] <span class="op">=</span> <span class="va">None</span>, name: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;lane&#39;</span>, project: Any <span class="op">=</span> <span class="va">None</span>, model: Any <span class="op">=</span> <span class="va">None</span>, extra_tools: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
@@ -5968,7 +6014,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb124-1"><a 
 state (<code>work</code> envelope +
 <code>exit</code>/<code>findings</code>/<code>attempts</code>). Routing
 is by event type, so each station in a lane has its own class.</p>
-<h3 id="route_for_exit-3">route_for_exit</h3>
+<h3 id="route_for_exit-circuitflow.llama-function">route_for_exit
+(circuitflow.llama, function)</h3>
 <div class="sourceCode" id="cb125"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb125-1"><a href="#cb125-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> route_for_exit(exit_name: <span class="bu">str</span>, <span class="op">*</span>, loopback_target: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, within_bound: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>, next_name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
 <table>
@@ -6011,7 +6058,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb125-1"><a 
 bridge shares: within-bound <code>send_back</code> names the loop-back
 target’s event, exhaustion and give_up/error end the run, anything else
 names the next station’s event (END when none).</p>
-<h3 id="run_lane_workflow-3">run_lane_workflow</h3>
+<h3 id="run_lane_workflow-circuitflow.llama-function">run_lane_workflow
+(circuitflow.llama, function)</h3>
 <div class="sourceCode" id="cb126"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb126-1"><a href="#cb126-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run_lane_workflow(workflow: Any, ticket: Dict[<span class="bu">str</span>, Any], <span class="op">*</span>, on_event: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
@@ -6080,7 +6128,8 @@ longform-lane one-liner:</p>
 <pre><code>@factory(board=&quot;local&quot;, gate=&quot;human&quot;)
 def release(ticket):
     return run_lane_workflow(workflow, ticket)</code></pre>
-<h3 id="station_step-1">station_step</h3>
+<h3 id="station_step-circuitflow.llama-function">station_step
+(circuitflow.llama, function)</h3>
 <div class="sourceCode" id="cb128"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb128-1"><a href="#cb128-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> station_step(step: Any, <span class="op">*</span>, events: Dict[<span class="bu">str</span>, Any], station: <span class="bu">str</span>, in_event: Any, out_event: Any, project: Any <span class="op">=</span> <span class="va">None</span>, model: Any <span class="op">=</span> <span class="va">None</span>, loopback: Optional[Union[<span class="bu">str</span>, Tuple[<span class="bu">str</span>, <span class="bu">int</span>]]] <span class="op">=</span> <span class="va">None</span>, next_name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, extra_tools: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Callable[..., Any]</span></code></pre></div>
 <table>
@@ -6190,7 +6239,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb128-1"><a 
 <code>build_lane_workflow</code> supplies the event classes and
 annotations; the returned function is undecorated (apply
 <code>@step</code> yourself for hand-written flows).</p>
-<h3 id="constants-5">Constants</h3>
+<h3 id="constants-circuitflow.llama">Constants (circuitflow.llama)</h3>
 <table>
 <thead>
 <tr>
@@ -6363,7 +6412,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb131-1"><a 
 </tr>
 </tbody>
 </table>
-<h3 id="arun_lane_workflow-4">arun_lane_workflow</h3>
+<h3 id="arun_lane_workflow-circuitflow.maf-coroutine">arun_lane_workflow
+(circuitflow.maf, coroutine)</h3>
 <div class="sourceCode" id="cb132"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb132-1"><a href="#cb132-1" aria-hidden="true" tabindex="-1"></a><span class="cf">async</span> <span class="kw">def</span> arun_lane_workflow(workflow: Any, ticket: Dict[<span class="bu">str</span>, Any], <span class="op">*</span>, on_event: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, stream: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
@@ -6409,7 +6459,9 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb132-1"><a 
 </tbody>
 </table>
 <p>Await a MAF workflow over one envelope (the async caller’s form).</p>
-<h3 id="build_lane_workflow-4">build_lane_workflow</h3>
+<h3
+id="build_lane_workflow-circuitflow.maf-function">build_lane_workflow
+(circuitflow.maf, function)</h3>
 <div class="sourceCode" id="cb133"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb133-1"><a href="#cb133-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> build_lane_workflow(steps: Iterable[Any], <span class="op">*</span>, loopbacks: Optional[Dict[<span class="bu">str</span>, Union[<span class="bu">str</span>, Tuple[<span class="bu">str</span>, <span class="bu">int</span>]]]] <span class="op">=</span> <span class="va">None</span>, project: Any <span class="op">=</span> <span class="va">None</span>, model: Any <span class="op">=</span> <span class="va">None</span>, extra_tools: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
@@ -6467,7 +6519,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb133-1"><a 
 group — within-bound <code>send_back</code> routes to the target,
 everything else takes the default edge to the next station. Returns the
 workflow; invoke it via <code>run_lane_workflow</code>.</p>
-<h3 id="run_lane_workflow-4">run_lane_workflow</h3>
+<h3 id="run_lane_workflow-circuitflow.maf-function">run_lane_workflow
+(circuitflow.maf, function)</h3>
 <div class="sourceCode" id="cb134"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb134-1"><a href="#cb134-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run_lane_workflow(workflow: Any, ticket: Dict[<span class="bu">str</span>, Any], <span class="op">*</span>, on_event: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, stream: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
@@ -6522,7 +6575,8 @@ def release(ticket):
 workflow runs streamed and each executor event is reported (and trailed
 on the board inside a lane); the final message is reconstructed from the
 streamed outputs.</p>
-<h3 id="station_executor">station_executor</h3>
+<h3 id="station_executor-circuitflow.maf-function">station_executor
+(circuitflow.maf, function)</h3>
 <div class="sourceCode" id="cb136"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb136-1"><a href="#cb136-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> station_executor(step: Any <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, <span class="op">**</span>kwargs: Any) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
@@ -6856,7 +6910,8 @@ a vectorstore node, so the parse can re-type the gather call site from
 the decorator. Inert marker, like <span class="citation"
 data-cites="flow">@flow</span>: the body (a vectorstore search) is the
 behaviour; the decorator is the editor’s signal.</p>
-<h3 id="constants-6">Constants</h3>
+<h3 id="constants-circuitflow.nodefns">Constants
+(circuitflow.nodefns)</h3>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -7621,7 +7676,8 @@ nothing extra needs no function at all — name the role in the pipeline
 and its default station runs. The function body is the docstring, never
 code: code around a session goes in the optional
 <code>before=</code>/<code>after=</code> hooks.</p>
-<h3 id="station">Station</h3>
+<h3 id="station-circuitflow.stations-class">Station
+(circuitflow.stations, class)</h3>
 <p><strong>class</strong></p>
 <div class="sourceCode" id="cb168"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb168-1"><a href="#cb168-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Station(fn: Optional[Callable[..., Any]] <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, role: <span class="bu">str</span>, name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, model: Any <span class="op">=</span> <span class="st">&#39;default&#39;</span>, brief_file: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, tools: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>, exits: Optional[Iterable[<span class="bu">str</span>]] <span class="op">=</span> <span class="va">None</span>, project: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;.&#39;</span>, before: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Dict[<span class="bu">str</span>, Any]]] <span class="op">=</span> <span class="va">None</span>, after: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Dict[<span class="bu">str</span>, Any]]] <span class="op">=</span> <span class="va">None</span>, max_steps: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>, max_duration: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
@@ -7866,7 +7922,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb173-1"><a 
 is itself; any other callable is used as-is (a plain function is a
 station whose work is the function — the factory’s tests and escape
 hatches rely on this).</p>
-<h3 id="station-1">station</h3>
+<h3 id="station-circuitflow.stations-function">station
+(circuitflow.stations, function)</h3>
 <div class="sourceCode" id="cb174"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb174-1"><a href="#cb174-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> station(_fn: Optional[Callable[..., Any]] <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, role: <span class="bu">str</span>, name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, model: Any <span class="op">=</span> <span class="st">&#39;default&#39;</span>, brief_file: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, tools: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>, exits: Optional[Iterable[<span class="bu">str</span>]] <span class="op">=</span> <span class="va">None</span>, project: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;.&#39;</span>, before: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Dict[<span class="bu">str</span>, Any]]] <span class="op">=</span> <span class="va">None</span>, after: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Dict[<span class="bu">str</span>, Any]]] <span class="op">=</span> <span class="va">None</span>, max_steps: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>, max_duration: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
@@ -7990,7 +8047,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb175-1"><a 
 </tbody>
 </table>
 <p>The name loopbacks and the trail refer to a pipeline entry by.</p>
-<h3 id="constants-7">Constants</h3>
+<h3 id="constants-circuitflow.stations">Constants
+(circuitflow.stations)</h3>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -8071,7 +8129,9 @@ proceed edge onward.</p>
 <p><code>strands-agents</code> is an optional extra
 (<code>pip install circuitflow[strands]</code>): importing this module
 never requires it; building or running a graph does.</p>
-<h3 id="apply_station_result-3">apply_station_result</h3>
+<h3
+id="apply_station_result-circuitflow.strands-function">apply_station_result
+(circuitflow.strands, function)</h3>
 <div class="sourceCode" id="cb177"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb177-1"><a href="#cb177-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> apply_station_result(state: Dict[<span class="bu">str</span>, Any], result: Any, station: <span class="bu">str</span>, <span class="op">*</span>, loopback: Optional[Union[<span class="bu">str</span>, Tuple[<span class="bu">str</span>, <span class="bu">int</span>]]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
 <table>
@@ -8151,7 +8211,9 @@ longform executors call this from <code>run_station</code>’s result
 handling (the base <code>StationExecutor.invoke_async</code> does it for
 you); the merge/attempts semantics stay lib-owned, identical across
 dialects.</p>
-<h3 id="arun_lane_workflow-5">arun_lane_workflow</h3>
+<h3
+id="arun_lane_workflow-circuitflow.strands-coroutine">arun_lane_workflow
+(circuitflow.strands, coroutine)</h3>
 <div class="sourceCode" id="cb178"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb178-1"><a href="#cb178-1" aria-hidden="true" tabindex="-1"></a><span class="cf">async</span> <span class="kw">def</span> arun_lane_workflow(graph: Any, ticket: Dict[<span class="bu">str</span>, Any], <span class="op">*</span>, on_event: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
@@ -8216,7 +8278,9 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb178-1"><a 
 </table>
 <p>Await a Strands graph over one envelope (the async caller’s
 form).</p>
-<h3 id="build_lane_workflow-5">build_lane_workflow</h3>
+<h3
+id="build_lane_workflow-circuitflow.strands-function">build_lane_workflow
+(circuitflow.strands, function)</h3>
 <div class="sourceCode" id="cb179"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb179-1"><a href="#cb179-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> build_lane_workflow(steps: Iterable[Any], <span class="op">*</span>, loopbacks: Optional[Dict[<span class="bu">str</span>, Union[<span class="bu">str</span>, Tuple[<span class="bu">str</span>, <span class="bu">int</span>]]]] <span class="op">=</span> <span class="va">None</span>, name: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;lane&#39;</span>, project: Any <span class="op">=</span> <span class="va">None</span>, model: Any <span class="op">=</span> <span class="va">None</span>, extra_tools: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
@@ -8304,7 +8368,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb179-1"><a 
 edge with attempts counters — the same shape the shortform pipeline
 runs. Returns the graph; invoke it via
 <code>run_lane_workflow</code>.</p>
-<h3 id="route_for_exit-4">route_for_exit</h3>
+<h3 id="route_for_exit-circuitflow.strands-function">route_for_exit
+(circuitflow.strands, function)</h3>
 <div class="sourceCode" id="cb180"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb180-1"><a href="#cb180-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> route_for_exit(exit_name: <span class="bu">str</span>, <span class="op">*</span>, loopback_target: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, within_bound: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>, next_name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
 <table>
@@ -8379,7 +8444,9 @@ executor left <code>invocation_state[key] == label</code>
 (condition/switch steps set their route there). The workflow-writer’s
 condition edges use this; factory lanes use
 station_proceeds/station_looped_back.</p>
-<h3 id="run_lane_workflow-5">run_lane_workflow</h3>
+<h3
+id="run_lane_workflow-circuitflow.strands-function">run_lane_workflow
+(circuitflow.strands, function)</h3>
 <div class="sourceCode" id="cb182"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb182-1"><a href="#cb182-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run_lane_workflow(graph: Any, ticket: Dict[<span class="bu">str</span>, Any], <span class="op">*</span>, on_event: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
@@ -8448,7 +8515,8 @@ longform-lane one-liner:</p>
 <pre><code>@factory(board=&quot;local&quot;, gate=&quot;human&quot;)
 def release(ticket):
     return run_lane_workflow(lane_graph, ticket)</code></pre>
-<h3 id="station_executor-1">station_executor</h3>
+<h3 id="station_executor-circuitflow.strands-function">station_executor
+(circuitflow.strands, function)</h3>
 <div class="sourceCode" id="cb184"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb184-1"><a href="#cb184-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> station_executor(step: Any, <span class="op">*</span>, project: Any <span class="op">=</span> <span class="va">None</span>, model: Any <span class="op">=</span> <span class="va">None</span>, loopback: Optional[Union[<span class="bu">str</span>, Tuple[<span class="bu">str</span>, <span class="bu">int</span>]]] <span class="op">=</span> <span class="va">None</span>, extra_tools: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
@@ -8609,7 +8677,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb186-1"><a 
 the exit is not give_up/error, and — when the station has a loop-back —
 not send_back (that exit belongs to the loop-back edge, or ends the walk
 when exhausted).</p>
-<h3 id="constants-8">Constants</h3>
+<h3 id="constants-circuitflow.strands">Constants
+(circuitflow.strands)</h3>
 <table>
 <thead>
 <tr>
@@ -8631,7 +8700,8 @@ when exhausted).</p>
 editor; the agent builds its schema from the signature, so marking a
 function is optional when it is already listed in
 <code>tools=[...]</code>.</p>
-<h3 id="tool">Tool</h3>
+<h3 id="tool-circuitflow.tools-class">Tool (circuitflow.tools,
+class)</h3>
 <p><strong>dataclass</strong></p>
 <div class="sourceCode" id="cb187"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb187-1"><a href="#cb187-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Tool(fn: Callable[..., Any], name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, description: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, parameters: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
@@ -8752,7 +8822,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb190-1"><a 
 </tr>
 </tbody>
 </table>
-<h3 id="tool-1">tool</h3>
+<h3 id="tool-circuitflow.tools-function">tool (circuitflow.tools,
+function)</h3>
 <div class="sourceCode" id="cb191"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb191-1"><a href="#cb191-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> tool(fn: Optional[F] <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, description: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
@@ -8801,7 +8872,8 @@ project folder, and returns the exit payload as a dict with
 <code>compacted</code> and <code>trace</code> alongside it. Nothing is
 printed: a harness is headless, and whatever calls it decides how to
 show the trace.</p>
-<h3 id="harness-1">harness</h3>
+<h3 id="harness-circuitflow.harness.api-function">harness
+(circuitflow.harness.api, function)</h3>
 <div class="sourceCode" id="cb193"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb193-1"><a href="#cb193-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> harness(_fn: Optional[F] <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, model: Any <span class="op">=</span> <span class="st">&#39;default&#39;</span>, brief: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, brief_file: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, context: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, tools: Iterable[Any] <span class="op">=</span> (<span class="st">&#39;files&#39;</span>, <span class="st">&#39;shell&#39;</span>), knowledge: Optional[Sequence[Any]] <span class="op">=</span> <span class="va">None</span>, procs: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>, project: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;.&#39;</span>, exits: Optional[Sequence[<span class="bu">str</span>]] <span class="op">=</span> <span class="va">None</span>, max_steps: <span class="bu">int</span> <span class="op">=</span> <span class="dv">20</span>, duration: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>, max_nudges: <span class="bu">int</span> <span class="op">=</span> <span class="dv">2</span>, context_share: <span class="bu">float</span> <span class="op">=</span> <span class="fl">0.55</span>, sandbox: Any <span class="op">=</span> <span class="va">None</span>, tool_guards: Any <span class="op">=</span> <span class="va">None</span>, skills: Any <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
@@ -8932,13 +9004,15 @@ editor or a factory board formats.</p>
 the exit tool; a CLI agent (which cannot call our functions) answers in
 text and the session records that as <code>complete</code> after
 validating the answer is non-empty.</p>
-<h3 id="missingexit-1">MissingExit</h3>
+<h3 id="missingexit-circuitflow.harness.session-class">MissingExit
+(circuitflow.harness.session, class)</h3>
 <p><strong>class</strong> — base: CircuitFlowError</p>
 <div class="sourceCode" id="cb194"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb194-1"><a href="#cb194-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> MissingExit</span></code></pre></div>
 <p>A session that must end by calling an operation answered in prose
 instead.</p>
-<h3 id="session-1">Session</h3>
+<h3 id="session-circuitflow.harness.session-class">Session
+(circuitflow.harness.session, class)</h3>
 <p><strong>class</strong></p>
 <div class="sourceCode" id="cb195"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb195-1"><a href="#cb195-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Session(model: Model, brief: <span class="bu">str</span>, context: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, tools: Optional[Mapping[<span class="bu">str</span>, Callable[..., Any]]] <span class="op">=</span> <span class="va">None</span>, extra_tools: Optional[Sequence[Tool]] <span class="op">=</span> <span class="va">None</span>, knowledge: Optional[Sequence[knowledge_api.Knowledge]] <span class="op">=</span> <span class="va">None</span>, workspace: Optional[Workspace] <span class="op">=</span> <span class="va">None</span>, exits: Optional[Sequence[ExitDefinition]] <span class="op">=</span> <span class="va">None</span>, max_steps: <span class="bu">int</span> <span class="op">=</span> <span class="dv">20</span>, max_nudges: <span class="bu">int</span> <span class="op">=</span> <span class="dv">2</span>, context_share: <span class="bu">float</span> <span class="op">=</span> <span class="fl">0.55</span>, sleep: Callable[[<span class="bu">float</span>], <span class="va">None</span>] <span class="op">=</span> <span class="op">&lt;</span>built<span class="op">-</span><span class="kw">in</span> function sleep<span class="op">&gt;</span>, duration: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>, clock: Callable[[], <span class="bu">float</span>] <span class="op">=</span> <span class="op">&lt;</span>built<span class="op">-</span><span class="kw">in</span> function monotonic<span class="op">&gt;</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
@@ -8984,7 +9058,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb195-1"><a 
 </tr>
 <tr>
 <td><code>extra_tools</code></td>
-<td>Optional[Sequence<a href="#tool">Tool</a>]</td>
+<td>Optional[Sequence[Tool]]</td>
 <td>None</td>
 <td>positional or keyword</td>
 </tr>
@@ -9090,7 +9164,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb197-1"><a 
 </table>
 <p>Compact when the trigger fires (or now, when forced). Returns whether
 it did.</p>
-<h3 id="sessionresult-1">SessionResult</h3>
+<h3 id="sessionresult-circuitflow.harness.session-class">SessionResult
+(circuitflow.harness.session, class)</h3>
 <p><strong>dataclass</strong></p>
 <div class="sourceCode" id="cb198"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb198-1"><a href="#cb198-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> SessionResult(exit: Exit, messages: List[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>, trace: List[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>, steps: <span class="bu">int</span> <span class="op">=</span> <span class="dv">0</span>, usage: Usage <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>, compacted: <span class="bu">int</span> <span class="op">=</span> <span class="dv">0</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
@@ -9179,7 +9254,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb201-1"><a 
 </tr>
 </tbody>
 </table>
-<h3 id="constants-9">Constants</h3>
+<h3 id="constants-circuitflow.harness.session">Constants
+(circuitflow.harness.session)</h3>
 <table>
 <colgroup>
 <col style="width: 50%" />

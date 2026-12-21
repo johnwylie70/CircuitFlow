@@ -565,7 +565,7 @@ def register_engine(name: str, factory: Callable[[str, Mapping[str, Any]], Store
 
 Teach the runtime a store engine (chroma, qdrant, pgvector, …).
 
-### resolve
+### resolve (circuitflow.knowledge, function)
 
 ```python
 def resolve(attachment: Any, config: Mapping[str, Any]) -> Knowledge
@@ -662,7 +662,7 @@ def stream_complete(messages, tools = None, *, **kwargs)
 Yield text deltas as Anthropic streams them, closing with the
 assembled final Reply (text blocks + tool_use blocks).
 
-### AuthError
+### AuthError (circuitflow.models, class)
 
 **class** — base: CircuitFlowError
 
@@ -672,7 +672,7 @@ class AuthError
 
 No usable credential. The message names the variable to set.
 
-### CircuitFlowError
+### CircuitFlowError (circuitflow.models, class)
 
 **class** — base: Exception
 
@@ -716,7 +716,7 @@ def complete(messages: Sequence[Dict[str, Any]], tools: Optional[Sequence[Dict[s
 | `tools` | Optional[Sequence[Dict[str, Any]]] | None | positional or keyword |
 | `kwargs` | Any |  | var keyword |
 
-### ContextOverflow
+### ContextOverflow (circuitflow.models, class)
 
 **class** — base: CircuitFlowError
 
@@ -822,7 +822,7 @@ def stream_complete(messages, tools = None, *, **kwargs)
 Yield text deltas from Gemini's SSE stream, closing with the
 assembled final Reply (functionCall parts become ToolCalls).
 
-### Model
+### Model (circuitflow.models, class)
 
 **protocol** — base: Protocol
 
@@ -849,7 +849,7 @@ def complete(messages: Sequence[Dict[str, Any]], tools: Optional[Sequence[Dict[s
 | `tools` | Optional[Sequence[Dict[str, Any]]] | None | positional or keyword |
 | `kwargs` | Any |  | var keyword |
 
-### ModelNotFound
+### ModelNotFound (circuitflow.models, class)
 
 **class** — base: CircuitFlowError
 
@@ -859,7 +859,7 @@ class ModelNotFound
 
 A binding named in the file is not defined anywhere the runtime can see.
 
-### ModelReplyError
+### ModelReplyError (circuitflow.models, class)
 
 **class** — base: CircuitFlowError
 
@@ -957,7 +957,7 @@ Yield {"type": "text", "delta": str} events, closing with
 @agent(on_token=...). Tool-call fragments are accumulated by
 index and surface only on the final reply.
 
-### ProviderDown
+### ProviderDown (circuitflow.models, class)
 
 **class** — base: CircuitFlowError
 
@@ -967,7 +967,7 @@ class ProviderDown
 
 The endpoint is unreachable, refused the connection, or broke its own protocol.
 
-### RateLimit
+### RateLimit (circuitflow.models, class)
 
 **class** — base: CircuitFlowError
 
@@ -982,7 +982,7 @@ class RateLimit(message: str, retry_after: Optional[float] = None)
 
 The provider asked us to slow down; `retry_after` may be set.
 
-### Reply
+### Reply (circuitflow.models, class)
 
 **dataclass**
 
@@ -1002,7 +1002,7 @@ What a model returns for one turn.
 
 #### wants_tools `property`
 
-### ToolCall
+### ToolCall (circuitflow.models, class)
 
 **dataclass**
 
@@ -1019,7 +1019,7 @@ class ToolCall(id: str, name: str, arguments: Dict[str, Any] = <factory>, raw_ar
 
 One tool invocation requested by the model.
 
-### UnsupportedProvider
+### UnsupportedProvider (circuitflow.models, class)
 
 **class** — base: CircuitFlowError
 
@@ -1029,7 +1029,7 @@ class UnsupportedProvider
 
 The binding asks for a provider this build cannot speak yet.
 
-### Usage
+### Usage (circuitflow.models, class)
 
 **dataclass**
 
@@ -1051,7 +1051,7 @@ def clear_cache() -> None
 
 Forget what was found (call after installing a tool mid-session).
 
-### configure
+### configure (circuitflow.models, function)
 
 ```python
 def configure(config: Optional[Mapping[str, Any]]) -> None
@@ -1076,7 +1076,7 @@ def find_executable(name: str, override: Optional[str] = None) -> Optional[str]
 
 The full path to a CLI tool, or None. Cached per process.
 
-### get
+### get (circuitflow.models, function)
 
 ```python
 def get(name: str) -> Model
@@ -1088,7 +1088,7 @@ def get(name: str) -> Model
 
 The process-configured binding (after `configure(CONFIG)`).
 
-### make
+### make (circuitflow.models, function)
 
 ```python
 def make(name: str, config: Optional[Mapping[str, Any]] = None, environ: Optional[Mapping[str, str]] = None) -> Model
@@ -1133,7 +1133,7 @@ def user_bin_dirs(platform: Optional[str] = None, home: Optional[str] = None) ->
 
 The directories an installer is likely to have used on this platform.
 
-### Constants
+### Constants (circuitflow.models)
 
 | Name | Value |
 |---|---|
@@ -2376,7 +2376,7 @@ def web_search(query: str, limit: int = 6, config: Optional[Dict[str, Any]] = No
 
 Search the web. Returns {ok, query, results:[{title,url,snippet}], engine, note}.
 
-### Constants
+### Constants (circuitflow.websearch)
 
 | Name | Value |
 |---|---|
@@ -2545,7 +2545,7 @@ def bindings(config: Optional[Mapping[str, Any]] = None) -> Dict[str, Any]
 |---|---|---|---|
 | `config` | Optional[Mapping[str, Any]] | None | positional or keyword |
 
-### configure
+### configure (circuitflow.models.registry, function)
 
 ```python
 def configure(config: Optional[Mapping[str, Any]]) -> None
@@ -2557,7 +2557,7 @@ def configure(config: Optional[Mapping[str, Any]]) -> None
 
 Set the process-wide default (the runner and power users use this).
 
-### get
+### get (circuitflow.models.registry, function)
 
 ```python
 def get(name: str) -> Model
@@ -2569,7 +2569,7 @@ def get(name: str) -> Model
 
 The process-configured binding (after `configure(CONFIG)`).
 
-### make
+### make (circuitflow.models.registry, function)
 
 ```python
 def make(name: str, config: Optional[Mapping[str, Any]] = None, environ: Optional[Mapping[str, str]] = None) -> Model
@@ -2587,7 +2587,7 @@ Policy keys on the binding beyond provider/model: `budget_tokens=`
 caps this instance's total spend, `fallback="<binding name>"` answers
 from another binding when the primary is rate-limited or down.
 
-### resolve
+### resolve (circuitflow.models.registry, function)
 
 ```python
 def resolve(binding: Any, module_globals: Mapping[str, Any], step_name: str = 'this step') -> Model
@@ -2601,7 +2601,7 @@ def resolve(binding: Any, module_globals: Mapping[str, Any], step_name: str = 't
 
 A decorator's `model=` -> a model: an instance, or a name in the file's CONFIG.
 
-### Constants
+### Constants (circuitflow.models.registry)
 
 | Name | Value |
 |---|---|
@@ -2626,7 +2626,7 @@ exposes `session()` when it does.
 Provider differences stop here. The agent loop, the harness and the factory
 never branch on which model is behind the interface.
 
-### AuthError
+### AuthError (circuitflow.models.base, class)
 
 **class** — base: CircuitFlowError
 
@@ -2636,7 +2636,7 @@ class AuthError
 
 No usable credential. The message names the variable to set.
 
-### CircuitFlowError
+### CircuitFlowError (circuitflow.models.base, class)
 
 **class** — base: Exception
 
@@ -2646,7 +2646,7 @@ class CircuitFlowError
 
 Base of everything this library raises.
 
-### ContextOverflow
+### ContextOverflow (circuitflow.models.base, class)
 
 **class** — base: CircuitFlowError
 
@@ -2656,7 +2656,7 @@ class ContextOverflow
 
 The conversation no longer fits the model. The harness compacts.
 
-### Model
+### Model (circuitflow.models.base, class)
 
 **protocol** — base: Protocol
 
@@ -2683,7 +2683,7 @@ def complete(messages: Sequence[Dict[str, Any]], tools: Optional[Sequence[Dict[s
 | `tools` | Optional[Sequence[Dict[str, Any]]] | None | positional or keyword |
 | `kwargs` | Any |  | var keyword |
 
-### ModelNotFound
+### ModelNotFound (circuitflow.models.base, class)
 
 **class** — base: CircuitFlowError
 
@@ -2693,7 +2693,7 @@ class ModelNotFound
 
 A binding named in the file is not defined anywhere the runtime can see.
 
-### ModelReplyError
+### ModelReplyError (circuitflow.models.base, class)
 
 **class** — base: CircuitFlowError
 
@@ -2703,7 +2703,7 @@ class ModelReplyError
 
 The model answered in a shape the step could not use (e.g. bad JSON).
 
-### ProviderDown
+### ProviderDown (circuitflow.models.base, class)
 
 **class** — base: CircuitFlowError
 
@@ -2713,7 +2713,7 @@ class ProviderDown
 
 The endpoint is unreachable, refused the connection, or broke its own protocol.
 
-### RateLimit
+### RateLimit (circuitflow.models.base, class)
 
 **class** — base: CircuitFlowError
 
@@ -2728,7 +2728,7 @@ class RateLimit(message: str, retry_after: Optional[float] = None)
 
 The provider asked us to slow down; `retry_after` may be set.
 
-### Reply
+### Reply (circuitflow.models.base, class)
 
 **dataclass**
 
@@ -2758,7 +2758,7 @@ class StepLimit
 
 A step used its whole tool budget without finishing.
 
-### ToolCall
+### ToolCall (circuitflow.models.base, class)
 
 **dataclass**
 
@@ -2775,7 +2775,7 @@ class ToolCall(id: str, name: str, arguments: Dict[str, Any] = <factory>, raw_ar
 
 One tool invocation requested by the model.
 
-### UnsupportedProvider
+### UnsupportedProvider (circuitflow.models.base, class)
 
 **class** — base: CircuitFlowError
 
@@ -2785,7 +2785,7 @@ class UnsupportedProvider
 
 The binding asks for a provider this build cannot speak yet.
 
-### Usage
+### Usage (circuitflow.models.base, class)
 
 **dataclass**
 

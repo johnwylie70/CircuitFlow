@@ -84,7 +84,7 @@ Adapt one CircuitFlow step into an async ADK node function
 (`ctx -> Event`). Wrap it with ADK's `node(fn, name=...)` to place it
 in a workflow, or use it through `build_lane_workflow`.
 
-### arun_lane_workflow
+### arun_lane_workflow (circuitflow.adk, coroutine)
 
 ```python
 async def arun_lane_workflow(workflow: Any, ticket: Dict[str, Any], *, app_name: str = 'circuitflow-lane', on_event: Optional[Callable[[Dict[str, Any]], Any]] = None, work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts') -> Dict[str, Any]
@@ -103,7 +103,7 @@ async def arun_lane_workflow(workflow: Any, ticket: Dict[str, Any], *, app_name:
 
 Await an ADK workflow over one envelope (the async caller's form).
 
-### build_lane_workflow
+### build_lane_workflow (circuitflow.adk, function)
 
 ```python
 def build_lane_workflow(steps: Iterable[Any], *, loopbacks: Optional[Dict[str, Union[str, Tuple[str, int]]]] = None, name: str = 'lane', project: Any = None, model: Any = None, extra_tools: Optional[Iterable[Any]] = None) -> Any
@@ -135,7 +135,7 @@ The terminal node hand-written graphs route END_ROUTE to: it runs
 nothing, writes nothing, and has no outgoing edges, so the branch
 ends with the exit the stopping station left in state.
 
-### route_for_exit
+### route_for_exit (circuitflow.adk, function)
 
 ```python
 def route_for_exit(exit_name: str, *, loopback_target: Optional[str] = None, within_bound: bool = True) -> str
@@ -151,7 +151,7 @@ The ADK route one station's exit emits — the loop-back semantics
 every bridge shares: within-bound `send_back` routes back, exhaustion
 and give_up/error end the branch, anything else goes forward.
 
-### run_lane_workflow
+### run_lane_workflow (circuitflow.adk, function)
 
 ```python
 def run_lane_workflow(workflow: Any, ticket: Dict[str, Any], *, app_name: str = 'circuitflow-lane', on_event: Optional[Callable[[Dict[str, Any]], Any]] = None, work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts') -> Dict[str, Any]
@@ -203,7 +203,7 @@ edges match. Generated longform node functions call this so their
 bodies stay a readable station call plus one line; the merge/attempts
 semantics stay lib-owned, identical across dialects.
 
-### station_node
+### station_node (circuitflow.adk, function)
 
 ```python
 def station_node(step: Any, *, project: Any = None, model: Any = None, loopback: Optional[Union[str, Tuple[str, int]]] = None, extra_tools: Optional[Iterable[Any]] = None, work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts') -> Callable[[Any], Any]
@@ -225,7 +225,7 @@ Adapt one CircuitFlow step into an async ADK node function
 (`ctx -> Event`). Wrap it with ADK's `node(fn, name=...)` to place it
 in a workflow, or use it through `build_lane_workflow`.
 
-### Constants
+### Constants (circuitflow.adk)
 
 | Name | Value |
 |---|---|
@@ -356,7 +356,7 @@ else returns the next step's name.
 it requires Python >=3.11,<3.14): importing this module never requires
 it; building or running a workflow does.
 
-### LaneState
+### LaneState (circuitflow.beeai, class)
 
 **class** — base: BaseModel
 
@@ -404,7 +404,7 @@ Attributes:
     __pydantic_fields_set__: The names of fields explicitly set during instantiation.
     __pydantic_private__: Values of private attributes set on the model instance.
 
-### apply_station_result
+### apply_station_result (circuitflow.beeai, function)
 
 ```python
 def apply_station_result(state: Any, result: Any, station: str, *, loopback: Optional[Union[str, Tuple[str, int]]] = None, next_name: Optional[str] = None, work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts') -> str
@@ -433,7 +433,7 @@ Generated longform step functions call this so their bodies stay a
 readable station call plus one line; the merge/attempts semantics
 stay lib-owned, identical across dialects.
 
-### arun_lane_workflow
+### arun_lane_workflow (circuitflow.beeai, coroutine)
 
 ```python
 async def arun_lane_workflow(workflow: Any, ticket: Dict[str, Any], *, state_cls: Any = None, on_event: Optional[Callable[[Dict[str, Any]], Any]] = None, work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts') -> Dict[str, Any]
@@ -452,7 +452,7 @@ async def arun_lane_workflow(workflow: Any, ticket: Dict[str, Any], *, state_cls
 
 Await a BeeAI workflow over one envelope (the async caller's form).
 
-### build_lane_workflow
+### build_lane_workflow (circuitflow.beeai, function)
 
 ```python
 def build_lane_workflow(steps: Iterable[Any], *, loopbacks: Optional[Dict[str, Union[str, Tuple[str, int]]]] = None, name: str = 'lane', project: Any = None, model: Any = None, extra_tools: Optional[Iterable[Any]] = None, work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts') -> Any
@@ -479,7 +479,7 @@ name on a within-bound `send_back` — the same shape the shortform
 pipeline runs. Returns the workflow; invoke it via
 `run_lane_workflow`.
 
-### lane_state_cls
+### lane_state_cls (circuitflow.beeai, function)
 
 ```python
 def lane_state_cls(work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts') -> Any
@@ -496,7 +496,7 @@ The BeeAI state class for a lane: a pydantic model with the envelope
 in `work` and `exit`/`findings`/`attempts` beside it (the key names are
 parameters, so a graph with its own state shape keeps its names).
 
-### route_for_exit
+### route_for_exit (circuitflow.beeai, function)
 
 ```python
 def route_for_exit(exit_name: str, *, loopback_target: Optional[str] = None, within_bound: bool = True, next_name: Optional[str] = None) -> str
@@ -514,7 +514,7 @@ every bridge shares: within-bound `send_back` names the loop-back
 target, exhaustion and give_up/error return END, anything else names
 the next step (or NEXT when none is known).
 
-### run_lane_workflow
+### run_lane_workflow (circuitflow.beeai, function)
 
 ```python
 def run_lane_workflow(workflow: Any, ticket: Dict[str, Any], *, state_cls: Any = None, on_event: Optional[Callable[[Dict[str, Any]], Any]] = None, work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts') -> Dict[str, Any]
@@ -539,7 +539,7 @@ longform-lane one-liner:
     def release(ticket):
         return run_lane_workflow(workflow, ticket)
 
-### station_step
+### station_step (circuitflow.beeai, function)
 
 ```python
 def station_step(step: Any, *, project: Any = None, model: Any = None, loopback: Optional[Union[str, Tuple[str, int]]] = None, next_name: Optional[str] = None, extra_tools: Optional[Iterable[Any]] = None, work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts') -> Callable[[Any], str]
@@ -562,7 +562,7 @@ Adapt one CircuitFlow step into a BeeAI step function
 (`state -> next-step-name`). Add it with `workflow.add_step(name, fn)`,
 or use it through `build_lane_workflow`.
 
-### Constants
+### Constants (circuitflow.beeai)
 
 | Name | Value |
 |---|---|
@@ -634,7 +634,7 @@ State convention (the LaneState shape): the envelope rides in `work`;
 requires Python >=3.10,<3.14): importing this module never requires
 it; building or running a flow does.
 
-### LaneState
+### LaneState (circuitflow.crewai, class)
 
 **class** — base: BaseModel
 
@@ -682,7 +682,7 @@ Attributes:
     __pydantic_fields_set__: The names of fields explicitly set during instantiation.
     __pydantic_private__: Values of private attributes set on the model instance.
 
-### apply_station_result
+### apply_station_result (circuitflow.crewai, function)
 
 ```python
 def apply_station_result(state: Any, result: Any, station: str, *, loopback: Optional[Union[str, Tuple[str, int]]] = None, next_name: Optional[str] = None, work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts') -> str
@@ -711,7 +711,7 @@ Generated longform methods call this so their bodies stay a readable
 station call plus one line; the merge/attempts semantics stay
 lib-owned, identical across dialects.
 
-### arun_lane_workflow
+### arun_lane_workflow (circuitflow.crewai, coroutine)
 
 ```python
 async def arun_lane_workflow(flow_obj: Any, ticket: Dict[str, Any], *, on_event: Optional[Callable[[Dict[str, Any]], Any]] = None, work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts') -> Dict[str, Any]
@@ -729,7 +729,7 @@ async def arun_lane_workflow(flow_obj: Any, ticket: Dict[str, Any], *, on_event:
 
 Await a CrewAI flow over one envelope (the async caller's form).
 
-### build_lane_workflow
+### build_lane_workflow (circuitflow.crewai, function)
 
 ```python
 def build_lane_workflow(steps: Iterable[Any], *, loopbacks: Optional[Dict[str, Union[str, Tuple[str, int]]]] = None, name: str = 'lane', project: Any = None, model: Any = None, extra_tools: Optional[Iterable[Any]] = None, work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts') -> Any
@@ -755,7 +755,7 @@ Assemble a linear lane of CircuitFlow steps as a CrewAI Flow.
 counters — the same shape the shortform pipeline runs. Returns a
 flow instance; invoke it via `run_lane_workflow`.
 
-### lane_state_cls
+### lane_state_cls (circuitflow.crewai, function)
 
 ```python
 def lane_state_cls(work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts') -> Any
@@ -772,7 +772,7 @@ The CrewAI state class for a lane: a pydantic model with the envelope
 in `work` and `exit`/`findings`/`attempts` beside it (the key names are
 parameters, so a flow with its own state shape keeps its names).
 
-### route_for_exit
+### route_for_exit (circuitflow.crewai, function)
 
 ```python
 def route_for_exit(exit_name: str, *, loopback_target: Optional[str] = None, within_bound: bool = True, next_name: Optional[str] = None) -> str
@@ -790,7 +790,7 @@ semantics every bridge shares: within-bound `send_back` names the
 loop-back target, exhaustion and give_up/error return END_LABEL,
 anything else names the next station (`to_end` when none).
 
-### run_lane_workflow
+### run_lane_workflow (circuitflow.crewai, function)
 
 ```python
 def run_lane_workflow(flow_obj: Any, ticket: Dict[str, Any], *, on_event: Optional[Callable[[Dict[str, Any]], Any]] = None, work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts') -> Dict[str, Any]
@@ -838,7 +838,7 @@ Adapt one CircuitFlow step into a CrewAI flow method body
 `@router("to_<station>")` (and `@start()` for the first station);
 hand-written flows call the same shape directly.
 
-### Constants
+### Constants (circuitflow.crewai)
 
 | Name | Value |
 |---|---|
@@ -890,7 +890,7 @@ passes park at the gate, then-steps run, and the watcher keeps claiming
 while a pass waits. The runtime owns intake, manager, lanes, worktrees,
 gate and report around the lane interior; only the interior is yours.
 
-### Factory
+### Factory (circuitflow.factory, class)
 
 **class**
 
@@ -1106,7 +1106,7 @@ With a lib-owned board this also serves the board in the browser
 default; `password` (or CIRCUITFLOW_BOARD_PASSWORD) puts the
 served board behind a login.
 
-### Manager
+### Manager (circuitflow.factory, class)
 
 **class**
 
@@ -1151,7 +1151,7 @@ class StationsProxy()
 Bound to the lane that is running: each call runs that station with the
 lane's project folder. Outside a lane there is no station to call.
 
-### factory
+### factory (circuitflow.factory, function)
 
 ```python
 def factory(_fn: Optional[Callable[..., Any]] = None, *, board: Any = 'local', project: str = '.', queue: Optional[Dict[str, Any]] = None, manager: Any = None, lanes: int = 3, worktrees: bool = False, pipeline: Optional[Iterable[Any]] = None, lane: Optional[Callable[..., Any]] = None, loopbacks: Optional[Dict[Any, Any]] = None, loopback_retries: Optional[int] = None, gate: Optional[str] = None, then: Optional[Iterable[Any]] = None, stations: Optional[Iterable[Any]] = None, gate_handler: Optional[Callable[[List[Dict[str, Any]]], Dict[str, str]]] = None, name: Optional[str] = None, board_name: Optional[str] = None, board_username: Optional[str] = None, board_project: Optional[str] = None, model: Any = None, utility_model: Any = None, fallback_model: Any = None, max_steps: Optional[int] = None, max_duration: Optional[float] = None, maximize_throughput: Optional[bool] = None, house_rules: Optional[str] = None, local_test_strategy: Optional[str] = None, cloud_test_strategy: Optional[str] = None, environment: Optional[str] = None, worktree_scope: str = 'ticket', worktree_onboard: str = 'symlink', max_worktrees: Optional[int] = None, max_threads: Optional[int] = None, station_trace: Optional[bool] = None, show_token_usage: Optional[bool] = None, lane_names: Optional[Dict[str, str]] = None, github: Optional[Dict[str, Any]] = None, jira: Optional[Dict[str, Any]] = None, splitter: Optional[Callable[[Dict[str, Any]], List[Dict[str, Any]]]] = None, spec_split_brief_file: Optional[str] = None, config: Optional[Dict[str, Any]] = None, fleet: Optional[Dict[str, Any]] = None, triggers: Optional[List[Dict[str, Any]]] = None) -> Any
@@ -1212,7 +1212,7 @@ body is the per-ticket lane the manager's streams run.
 Model names (`model=`, `utility_model=`, `fallback_model=`) resolve
 against CONFIG — this file's CONFIG by default, or `config=` given.
 
-### manager
+### manager (circuitflow.factory, function)
 
 ```python
 def manager(_fn: Optional[Callable[..., Any]] = None, *, model: Any = 'default', brief_file: Optional[str] = None) -> Any
@@ -1253,7 +1253,7 @@ LangGraph bridge) so hand-written bodies thread identically:
 
 Library machinery — bodies call it, they don't edit it.
 
-### Constants
+### Constants (circuitflow.factory)
 
 | Name | Value |
 |---|---|
@@ -1618,7 +1618,7 @@ class ExitDefinition(name: str, description: str, properties: Dict[str, Dict[str
 def schema() -> Dict[str, Any]
 ```
 
-### MissingExit
+### MissingExit (circuitflow.harness, class)
 
 **class** — base: CircuitFlowError
 
@@ -1646,7 +1646,7 @@ class Plan(cut: int, cover: List[Dict[str, Any]], tail: List[Dict[str, Any]], re
 
 What a compaction would replace, and what it would keep verbatim.
 
-### Session
+### Session (circuitflow.harness, class)
 
 **class**
 
@@ -1695,7 +1695,7 @@ def compact(force: bool = False) -> bool
 
 Compact when the trigger fires (or now, when forced). Returns whether it did.
 
-### SessionResult
+### SessionResult (circuitflow.harness, class)
 
 **dataclass**
 
@@ -1934,7 +1934,7 @@ def expand_grants(granted: Iterable[str]) -> List[str]
 
 Expand group names (`files`, `shell`) and drop duplicates, keeping order.
 
-### harness
+### harness (circuitflow.harness, function)
 
 ```python
 def harness(_fn: Optional[F] = None, *, model: Any = 'default', brief: Optional[str] = None, brief_file: Optional[str] = None, context: Optional[str] = None, tools: Iterable[Any] = ('files', 'shell'), knowledge: Optional[Sequence[Any]] = None, procs: bool = True, project: str = '.', exits: Optional[Sequence[str]] = None, max_steps: int = 20, duration: Optional[float] = None, max_nudges: int = 2, context_share: float = 0.55, sandbox: Any = None, tool_guards: Any = None, skills: Any = None) -> Any
@@ -2155,7 +2155,7 @@ def validate_summary(summary: str, replaced_tokens: int) -> Verdict
 
 Non-empty, in the asked shape, and meaningfully shorter than what it replaces.
 
-### Constants
+### Constants (circuitflow.harness)
 
 | Name | Value |
 |---|---|
@@ -2236,7 +2236,7 @@ names via `work_key=`/`exit_key=`/….
 `langgraph` is an optional extra (`pip install circuitflow[langgraph]`):
 importing this module never requires it; building a graph does.
 
-### LaneState
+### LaneState (circuitflow.langgraph, class)
 
 **class** — base: dict
 
@@ -2313,7 +2313,7 @@ survive the lane boundary to Triage). The longform-lane one-liner:
     def release(ticket, stations):
         return run_lane_graph(lane_graph, ticket)
 
-### station_node
+### station_node (circuitflow.langgraph, function)
 
 ```python
 def station_node(step: StepLike, *, project: Any = None, model: Any = None, loopback: Optional[Union[str, Tuple[str, int]]] = None, work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts', extra_tools: Optional[Iterable[Any]] = None) -> Callable[[Dict[str, Any]], Dict[str, Any]]
@@ -2431,7 +2431,7 @@ class LaneEvent()
 Placeholder for docs/type hints only — the runtime event classes
 are built by `lane_event_cls` (pydantic rides with the extra).
 
-### apply_station_result
+### apply_station_result (circuitflow.llama, function)
 
 ```python
 def apply_station_result(ev: Any, result: Any, station: str, *, events: Optional[Dict[str, Any]] = None, loopback: Optional[Union[str, Tuple[str, int]]] = None, next_name: Optional[str] = None, work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts') -> Any
@@ -2465,7 +2465,7 @@ bridge builds it for you in `build_lane_workflow`; hand-written
 workflows pass their own classes, or omit it to get the state dict
 wrapped in a StopEvent / a fresh lane event for the target).
 
-### arun_lane_workflow
+### arun_lane_workflow (circuitflow.llama, coroutine)
 
 ```python
 async def arun_lane_workflow(workflow: Any, ticket: Dict[str, Any], *, on_event: Optional[Callable[[Dict[str, Any]], Any]] = None, work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts') -> Dict[str, Any]
@@ -2483,7 +2483,7 @@ async def arun_lane_workflow(workflow: Any, ticket: Dict[str, Any], *, on_event:
 
 Await a LlamaIndex workflow over one envelope (the async caller's form).
 
-### build_lane_workflow
+### build_lane_workflow (circuitflow.llama, function)
 
 ```python
 def build_lane_workflow(steps: Iterable[Any], *, loopbacks: Optional[Dict[str, Union[str, Tuple[str, int]]]] = None, name: str = 'lane', project: Any = None, model: Any = None, extra_tools: Optional[Iterable[Any]] = None, work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts') -> Any
@@ -2529,7 +2529,7 @@ One station's event class: an `Event` carrying the lane state
 (`work` envelope + `exit`/`findings`/`attempts`). Routing is by
 event type, so each station in a lane has its own class.
 
-### route_for_exit
+### route_for_exit (circuitflow.llama, function)
 
 ```python
 def route_for_exit(exit_name: str, *, loopback_target: Optional[str] = None, within_bound: bool = True, next_name: Optional[str] = None) -> str
@@ -2547,7 +2547,7 @@ every bridge shares: within-bound `send_back` names the loop-back
 target's event, exhaustion and give_up/error end the run, anything
 else names the next station's event (END when none).
 
-### run_lane_workflow
+### run_lane_workflow (circuitflow.llama, function)
 
 ```python
 def run_lane_workflow(workflow: Any, ticket: Dict[str, Any], *, on_event: Optional[Callable[[Dict[str, Any]], Any]] = None, work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts') -> Dict[str, Any]
@@ -2571,7 +2571,7 @@ longform-lane one-liner:
     def release(ticket):
         return run_lane_workflow(workflow, ticket)
 
-### station_step
+### station_step (circuitflow.llama, function)
 
 ```python
 def station_step(step: Any, *, events: Dict[str, Any], station: str, in_event: Any, out_event: Any, project: Any = None, model: Any = None, loopback: Optional[Union[str, Tuple[str, int]]] = None, next_name: Optional[str] = None, extra_tools: Optional[Iterable[Any]] = None, work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts') -> Callable[..., Any]
@@ -2599,7 +2599,7 @@ Adapt one CircuitFlow step into an async LlamaIndex step method
 event classes and annotations; the returned function is undecorated
 (apply `@step` yourself for hand-written flows).
 
-### Constants
+### Constants (circuitflow.llama)
 
 | Name | Value |
 |---|---|
@@ -2695,7 +2695,7 @@ def handle(msg: LaneMessage, ctx: WorkflowContext[LaneMessage, LaneMessage]) -> 
 | `msg` | LaneMessage |  | positional or keyword |
 | `ctx` | WorkflowContext[LaneMessage, LaneMessage] |  | positional or keyword |
 
-### arun_lane_workflow
+### arun_lane_workflow (circuitflow.maf, coroutine)
 
 ```python
 async def arun_lane_workflow(workflow: Any, ticket: Dict[str, Any], *, on_event: Optional[Callable[[Dict[str, Any]], Any]] = None, stream: bool = False) -> Dict[str, Any]
@@ -2710,7 +2710,7 @@ async def arun_lane_workflow(workflow: Any, ticket: Dict[str, Any], *, on_event:
 
 Await a MAF workflow over one envelope (the async caller's form).
 
-### build_lane_workflow
+### build_lane_workflow (circuitflow.maf, function)
 
 ```python
 def build_lane_workflow(steps: Iterable[Any], *, loopbacks: Optional[Dict[str, Union[str, Tuple[str, int]]]] = None, project: Any = None, model: Any = None, extra_tools: Optional[Iterable[Any]] = None) -> Any
@@ -2732,7 +2732,7 @@ within-bound `send_back` routes to the target, everything else takes
 the default edge to the next station. Returns the workflow; invoke
 it via `run_lane_workflow`.
 
-### run_lane_workflow
+### run_lane_workflow (circuitflow.maf, function)
 
 ```python
 def run_lane_workflow(workflow: Any, ticket: Dict[str, Any], *, on_event: Optional[Callable[[Dict[str, Any]], Any]] = None, stream: bool = False) -> Dict[str, Any]
@@ -2757,7 +2757,7 @@ With `on_event=` (or `stream=True`) the workflow runs streamed and
 each executor event is reported (and trailed on the board inside a
 lane); the final message is reconstructed from the streamed outputs.
 
-### station_executor
+### station_executor (circuitflow.maf, function)
 
 ```python
 def station_executor(step: Any = None, *, **kwargs: Any) -> Any
@@ -2933,7 +2933,7 @@ vectorstore node, so the parse can re-type the gather call site from
 the decorator. Inert marker, like @flow: the body (a vectorstore
 search) is the behaviour; the decorator is the editor's signal.
 
-### Constants
+### Constants (circuitflow.nodefns)
 
 | Name | Value |
 |---|---|
@@ -3338,7 +3338,7 @@ extra needs no function at all — name the role in the pipeline and its
 default station runs. The function body is the docstring, never code: code
 around a session goes in the optional `before=`/`after=` hooks.
 
-### Station
+### Station (circuitflow.stations, class)
 
 **class**
 
@@ -3438,7 +3438,7 @@ A role name uses that role's default station; a `Station` is itself; any
 other callable is used as-is (a plain function is a station whose work is
 the function — the factory's tests and escape hatches rely on this).
 
-### station
+### station (circuitflow.stations, function)
 
 ```python
 def station(_fn: Optional[Callable[..., Any]] = None, *, role: str, name: Optional[str] = None, model: Any = 'default', brief_file: Optional[str] = None, tools: Optional[Iterable[Any]] = None, exits: Optional[Iterable[str]] = None, project: str = '.', before: Optional[Callable[[Dict[str, Any]], Dict[str, Any]]] = None, after: Optional[Callable[[Dict[str, Any]], Dict[str, Any]]] = None, max_steps: Optional[int] = None, max_duration: Optional[float] = None) -> Any
@@ -3475,7 +3475,7 @@ def station_key(item: Any, resolved: Callable[..., Any]) -> str
 
 The name loopbacks and the trail refer to a pipeline entry by.
 
-### Constants
+### Constants (circuitflow.stations)
 
 | Name | Value |
 |---|---|
@@ -3546,7 +3546,7 @@ exit), everything else takes the proceed edge onward.
 circuitflow[strands]`): importing this module never requires it;
 building or running a graph does.
 
-### apply_station_result
+### apply_station_result (circuitflow.strands, function)
 
 ```python
 def apply_station_result(state: Dict[str, Any], result: Any, station: str, *, loopback: Optional[Union[str, Tuple[str, int]]] = None, work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts') -> str
@@ -3574,7 +3574,7 @@ longform executors call this from `run_station`'s result handling
 (the base `StationExecutor.invoke_async` does it for you); the
 merge/attempts semantics stay lib-owned, identical across dialects.
 
-### arun_lane_workflow
+### arun_lane_workflow (circuitflow.strands, coroutine)
 
 ```python
 async def arun_lane_workflow(graph: Any, ticket: Dict[str, Any], *, on_event: Optional[Callable[[Dict[str, Any]], Any]] = None, work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts') -> Dict[str, Any]
@@ -3592,7 +3592,7 @@ async def arun_lane_workflow(graph: Any, ticket: Dict[str, Any], *, on_event: Op
 
 Await a Strands graph over one envelope (the async caller's form).
 
-### build_lane_workflow
+### build_lane_workflow (circuitflow.strands, function)
 
 ```python
 def build_lane_workflow(steps: Iterable[Any], *, loopbacks: Optional[Dict[str, Union[str, Tuple[str, int]]]] = None, name: str = 'lane', project: Any = None, model: Any = None, extra_tools: Optional[Iterable[Any]] = None, work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts') -> Any
@@ -3618,7 +3618,7 @@ Assemble a linear lane of CircuitFlow steps as a Strands Graph.
 with attempts counters — the same shape the shortform pipeline
 runs. Returns the graph; invoke it via `run_lane_workflow`.
 
-### route_for_exit
+### route_for_exit (circuitflow.strands, function)
 
 ```python
 def route_for_exit(exit_name: str, *, loopback_target: Optional[str] = None, within_bound: bool = True, next_name: Optional[str] = None) -> str
@@ -3652,7 +3652,7 @@ executor left `invocation_state[key] == label` (condition/switch
 steps set their route there). The workflow-writer's condition
 edges use this; factory lanes use station_proceeds/station_looped_back.
 
-### run_lane_workflow
+### run_lane_workflow (circuitflow.strands, function)
 
 ```python
 def run_lane_workflow(graph: Any, ticket: Dict[str, Any], *, on_event: Optional[Callable[[Dict[str, Any]], Any]] = None, work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts') -> Dict[str, Any]
@@ -3676,7 +3676,7 @@ longform-lane one-liner:
     def release(ticket):
         return run_lane_workflow(lane_graph, ticket)
 
-### station_executor
+### station_executor (circuitflow.strands, function)
 
 ```python
 def station_executor(step: Any, *, project: Any = None, model: Any = None, loopback: Optional[Union[str, Tuple[str, int]]] = None, extra_tools: Optional[Iterable[Any]] = None, work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts') -> Any
@@ -3730,7 +3730,7 @@ on": the exit is not give_up/error, and — when the station has a
 loop-back — not send_back (that exit belongs to the loop-back edge,
 or ends the walk when exhausted).
 
-### Constants
+### Constants (circuitflow.strands)
 
 | Name | Value |
 |---|---|
@@ -3746,7 +3746,7 @@ The decorator is documentation for the reader and a hook for the editor; the
 agent builds its schema from the signature, so marking a function is optional
 when it is already listed in `tools=[...]`.
 
-### Tool
+### Tool (circuitflow.tools, class)
 
 **dataclass**
 
@@ -3802,7 +3802,7 @@ def define_tool(fn: Callable[..., Any], *, name: Optional[str] = None, descripti
 | `description` | Optional[str] | None | keyword only |
 | `parameters` | Optional[Dict[str, Any]] | None | keyword only |
 
-### tool
+### tool (circuitflow.tools, function)
 
 ```python
 def tool(fn: Optional[F] = None, *, name: Optional[str] = None, description: Optional[str] = None) -> Any
@@ -3834,7 +3834,7 @@ folder, and returns the exit payload as a dict with `exit`, `steps`, `usage`,
 `compacted` and `trace` alongside it. Nothing is printed: a harness is
 headless, and whatever calls it decides how to show the trace.
 
-### harness
+### harness (circuitflow.harness.api, function)
 
 ```python
 def harness(_fn: Optional[F] = None, *, model: Any = 'default', brief: Optional[str] = None, brief_file: Optional[str] = None, context: Optional[str] = None, tools: Iterable[Any] = ('files', 'shell'), knowledge: Optional[Sequence[Any]] = None, procs: bool = True, project: str = '.', exits: Optional[Sequence[str]] = None, max_steps: int = 20, duration: Optional[float] = None, max_nudges: int = 2, context_share: float = 0.55, sandbox: Any = None, tool_guards: Any = None, skills: Any = None) -> Any
@@ -3877,7 +3877,7 @@ Two ways a model finishes, one vocabulary: an in-process model calls the exit
 tool; a CLI agent (which cannot call our functions) answers in text and the
 session records that as `complete` after validating the answer is non-empty.
 
-### MissingExit
+### MissingExit (circuitflow.harness.session, class)
 
 **class** — base: CircuitFlowError
 
@@ -3887,7 +3887,7 @@ class MissingExit
 
 A session that must end by calling an operation answered in prose instead.
 
-### Session
+### Session (circuitflow.harness.session, class)
 
 **class**
 
@@ -3936,7 +3936,7 @@ def compact(force: bool = False) -> bool
 
 Compact when the trigger fires (or now, when forced). Returns whether it did.
 
-### SessionResult
+### SessionResult (circuitflow.harness.session, class)
 
 **dataclass**
 
@@ -3984,7 +3984,7 @@ def material_text(args: Sequence[Any], kwargs: Mapping[str, Any]) -> str
 | `args` | Sequence[Any] |  | positional or keyword |
 | `kwargs` | Mapping[str, Any] |  | positional or keyword |
 
-### Constants
+### Constants (circuitflow.harness.session)
 
 | Name | Value |
 |---|---|

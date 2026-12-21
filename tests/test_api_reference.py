@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib
 import pkgutil
+import re
 from pathlib import Path
 
 import circuitflow
@@ -53,3 +54,28 @@ def test_api_reference_includes_signatures_and_parameters():
     # Core public callables carry signature code blocks and parameter tables.
     for needle in ("def evaluate(", "def llm_judge(", "def configure_telemetry(", "| Parameter | Type | Default | Kind |"):
         assert needle in text
+
+
+def test_api_reference_heading_anchors_are_unique_per_page():
+    """GitHub-style heading slugs must not repeat on a page (wrong deep links)."""
+    for path in sorted((ROOT / "docs").glob("api*.md")):
+        seen: dict = {}
+        in_fence = False
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if line.strip().startswith("```"):
+                in_fence = not in_fence
+                continue
+            if in_fence:
+                continue
+            match = re.match(r"^#{1,3}\s+(.+)$", line)
+            if not match:
+                continue
+            slug = re.sub(r"[^\w\s-]", "", match.group(1).lower()).strip()
+            slug = re.sub(r"\s+", "-", slug)
+            if not slug:
+                continue
+            assert slug not in seen, (
+                f"{path.name}: duplicate heading anchor #{slug}: "
+                f"{seen[slug]!r} and {match.group(1)!r}"
+            )
+            seen[slug] = match.group(1)
