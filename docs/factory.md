@@ -131,7 +131,7 @@ In longform mode, the runtime still owns intake, manager allocation, worktrees, 
 All factory settings can be declared in code on `factory(...)`:
 
 - **Models & limits:** `model`, `utility_model`, `fallback_model`, `max_steps`, `max_duration`, `loopback_retries`
-- **Worktrees & concurrency:** `lanes`, `worktrees`, `worktree_scope`, `max_worktrees`, `max_threads`, `maximize_throughput`
+- **Worktrees & concurrency:** `lanes`, `worktrees`, `worktree_scope`, `worktree_onboard` (`symlink` default, or `cow` / `copy` / `none`), `max_worktrees`, `max_threads`, `maximize_throughput`
 - **Guides & metadata:** `project`, `house_rules`, `local_test_strategy`, `cloud_test_strategy`, `environment`, `board_name`, `board_project`, `lane_names`, `station_trace`, `show_token_usage`
 - **Trackers & fleets:** `github`, `jira`, `fleet`, `triggers`, `spec_split_brief_file`
 
@@ -222,3 +222,6 @@ See [Framework dialects](dialects.md) for complete lane examples and Circuitry S
 - **Multi-factory coordination:** [Fleet design & SDLC](fleet-design.md) · [Fleet Manager](fleet.md)
 - **Third-party graph lanes:** [Framework dialects](dialects.md)
 - **Production & security:** [In production](enterprise.md) · [Safety and governance](safety.md)
+- **Build it yourself:** [Building your own pipeline](custom-pipelines.md) — [Worktrees](worktrees.md) · [Gates](gates.md) · [Budgets](budget.md) · [The board](board.md)
+
+`factory(...)` stays the short, opinionated preset; the mechanics underneath — `Worktree`, `Gate`, `Budget`, `Board`, `Station` and the deterministic allocation helpers — are ordinary library pieces usable from any flow or script (see [Building your own pipeline](custom-pipelines.md)).

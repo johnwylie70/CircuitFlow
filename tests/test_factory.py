@@ -497,7 +497,7 @@ def test_worktree_lane_runs_in_a_tree_that_is_cleaned_up_afterwards(tmp_path):
 
 # -- longform ---------------------------------------------------------------------
 
-def test_worktree_onboards_untracked_entries_as_real_files(tmp_path):
+def test_worktree_onboards_untracked_entries_as_symlinks_by_default(tmp_path):
     from pathlib import Path
     subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
     subprocess.run(["git", "config", "user.email", "t@t.t"], cwd=tmp_path, check=True)
@@ -517,9 +517,36 @@ def test_worktree_onboards_untracked_entries_as_real_files(tmp_path):
     plant.once()
     wt = Path(board.get("T1")["worktree"])
     assert (wt / "node_modules" / "pkg.js").read_text() == "pkg"
-    assert not (wt / "node_modules").is_symlink()  # real files, like Circuitry's onboarding
+    assert (wt / "node_modules").is_symlink()   # shared: no reinstall per iteration
     assert (wt / ".env").read_text() == "SECRET=1"
+    assert (wt / ".env").is_symlink()
     assert (wt / "scratch.txt").exists()
+
+
+def test_worktree_onboarding_can_opt_out_of_symlinks(tmp_path):
+    from pathlib import Path
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "config", "user.email", "t@t.t"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "config", "user.name", "t"], cwd=tmp_path, check=True)
+    (tmp_path / "a.txt").write_text("a")
+    (tmp_path / ".gitignore").write_text("node_modules/\n.env\n")
+    subprocess.run(["git", "add", "."], cwd=tmp_path, check=True)
+    subprocess.run(["git", "commit", "-qm", "init"], cwd=tmp_path, check=True)
+    (tmp_path / "node_modules").mkdir()
+    (tmp_path / "node_modules" / "pkg.js").write_text("pkg")
+    (tmp_path / ".env").write_text("SECRET=1")
+    (tmp_path / "scratch.txt").write_text("untracked work")
+
+    board = MemoryBoard([ticket("T1")])
+    plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=1,
+                    worktrees=True, worktree_onboard="cow",
+                    pipeline=[fake("build", complete())])
+    plant.once()
+    wt = Path(board.get("T1")["worktree"])
+    assert (wt / "node_modules" / "pkg.js").read_text() == "pkg"
+    assert not (wt / "node_modules").is_symlink()  # real files for bundlers that reject symlinks
+    assert (wt / ".env").read_text() == "SECRET=1"
+    assert not (wt / ".env").is_symlink()
 
 
 def test_longform_lane_subflow_with_the_stations_proxy():

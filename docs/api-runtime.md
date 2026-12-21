@@ -2,6 +2,188 @@
 
 Telemetry, run records, boards, serving, scheduling, jobs, sandboxing, cloud/fleet and utilities. Part of the [API Reference](api.md).
 
+## circuitflow.allocation
+
+Pure deterministic allocation helpers — the manager's reusable floor.
+
+These are the mechanics behind a factory's manager: dependency ordering,
+feature grouping, worktree decisions and plan validation. They work on plain
+ticket dicts and can be called from any custom pipeline or workflow without
+declaring a factory.
+
+### DefaultManager
+
+**class**
+
+```python
+class DefaultManager(worktree_scope: str = 'ticket', worktrees: bool = False) -> None
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `worktree_scope` | str | 'ticket' | positional or keyword |
+| `worktrees` | bool | False | positional or keyword |
+
+Deterministic allocation with feature grouping.
+
+The spec is the feature: tickets sharing a parent form one feature, a
+`dependsOn` chain is one feature in order, independent tickets are their
+own. The lane pool serves one feature per lane; a batch takes each
+feature's first eligible ticket (dependencies done), lanes fill feature by
+feature, and a chain advances one link per claim. The grouping is stamped
+on each assignment as `feature`; the manager also chooses each
+assignment's `worktree` decision (key/scope, or False for the main
+checkout).
+
+#### plan (method)
+
+```python
+def plan(ready: List[Dict[str, Any]], free_lanes: int, done_ids: FrozenSet[str] = frozenset()) -> List[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `ready` | List[Dict[str, Any]] |  | positional or keyword |
+| `free_lanes` | int |  | positional or keyword |
+| `done_ids` | FrozenSet[str] | frozenset() | positional or keyword |
+
+### allocation_plan
+
+```python
+def allocation_plan(ready: List[Dict[str, Any]], free_lanes: int, *, done_ids: Iterable[str] = (), worktree_scope: str = 'ticket', worktrees: bool = False) -> List[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `ready` | List[Dict[str, Any]] |  | positional or keyword |
+| `free_lanes` | int |  | positional or keyword |
+| `done_ids` | Iterable[str] | () | keyword only |
+| `worktree_scope` | str | 'ticket' | keyword only |
+| `worktrees` | bool | False | keyword only |
+
+Deterministic allocation plan: one feature per lane, dependencies first.
+
+### dependencies
+
+```python
+def dependencies(ticket: Dict[str, Any]) -> List[str]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `ticket` | Dict[str, Any] |  | positional or keyword |
+
+Ticket ids this ticket waits on (`depends_on` / `dependsOn`).
+
+### eligible_tickets
+
+```python
+def eligible_tickets(ready: Iterable[Dict[str, Any]], done_ids: Iterable[str] = ()) -> List[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `ready` | Iterable[Dict[str, Any]] |  | positional or keyword |
+| `done_ids` | Iterable[str] | () | positional or keyword |
+
+Ready tickets whose `depends_on` rows are all in ``done_ids``.
+
+### feature_groups
+
+```python
+def feature_groups(ready: List[Dict[str, Any]], done_ids: Iterable[str] = ()) -> List[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `ready` | List[Dict[str, Any]] |  | positional or keyword |
+| `done_ids` | Iterable[str] | () | positional or keyword |
+
+Deterministic feature grouping over the eligible ready tickets.
+
+A spec parent forms one feature; a dependency chain roots at its first
+member (or its parent spec); standalone tickets are their own feature.
+Returns ``[{"id", "reason", "members": [...]}]`` in claim order.
+
+### lands_as_of
+
+```python
+def lands_as_of(ticket: Dict[str, Any], board: Any = None) -> Optional[str]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `ticket` | Dict[str, Any] |  | positional or keyword |
+| `board` | Any | None | positional or keyword |
+
+The selector for a ticket: its own, else its parent spec's.
+
+### lands_as_value
+
+```python
+def lands_as_value(record: Dict[str, Any]) -> Optional[str]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `record` | Dict[str, Any] |  | positional or keyword |
+
+### normalise_plan
+
+```python
+def normalise_plan(raw: Any, ready: List[Dict[str, Any]]) -> List[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `raw` | Any |  | positional or keyword |
+| `ready` | List[Dict[str, Any]] |  | positional or keyword |
+
+A manager's answer -> assignment dicts. Ids, tickets or dicts accepted.
+
+### parent_of
+
+```python
+def parent_of(ticket: Dict[str, Any]) -> Optional[str]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `ticket` | Dict[str, Any] |  | positional or keyword |
+
+### validate_plan
+
+```python
+def validate_plan(assignments: List[Dict[str, Any]], ready: List[Dict[str, Any]], free_lanes: int) -> List[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `assignments` | List[Dict[str, Any]] |  | positional or keyword |
+| `ready` | List[Dict[str, Any]] |  | positional or keyword |
+| `free_lanes` | int |  | positional or keyword |
+
+Validate a plan: known ready tickets, no duplicates, within lane cap.
+
+### worktree_decision_for_lands
+
+```python
+def worktree_decision_for_lands(lands: str, feature_key: Any) -> Any
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `lands` | str |  | positional or keyword |
+| `feature_key` | Any |  | positional or keyword |
+
+### Constants
+
+| Name | Value |
+|---|---|
+| `LANDS_AS_VALUES` | `('shared', 'branch', 'experimental')` |
+
+---
+
 ## circuitflow.board
 
 The factory board: where tickets live, claim by claim.
@@ -1071,6 +1253,113 @@ The footer reading: input/output, e.g. "0.05m/1.25m".
 | `ACTION_SCOPES` | `{'ticket.create': 'inbox:receive', 'ticket.review': 'inbox:receive', 'ticket.move': 'ticket.move', 'ticket.flag': 'ticket.flag', 'ticket.reo…` |
 | `DEFAULT_SCOPES` | `('events:write', 'tickets:read', 'inbox:receive', 'ticket.comment', 'ticket.flag', 'ticket.reorder', 'ticket.move')` |
 | `QUEUE_SCOPE` | `'ticket.queue'` |
+
+---
+
+## circuitflow.budget
+
+Token/spend budgets: a small reusable cap over reported usage.
+
+    budget = Budget(tokens=500_000)
+    budget.record({"input": 120, "output": 80})
+    budget.used        # 200
+    budget.exceeded    # False
+    budget.remaining   # 499_800
+
+The budget is deliberately independent of any factory or model wrapper. Pass
+``loader=`` / ``saver=`` callables to persist the input/output tally, or use it
+in-memory in a flow, agent or custom pipeline. A ``BudgetExceeded`` error is
+raised by ``check()`` (or by a consumer that calls it) once the cap is met.
+
+### Budget
+
+**class**
+
+```python
+class Budget(tokens: Optional[int] = None, *, loader: Optional[Callable[[], Any]] = None, saver: Optional[Callable[[Dict[str, int]], Any]] = None, input: int = 0, output: int = 0) -> None
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `tokens` | Optional[int] | None | positional or keyword |
+| `loader` | Optional[Callable[[], Any]] | None | keyword only |
+| `saver` | Optional[Callable[[Dict[str, int]], Any]] | None | keyword only |
+| `input` | int | 0 | keyword only |
+| `output` | int | 0 | keyword only |
+
+A token spend cap with optional persisted input/output tally.
+
+#### cap `property`
+
+#### tokens `property`
+
+#### usage (method)
+
+```python
+def usage() -> Dict[str, int]
+```
+
+#### input `property`
+
+#### output `property`
+
+#### used `property`
+
+#### exceeded `property`
+
+#### remaining `property`
+
+#### record (method)
+
+```python
+def record(usage: Any) -> Dict[str, int]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `usage` | Any |  | positional or keyword |
+
+Add one reported usage object; persists through ``saver`` if given.
+
+#### check (method)
+
+```python
+def check() -> None
+```
+
+Raise ``BudgetExceeded`` once the cap is met.
+
+#### snapshot (method)
+
+```python
+def snapshot() -> Dict[str, Any]
+```
+
+### BudgetExceeded
+
+**class** — base: CircuitFlowError
+
+```python
+class BudgetExceeded
+```
+
+The budget cap has been reached.
+
+### usage_amounts
+
+```python
+def usage_amounts(usage: Any) -> Dict[str, int]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `usage` | Any |  | positional or keyword |
+
+Normalise one reported usage object to ``{"input", "output"}``.
+
+Accepts a harness result's ``{"prompt", "completion"}``, a ``Usage``
+object's fields, or a custom station's ``{"inputTokens", "outputTokens"}``.
+Junk or absent usage is zeros — estimates are never invented.
 
 ---
 
@@ -2926,6 +3215,175 @@ def unquote_id(segment: str) -> str
 | `DEFAULT_SCOPES` | `('events:write', 'tickets:read', 'inbox:receive', 'ticket.comment', 'ticket.flag', 'ticket.reorder', 'ticket.move')` |
 | `MANAGER_REF` | `'fleet:manager'` |
 | `PROTOCOL` | `1` |
+
+---
+
+## circuitflow.gate
+
+Approval gates: a small batch hold that any workflow can use.
+
+A **Gate** records items held for a decision and resolves them with
+``approve`` / ``reject`` / ``decide``. It is deliberately storage-agnostic:
+the factory keeps the visible ticket state on its **Board**'s Review lane and
+uses a Gate to track the pass's holds; a custom pipeline can hold anything
+(dicts, ids, records) and poll or wait for a decision.
+
+    gate = Gate()
+    gate.hold("deploy-7", item={"commit": "abc"}, reason="awaiting sign-off")
+    gate.approve("deploy-7", note="ship it")
+    gate.decision("deploy-7")["state"]   # "approved"
+
+This is distinct from :mod:`circuitflow.parks`: a Park pauses one running flow
+until its answer arrives; a Gate holds a batch and lets the caller continue
+claiming/working elsewhere.
+
+### Gate
+
+**class**
+
+```python
+class Gate(*, poll_interval: float = 0.05) -> None
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `poll_interval` | float | 0.05 | keyword only |
+
+A lightweight in-memory batch approval hold.
+
+#### hold (method)
+
+```python
+def hold(item_id: Any, *, item: Any = None, reason: str = '', **meta: Any) -> Dict[str, Any]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `item_id` | Any |  | positional or keyword |
+| `item` | Any | None | keyword only |
+| `reason` | str | '' | keyword only |
+| `meta` | Any |  | var keyword |
+
+Register an item as awaiting a decision; re-holding resets it.
+
+#### decide (method)
+
+```python
+def decide(item_id: Any, state: str, *, note: str = '', by: Optional[str] = None) -> Dict[str, Any]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `item_id` | Any |  | positional or keyword |
+| `state` | str |  | positional or keyword |
+| `note` | str | '' | keyword only |
+| `by` | Optional[str] | None | keyword only |
+
+Record a decision (``approved`` / ``rejected`` / ``done`` / ...).
+
+#### approve (method)
+
+```python
+def approve(item_id: Any, *, note: str = '', by: Optional[str] = None) -> Dict[str, Any]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `item_id` | Any |  | positional or keyword |
+| `note` | str | '' | keyword only |
+| `by` | Optional[str] | None | keyword only |
+
+#### reject (method)
+
+```python
+def reject(item_id: Any, *, reason: str = '', note: str = '', by: Optional[str] = None) -> Dict[str, Any]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `item_id` | Any |  | positional or keyword |
+| `reason` | str | '' | keyword only |
+| `note` | str | '' | keyword only |
+| `by` | Optional[str] | None | keyword only |
+
+#### pending (method)
+
+```python
+def pending() -> List[Dict[str, Any]]
+```
+
+Held items without a decision, in hold order.
+
+#### pending_ids (method)
+
+```python
+def pending_ids() -> List[str]
+```
+
+#### resolved (method)
+
+```python
+def resolved() -> List[Dict[str, Any]]
+```
+
+All hold records that have a decision.
+
+#### decision (method)
+
+```python
+def decision(item_id: Any) -> Optional[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `item_id` | Any |  | positional or keyword |
+
+#### decisions (method)
+
+```python
+def decisions() -> Dict[str, str]
+```
+
+Map item id -> decision state for every resolved hold.
+
+#### clear (method)
+
+```python
+def clear() -> None
+```
+
+#### drain (method)
+
+```python
+def drain(handler: Callable[[List[Any]], Dict[str, str]]) -> Dict[str, str]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `handler` | Callable[[List[Any]], Dict[str, str]] |  | positional or keyword |
+
+Ask ``handler(items)`` for decisions and apply them by id.
+
+The handler receives the pending items (the original ``item`` if given,
+else the hold id) and returns ``{item_id: state}``.
+
+#### wait (method)
+
+```python
+def wait(*, stop_event: Optional[threading.Event] = None, poll_interval: Optional[float] = None, on_tick: Optional[Callable[['Gate'], Any]] = None) -> bool
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `stop_event` | Optional[threading.Event] | None | keyword only |
+| `poll_interval` | Optional[float] | None | keyword only |
+| `on_tick` | Optional[Callable[['Gate'], Any]] | None | keyword only |
+
+Block until no holds are pending (True) or ``stop_event`` is set (False).
+
+``on_tick(gate)`` runs before each pending check, so a caller can sync
+decisions from its own board/store. ``poll_interval=None`` uses the
+gate's interval.
 
 ---
 
@@ -5031,9 +5489,9 @@ result maps through the same response contract as HTTP dialects.
 
 ### queue_route
 
-``python
+```python
 def queue_route(queue: Any, *, key: Optional[str] = None, priority: Optional[float] = None, delay: Optional[float] = None) -> Callable[[Dict[str, Any]], Dict[str, Any]]
-``
+```
 
 | Parameter | Type | Default | Kind |
 |---|---|---|---|
@@ -5460,6 +5918,178 @@ def use_trace_context(carrier: Mapping[str, str])
 | `carrier` | Mapping[str, str] |  | positional or keyword |
 
 Make an incoming request's trace context current (for serve/worker edges).
+
+---
+
+## circuitflow.worktrees
+
+Git worktrees: isolated checkouts for parallel work, with onboarding.
+
+A worktree is where an agent edits, not the agent itself. This module owns the
+mechanical lifecycle a factory lane or any custom pipeline needs:
+
+- create (or reuse) a linked git worktree on its own branch
+- onboard the main checkout's untracked + ignored state so the tree works
+  immediately (``node_modules``, ``.env``, caches, build outputs) without a
+  fresh install every iteration
+- release a clean tree safely (dirty trees are preserved for a human)
+- list the repo's worktrees
+
+Onboarding modes::
+
+    Worktree(".", "fix-123")                         # symlink (default)
+    Worktree(".", "fix-123", onboard="cow")         # CoW clone / copy fallback
+    Worktree(".", "fix-123", onboard="copy")        # real copy
+    Worktree(".", "fix-123", onboard="none")        # bare git worktree
+
+Symlinks are instant and shared with the main checkout (no copy, no
+``npm install`` each iteration). Use ``onboard="cow"`` where a symlinked
+``node_modules`` is rejected by a bundler such as Turbopack, or ``"none"`` for
+a bare checkout. The main checkout is never mutated when cloning; with symlinks
+writes through shared entries intentionally reach the main tree.
+
+### Worktree
+
+**class**
+
+```python
+class Worktree(project: Any = '.', name: Optional[str] = None, *, key: Optional[str] = None, branch: Optional[str] = None, path: Optional[Any] = None, base_dir: str = '.circuitflow/worktrees', onboard: str = 'symlink', title_slug: str = '', exclude: Iterable[str] = ('.worktrees/', '.circuitflow/')) -> None
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `project` | Any | '.' | positional or keyword |
+| `name` | Optional[str] | None | positional or keyword |
+| `key` | Optional[str] | None | keyword only |
+| `branch` | Optional[str] | None | keyword only |
+| `path` | Optional[Any] | None | keyword only |
+| `base_dir` | str | '.circuitflow/worktrees' | keyword only |
+| `onboard` | str | 'symlink' | keyword only |
+| `title_slug` | str | '' | keyword only |
+| `exclude` | Iterable[str] | ('.worktrees/', '.circuitflow/') | keyword only |
+
+One linked worktree: create / onboard / release.
+
+The path defaults to ``<project>/.circuitflow/worktrees/<key>`` and the
+branch to ``worktree/<key>``. Pass ``branch=`` / ``path=`` for another
+naming policy (the factory uses ``factory/<key>``).
+
+``with Worktree(...) as tree:`` creates on entry and releases on exit
+(dirty trees stay put). Without the context manager call ``create()`` and
+``release()`` explicitly.
+
+#### create (method)
+
+```python
+def create() -> 'Worktree'
+```
+
+Create the linked worktree (or reuse an existing checkout).
+
+#### release (method)
+
+```python
+def release() -> bool
+```
+
+Remove this worktree if clean; dirty trees are preserved.
+
+### enumerate_untracked
+
+```python
+def enumerate_untracked(project: Any, exclude: Iterable[str] = ('.worktrees/', '.circuitflow/')) -> List[str]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `project` | Any |  | positional or keyword |
+| `exclude` | Iterable[str] | ('.worktrees/', '.circuitflow/') | positional or keyword |
+
+Collapsed untracked + ignored entries in the main checkout.
+
+Two ``git ls-files`` passes (``--others --directory`` and the same with
+``--ignored``) so dependencies and caches are one entry each, not a
+hundred thousand files. Nested worktree/project-state dirs are skipped.
+
+### list_worktrees
+
+```python
+def list_worktrees(project: Any) -> List[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `project` | Any |  | positional or keyword |
+
+Parse ``git worktree list --porcelain`` into path/branch/is_main entries.
+
+### onboard_worktree
+
+```python
+def onboard_worktree(project: Any, worktree: Any, *, mode: str = 'symlink', exclude: Iterable[str] = ('.worktrees/', '.circuitflow/')) -> Dict[str, Any]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `project` | Any |  | positional or keyword |
+| `worktree` | Any |  | positional or keyword |
+| `mode` | str | 'symlink' | keyword only |
+| `exclude` | Iterable[str] | ('.worktrees/', '.circuitflow/') | keyword only |
+
+Materialize the main checkout's untracked state into a fresh worktree.
+
+``mode`` is one of ``"symlink"`` (share entries), ``"cow"`` (copy-on-write
+clone with copy fallback), ``"copy"``, or ``"none"``. Best-effort per
+entry; a failed entry lands in ``failed`` and never fails the worktree.
+
+### release_worktree
+
+```python
+def release_worktree(project: Any, path: Any) -> bool
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `project` | Any |  | positional or keyword |
+| `path` | Any |  | positional or keyword |
+
+Remove a clean worktree; leave a dirty tree (uncommitted work) alone.
+
+Returns True when the tree was removed (or already absent).
+
+### safe_key
+
+```python
+def safe_key(raw: Any) -> str
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `raw` | Any |  | positional or keyword |
+
+A filesystem-safe worktree key (also safe for branch names).
+
+### worktree_path
+
+```python
+def worktree_path(project: Any, name: str, *, base_dir: str = '.circuitflow/worktrees') -> Path
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `project` | Any |  | positional or keyword |
+| `name` | str |  | positional or keyword |
+| `base_dir` | str | '.circuitflow/worktrees' | keyword only |
+
+Default checkout path for a named worktree.
+
+### Constants
+
+| Name | Value |
+|---|---|
+| `DEFAULT_BASE_DIR` | `'.circuitflow/worktrees'` |
+| `DEFAULT_EXCLUDE` | `('.worktrees/', '.circuitflow/')` |
+| `ONBOARD_MODES` | `('symlink', 'cow', 'copy', 'none')` |
 
 ---
 

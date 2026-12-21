@@ -17,6 +17,8 @@ def test_the_public_names_exist():
         "flow", "agent", "harness", "factory", "station", "manager", "stations", "merge_station_result",
         "FleetManager", "RemoteFactory",
         "retry", "RetryExhausted", "tool", "proc", "Queue", "worker",
+        "Worktree", "Budget", "BudgetExceeded", "Gate",
+        "feature_groups", "allocation_plan", "validate_plan",
         "create_ticket", "get_ticket", "list_tickets", "update_ticket",
         "delete_ticket", "move_ticket", "configure_logging",
         "LaneState", "build_lane_graph", "route_loopback", "run_lane_graph", "station_node", "stop_or_next",
@@ -25,7 +27,7 @@ def test_the_public_names_exist():
         "build_lane_agents", "run_lane_agents", "set_default_model", "stash_result", "station_agent", "station_tool",
         "http", "gather", "wait", "file", "files", "save", "ui", "vectorstore", "mcp",
         "env", "schedule", "next_run", "store",
-        "board", "knowledge", "models", "imgops", "database", "notify", "vision", "tovec", "pdf", "serve", "report", "stores", "plugin", "runstore", "parks", "scheduler", "telemetry", "evalkit", "jobs", "queues", "sandbox", "guardrails", "voice", "skills", "__version__",
+        "allocation", "board", "budget", "knowledge", "models", "imgops", "database", "notify", "vision", "tovec", "pdf", "serve", "report", "stores", "plugin", "runstore", "parks", "scheduler", "telemetry", "evalkit", "jobs", "queues", "gate", "worktrees", "sandbox", "guardrails", "voice", "skills", "__version__",
     ]
     for name in circuitflow.__all__:
         assert hasattr(circuitflow, name)

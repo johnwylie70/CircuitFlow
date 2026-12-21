@@ -62,6 +62,12 @@ from typing import Any, Callable, Dict, Iterable, List, Optional
 
 from .board import MemoryBoard, PostgresBoard, SqliteBoard, check_board
 from .board_server import BoardConfig, BoardServer
+from .allocation import (DefaultManager, LANDS_AS_VALUES, _parent_of, _deps_of,
+                        _lands_as_value, _lands_as_of, _worktree_decision_for_lands,
+                        normalise_plan as _coerce_plan, validate_plan as _validate_plan)
+from .budget import Budget, usage_amounts as _usage_amounts
+from .gate import Gate
+from .worktrees import ONBOARD_MODES as _ONBOARD_MODES, Worktree, release_worktree
 from .fleet import (FleetError, FleetEventLog, RemoteFactory, apply_fleet_action,
                     fleet_info, load_fleet_credential, normalise_fleet_config,
                     resolve_deploy_targets)
@@ -77,25 +83,6 @@ _log = get_logger("factory")
 
 class _PlantStopped(Exception):
     """The plant was stopped mid-retry: the ticket stays in its lane, unfiled."""
-
-
-def _usage_amounts(usage: Any) -> Dict[str, int]:
-    """One run's reported usage → {"input", "output"} (junk/absent → zeros).
-
-    Accepts the shapes the runtime produces: a harness result's
-    {"prompt", "completion"}, a Usage object's fields, or a custom
-    station's {"inputTokens", "outputTokens"}. Only REAL provider counts
-    ever arrive here — estimates are never recorded as fact."""
-    def _n(*names: str) -> int:
-        for name in names:
-            value = usage.get(name) if isinstance(usage, dict) else getattr(usage, name, None)
-            if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0:
-                return int(value)
-        return 0
-    if usage is None:
-        return {"input": 0, "output": 0}
-    return {"input": _n("input", "prompt_tokens", "promptTokens", "prompt", "input_tokens", "inputTokens"),
-            "output": _n("output", "completion_tokens", "completionTokens", "completion", "output_tokens", "outputTokens")}
 
 
 def _is_infra_failure(exc: Exception) -> bool:
@@ -146,186 +133,6 @@ from .stations import ROLES, Station, make_station, resolve_station, station_key
 # design (a board is rarely clean); deterministic here is the clean-board
 # mode, and a custom callable may judge instead.
 # ---------------------------------------------------------------------------
-
-def _parent_of(ticket: Dict[str, Any]) -> Optional[str]:
-    value = ticket.get("parent_id") or ticket.get("parentId") or ticket.get("parent")
-    return str(value) if value else None
-
-
-def _deps_of(ticket: Dict[str, Any]) -> List[str]:
-    return [str(d) for d in (ticket.get("depends_on") or ticket.get("dependsOn") or [])]
-
-
-#: The spec's LANDS-AS selector (user data on the spec card, like dependsOn):
-#: "shared" builds in the main checkout and ships with the plant; "branch"
-#: is a complete epic on its own feature branch/worktree that merges alone;
-#: "experimental" is isolated like branch but never auto-merges — only the
-#: user promoting the spec (to branch/shared) lets it land. The selector is
-#: authoritative over manager/factory worktree policy; the manager may
-#: suggest, never flip it.
-LANDS_AS_VALUES = ("shared", "branch", "experimental")
-
-
-def _lands_as_value(record: Dict[str, Any]) -> Optional[str]:
-    value = record.get("lands_as") or record.get("landsAs")
-    return str(value) if str(value) in LANDS_AS_VALUES else None
-
-
-def _lands_as_of(ticket: Dict[str, Any], board: Any = None) -> Optional[str]:
-    """The selector for a ticket: its own, else its parent spec's."""
-    own = _lands_as_value(ticket)
-    if own:
-        return own
-    parent = _parent_of(ticket)
-    if board is not None and parent:
-        try:
-            spec = board.get(parent)
-        except Exception:
-            spec = None
-        if spec:
-            return _lands_as_value(spec)
-    return None
-
-
-def _worktree_decision_for_lands(lands: str, feature_key: Any) -> Any:
-    if lands == "shared":
-        return False  # False = work in the main checkout (see ensure_worktree)
-    return {"key": str(feature_key), "scope": "spec", "lands_as": lands}
-
-
-class DefaultManager:
-    """Deterministic allocation with feature grouping (advisory, §2 claim).
-
-    The spec is the feature: tickets sharing a parent form one feature, a
-    `dependsOn` chain is one feature in order, independent tickets are
-    their own. The lane pool serves **one feature per lane**: this batch
-    takes each feature's first eligible ticket (dependencies done), lanes
-    fill feature by feature, and a chain advances one link per claim —
-    a single-lane plant degenerates to a total order. The grouping is
-    stamped on each ticket as `thread_group` for the board to show.
-
-    The manager also DECIDES THE TREES (conceptual §1: "the manager
-    decides the trees, the stations build in them"): each assignment
-    carries a `worktree` decision — a shared key per feature under spec
-    scope, per ticket under ticket scope, the batch under release scope,
-    or False when worktrees are off. The factory honours the decision,
-    opening the tree only when Build first needs it.
-    """
-
-    def __init__(self, worktree_scope: str = "ticket", worktrees: bool = False) -> None:
-        self.worktree_scope = worktree_scope
-        self.worktrees = worktrees
-
-    def _worktree_decision(self, ticket: Dict[str, Any], feature_id: str, members: int = 1) -> Any:
-        if not self.worktrees:
-            return False
-        lands = _lands_as_value(ticket)
-        if lands:
-            return _worktree_decision_for_lands(lands, feature_id)
-        if self.worktree_scope == "release":
-            return {"scope": "release"}
-        # Shared per feature: a feature's tickets build in ONE tree (they
-        # build on each other's edits), whether grouped by spec parent or
-        # by dependency chain. Standalone tickets get their own.
-        if self.worktree_scope == "spec" or members > 1 or _parent_of(ticket):
-            return {"key": feature_id, "scope": "spec"}
-        return {"key": ticket["id"], "scope": "ticket"}
-
-    def plan(self, ready: List[Dict[str, Any]], free_lanes: int,
-             done_ids: frozenset = frozenset()) -> List[Dict[str, Any]]:
-        done = set(done_ids)
-        eligible = [t for t in ready if set(_deps_of(t)).issubset(done)]
-        if free_lanes < 1 or not eligible:
-            return []
-        by_id = {t["id"]: t for t in ready}
-
-        def feature_of(ticket: Dict[str, Any]) -> Any:
-            parent = _parent_of(ticket)
-            if parent:
-                return parent, "spec parent"
-            # Follow the dependency chain to its root within the ready set.
-            seen = set()
-            current = ticket
-            while True:
-                deps = [by_id[d] for d in _deps_of(current) if d in by_id and d not in seen]
-                if not deps:
-                    break
-                seen.add(current["id"])
-                current = deps[0]
-            root_parent = _parent_of(current)
-            if root_parent:
-                return root_parent, "spec parent"
-            return current["id"], ("dependsOn chain" if current["id"] != ticket["id"] else "standalone")
-
-        groups: Dict[str, Dict[str, Any]] = {}
-        order: List[str] = []
-        for ticket in eligible:
-            fid, reason = feature_of(ticket)
-            if fid not in groups:
-                groups[fid] = {"id": fid, "reason": reason, "members": []}
-                order.append(fid)
-            groups[fid]["members"].append(ticket["id"])
-
-        assignments: List[Dict[str, Any]] = []
-        lane = 0
-        for fid in order:
-            if lane >= free_lanes:
-                break
-            group = groups[fid]
-            first_id = group["members"][0]
-            first_ticket = next(t for t in eligible if t["id"] == first_id)
-            assignments.append({
-                "ticket_id": first_id, "lane": lane,
-                "feature": {"id": fid, "members": list(group["members"]),
-                            "order": lane, "reason": group["reason"]},
-                "worktree": self._worktree_decision(first_ticket, fid, len(group["members"])),
-            })
-            lane += 1
-        return assignments
-
-
-def _coerce_plan(raw: Any, ready: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """A manager's answer -> assignments. Ids, tickets, or assignment dicts."""
-    if raw is None:
-        return []
-    by_id = {t["id"]: t for t in ready}
-    assignments: List[Dict[str, Any]] = []
-    for index, item in enumerate(raw):
-        if isinstance(item, str):
-            assignments.append({"ticket_id": item, "lane": index})
-        elif isinstance(item, dict):
-            ticket_id = item.get("ticket_id") or item.get("id")
-            if ticket_id is None and item.get("title") is not None:
-                # A bare ticket the manager handed back: match by identity.
-                ticket_id = item.get("id")
-            if ticket_id is None:
-                raise ValueError("manager plan entry has no ticket id: %r" % (item,))
-            assignments.append({
-                "ticket_id": str(ticket_id),
-                "lane": item.get("lane", index),
-            })
-        else:
-            raise ValueError("manager plan entries must be ids or dicts, got %r" % (item,))
-    return assignments
-
-
-def _validate_plan(assignments: List[Dict[str, Any]], ready: List[Dict[str, Any]],
-                   free_lanes: int) -> List[Dict[str, Any]]:
-    ready_ids = {t["id"] for t in ready}
-    seen = set()
-    for assignment in assignments:
-        ticket_id = assignment["ticket_id"]
-        if ticket_id in seen:
-            raise ValueError("manager plan assigns ticket %r twice" % ticket_id)
-        seen.add(ticket_id)
-        if ticket_id not in ready_ids:
-            raise ValueError("manager plan assigns unready ticket %r" % ticket_id)
-    if len(assignments) > free_lanes:
-        raise ValueError(
-            "manager plan assigns %d tickets to %d free lane(s)" % (len(assignments), free_lanes)
-        )
-    return assignments
-
 
 class Manager:
     """A declared manager: a callable the plant asks for an allocation plan.
@@ -1017,6 +824,7 @@ class Factory:
         cloud_test_strategy: Optional[str] = None,
         environment: Optional[str] = None,
         worktree_scope: str = "ticket",
+        worktree_onboard: str = "symlink",
         max_worktrees: Optional[int] = None,
         max_threads: Optional[int] = None,
         station_trace: Optional[bool] = None,
@@ -1059,11 +867,14 @@ class Factory:
         self.cloud_test_strategy = cloud_test_strategy
         self.environment = environment
         self.worktree_scope = worktree_scope
+        self.worktree_onboard = str(worktree_onboard or "symlink").lower()
+        if self.worktree_onboard not in _ONBOARD_MODES:
+            raise ValueError("worktree_onboard must be one of %s — got %r"
+                             % (", ".join(_ONBOARD_MODES), worktree_onboard))
         self.max_worktrees = max_worktrees
         self.max_threads = max_threads
         self.station_trace = station_trace
         self.show_token_usage = show_token_usage
-        self.budget_tokens = budget_tokens
         self.lane_names = lane_names
         # Lane-transition triggers (the RECEIVE half of the node vocabulary):
         # a ticket arriving in / moving into one of these lanes is work for
@@ -1082,11 +893,14 @@ class Factory:
         self._fleet_actions_seen: set = set()
         self._fleet_paused_cb: Optional[Callable[[], bool]] = None
         self._cross_dep_cache: Dict[str, Any] = {}
-        # The token tally (the board footer's in/out): in-memory totals,
-        # seeded from the persisted record on first use, written back on
-        # every recorded run — see _record_token_usage.
-        self._token_lock = threading.Lock()
-        self._token_usage: Optional[Dict[str, int]] = None
+        # The token tally (the board footer's in/out) is a reusable Budget:
+        # in-memory totals seeded from the persisted record on first use and
+        # written back on every recorded run — see _record_token_usage.
+        self._budget = Budget(
+            tokens=budget_tokens,
+            loader=lambda: BoardConfig(self._config_path()).token_usage(),
+            saver=lambda usage: BoardConfig(self._config_path()).save({"tokenUsage": dict(usage)}),
+        )
         if config is None:  # the declaration file's CONFIG, when constructed there
             try:
                 caller_globals = sys._getframe(1).f_globals
@@ -1261,48 +1075,29 @@ class Factory:
     # reads — so the footer survives restarts and the board panel's
     # `showTokenUsage` switch (code default: show_token_usage=) gates it.
 
+    @property
+    def budget_tokens(self) -> Optional[int]:
+        return self._budget.cap
+
+    @budget_tokens.setter
+    def budget_tokens(self, value: Optional[int]) -> None:
+        self._budget.cap = value
+
     def token_usage(self) -> Dict[str, int]:
         """The cumulative tokens in/out this factory has spent."""
-        with self._token_lock:
-            if self._token_usage is None:
-                try:
-                    self._token_usage = BoardConfig(self._config_path()).token_usage()
-                except Exception:
-                    self._token_usage = {"input": 0, "output": 0}
-            return dict(self._token_usage)
+        return self._budget.usage()
 
     def _budget_used(self) -> int:
-        used = self.token_usage()
-        return used["input"] + used["output"]
+        return self._budget.used
 
     def _budget_exceeded(self) -> bool:
-        """Whether the spend ceiling declared with `budget_tokens=` is met.
-        The tally is persisted, so the ceiling survives restarts; no cap
-        means never exceeded."""
-        if self.budget_tokens is None:
-            return False
-        return self._budget_used() >= int(self.budget_tokens)
+        """Whether the spend ceiling declared with `budget_tokens=` is met."""
+        return self._budget.exceeded
 
     def _record_token_usage(self, usage: Any) -> Dict[str, int]:
         """Add one run's usage to the tally and persist it. A run with no
         reported usage (or zeros) changes nothing — no file write."""
-        amounts = _usage_amounts(usage)
-        if not amounts["input"] and not amounts["output"]:
-            return self.token_usage()
-        with self._token_lock:
-            if self._token_usage is None:
-                try:
-                    self._token_usage = BoardConfig(self._config_path()).token_usage()
-                except Exception:
-                    self._token_usage = {"input": 0, "output": 0}
-            self._token_usage = {"input": self._token_usage["input"] + amounts["input"],
-                                 "output": self._token_usage["output"] + amounts["output"]}
-            try:
-                BoardConfig(self._config_path()).save({"tokenUsage": dict(self._token_usage)})
-            except OSError:
-                pass  # the in-memory tally still stands; the next run retries the write
-            return dict(self._token_usage)
-
+        return self._budget.record(usage)
     def _effective_show_token_usage(self) -> bool:
         return self._effective("showTokenUsage", self.show_token_usage, False) is True
 
@@ -2120,75 +1915,16 @@ class Factory:
                 self._wt_counts[str(dest)] += 1
                 return dest
             self._wt_counts[str(dest)] = 1
-        if dest.exists():
-            return dest
         branch = "factory/%s%s" % (key, ("-" + slug) if slug else "")
-        # Reuse-or-create: a kept branch from an earlier pass (tree removed,
-        # branch retained) reattaches without -b instead of failing.
-        exists = subprocess.run(
-            ["git", "-C", str(self._root), "rev-parse", "--verify", "--quiet", "refs/heads/%s" % branch],
-            capture_output=True, text=True,
-        ).returncode == 0
-        add = (["git", "-C", str(self._root), "worktree", "add", str(dest), branch] if exists else
-               ["git", "-C", str(self._root), "worktree", "add", "-b", branch, str(dest), "HEAD"])
-        result = subprocess.run(add, capture_output=True, text=True)
-        if result.returncode != 0:
+        try:
+            tree = Worktree(self._root, key, branch=branch, path=dest,
+                            onboard=self.worktree_onboard)
+            tree.create()
+        except Exception:
             with self._lock:
                 self._wt_counts.pop(str(dest), None)
-            raise CircuitFlowError("git worktree add failed for %s: %s" % (ticket["id"], result.stderr.strip()))
-        self._onboard_worktree(dest)
+            raise
         return dest
-
-    def _onboard_worktree(self, dest: Path) -> None:
-        """Materialize the main checkout's untracked state into a fresh tree.
-
-        Mirror of Circuitry's worktree onboarding: enumerate collapsed
-        untracked + ignored entries (`git ls-files --others --directory`),
-        then copy-on-write clone them (APFS `cp -Rc`, Linux reflink) so
-        node_modules/.env/caches are instantly there as REAL files — never
-        a top-level symlink (bundlers reject those), never a byte copy on
-        CoW filesystems. Best-effort: a failure leaves a usable tree.
-        """
-        entries: List[str] = []
-        for args in (["--others", "--directory", "--exclude-standard"],
-                     ["--others", "--ignored", "--directory", "--exclude-standard"]):
-            try:
-                out = subprocess.run(
-                    ["git", "-C", str(self._root), "ls-files", *args, "-z"],
-                    capture_output=True, timeout=30,
-                ).stdout.decode("utf-8", "ignore")
-            except (OSError, subprocess.TimeoutExpired):
-                return
-            for rel in out.split("\0"):
-                rel = rel.strip()
-                if rel and rel not in entries:
-                    entries.append(rel)
-        for rel in entries:
-            if rel.startswith((".worktrees/", ".circuitflow/")):
-                continue
-            source = self._root / rel
-            target = dest / rel
-            if target.exists() or not source.exists():
-                continue
-            try:
-                target.parent.mkdir(parents=True, exist_ok=True)
-                if sys.platform == "darwin":
-                    subprocess.run(["cp", "-Rc", str(source), str(target)], timeout=180, check=True)
-                elif sys.platform.startswith("linux"):
-                    done = subprocess.run(["cp", "-a", "--reflink=auto", str(source), str(target)], timeout=180)
-                    if done.returncode != 0:
-                        self._copy_entry(source, target)
-                else:
-                    self._copy_entry(source, target)
-            except (OSError, subprocess.SubprocessError):
-                continue
-
-    @staticmethod
-    def _copy_entry(source: Path, target: Path) -> None:
-        if source.is_dir() and not source.is_symlink():
-            shutil.copytree(source, target, symlinks=True)
-        else:
-            shutil.copy2(source, target, follow_symlinks=False)
 
     def _release_worktree(self, dest: Path) -> None:
         with self._lock:
@@ -2199,17 +1935,7 @@ class Factory:
             self._wt_counts.pop(str(dest), None)
         # Never delete a dirty tree: uncommitted work is preserved for a human
         # (conceptual standing rule) — the branch and tree stay put.
-        if dest.exists():
-            dirty = subprocess.run(
-                ["git", "-C", str(dest), "status", "--porcelain"],
-                capture_output=True, text=True,
-            )
-            if dirty.stdout.strip():
-                return
-        subprocess.run(
-            ["git", "-C", str(self._root), "worktree", "remove", "--force", str(dest)],
-            capture_output=True, text=True,
-        )
+        release_worktree(self._root, dest)
 
     # -- one ticket, in a lane thread --------------------------------------------
 
@@ -2388,8 +2114,12 @@ class Factory:
         if parked:
             _log.debug("pass %s parked at gate: %s", pass_id, parked)
         if parked and self.gate == "human":
+            gate = Gate()
+            for tid in parked:
+                gate.hold(tid, item=board.get(tid), reason="review")
             if self.gate_handler is not None:
-                dispositions = self.gate_handler([board.get(tid) for tid in parked]) or {}
+                dispositions = gate.drain(
+                    lambda items: self.gate_handler([board.get(tid) for tid in parked]) or {})
                 for tid, state in dispositions.items():
                     if state in ("done", "triage"):
                         board.update(tid, state=state,
@@ -2399,7 +2129,16 @@ class Factory:
             # releases the pass without a drain; parked tickets stay parked.
             # Tickets parked for EXTERNAL approval (fleet.review_pending)
             # are not this gate's to drain — they wait on their peer.
+            def _sync_gate() -> None:
+                for hold in gate.pending():
+                    record = board.get(hold["id"])
+                    if record is None:
+                        gate.decide(hold["id"], "gone", by="board")
+                    elif record.get("state") in ("done", "triage"):
+                        gate.decide(hold["id"], record["state"], by="board")
+
             def _gate_waiting() -> List[Dict[str, Any]]:
+                _sync_gate()
                 return [t for t in board.list("review")
                         if not ((t.get("fleet") or {}).get("review_pending"))]
             while _gate_waiting() and not self._stop.is_set():
@@ -3035,6 +2774,7 @@ def factory(
     cloud_test_strategy: Optional[str] = None,
     environment: Optional[str] = None,
     worktree_scope: str = "ticket",
+    worktree_onboard: str = "symlink",
     max_worktrees: Optional[int] = None,
     max_threads: Optional[int] = None,
     station_trace: Optional[bool] = None,
@@ -3074,6 +2814,7 @@ def factory(
             maximize_throughput=maximize_throughput, house_rules=house_rules,
             local_test_strategy=local_test_strategy, cloud_test_strategy=cloud_test_strategy,
             environment=environment, worktree_scope=worktree_scope,
+            worktree_onboard=worktree_onboard,
             max_worktrees=max_worktrees, max_threads=max_threads,
             station_trace=station_trace, show_token_usage=show_token_usage, lane_names=lane_names,
             github=github, jira=jira, splitter=splitter,

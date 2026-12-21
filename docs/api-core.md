@@ -890,54 +890,12 @@ passes park at the gate, then-steps run, and the watcher keeps claiming
 while a pass waits. The runtime owns intake, manager, lanes, worktrees,
 gate and report around the lane interior; only the interior is yours.
 
-### DefaultManager
-
-**class**
-
-```python
-class DefaultManager(worktree_scope: str = 'ticket', worktrees: bool = False) -> None
-```
-
-| Parameter | Type | Default | Kind |
-|---|---|---|---|
-| `worktree_scope` | str | 'ticket' | positional or keyword |
-| `worktrees` | bool | False | positional or keyword |
-
-Deterministic allocation with feature grouping (advisory, §2 claim).
-
-The spec is the feature: tickets sharing a parent form one feature, a
-`dependsOn` chain is one feature in order, independent tickets are
-their own. The lane pool serves **one feature per lane**: this batch
-takes each feature's first eligible ticket (dependencies done), lanes
-fill feature by feature, and a chain advances one link per claim —
-a single-lane plant degenerates to a total order. The grouping is
-stamped on each ticket as `thread_group` for the board to show.
-
-The manager also DECIDES THE TREES (conceptual §1: "the manager
-decides the trees, the stations build in them"): each assignment
-carries a `worktree` decision — a shared key per feature under spec
-scope, per ticket under ticket scope, the batch under release scope,
-or False when worktrees are off. The factory honours the decision,
-opening the tree only when Build first needs it.
-
-#### plan (method)
-
-```python
-def plan(ready: List[Dict[str, Any]], free_lanes: int, done_ids: frozenset = frozenset()) -> List[Dict[str, Any]]
-```
-
-| Parameter | Type | Default | Kind |
-|---|---|---|---|
-| `ready` | List[Dict[str, Any]] |  | positional or keyword |
-| `free_lanes` | int |  | positional or keyword |
-| `done_ids` | frozenset | frozenset() | positional or keyword |
-
 ### Factory
 
 **class**
 
 ```python
-class Factory(*, board: Any = 'local', project: str = '.', queue: Optional[Dict[str, Any]] = None, manager: Any = None, lanes: int = 3, worktrees: bool = False, pipeline: Optional[Iterable[Any]] = None, lane: Optional[Callable[..., Any]] = None, loopbacks: Optional[Dict[Any, Any]] = None, loopback_retries: Optional[int] = None, gate: Optional[str] = None, then: Optional[Iterable[Any]] = None, stations: Optional[Iterable[Any]] = None, gate_handler: Optional[Callable[[List[Dict[str, Any]]], Dict[str, str]]] = None, name: Optional[str] = None, board_name: Optional[str] = None, board_username: Optional[str] = None, board_project: Optional[str] = None, model: Any = None, utility_model: Any = None, fallback_model: Any = None, max_steps: Optional[int] = None, max_duration: Optional[float] = None, maximize_throughput: Optional[bool] = None, house_rules: Optional[str] = None, local_test_strategy: Optional[str] = None, cloud_test_strategy: Optional[str] = None, environment: Optional[str] = None, worktree_scope: str = 'ticket', max_worktrees: Optional[int] = None, max_threads: Optional[int] = None, station_trace: Optional[bool] = None, show_token_usage: Optional[bool] = None, budget_tokens: Optional[int] = None, lane_names: Optional[Dict[str, str]] = None, github: Optional[Dict[str, Any]] = None, jira: Optional[Dict[str, Any]] = None, splitter: Optional[Callable[[Dict[str, Any]], List[Dict[str, Any]]]] = None, spec_split_brief_file: Optional[str] = None, config: Optional[Dict[str, Any]] = None, fleet: Optional[Dict[str, Any]] = None, triggers: Optional[List[Dict[str, Any]]] = None) -> None
+class Factory(*, board: Any = 'local', project: str = '.', queue: Optional[Dict[str, Any]] = None, manager: Any = None, lanes: int = 3, worktrees: bool = False, pipeline: Optional[Iterable[Any]] = None, lane: Optional[Callable[..., Any]] = None, loopbacks: Optional[Dict[Any, Any]] = None, loopback_retries: Optional[int] = None, gate: Optional[str] = None, then: Optional[Iterable[Any]] = None, stations: Optional[Iterable[Any]] = None, gate_handler: Optional[Callable[[List[Dict[str, Any]]], Dict[str, str]]] = None, name: Optional[str] = None, board_name: Optional[str] = None, board_username: Optional[str] = None, board_project: Optional[str] = None, model: Any = None, utility_model: Any = None, fallback_model: Any = None, max_steps: Optional[int] = None, max_duration: Optional[float] = None, maximize_throughput: Optional[bool] = None, house_rules: Optional[str] = None, local_test_strategy: Optional[str] = None, cloud_test_strategy: Optional[str] = None, environment: Optional[str] = None, worktree_scope: str = 'ticket', worktree_onboard: str = 'symlink', max_worktrees: Optional[int] = None, max_threads: Optional[int] = None, station_trace: Optional[bool] = None, show_token_usage: Optional[bool] = None, budget_tokens: Optional[int] = None, lane_names: Optional[Dict[str, str]] = None, github: Optional[Dict[str, Any]] = None, jira: Optional[Dict[str, Any]] = None, splitter: Optional[Callable[[Dict[str, Any]], List[Dict[str, Any]]]] = None, spec_split_brief_file: Optional[str] = None, config: Optional[Dict[str, Any]] = None, fleet: Optional[Dict[str, Any]] = None, triggers: Optional[List[Dict[str, Any]]] = None) -> None
 ```
 
 | Parameter | Type | Default | Kind |
@@ -971,6 +929,7 @@ class Factory(*, board: Any = 'local', project: str = '.', queue: Optional[Dict[
 | `cloud_test_strategy` | Optional[str] | None | keyword only |
 | `environment` | Optional[str] | None | keyword only |
 | `worktree_scope` | str | 'ticket' | keyword only |
+| `worktree_onboard` | str | 'symlink' | keyword only |
 | `max_worktrees` | Optional[int] | None | keyword only |
 | `max_threads` | Optional[int] | None | keyword only |
 | `station_trace` | Optional[bool] | None | keyword only |
@@ -1003,6 +962,8 @@ at start so a deployed plant never silently assumes a browser.
 ```python
 def describe() -> Dict[str, Any]
 ```
+
+#### budget_tokens `property`
 
 #### token_usage (method)
 
@@ -1154,7 +1115,7 @@ lane's project folder. Outside a lane there is no station to call.
 ### factory
 
 ```python
-def factory(_fn: Optional[Callable[..., Any]] = None, *, board: Any = 'local', project: str = '.', queue: Optional[Dict[str, Any]] = None, manager: Any = None, lanes: int = 3, worktrees: bool = False, pipeline: Optional[Iterable[Any]] = None, lane: Optional[Callable[..., Any]] = None, loopbacks: Optional[Dict[Any, Any]] = None, loopback_retries: Optional[int] = None, gate: Optional[str] = None, then: Optional[Iterable[Any]] = None, stations: Optional[Iterable[Any]] = None, gate_handler: Optional[Callable[[List[Dict[str, Any]]], Dict[str, str]]] = None, name: Optional[str] = None, board_name: Optional[str] = None, board_username: Optional[str] = None, board_project: Optional[str] = None, model: Any = None, utility_model: Any = None, fallback_model: Any = None, max_steps: Optional[int] = None, max_duration: Optional[float] = None, maximize_throughput: Optional[bool] = None, house_rules: Optional[str] = None, local_test_strategy: Optional[str] = None, cloud_test_strategy: Optional[str] = None, environment: Optional[str] = None, worktree_scope: str = 'ticket', max_worktrees: Optional[int] = None, max_threads: Optional[int] = None, station_trace: Optional[bool] = None, show_token_usage: Optional[bool] = None, lane_names: Optional[Dict[str, str]] = None, github: Optional[Dict[str, Any]] = None, jira: Optional[Dict[str, Any]] = None, splitter: Optional[Callable[[Dict[str, Any]], List[Dict[str, Any]]]] = None, spec_split_brief_file: Optional[str] = None, config: Optional[Dict[str, Any]] = None, fleet: Optional[Dict[str, Any]] = None, triggers: Optional[List[Dict[str, Any]]] = None) -> Any
+def factory(_fn: Optional[Callable[..., Any]] = None, *, board: Any = 'local', project: str = '.', queue: Optional[Dict[str, Any]] = None, manager: Any = None, lanes: int = 3, worktrees: bool = False, pipeline: Optional[Iterable[Any]] = None, lane: Optional[Callable[..., Any]] = None, loopbacks: Optional[Dict[Any, Any]] = None, loopback_retries: Optional[int] = None, gate: Optional[str] = None, then: Optional[Iterable[Any]] = None, stations: Optional[Iterable[Any]] = None, gate_handler: Optional[Callable[[List[Dict[str, Any]]], Dict[str, str]]] = None, name: Optional[str] = None, board_name: Optional[str] = None, board_username: Optional[str] = None, board_project: Optional[str] = None, model: Any = None, utility_model: Any = None, fallback_model: Any = None, max_steps: Optional[int] = None, max_duration: Optional[float] = None, maximize_throughput: Optional[bool] = None, house_rules: Optional[str] = None, local_test_strategy: Optional[str] = None, cloud_test_strategy: Optional[str] = None, environment: Optional[str] = None, worktree_scope: str = 'ticket', worktree_onboard: str = 'symlink', max_worktrees: Optional[int] = None, max_threads: Optional[int] = None, station_trace: Optional[bool] = None, show_token_usage: Optional[bool] = None, lane_names: Optional[Dict[str, str]] = None, github: Optional[Dict[str, Any]] = None, jira: Optional[Dict[str, Any]] = None, splitter: Optional[Callable[[Dict[str, Any]], List[Dict[str, Any]]]] = None, spec_split_brief_file: Optional[str] = None, config: Optional[Dict[str, Any]] = None, fleet: Optional[Dict[str, Any]] = None, triggers: Optional[List[Dict[str, Any]]] = None) -> Any
 ```
 
 | Parameter | Type | Default | Kind |
@@ -1189,6 +1150,7 @@ def factory(_fn: Optional[Callable[..., Any]] = None, *, board: Any = 'local', p
 | `cloud_test_strategy` | Optional[str] | None | keyword only |
 | `environment` | Optional[str] | None | keyword only |
 | `worktree_scope` | str | 'ticket' | keyword only |
+| `worktree_onboard` | str | 'symlink' | keyword only |
 | `max_worktrees` | Optional[int] | None | keyword only |
 | `max_threads` | Optional[int] | None | keyword only |
 | `station_trace` | Optional[bool] | None | keyword only |

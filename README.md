@@ -139,6 +139,8 @@ When you outgrow a single machine or team, the same code scales into a multi-fac
 | `@proc` / `@tool` | Expose any workflow or Python function as an agent-callable tool. |
 | `FleetManager` | Multi-factory coordination, peer handoffs, review gates, and cross-team release tracking. |
 
+The factory is built from reusable mechanics — `Worktree`, `Gate`, `Budget`, `Board`, `Station` and the deterministic allocation helpers — usable directly in any flow or script. See [Building your own pipeline](docs/custom-pipelines.html).
+
 ---
 
 ## Framework interoperability
@@ -182,9 +184,9 @@ From source: clone this repository and run `pip install -e .` (with extras as ne
 
 - [Tutorial](docs/tutorial.html) — build and run your first `@flow`, `@agent`, and `@harness` · [Taking an agent to production](docs/agent-lifecycle.html) — the team playbook
 - **Software factory:** [Factory](docs/factory.html) · [Board](docs/board.html) · [The ticket's journey](docs/journey.html) · [Recipes](docs/recipes.html) · [Issues](docs/issues.html) · [Fleet design & SDLC](docs/fleet-design.html) · [Fleet Manager](docs/fleet.html)
-- **Agents & workflows:** [Agents](docs/agents.html) · [Harness](docs/harness.html) · [Voice](docs/voice.html) · [Flows](docs/flows.html) · [Framework dialects](docs/dialects.html) · [Procedures](docs/procedures.html) · [Node functions](docs/nodes.html)
+- **Agents & workflows:** [Agents](docs/agents.html) · [Harness](docs/harness.html) · [Voice](docs/voice.html) · [Flows](docs/flows.html) · [Worktrees](docs/worktrees.html) · [Framework dialects](docs/dialects.html) · [Procedures](docs/procedures.html) · [Node functions](docs/nodes.html) · [Building your own pipeline](docs/custom-pipelines.html)
 - **Models & knowledge:** [Models](docs/models.html) · [Knowledge](docs/knowledge.html)
-- **In production:** [In production](docs/enterprise.html) · [Durable runs](docs/runs.html) · [Schedules & jobs](docs/scheduling.html) · [Queues & workers](docs/queues.html) · [Serving APIs & workers](docs/serving.html) · [Deploying](docs/deploy.html) · [Logging](docs/logging.html) · [Debugging](docs/debugging.html)
+- **In production:** [In production](docs/enterprise.html) · [Durable runs](docs/runs.html) · [Schedules & jobs](docs/scheduling.html) · [Queues & workers](docs/queues.html) · [Gates](docs/gates.html) · [Budgets](docs/budget.html) · [Serving APIs & workers](docs/serving.html) · [Deploying](docs/deploy.html) · [Logging](docs/logging.html) · [Debugging](docs/debugging.html)
 - **Evaluation & observability:** [Evaluating your agent](docs/evaluating-agents.html) · [Judges](docs/judges.html) · [Evals](docs/evals.html) · [Checking your agent is safe](docs/checking-agent-safety.html) · [Safety Evals](docs/safety-evals.html) · [Monitoring your first agent](docs/monitoring-agents.html) · [Observability](docs/observability.html) · [Integrations](docs/integrations.html)
 - **Safety & governance:** [Guardrails](docs/guardrails.html) · [Safety](docs/safety.html) · [Sandboxing](docs/sandbox.html)
 - **Reference:** [API Reference](docs/api.html) · [CLI reference](docs/cli.html) · [Coming from other frameworks](docs/migration.html) · [Examples](docs/examples.html)

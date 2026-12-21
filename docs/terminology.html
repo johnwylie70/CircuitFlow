@@ -68,9 +68,11 @@ aside.open ~ #tooclose{display:block}
 <a href="harness.html">Harness</a>
 <a href="voice.html">Voice</a>
 <a href="flows.html">Flows</a>
+<a href="worktrees.html">Worktrees</a>
 <a href="dialects.html">Framework dialects</a>
 <a href="procedures.html">Procedures</a>
 <a href="nodes.html">Node functions</a>
+<a href="custom-pipelines.html">Building your own pipeline</a>
 <h3>Models and knowledge</h3>
 <a href="models.html">Models</a>
 <a href="knowledge.html">Knowledge</a>
@@ -88,6 +90,8 @@ aside.open ~ #tooclose{display:block}
 <a href="runs.html">Durable runs</a>
 <a href="scheduling.html">Schedules & jobs</a>
 <a href="queues.html">Queues & workers</a>
+<a href="gates.html">Gates</a>
+<a href="budget.html">Budgets</a>
 <a href="serving.html">Serving APIs & workers</a>
 <a href="deploy.html">Deploying</a>
 <a href="logging.html">Logging</a>
@@ -172,9 +176,10 @@ finish: <code>complete</code>, <code>send_back</code>,
 <code>file_ticket</code>, <code>notify</code>, <code>attach</code>,
 <code>error</code>. A role’s brief can add instructions but never remove
 its exits; the harness validates that it actually chose one.</li>
-<li><strong><a href="factory.html">Gate</a></strong> — the human-approval
-pause at plant scale: a finished pass parks at the Review lane until a
-person approves or sends it back. The plant keeps claiming while a pass
+<li><strong><a href="gates.html">Gate</a></strong> — a batch approval
+hold: held items wait for a decision while the caller keeps working. In
+a factory, a finished pass parks at the Review lane until a person
+approves or sends it back, and the plant keeps claiming while it
 waits.</li>
 <li><strong><a href="factory.html">Manager</a></strong> — the factory’s
 production line boss: distributes work to lanes in the right order,
@@ -195,10 +200,6 @@ lanes into the mainline, verifying the combined tree, deploying.</li>
 <li><strong><a href="board.html">Trail</a></strong> — the per-ticket
 record of what each station did: stations append to it as they work, and
 the board shows it.</li>
-<li><strong><a href="factory.html">Worktree</a></strong> — a git worktree:
-a second checkout of the same repo in a different folder, so parallel
-lanes can build without stepping on each other. The manager decides
-which features share a tree.</li>
 </ul>
 <h2 id="running-and-recording">Running and recording</h2>
 <ul>
@@ -207,6 +208,12 @@ event by event (node boundaries, args, results) in a store you can
 inspect, audit, and resume after. The record lives in
 <code>.circuitflow/runs.db</code> by default;
 <code>circuitflow inspect &lt;run-id&gt;</code> reads it back.</li>
+<li><strong><a href="budget.html">Budget</a></strong> — a token/spend cap
+with optional persistence: record reported usage, read <code>used</code>
+/ <code>remaining</code> / <code>exceeded</code>, and call
+<code>check()</code> to raise <code>BudgetExceeded</code>. The factory’s
+<code>budget_tokens=</code> and model-binding caps use the same
+idea.</li>
 <li><strong><a href="queues.html">Lease</a></strong> — a time-limited
 claim on a queue item: a worker claims an item for a lease, heartbeats
 while the handler runs, and the item returns to the queue (or
@@ -231,6 +238,11 @@ break your flow.</li>
 <code>@worker(queue="…")</code> that claims items from a queue and runs
 the handler once per claim, with heartbeats, retries, and traceable runs
 when given a RunStore.</li>
+<li><strong><a href="worktrees.html">Worktree</a></strong> — a git
+worktree: a second checkout of the same repo in a different folder, so
+parallel lanes can build without stepping on each other. Onboarding can
+symlink untracked state (default), copy-on-write clone, copy, or leave
+it bare; the factory’s manager decides which features share a tree.</li>
 </ul>
 <h2 id="safety-and-evaluation">Safety and evaluation</h2>
 <ul>

@@ -53,9 +53,10 @@ page explains it in depth.
   station can finish: `complete`, `send_back`, `file_ticket`, `notify`,
   `attach`, `error`. A role's brief can add instructions but never remove
   its exits; the harness validates that it actually chose one.
-- **[Gate](factory.md)** — the human-approval pause at plant scale: a
-  finished pass parks at the Review lane until a person approves or sends
-  it back. The plant keeps claiming while a pass waits.
+- **[Gate](gates.md)** — a batch approval hold: held items wait for a
+  decision while the caller keeps working. In a factory, a finished pass
+  parks at the Review lane until a person approves or sends it back, and
+  the plant keeps claiming while it waits.
 - **[Manager](factory.md)** — the factory's production line boss:
   distributes work to lanes in the right order, respecting dependencies
   and feature grouping, and decides which worktrees each feature builds
@@ -71,10 +72,6 @@ page explains it in depth.
   mainline, verifying the combined tree, deploying.
 - **[Trail](board.md)** — the per-ticket record of what each station did:
   stations append to it as they work, and the board shows it.
-- **[Worktree](factory.md)** — a git worktree: a second checkout
-  of the same repo in a different folder, so parallel lanes can build
-  without stepping on each other. The manager decides which features share
-  a tree.
 
 ## Running and recording
 
@@ -82,6 +79,10 @@ page explains it in depth.
   boundaries, args, results) in a store you can inspect, audit, and
   resume after. The record lives in `.circuitflow/runs.db` by default;
   `circuitflow inspect <run-id>` reads it back.
+- **[Budget](budget.md)** — a token/spend cap with optional persistence:
+  record reported usage, read `used` / `remaining` / `exceeded`, and call
+  `check()` to raise `BudgetExceeded`. The factory's `budget_tokens=` and
+  model-binding caps use the same idea.
 - **[Lease](queues.md)** — a time-limited claim on a queue item: a
   worker claims an item for a lease, heartbeats while the handler runs,
   and the item returns to the queue (or dead-letters) when the lease
@@ -102,6 +103,11 @@ page explains it in depth.
 - **[Worker](queues.md)** — a flow marked `@worker(queue="…")` that
   claims items from a queue and runs the handler once per claim, with
   heartbeats, retries, and traceable runs when given a RunStore.
+- **[Worktree](worktrees.md)** — a git worktree: a second checkout of the
+  same repo in a different folder, so parallel lanes can build without
+  stepping on each other. Onboarding can symlink untracked state (default),
+  copy-on-write clone, copy, or leave it bare; the factory's manager decides
+  which features share a tree.
 
 ## Safety and evaluation
 

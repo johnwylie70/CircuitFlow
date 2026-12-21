@@ -39,6 +39,13 @@ full signature in the detail pages.
 | `proc` | function | [circuitflow.procs](api-core.md#circuitflowprocs) |
 | `Queue` | class | [circuitflow.queues](api-runtime.md#circuitflowqueues) |
 | `worker` | function | [circuitflow.queues](api-runtime.md#circuitflowqueues) |
+| `Worktree` | class | [circuitflow.worktrees](api-runtime.md#circuitflowworktrees) |
+| `Budget` | class | [circuitflow.budget](api-runtime.md#circuitflowbudget) |
+| `BudgetExceeded` | class | [circuitflow.budget](api-runtime.md#circuitflowbudget) |
+| `Gate` | class | [circuitflow.gate](api-runtime.md#circuitflowgate) |
+| `feature_groups` | function | [circuitflow.allocation](api-runtime.md#circuitflowallocation) |
+| `allocation_plan` | function | [circuitflow.allocation](api-runtime.md#circuitflowallocation) |
+| `validate_plan` | function | [circuitflow.allocation](api-runtime.md#circuitflowallocation) |
 | `create_ticket` | function | [circuitflow.board](api-runtime.md#circuitflowboard) |
 | `get_ticket` | function | [circuitflow.board](api-runtime.md#circuitflowboard) |
 | `list_tickets` | function | [circuitflow.board](api-runtime.md#circuitflowboard) |
@@ -78,7 +85,9 @@ full signature in the detail pages.
 | `schedule` | function | [circuitflow.nodefns](api-core.md#circuitflownodefns) |
 | `next_run` | function | [circuitflow.nodefns](api-core.md#circuitflownodefns) |
 | `store` | function | [circuitflow.nodefns](api-core.md#circuitflownodefns) |
+| `allocation` | module | [circuitflow.allocation](api-runtime.md#circuitflowallocation) |
 | `board` | module | [circuitflow.board](api-runtime.md#circuitflowboard) |
+| `budget` | module | [circuitflow.budget](api-runtime.md#circuitflowbudget) |
 | `knowledge` | module | [circuitflow.knowledge](api-models.md#circuitflowknowledge) |
 | `models` | module | [circuitflow.models](api-models.md#circuitflowmodels) |
 | `imgops` | module | [circuitflow.imgops](api-models.md#circuitflowimgops) |
@@ -98,6 +107,8 @@ full signature in the detail pages.
 | `evalkit` | module | [circuitflow.evalkit](api-evals.md#circuitflowevalkit) |
 | `jobs` | module | [circuitflow.jobs](api-runtime.md#circuitflowjobs) |
 | `queues` | module | [circuitflow.queues](api-runtime.md#circuitflowqueues) |
+| `gate` | module | [circuitflow.gate](api-runtime.md#circuitflowgate) |
+| `worktrees` | module | [circuitflow.worktrees](api-runtime.md#circuitflowworktrees) |
 | `sandbox` | module | [circuitflow.sandbox](api-runtime.md#circuitflowsandbox) |
 | `guardrails` | module | [circuitflow.guardrails](api-evals.md#circuitflowguardrails) |
 | `voice` | module | [circuitflow.voice](api-models.md#circuitflowvoice) |

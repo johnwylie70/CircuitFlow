@@ -68,9 +68,11 @@ aside.open ~ #tooclose{display:block}
 <a href="harness.html">Harness</a>
 <a href="voice.html">Voice</a>
 <a href="flows.html">Flows</a>
+<a href="worktrees.html">Worktrees</a>
 <a href="dialects.html">Framework dialects</a>
 <a href="procedures.html">Procedures</a>
 <a href="nodes.html">Node functions</a>
+<a href="custom-pipelines.html">Building your own pipeline</a>
 <h3>Models and knowledge</h3>
 <a href="models.html">Models</a>
 <a href="knowledge.html">Knowledge</a>
@@ -88,6 +90,8 @@ aside.open ~ #tooclose{display:block}
 <a href="runs.html">Durable runs</a>
 <a href="scheduling.html">Schedules & jobs</a>
 <a href="queues.html">Queues & workers</a>
+<a href="gates.html">Gates</a>
+<a href="budget.html">Budgets</a>
 <a href="serving.html">Serving APIs & workers</a>
 <a href="deploy.html">Deploying</a>
 <a href="logging.html">Logging</a>
@@ -257,6 +261,47 @@ href="api-runtime.html#circuitflowqueues">circuitflow.queues</a></td>
 <td>function</td>
 <td><a
 href="api-runtime.html#circuitflowqueues">circuitflow.queues</a></td>
+</tr>
+<tr>
+<td><code>Worktree</code></td>
+<td>class</td>
+<td><a
+href="api-runtime.html#circuitflowworktrees">circuitflow.worktrees</a></td>
+</tr>
+<tr>
+<td><code>Budget</code></td>
+<td>class</td>
+<td><a
+href="api-runtime.html#circuitflowbudget">circuitflow.budget</a></td>
+</tr>
+<tr>
+<td><code>BudgetExceeded</code></td>
+<td>class</td>
+<td><a
+href="api-runtime.html#circuitflowbudget">circuitflow.budget</a></td>
+</tr>
+<tr>
+<td><code>Gate</code></td>
+<td>class</td>
+<td><a href="api-runtime.html#circuitflowgate">circuitflow.gate</a></td>
+</tr>
+<tr>
+<td><code>feature_groups</code></td>
+<td>function</td>
+<td><a
+href="api-runtime.html#circuitflowallocation">circuitflow.allocation</a></td>
+</tr>
+<tr>
+<td><code>allocation_plan</code></td>
+<td>function</td>
+<td><a
+href="api-runtime.html#circuitflowallocation">circuitflow.allocation</a></td>
+</tr>
+<tr>
+<td><code>validate_plan</code></td>
+<td>function</td>
+<td><a
+href="api-runtime.html#circuitflowallocation">circuitflow.allocation</a></td>
 </tr>
 <tr>
 <td><code>create_ticket</code></td>
@@ -484,9 +529,21 @@ href="api-core.html#circuitflownodefns">circuitflow.nodefns</a></td>
 href="api-core.html#circuitflownodefns">circuitflow.nodefns</a></td>
 </tr>
 <tr>
+<td><code>allocation</code></td>
+<td>module</td>
+<td><a
+href="api-runtime.html#circuitflowallocation">circuitflow.allocation</a></td>
+</tr>
+<tr>
 <td><code>board</code></td>
 <td>module</td>
 <td><a href="api-runtime.html#circuitflowboard">circuitflow.board</a></td>
+</tr>
+<tr>
+<td><code>budget</code></td>
+<td>module</td>
+<td><a
+href="api-runtime.html#circuitflowbudget">circuitflow.budget</a></td>
 </tr>
 <tr>
 <td><code>knowledge</code></td>
@@ -596,6 +653,17 @@ href="api-evals.html#circuitflowevalkit">circuitflow.evalkit</a></td>
 <td>module</td>
 <td><a
 href="api-runtime.html#circuitflowqueues">circuitflow.queues</a></td>
+</tr>
+<tr>
+<td><code>gate</code></td>
+<td>module</td>
+<td><a href="api-runtime.html#circuitflowgate">circuitflow.gate</a></td>
+</tr>
+<tr>
+<td><code>worktrees</code></td>
+<td>module</td>
+<td><a
+href="api-runtime.html#circuitflowworktrees">circuitflow.worktrees</a></td>
 </tr>
 <tr>
 <td><code>sandbox</code></td>

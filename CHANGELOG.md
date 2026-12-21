@@ -1,5 +1,33 @@
 # Changelog
 
+## 1.3.0 — reusable factory mechanics: worktrees, gates, budgets
+
+- **Worktrees** — new `circuitflow.worktrees` module + top-level `Worktree`:
+  create/reuse linked git worktrees on their own branches, list worktrees,
+  release clean trees safely (dirty trees preserved), and onboard the main
+  checkout's untracked/ignored state. Onboarding modes: `symlink` (default,
+  shared `node_modules`/.env/caches with no reinstall per iteration), `cow`
+  (copy-on-write clone / copy fallback), `copy`, `none`. `factory(worktrees=True)`
+  now uses the same primitive and accepts `worktree_onboard=` to opt out of
+  symlinks.
+- **Gates** — new `circuitflow.gate` module + top-level `Gate`: a lightweight
+  batch approval hold (`hold`, `approve`, `reject`, `decide`, `pending`,
+  `drain`, `wait`) usable in any flow or custom pipeline; distinct from in-run
+  `parks`. The factory's `gate="human"` hold uses it for its Review-lane batch.
+- **Budgets** — new `circuitflow.budget` module + top-level `Budget` /
+  `BudgetExceeded`: token/spend caps with reported usage accounting, optional
+  loader/saver persistence and `check()`. The factory's `budget_tokens=` tally
+  now uses it.
+- **Allocation helpers** — new `circuitflow.allocation` module with pure
+  `feature_groups`, `allocation_plan`, `normalise_plan`, `validate_plan`,
+  `eligible_tickets` and `DefaultManager`, extracted from `factory.py` so
+  custom loops can reuse deterministic dependency ordering and worktree decisions.
+- **Docs / tests** — new **Worktrees**, **Gates**, **Budgets** and **Building
+  your own pipeline** pages; factory/terminology/README/API reference updated and
+  mirrored; `tests/test_worktrees.py`, `test_gates.py`, `test_budget.py`,
+  `test_allocation.py`; factory worktree onboarding tests cover symlink default
+  and `cow` opt-out.
+
 ## 1.2.0 — named durable queues and workers
 
 - **Queues** — new `circuitflow.queues` module + top-level `Queue` and `@worker`:

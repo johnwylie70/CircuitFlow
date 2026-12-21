@@ -68,9 +68,11 @@ aside.open ~ #tooclose{display:block}
 <a href="harness.html">Harness</a>
 <a href="voice.html">Voice</a>
 <a href="flows.html">Flows</a>
+<a href="worktrees.html">Worktrees</a>
 <a href="dialects.html">Framework dialects</a>
 <a href="procedures.html">Procedures</a>
 <a href="nodes.html">Node functions</a>
+<a href="custom-pipelines.html">Building your own pipeline</a>
 <h3>Models and knowledge</h3>
 <a href="models.html">Models</a>
 <a href="knowledge.html">Knowledge</a>
@@ -88,6 +90,8 @@ aside.open ~ #tooclose{display:block}
 <a href="runs.html">Durable runs</a>
 <a href="scheduling.html">Schedules & jobs</a>
 <a href="queues.html">Queues & workers</a>
+<a href="gates.html">Gates</a>
+<a href="budget.html">Budgets</a>
 <a href="serving.html">Serving APIs & workers</a>
 <a href="deploy.html">Deploying</a>
 <a href="logging.html">Logging</a>
@@ -349,6 +353,8 @@ href="sandbox.html">sandboxing</a></li>
 mic loop, and provider adapters</li>
 <li><a href="flows.html">Flows</a> — <code>@flow</code>, branching, loops,
 retries, and Studio sync</li>
+<li><a href="worktrees.html">Worktrees</a> — isolated git checkouts with
+symlink / copy-on-write / copy onboarding for parallel work</li>
 <li><a href="dialects.html">Framework dialects</a> — running LangGraph,
 ADK, Microsoft Agent Framework, OpenAI Agents, BeeAI, CrewAI,
 LlamaIndex, and Strands inside factory lanes</li>
@@ -356,6 +362,9 @@ LlamaIndex, and Strands inside factory lanes</li>
 schemas, and when agents should call them</li>
 <li><a href="nodes.html">Node functions</a> — built-in functions behind
 workflow nodes (HTTP, files, pauses, OCR, images, docs)</li>
+<li><a href="custom-pipelines.html">Building your own pipeline</a> —
+compose boards, stations, worktrees, gates, budgets and allocation
+helpers without the factory preset</li>
 </ul>
 <h3 id="models-and-knowledge">Models and knowledge</h3>
 <ul>
@@ -410,6 +419,10 @@ href="runs.html#human-approval-pauses">approval pauses</a>,
 <li><a href="queues.html">Queues &amp; workers</a> — named queues,
 sources, worker flows (<code>@worker</code>), leases, retries,
 dead-letter and the worker loop</li>
+<li><a href="gates.html">Gates</a> — batch approval holds, decisions and
+waiting; distinct from in-run Park pauses</li>
+<li><a href="budget.html">Budgets</a> — token/spend caps with optional
+persistence, usable anywhere</li>
 <li><a href="serving.html">Serving APIs &amp; workers</a> — six HTTP
 dialects, <a href="serving.html#serving-apis-and-auth">auth hooks</a>, <a
 href="serving.html#streaming">SSE streaming</a> and

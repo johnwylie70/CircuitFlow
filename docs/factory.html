@@ -68,9 +68,11 @@ aside.open ~ #tooclose{display:block}
 <a href="harness.html">Harness</a>
 <a href="voice.html">Voice</a>
 <a href="flows.html">Flows</a>
+<a href="worktrees.html">Worktrees</a>
 <a href="dialects.html">Framework dialects</a>
 <a href="procedures.html">Procedures</a>
 <a href="nodes.html">Node functions</a>
+<a href="custom-pipelines.html">Building your own pipeline</a>
 <h3>Models and knowledge</h3>
 <a href="models.html">Models</a>
 <a href="knowledge.html">Knowledge</a>
@@ -88,6 +90,8 @@ aside.open ~ #tooclose{display:block}
 <a href="runs.html">Durable runs</a>
 <a href="scheduling.html">Schedules & jobs</a>
 <a href="queues.html">Queues & workers</a>
+<a href="gates.html">Gates</a>
+<a href="budget.html">Budgets</a>
 <a href="serving.html">Serving APIs & workers</a>
 <a href="deploy.html">Deploying</a>
 <a href="logging.html">Logging</a>
@@ -322,6 +326,8 @@ board</h2>
 <code>loopback_retries</code></li>
 <li><strong>Worktrees &amp; concurrency:</strong> <code>lanes</code>,
 <code>worktrees</code>, <code>worktree_scope</code>,
+<code>worktree_onboard</code> (<code>symlink</code> default, or
+<code>cow</code> / <code>copy</code> / <code>none</code>),
 <code>max_worktrees</code>, <code>max_threads</code>,
 <code>maximize_throughput</code></li>
 <li><strong>Guides &amp; metadata:</strong> <code>project</code>,
@@ -453,7 +459,17 @@ href="dialects.html">Framework dialects</a></li>
 <li><strong>Production &amp; security:</strong> <a
 href="enterprise.html">In production</a> · <a href="safety.html">Safety and
 governance</a></li>
+<li><strong>Build it yourself:</strong> <a
+href="custom-pipelines.html">Building your own pipeline</a> — <a
+href="worktrees.html">Worktrees</a> · <a href="gates.html">Gates</a> · <a
+href="budget.html">Budgets</a> · <a href="board.html">The board</a></li>
 </ul>
+<p><code>factory(...)</code> stays the short, opinionated preset; the
+mechanics underneath — <code>Worktree</code>, <code>Gate</code>,
+<code>Budget</code>, <code>Board</code>, <code>Station</code> and the
+deterministic allocation helpers — are ordinary library pieces usable
+from any flow or script (see <a href="custom-pipelines.html">Building your
+own pipeline</a>).</p>
 
 </main>
 <button id="tooclose" aria-label="Close table of contents" onclick="document.querySelector('aside').classList.remove('open')">&#10005;</button>

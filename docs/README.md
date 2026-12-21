@@ -197,9 +197,11 @@ To install from source, clone the repository and run `pip install -e .` (or `pip
 - [Harness](harness.md) — `@harness`, briefs, project tools, exit ops, compaction, and [sandboxing](sandbox.md)
 - [Voice](voice.md) — speech-to-speech agents, turn-taking, mic loop, and provider adapters
 - [Flows](flows.md) — `@flow`, branching, loops, retries, and Studio sync
+- [Worktrees](worktrees.md) — isolated git checkouts with symlink / copy-on-write / copy onboarding for parallel work
 - [Framework dialects](dialects.md) — running LangGraph, ADK, Microsoft Agent Framework, OpenAI Agents, BeeAI, CrewAI, LlamaIndex, and Strands inside factory lanes
 - [Procedures](procedures.md) — `@proc`, tool schemas, and when agents should call them
 - [Node functions](nodes.md) — built-in functions behind workflow nodes (HTTP, files, pauses, OCR, images, docs)
+- [Building your own pipeline](custom-pipelines.md) — compose boards, stations, worktrees, gates, budgets and allocation helpers without the factory preset
 
 ### Models and knowledge
 
@@ -223,6 +225,8 @@ To install from source, clone the repository and run `pip install -e .` (or `pip
 - [Durable runs](runs.md) — run records (`runs`/`inspect`), [approval pauses](runs.md#human-approval-pauses), `resume` and the `RunStore` protocol
 - [Schedules & jobs](scheduling.md) — `@schedule` timers and cron, `enqueue`/`worker`
 - [Queues & workers](queues.md) — named queues, sources, worker flows (`@worker`), leases, retries, dead-letter and the worker loop
+- [Gates](gates.md) — batch approval holds, decisions and waiting; distinct from in-run Park pauses
+- [Budgets](budget.md) — token/spend caps with optional persistence, usable anywhere
 - [Serving APIs & workers](serving.md) — six HTTP dialects, [auth hooks](serving.md#serving-apis-and-auth), [SSE streaming](serving.md#streaming) and `bundle`
 - [Deploying](deploy.md) — Circuitry cloud machines and deploying to AWS, GCP, Azure, or Kubernetes
 - [Logging](logging.md) — opt-in logging to console, files, JSON, databases, or cloud sinks
