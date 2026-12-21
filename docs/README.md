@@ -239,3 +239,4 @@ To install from source, clone the repository and run `pip install -e .` (or `pip
 - [API Reference](api.md) — full generated reference: every public module, class, method, function and signature, plus the stability guarantee
 - [CLI reference](cli.md) — `run`, `eval`, `resume`, `schedule`, `runs`, `inspect`, `graph`, `new`, `deploy`
 - [Coming from other frameworks](migration.md) — mapping LangGraph, CrewAI, and other frameworks to CircuitFlow
+- [Terminology](terminology.md) — what the words mean: durable runs, lanes, stations, gates, harnesses, and the rest of the vocabulary

@@ -71,6 +71,7 @@ PAGES = [
     ("api-runtime", "api-runtime.md", "Runtime API", "Reference"),
     ("cli", "cli.md", "CLI reference", "Reference"),
     ("migration", "migration.md", "Coming from other frameworks", "Reference"),
+    ("terminology", "terminology.md", "Terminology", "Reference"),
 ]
 
 TEMPLATE = """<!doctype html>
