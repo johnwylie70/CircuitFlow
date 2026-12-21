@@ -169,6 +169,21 @@ and runs <code>then=[...]</code> steps after the gate drains. Pass
 through the served board. The <code>then</code> steps are not a separate
 primitive — in a custom loop they are simply the code you run after the
 gate approves.</p>
+<p>A factory also exposes its gate for inspection and programmatic
+decisions:</p>
+<ul>
+<li><code>plant.pending_approvals()</code> — board-backed view of
+tickets parked in Review (persisted, so it survives restarts).</li>
+<li><code>plant.gate_state</code> — the plant’s in-memory
+<code>Gate</code>, tracking holds and decisions applied during this
+process (<code>pending()</code>, <code>decisions()</code>, …).</li>
+<li><code>plant.approve(ticket_id, note=...)</code> /
+<code>plant.reject(ticket_id, reason=...)</code> — dispose a parked
+ticket directly on the board (<code>approve</code> moves it to
+<code>done</code>; <code>reject</code> moves it to <code>triage</code>
+with a <code>gate-dispose</code> trail event), syncing the in-memory
+gate when it has a hold for that ticket.</li>
+</ul>
 <h2 id="where-to-go-next">Where to go next</h2>
 <ul>
 <li><a href="custom-pipelines.html">Building your own pipeline</a> —

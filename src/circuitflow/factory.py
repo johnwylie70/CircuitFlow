@@ -912,6 +912,7 @@ class Factory:
         #: panel-edited name) resolve against it for every station.
         self._config = config
         self._wt_counts: Dict[str, int] = {}
+        self._wt_onboarded: Dict[str, tuple] = {}
         # Connection-cycle knobs (Circuitry: 20s doubling to a 5-minute cap).
         self._sleep: Callable[[float], None] = time.sleep
         self._conn_backoff_start = 20.0
@@ -930,6 +931,7 @@ class Factory:
         self._loopbacks_raw = loopbacks
         self.gate = gate
         self.gate_handler = gate_handler
+        self._gate_state = Gate()
         self._pipeline = [
             (station_key(item, resolve_station(item)), item) for item in self.pipeline_items
         ]
@@ -951,6 +953,51 @@ class Factory:
         self._pass_threads: List[threading.Thread] = []
         self._stop = threading.Event()
         self._running = False
+
+    # -- gate inspection & dispositions (board-backed, durable) -------------
+
+    @property
+    def gate_state(self) -> Gate:
+        """The in-memory `Gate` tracking this plant's holds and decisions."""
+        return self._gate_state
+
+    def pending_approvals(self) -> List[Dict[str, Any]]:
+        """Board-backed view: tickets currently parked in Review at the gate."""
+        if self._board is None:
+            return []
+        return [t for t in self._board.list("review")
+                if not ((t.get("fleet") or {}).get("review_pending"))]
+
+    def approve(self, ticket_id: str, *, note: str = "") -> Dict[str, Any]:
+        """Approve a ticket parked in Review (state -> done)."""
+        return self._dispose_gate(ticket_id, "done", note=note)
+
+    def reject(self, ticket_id: str, *, reason: str = "",
+               note: str = "") -> Dict[str, Any]:
+        """Reject a ticket parked in Review (state -> triage)."""
+        return self._dispose_gate(ticket_id, "triage", note=note or reason)
+
+    def _dispose_gate(self, ticket_id: str, state: str, *,
+                      note: str = "", by: Optional[str] = None) -> Dict[str, Any]:
+        if self._board is None:
+            raise CircuitFlowError("no board bound — call once() or serve() first")
+        ticket = self._board.get(ticket_id)
+        if ticket is None:
+            raise KeyError("no such ticket: %r" % ticket_id)
+        if ticket.get("state") != "review":
+            raise ValueError("ticket %r is not parked at the gate" % ticket_id)
+        trail: Dict[str, Any] = {
+            "event": "gate-dispose", "disposition": state, "via": "factory",
+            **({"note": note} if note else {}),
+            **({"actor": by} if by else {}),
+        }
+        fields: Dict[str, Any] = {"list": "triage"} if state == "triage" else {}
+        updated = self._board.update(ticket_id, state=state, trail=trail, **fields)
+        try:
+            self._gate_state.decide(ticket_id, state, note=note, by=by)
+        except KeyError:
+            pass
+        return updated
 
     # -- declaration introspection (the writer's contract) ------------------
 
@@ -982,7 +1029,9 @@ class Factory:
                 "maximizeThroughput": self.maximize_throughput,
                 "houseRules": self.house_rules, "localTestStrategy": self.local_test_strategy,
                 "cloudTestStrategy": self.cloud_test_strategy, "environment": self.environment,
-                "worktreeScope": self.worktree_scope, "maxWorktrees": self.max_worktrees,
+                "worktreeScope": self.worktree_scope,
+                "worktreeOnboard": self.worktree_onboard,
+                "maxWorktrees": self.max_worktrees,
                 "maxThreads": self.max_threads, "stationTrace": self.station_trace,
                 "showTokenUsage": self.show_token_usage, "tokenUsage": self.token_usage(),
                 "budget": {"cap": self.budget_tokens, "used": self._budget_used(),
@@ -1892,6 +1941,11 @@ class Factory:
         value = self._effective("worktreeScope", self.worktree_scope, "ticket")
         return value if value in ("ticket", "spec", "release") else "ticket"
 
+    def _worktree_onboard(self) -> str:
+        value = str(self._effective("worktreeOnboard", self.worktree_onboard,
+                                    "symlink") or "symlink").lower()
+        return value if value in _ONBOARD_MODES else "symlink"
+
     def _worktree_key(self, ticket: Dict[str, Any], pass_id: str, decision: Any = None) -> str:
         # The manager's decision rides the claim; the factory honours it.
         if isinstance(decision, dict):
@@ -1918,11 +1972,14 @@ class Factory:
         branch = "factory/%s%s" % (key, ("-" + slug) if slug else "")
         try:
             tree = Worktree(self._root, key, branch=branch, path=dest,
-                            onboard=self.worktree_onboard)
+                            onboard=self._worktree_onboard())
             tree.create()
+            with self._lock:
+                self._wt_onboarded[str(dest)] = tuple(tree.onboarded_entries)
         except Exception:
             with self._lock:
                 self._wt_counts.pop(str(dest), None)
+                self._wt_onboarded.pop(str(dest), None)
             raise
         return dest
 
@@ -1933,9 +1990,10 @@ class Factory:
                 self._wt_counts[str(dest)] = remaining
                 return
             self._wt_counts.pop(str(dest), None)
+        ignore = self._wt_onboarded.pop(str(dest), ())
         # Never delete a dirty tree: uncommitted work is preserved for a human
         # (conceptual standing rule) — the branch and tree stay put.
-        release_worktree(self._root, dest)
+        release_worktree(self._root, dest, ignore=ignore)
 
     # -- one ticket, in a lane thread --------------------------------------------
 
@@ -2114,14 +2172,17 @@ class Factory:
         if parked:
             _log.debug("pass %s parked at gate: %s", pass_id, parked)
         if parked and self.gate == "human":
-            gate = Gate()
+            gate = self._gate_state
             for tid in parked:
                 gate.hold(tid, item=board.get(tid), reason="review")
             if self.gate_handler is not None:
-                dispositions = gate.drain(
-                    lambda items: self.gate_handler([board.get(tid) for tid in parked]) or {})
+                dispositions = self.gate_handler([board.get(tid) for tid in parked]) or {}
                 for tid, state in dispositions.items():
                     if state in ("done", "triage"):
+                        try:
+                            gate.decide(tid, state, by="handler")
+                        except KeyError:
+                            pass
                         board.update(tid, state=state,
                                      trail={"event": "gate-dispose", "disposition": state})
             # The hold: this pass does not walk past the gate while the

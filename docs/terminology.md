@@ -81,8 +81,8 @@ page explains it in depth.
   `circuitflow inspect <run-id>` reads it back.
 - **[Budget](budget.md)** — a token/spend cap with optional persistence:
   record reported usage, read `used` / `remaining` / `exceeded`, and call
-  `check()` to raise `BudgetExceeded`. The factory's `budget_tokens=` and
-  model-binding caps use the same idea.
+  `check()` to raise `BudgetExceeded`. The factory’s `budget_tokens=` and
+  model-binding caps use the same primitive.
 - **[Lease](queues.md)** — a time-limited claim on a queue item: a
   worker claims an item for a lease, heartbeats while the handler runs,
   and the item returns to the queue (or dead-letters) when the lease

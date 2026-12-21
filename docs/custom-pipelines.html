@@ -216,6 +216,11 @@ tickets by spec parent / dependency chain.</li>
 <code>normalise_plan(raw, ready)</code> — validate or coerce a custom
 manager’s output.</li>
 </ul>
+<p><code>allocation_plan</code> expects ready tickets in the shape
+<code>board.ready()</code> returns (specs excluded), so a custom loop
+can pass <code>board.ready()</code> straight through.
+<code>Worktree</code>’s context manager releases only trees it created;
+pre-existing checkouts are left untouched.</p>
 <h2 id="where-to-go-next">Where to go next</h2>
 <ul>
 <li><a href="factory.html">Factory</a> — the recommended default when the

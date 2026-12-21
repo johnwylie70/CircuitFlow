@@ -12828,6 +12828,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb462-1"><a 
 <div class="sourceCode" id="cb463"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb463-1"><a href="#cb463-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> release() <span class="op">-&gt;</span> <span class="bu">bool</span></span></code></pre></div>
 <p>Remove this worktree if clean; dirty trees are preserved.</p>
+<p>Entries materialized by onboarding are treated as baseline, not agent
+work; tracked edits or newly created files still keep the tree.</p>
 <h3 id="enumerate_untracked">enumerate_untracked</h3>
 <div class="sourceCode" id="cb464"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb464-1"><a href="#cb464-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> enumerate_untracked(project: Any, exclude: Iterable[<span class="bu">str</span>] <span class="op">=</span> (<span class="st">&#39;.worktrees/&#39;</span>, <span class="st">&#39;.circuitflow/&#39;</span>)) <span class="op">-&gt;</span> List[<span class="bu">str</span>]</span></code></pre></div>
@@ -12944,7 +12946,7 @@ failed entry lands in <code>failed</code> and never fails the
 worktree.</p>
 <h3 id="release_worktree">release_worktree</h3>
 <div class="sourceCode" id="cb467"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb467-1"><a href="#cb467-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> release_worktree(project: Any, path: Any) <span class="op">-&gt;</span> <span class="bu">bool</span></span></code></pre></div>
+class="sourceCode python"><code class="sourceCode python"><span id="cb467-1"><a href="#cb467-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> release_worktree(project: Any, path: Any, <span class="op">*</span>, ignore: Iterable[<span class="bu">str</span>] <span class="op">=</span> ()) <span class="op">-&gt;</span> <span class="bu">bool</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -12967,11 +12969,21 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb467-1"><a 
 <td></td>
 <td>positional or keyword</td>
 </tr>
+<tr>
+<td><code>ignore</code></td>
+<td>Iterable[str]</td>
+<td>()</td>
+<td>keyword only</td>
+</tr>
 </tbody>
 </table>
 <p>Remove a clean worktree; leave a dirty tree (uncommitted work)
 alone.</p>
-<p>Returns True when the tree was removed (or already absent).</p>
+<p><code>ignore</code> names entries materialized by onboarding
+(relative to the worktree): their untracked symlinks/files are baseline
+state, not work a human needs to keep, so a tree carrying only those
+still counts as clean. Returns True when the tree was removed (or
+already absent).</p>
 <h3 id="safe_key">safe_key</h3>
 <div class="sourceCode" id="cb468"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb468-1"><a href="#cb468-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> safe_key(raw: Any) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>

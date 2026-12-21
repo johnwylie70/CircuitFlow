@@ -295,15 +295,15 @@ any binding:
 "backup": {"provider": "openai", "model": "gpt-4o-mini"},
 ```
 
-`budget_tokens` counts every reply's usage on that model instance and
-fails loudly — naming the binding and the numbers — rather than
-spending past the cap. Hold one instance (`models.get("fast")` once)
-for a process-wide budget; a fresh `make()` per step caps per step.
-`fallback` answers from the named binding when the primary is
-rate-limited or down; auth and shape errors still surface where they
-happen, since a fallback would only disguise a configuration bug.
+`budget_tokens` counts every reply's usage on that model instance (through
+the shared `Budget` primitive) and fails loudly — naming the binding and the
+numbers — rather than spending past the cap. Hold one instance
+(`models.get("fast")` once) for a process-wide budget; a fresh `make()` per
+step caps per step. `fallback` answers from the named binding when the
+primary is rate-limited or down; auth and shape errors still surface where
+they happen, since a fallback would only disguise a configuration bug.
 Factory declarations accept the same idea at plant scale as
-`fallback_model=`.
+`budget_tokens=` (the same `Budget` primitive) and `fallback_model=`.
 
 ## Errors
 

@@ -47,7 +47,9 @@ tally remains). Set `tokens=None` for an unlimited counter; changing `cap`
 - `factory(budget_tokens=N)` stops claiming work once cumulative reported
   tokens reach `N`; the tally is persisted in the project config. Raise
   `plant.budget_tokens` to resume.
-- A model binding’s `budget_tokens=` caps that model instance’s spend
+- A model binding’s `budget_tokens=` wraps that model in `BudgetModel`, which
+  uses the same `Budget` primitive to count each reply’s total tokens and
+  fails with `CircuitFlowError` before the next call once the cap is reached
   (documented in [Models](models.md)).
 
 ## Where to go next

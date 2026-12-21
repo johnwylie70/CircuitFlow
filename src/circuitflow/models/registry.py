@@ -222,28 +222,45 @@ class BudgetModel:
     """
 
     def __init__(self, inner, budget_tokens: int) -> None:
+        from ..budget import Budget
+
         self._inner = inner
-        self.budget_tokens = int(budget_tokens)
-        self.spent_tokens = 0
+        self._budget = Budget(int(budget_tokens))
         self.name = getattr(inner, "name", "model")
         self.window = getattr(inner, "window", None)
         self.supports_tools = bool(getattr(inner, "supports_tools", False))
 
+    @property
+    def budget_tokens(self) -> int:
+        return self._budget.cap or 0
+
+    @budget_tokens.setter
+    def budget_tokens(self, value: int) -> None:
+        self._budget.cap = int(value)
+
+    @property
+    def spent_tokens(self) -> int:
+        return self._budget.used
+
     def complete(self, messages, tools=None, **kwargs):
-        if self.spent_tokens >= self.budget_tokens:
+        if self._budget.exceeded:
             raise CircuitFlowError(
                 "model %r budget exhausted: %d/%d tokens spent (budget_tokens= in the binding)"
                 % (self.name, self.spent_tokens, self.budget_tokens))
         reply = self._inner.complete(messages, tools, **kwargs)
         usage = getattr(reply, "usage", None)
-        self.spent_tokens += int(getattr(usage, "total_tokens", 0) or 0)
+        tokens = int(getattr(usage, "total_tokens", 0) or 0)
+        if tokens:
+            self._budget.record({"input": tokens})
         return reply
 
     def stream_complete(self, messages, tools=None, **kwargs):
         for event in self._inner.stream_complete(messages, tools, **kwargs):
             if event.get("type") == "reply":
                 usage = getattr(event["reply"], "usage", None)
-                self.spent_tokens += int(getattr(usage, "total_tokens", 0) or 0)
+                tokens = int(getattr(usage, "total_tokens", 0) or 0)
+                if tokens:
+                    self._budget.record({"input": tokens})
             yield event
 
     def session(self, *args, **kwargs):  # CLI delegation passthrough

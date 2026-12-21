@@ -2426,6 +2426,10 @@ per instance — hold one model object (`models.get(name)` once) for
 a process-wide budget, or accept the per-step cap a fresh make()
 implies. Either way it is stated, not implicit.
 
+#### budget_tokens `property`
+
+#### spent_tokens `property`
+
 #### complete (method)
 
 ```python

@@ -151,7 +151,7 @@ where finance wants a number on the wall — the idea and the why live in
 When `serve()` runs with a local or Postgres board, it also serves the interactive Kanban board in your browser (default `http://127.0.0.1:8000`).
 
 - **Code declaration** sets the defaults and structural wiring (`pipeline`, `queue`, `gate`, `board`, `lanes`).
-- **Board config panel** (the gear icon, saved to `.circuitflow/config.json`) overrides operational settings at runtime—such as `board_name`, `lane_names`, `loopback_retries`, `house_rules`, and test strategies—without restarting the process.
+- **Board config panel** (the gear icon, saved to `.circuitflow/config.json`) overrides operational settings at runtime—such as `board_name`, `lane_names`, `loopback_retries`, `house_rules`, `worktree_onboard`, and test strategies—without restarting the process.
 
 ### Serving options & authentication
 

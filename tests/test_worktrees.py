@@ -43,13 +43,13 @@ def test_symlink_is_the_default_strategy_and_context_manager_releases(tmp_path):
         assert tree.onboard_summary["mode"] == "symlink"
         assert "node_modules/" in tree.onboard_summary["linked"]
         assert "scratch.txt" in tree.onboard_summary["linked"]
-    # scratch.txt is an untracked symlink in the checkout -> tree is dirty and kept.
-    assert tree.path.exists()
-    # Clean tree release leaves branch behind.
-    clean = Worktree(root, "clean-x", onboard="none")
-    clean.create()
-    assert clean.release() is True
-    assert not clean.path.exists()
+    # Onboarded symlink entries are baseline state, so the tree releases cleanly.
+    assert not tree.path.exists()
+    # A tracked edit or newly created file still keeps the tree.
+    dirty = Worktree(root, "dirty-x", onboard="none").create()
+    (dirty.path / "new.txt").write_text("agent work")
+    assert dirty.release() is False
+    assert dirty.path.exists()
 
 
 def test_onboard_modes_copy_and_none(tmp_path):

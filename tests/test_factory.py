@@ -512,10 +512,23 @@ def test_worktree_onboards_untracked_entries_as_symlinks_by_default(tmp_path):
     (tmp_path / "scratch.txt").write_text("untracked work")
 
     board = MemoryBoard([ticket("T1")])
+    wt_path = tmp_path / ".circuitflow" / "worktrees" / "T1"
+    seen = {}
+
+    def build(work):
+        seen.update({
+            "node_modules": (wt_path / "node_modules").is_symlink(),
+            "env": (wt_path / ".env").is_symlink(),
+            "scratch": (wt_path / "scratch.txt").exists(),
+        })
+        (wt_path / "agent.txt").write_text("uncommitted agent work")
+        return {"exit": "complete", "summary": "done"}
+
     plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=1,
-                    worktrees=True, pipeline=[fake("build", complete())])
+                    worktrees=True, pipeline=[fake("build", build)])
     plant.once()
     wt = Path(board.get("T1")["worktree"])
+    assert seen == {"node_modules": True, "env": True, "scratch": True}
     assert (wt / "node_modules" / "pkg.js").read_text() == "pkg"
     assert (wt / "node_modules").is_symlink()   # shared: no reinstall per iteration
     assert (wt / ".env").read_text() == "SECRET=1"
@@ -538,9 +551,15 @@ def test_worktree_onboarding_can_opt_out_of_symlinks(tmp_path):
     (tmp_path / "scratch.txt").write_text("untracked work")
 
     board = MemoryBoard([ticket("T1")])
+    wt_path = tmp_path / ".circuitflow" / "worktrees" / "T1"
+
+    def build(work):
+        (wt_path / "agent.txt").write_text("uncommitted agent work")
+        return {"exit": "complete", "summary": "done"}
+
     plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=1,
                     worktrees=True, worktree_onboard="cow",
-                    pipeline=[fake("build", complete())])
+                    pipeline=[fake("build", build)])
     plant.once()
     wt = Path(board.get("T1")["worktree"])
     assert (wt / "node_modules" / "pkg.js").read_text() == "pkg"
@@ -871,10 +890,13 @@ def test_served_board_config_panel_saves_renames_and_connects_provider_lanes(tmp
     try:
         assert wait_for(lambda: board.get("T1")["state"] == "review")
         with _get(plant.board_url + "/config") as response:
-            assert "Factory config" in response.read().decode()
+            page = response.read().decode()
+            assert "Factory config" in page
+            assert "name='worktreeOnboard'" in page
         form = urllib.parse.urlencode({
             "laneName-review": "Human review",
             "loopbackRetries": "5",
+            "worktreeOnboard": "cow",
             "github-enabled": "1", "github-repo": "acme/widgets",
             "jira-enabled": "1", "jira-site": "acme.atlassian.net", "jira-project": "OPS",
         }).encode()
@@ -883,6 +905,8 @@ def test_served_board_config_panel_saves_renames_and_connects_provider_lanes(tmp
             assert "Saved" in response.read().decode()
         saved = json.loads((tmp_path / ".circuitflow" / "config.json").read_text())
         assert saved["loopbackRetries"] == 5
+        assert saved["worktreeOnboard"] == "cow"
+        assert plant._worktree_onboard() == "cow"
         assert saved["laneNames"]["review"] == "Human review"
         assert saved["integrations"]["github"]["enabled"] is True
         with _get(plant.board_url) as response:
@@ -2327,3 +2351,30 @@ def test_budget_tokens_stops_claiming_until_raised(tmp_path, monkeypatch):
     plant.budget_tokens = 1000
     report = plant.once()
     assert "T1" in report["tickets"]        # raising the cap resumes
+
+def test_factory_gate_inspection_and_disposition(tmp_path):
+    board = MemoryBoard([ticket("T1")])
+    plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=1,
+                    pipeline=[fake("build", complete())], gate="human",
+                    gate_handler=lambda tickets: {})
+    # Run the pass in a thread so it parks at the gate and holds.
+    import threading
+    result = {}
+    def run():
+        result["report"] = plant.once()
+    th = threading.Thread(target=run)
+    th.start()
+    for _ in range(100):
+        if plant.pending_approvals():
+            break
+        time.sleep(0.01)
+    assert plant.pending_approvals()
+    assert plant.gate_state.pending_ids() == ["T1"]
+    updated = plant.approve("T1", note="ship it")
+    assert updated["state"] == "done"
+    th.join(5)
+    assert not th.is_alive()
+    assert plant.gate_state.decision("T1")["state"] == "done"
+    assert result["report"]["tickets"] == {"T1": "done"}
+    with pytest.raises(ValueError, match="not parked"):
+        plant.approve("T1")

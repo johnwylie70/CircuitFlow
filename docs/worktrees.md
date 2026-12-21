@@ -34,9 +34,15 @@ finally:
     tree.release()
 ```
 
-`release()` never deletes a dirty tree: uncommitted changes are preserved for
-a human, and the branch is kept. `list_worktrees(project)` returns the repository’s
-worktrees (`path`, `branch`, `is_main`) from `git worktree list`.
+`release()` never deletes dirty trees: uncommitted changes are preserved for
+a human, and the branch is kept. Entries materialized by onboarding are
+treated as baseline, not work — an onboarded symlink/copy by itself does not
+keep a clean tree around; tracked edits or newly created files do. As a
+context manager, `with Worktree(...) as tree:` creates the tree on entry and
+releases only trees it actually created on exit; a pre-existing checkout
+(`tree.existed` is true) is left untouched. `list_worktrees(project)` returns
+the repository’s worktrees (`path`, `branch`, `is_main`) from
+`git worktree list`.
 
 ## Onboarding untracked state
 
@@ -69,8 +75,12 @@ step on an existing checkout and returns a summary with `mode`, `linked`,
 `factory(worktrees=True)` uses the same primitive for lane worktrees (with the
 factory’s own branch/path convention). It defaults to
 `worktree_onboard="symlink"` and accepts `worktree_onboard="cow"` / `"copy"` /
-`"none"` to disable sharing. `worktree_scope` (`ticket` / `spec` / `release`)
-still decides which tickets share one tree.
+`"none"` to disable sharing; the served board’s config panel exposes the same
+choice as **Worktree onboarding**. Factory worktrees remember which entries
+onboarding materialized, so cleanup still releases a tree that only carries
+those baseline entries while preserving real agent edits.
+`worktree_scope` (`ticket` / `spec` / `release`) still decides which tickets
+share one tree.
 
 ## Where to go next
 

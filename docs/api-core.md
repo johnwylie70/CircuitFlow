@@ -946,6 +946,45 @@ class Factory(*, board: Any = 'local', project: str = '.', queue: Optional[Dict[
 
 A plant. Declare it with `factory(...)`; start it with serve()/once().
 
+#### gate_state `property`
+
+The in-memory `Gate` tracking this plant's holds and decisions.
+
+#### pending_approvals (method)
+
+```python
+def pending_approvals() -> List[Dict[str, Any]]
+```
+
+Board-backed view: tickets currently parked in Review at the gate.
+
+#### approve (method)
+
+```python
+def approve(ticket_id: str, *, note: str = '') -> Dict[str, Any]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `ticket_id` | str |  | positional or keyword |
+| `note` | str | '' | keyword only |
+
+Approve a ticket parked in Review (state -> done).
+
+#### reject (method)
+
+```python
+def reject(ticket_id: str, *, reason: str = '', note: str = '') -> Dict[str, Any]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `ticket_id` | str |  | positional or keyword |
+| `reason` | str | '' | keyword only |
+| `note` | str | '' | keyword only |
+
+Reject a ticket parked in Review (state -> triage).
+
 #### capabilities (method)
 
 ```python

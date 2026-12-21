@@ -124,7 +124,10 @@ class Gate:
             for record in pending:
                 state = dispositions.get(record["id"])
                 if state is None:
-                    state = dispositions.get(record["item"])  # type: ignore[arg-type]
+                    try:
+                        state = dispositions.get(record["item"])
+                    except TypeError:
+                        state = None
                 if state is not None:
                     self.decide(record["id"], str(state), by="handler")
         return self.decisions()

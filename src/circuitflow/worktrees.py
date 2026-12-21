@@ -160,17 +160,31 @@ def onboard_worktree(project: Any, worktree: Any, *,
     return summary
 
 
-def release_worktree(project: Any, path: Any) -> bool:
+def release_worktree(project: Any, path: Any, *,
+                     ignore: Iterable[str] = ()) -> bool:
     """Remove a clean worktree; leave a dirty tree (uncommitted work) alone.
 
+    ``ignore`` names entries materialized by onboarding (relative to the
+    worktree): their untracked symlinks/files are baseline state, not work a
+    human needs to keep, so a tree carrying only those still counts as clean.
     Returns True when the tree was removed (or already absent)."""
     root = Path(project).expanduser().resolve()
     dest = Path(path).expanduser().resolve()
     if not dest.exists() and not dest.is_symlink():
         return True
+    ignored = tuple(str(x).strip("/") for x in ignore if str(x).strip())
     try:
-        status = _git(root, "status", "--porcelain", cwd=dest)
-        if status.stdout.strip():
+        status = _git(root, "status", "--porcelain", "-z", cwd=dest)
+        dirty = False
+        for record in status.stdout.split("\0"):
+            if len(record) < 4:
+                continue
+            code, rel = record[:2], record[3:].strip("/")
+            if code == "??" and any(rel == e or rel.startswith(e + "/") for e in ignored):
+                continue
+            dirty = True
+            break
+        if dirty:
             return False
     except (OSError, subprocess.SubprocessError):
         return False
@@ -238,6 +252,7 @@ class Worktree:
         self.created = False
         self.existed = False
         self.onboard_summary: Optional[Dict[str, Any]] = None
+        self.onboarded_entries: tuple = ()
 
     def create(self) -> "Worktree":
         """Create the linked worktree (or reuse an existing checkout)."""
@@ -256,11 +271,17 @@ class Worktree:
         self.existed = False
         self.onboard_summary = onboard_worktree(
             self.root, self.path, mode=self.onboard_mode, exclude=self.exclude)
+        self.onboarded_entries = tuple(
+            (self.onboard_summary.get("linked") or [])
+            + (self.onboard_summary.get("copied") or []))
         return self
 
     def release(self) -> bool:
-        """Remove this worktree if clean; dirty trees are preserved."""
-        return release_worktree(self.root, self.path)
+        """Remove this worktree if clean; dirty trees are preserved.
+
+        Entries materialized by onboarding are treated as baseline, not agent
+        work; tracked edits or newly created files still keep the tree."""
+        return release_worktree(self.root, self.path, ignore=self.onboarded_entries)
 
     def __enter__(self) -> "Worktree":
         return self.create()

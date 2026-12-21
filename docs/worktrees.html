@@ -142,8 +142,14 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a hr
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    ...</span>
 <span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="cf">finally</span>:</span>
 <span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    tree.release()</span></code></pre></div>
-<p><code>release()</code> never deletes a dirty tree: uncommitted
-changes are preserved for a human, and the branch is kept.
+<p><code>release()</code> never deletes dirty trees: uncommitted changes
+are preserved for a human, and the branch is kept. Entries materialized
+by onboarding are treated as baseline, not work — an onboarded
+symlink/copy by itself does not keep a clean tree around; tracked edits
+or newly created files do. As a context manager,
+<code>with Worktree(...) as tree:</code> creates the tree on entry and
+releases only trees it actually created on exit; a pre-existing checkout
+(<code>tree.existed</code> is true) is left untouched.
 <code>list_worktrees(project)</code> returns the repository’s worktrees
 (<code>path</code>, <code>branch</code>, <code>is_main</code>) from
 <code>git worktree list</code>.</p>
@@ -209,7 +215,11 @@ runs the same step on an existing checkout and returns a summary with
 worktrees (with the factory’s own branch/path convention). It defaults
 to <code>worktree_onboard="symlink"</code> and accepts
 <code>worktree_onboard="cow"</code> / <code>"copy"</code> /
-<code>"none"</code> to disable sharing. <code>worktree_scope</code>
+<code>"none"</code> to disable sharing; the served board’s config panel
+exposes the same choice as <strong>Worktree onboarding</strong>. Factory
+worktrees remember which entries onboarding materialized, so cleanup
+still releases a tree that only carries those baseline entries while
+preserving real agent edits. <code>worktree_scope</code>
 (<code>ticket</code> / <code>spec</code> / <code>release</code>) still
 decides which tickets share one tree.</p>
 <h2 id="where-to-go-next">Where to go next</h2>

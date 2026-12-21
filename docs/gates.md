@@ -53,6 +53,17 @@ or drain through the served board. The `then` steps are not a separate
 primitive — in a custom loop they are simply the code you run after the gate
 approves.
 
+A factory also exposes its gate for inspection and programmatic decisions:
+
+- `plant.pending_approvals()` — board-backed view of tickets parked in Review
+  (persisted, so it survives restarts).
+- `plant.gate_state` — the plant’s in-memory `Gate`, tracking holds and
+  decisions applied during this process (`pending()`, `decisions()`, ...).
+- `plant.approve(ticket_id, note=...)` / `plant.reject(ticket_id, reason=...)`
+  — dispose a parked ticket directly on the board (`approve` moves it to
+  `done`; `reject` moves it to `triage` with a `gate-dispose` trail event),
+  syncing the in-memory gate when it has a hold for that ticket.
+
 ## Where to go next
 
 - [Building your own pipeline](custom-pipelines.md) — compose gates with worktrees, budgets and stations

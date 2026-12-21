@@ -213,7 +213,7 @@ with optional persistence: record reported usage, read <code>used</code>
 / <code>remaining</code> / <code>exceeded</code>, and call
 <code>check()</code> to raise <code>BudgetExceeded</code>. The factory’s
 <code>budget_tokens=</code> and model-binding caps use the same
-idea.</li>
+primitive.</li>
 <li><strong><a href="queues.html">Lease</a></strong> — a time-limited
 claim on a queue item: a worker claims an item for a lease, heartbeats
 while the handler runs, and the item returns to the queue (or

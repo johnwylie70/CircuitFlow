@@ -62,6 +62,11 @@ ticket dicts:
 - `validate_plan(assignments, ready, free_lanes)` / `normalise_plan(raw, ready)`
   — validate or coerce a custom manager’s output.
 
+`allocation_plan` expects ready tickets in the shape `board.ready()` returns
+(specs excluded), so a custom loop can pass `board.ready()` straight through.
+`Worktree`’s context manager releases only trees it created; pre-existing
+checkouts are left untouched.
+
 ## Where to go next
 
 - [Factory](factory.md) — the recommended default when the standard plant fits

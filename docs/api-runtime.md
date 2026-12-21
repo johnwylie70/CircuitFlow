@@ -5994,6 +5994,9 @@ def release() -> bool
 
 Remove this worktree if clean; dirty trees are preserved.
 
+Entries materialized by onboarding are treated as baseline, not agent
+work; tracked edits or newly created files still keep the tree.
+
 ### enumerate_untracked
 
 ```python
@@ -6045,16 +6048,20 @@ entry; a failed entry lands in ``failed`` and never fails the worktree.
 ### release_worktree
 
 ```python
-def release_worktree(project: Any, path: Any) -> bool
+def release_worktree(project: Any, path: Any, *, ignore: Iterable[str] = ()) -> bool
 ```
 
 | Parameter | Type | Default | Kind |
 |---|---|---|---|
 | `project` | Any |  | positional or keyword |
 | `path` | Any |  | positional or keyword |
+| `ignore` | Iterable[str] | () | keyword only |
 
 Remove a clean worktree; leave a dirty tree (uncommitted work) alone.
 
+``ignore`` names entries materialized by onboarding (relative to the
+worktree): their untracked symlinks/files are baseline state, not work a
+human needs to keep, so a tree carrying only those still counts as clean.
 Returns True when the tree was removed (or already absent).
 
 ### safe_key
