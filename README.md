@@ -12,6 +12,8 @@ Start small with `@flow` and `@agent` functions in a single script, spin up a **
 pip install circuitflow
 ```
 
+> **[Documentation](https://www.circuitry.dev/docs/circuitflow) · [Tutorial](https://www.circuitry.dev/docs/circuitflow/tutorial) · [Examples](https://www.circuitry.dev/docs/circuitflow/examples)**
+
 ---
 
 ## Why CircuitFlow
@@ -176,6 +178,8 @@ From source: clone this repository and run `pip install -e .` (with extras as ne
 
 ## Documentation
 
+**Full documentation: [circuitry.dev/docs/circuitflow](https://www.circuitry.dev/docs/circuitflow)** — or browse by topic:
+
 - [Tutorial](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/tutorial.md) — build and run your first `@flow`, `@agent`, and `@harness` · [Taking an agent to production](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/agent-lifecycle.md) — the team playbook
 - **Software factory:** [Factory](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/factory.md) · [Board](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/board.md) · [The ticket's journey](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/journey.md) · [Recipes](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/recipes.md) · [Issues](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/issues.md) · [Fleet design & SDLC](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/fleet-design.md) · [Fleet Manager](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/fleet.md)
 - **Agents & workflows:** [Agents](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/agents.md) · [Harness](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/harness.md) · [Voice](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/voice.md) · [Flows](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/flows.md) · [Framework dialects](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/dialects.md) · [Procedures](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/procedures.md) · [Node functions](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/nodes.md)
@@ -184,8 +188,6 @@ From source: clone this repository and run `pip install -e .` (with extras as ne
 - **Evaluation & observability:** [Evaluating your agent](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/evaluating-agents.md) · [Judges](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/judges.md) · [Evals](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/evals.md) · [Checking your agent is safe](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/checking-agent-safety.md) · [Safety Evals](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/safety-evals.md) · [Monitoring your first agent](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/monitoring-agents.md) · [Observability](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/observability.md) · [Integrations](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/integrations.md)
 - **Safety & governance:** [Guardrails](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/guardrails.md) · [Safety](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/safety.md) · [Sandboxing](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/sandbox.md)
 - **Reference:** [API Reference](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/api.md) · [CLI reference](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/cli.md) · [Coming from other frameworks](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/migration.md) · [Examples](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/examples.md)
-
-The same documentation is hosted at <https://www.circuitry.dev/docs/circuitflow>.
 
 ---
 
