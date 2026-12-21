@@ -6,13 +6,13 @@
 
 **CircuitFlow** is an agentic workflow library and a **ready-made AI harness automation platform** — plain Python functions you own, with no graph boilerplate.
 
-Start small with `@flow` and `@agent` functions in a single script, spin up a **deployable software factory** on your own machine to turn tickets into reviewed PRs, or scale to a multi-team fleet with shared boards, human approval gates, and centralized governance. Everything is **100% customizable Python** you own—and if you prefer visual design, **[Circuitry Studio](https://www.circuitry.dev)** edits and generates the exact same files two-way.
+Start small with `@flow` and `@agent` functions in a single script, spin up a **deployable software factory** on your own machine to turn tickets into reviewed PRs, or scale to a multi-team fleet with shared boards, human approval gates, and centralized governance. Everything is **100% customizable Python** you own—and if you prefer visual design, **[Circuitry Studio](https://www.circuitry.dev)** is an editor that supports visual modeling and generates CircuitFlow code, syncing both ways with the same files.
 
 ```bash
 pip install circuitflow
 ```
 
-> **[Documentation](https://www.circuitry.dev/docs/circuitflow) · [Tutorial](https://www.circuitry.dev/docs/circuitflow/tutorial) · [Examples](https://www.circuitry.dev/docs/circuitflow/examples)**
+> **[Documentation](docs/index.html) · [Tutorial](docs/tutorial.html) · [Examples](docs/examples.html) · [Queues & workers](docs/queues.html)**
 
 ---
 
@@ -121,9 +121,9 @@ Customize any station with `@station(role=...)` (`plan`, `build`, `validate`, `r
 
 When you outgrow a single machine or team, the same code scales into a multi-factory platform without rewriting your workflows:
 
-- **Fleet Manager:** Coordinate multiple factories (across services, platforms, or dedicated QA labs) from one control plane for health, cross-factory routing, peer reviews, and release approvals. See [Fleet design & SDLC](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/fleet-design.md) and [Fleet Manager](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/fleet.md).
-- **Shared boards & issue trackers:** Switch from local SQLite to Postgres (`pip install circuitflow[postgres]`) for multi-replica atomic claims, and mirror Jira or GitHub issues directly into factory lanes ([Issues](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/issues.md)).
-- **Production runtime built in:** Run records, human pause/resume, `@schedule` cron jobs, named durable queues with workers, retries/timeouts, OpenTelemetry spans, sandboxed shells, and webhook serving (FastAPI, Flask, Django, Starlette, Lambda, stdlib) switch on at launch without cluttering your flow code ([In production](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/enterprise.md)).
+- **Fleet Manager:** Coordinate multiple factories (across services, platforms, or dedicated QA labs) from one control plane for health, cross-factory routing, peer reviews, and release approvals. See [Fleet design & SDLC](docs/fleet-design.html) and [Fleet Manager](docs/fleet.html).
+- **Shared boards & issue trackers:** Switch from local SQLite to Postgres (`pip install circuitflow[postgres]`) for multi-replica atomic claims, and mirror Jira or GitHub issues directly into factory lanes ([Issues](docs/issues.html)).
+- **Production runtime built in:** Run records, human pause/resume, `@schedule` cron jobs, named durable queues with workers, retries/timeouts, OpenTelemetry spans, sandboxed shells, and webhook serving (FastAPI, Flask, Django, Starlette, Lambda, stdlib) switch on at launch without cluttering your flow code ([In production](docs/enterprise.html)).
 
 ---
 
@@ -178,16 +178,16 @@ From source: clone this repository and run `pip install -e .` (with extras as ne
 
 ## Documentation
 
-**Full documentation: [circuitry.dev/docs/circuitflow](https://www.circuitry.dev/docs/circuitflow)** — or browse by topic:
+**Full documentation: [docs/index.html](docs/index.html)** — or browse by topic:
 
-- [Tutorial](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/tutorial.md) — build and run your first `@flow`, `@agent`, and `@harness` · [Taking an agent to production](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/agent-lifecycle.md) — the team playbook
-- **Software factory:** [Factory](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/factory.md) · [Board](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/board.md) · [The ticket's journey](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/journey.md) · [Recipes](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/recipes.md) · [Issues](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/issues.md) · [Fleet design & SDLC](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/fleet-design.md) · [Fleet Manager](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/fleet.md)
-- **Agents & workflows:** [Agents](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/agents.md) · [Harness](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/harness.md) · [Voice](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/voice.md) · [Flows](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/flows.md) · [Framework dialects](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/dialects.md) · [Procedures](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/procedures.md) · [Node functions](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/nodes.md)
-- **Models & knowledge:** [Models](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/models.md) · [Knowledge](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/knowledge.md)
-- **In production:** [In production](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/enterprise.md) · [Durable runs](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/runs.md) · [Schedules & jobs](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/scheduling.md) · [Queues & workers](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/queues.md) · [Serving APIs & workers](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/serving.md) · [Deploying](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/deploy.md) · [Logging](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/logging.md) · [Debugging](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/debugging.md)
-- **Evaluation & observability:** [Evaluating your agent](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/evaluating-agents.md) · [Judges](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/judges.md) · [Evals](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/evals.md) · [Checking your agent is safe](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/checking-agent-safety.md) · [Safety Evals](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/safety-evals.md) · [Monitoring your first agent](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/monitoring-agents.md) · [Observability](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/observability.md) · [Integrations](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/integrations.md)
-- **Safety & governance:** [Guardrails](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/guardrails.md) · [Safety](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/safety.md) · [Sandboxing](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/sandbox.md)
-- **Reference:** [API Reference](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/api.md) · [CLI reference](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/cli.md) · [Coming from other frameworks](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/migration.md) · [Examples](https://github.com/johnwylie70/CircuitFlow/blob/main/docs/examples.md)
+- [Tutorial](docs/tutorial.html) — build and run your first `@flow`, `@agent`, and `@harness` · [Taking an agent to production](docs/agent-lifecycle.html) — the team playbook
+- **Software factory:** [Factory](docs/factory.html) · [Board](docs/board.html) · [The ticket's journey](docs/journey.html) · [Recipes](docs/recipes.html) · [Issues](docs/issues.html) · [Fleet design & SDLC](docs/fleet-design.html) · [Fleet Manager](docs/fleet.html)
+- **Agents & workflows:** [Agents](docs/agents.html) · [Harness](docs/harness.html) · [Voice](docs/voice.html) · [Flows](docs/flows.html) · [Framework dialects](docs/dialects.html) · [Procedures](docs/procedures.html) · [Node functions](docs/nodes.html)
+- **Models & knowledge:** [Models](docs/models.html) · [Knowledge](docs/knowledge.html)
+- **In production:** [In production](docs/enterprise.html) · [Durable runs](docs/runs.html) · [Schedules & jobs](docs/scheduling.html) · [Queues & workers](docs/queues.html) · [Serving APIs & workers](docs/serving.html) · [Deploying](docs/deploy.html) · [Logging](docs/logging.html) · [Debugging](docs/debugging.html)
+- **Evaluation & observability:** [Evaluating your agent](docs/evaluating-agents.html) · [Judges](docs/judges.html) · [Evals](docs/evals.html) · [Checking your agent is safe](docs/checking-agent-safety.html) · [Safety Evals](docs/safety-evals.html) · [Monitoring your first agent](docs/monitoring-agents.html) · [Observability](docs/observability.html) · [Integrations](docs/integrations.html)
+- **Safety & governance:** [Guardrails](docs/guardrails.html) · [Safety](docs/safety.html) · [Sandboxing](docs/sandbox.html)
+- **Reference:** [API Reference](docs/api.html) · [CLI reference](docs/cli.html) · [Coming from other frameworks](docs/migration.html) · [Examples](docs/examples.html)
 
 ---
 
