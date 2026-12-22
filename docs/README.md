@@ -4,6 +4,8 @@
 
 Start with plain-Python `@flow` and `@agent` functions, spin up a **deployable software factory** on your own machine to turn tickets into reviewed PRs, or scale to a multi-team fleet with shared boards, Jira/GitHub integration, human approval gates, and centralized governance. Every piece is **fully customizable Python** you own—and if you prefer visual design, **Circuitry Studio** edits and generates the same files two-way.
 
+**Connect to everything:** hundreds of services — Google Sheets, Slack, GitHub, Stripe, Twilio — as one-line `api(...)` calls from an open catalogue that grows by PR. [Browse & search it](https://johnwylie70.github.io/circuitry-services/); see [Service connectors](services.md).
+
 ```bash
 pip install circuitflow
 ```
