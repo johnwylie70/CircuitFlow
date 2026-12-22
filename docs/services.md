@@ -5,8 +5,9 @@ Google Sheets, Slack, GitHub, Stripe, Twilio, Notion, HubSpot, Airtable, Shopify
 and more: each is one `api()` call away, from a catalogue that grows by pull
 request. No connectors to install, no per-service code to write.
 
-**[Browse the full catalogue](https://johnwylie70.github.io/circuitry-services/)** —
-every provider, its operations, and logos, searchable in the browser.
+**Not sure what's available? [Browse & search the catalogue](https://johnwylie70.github.io/circuitry-services/)** —
+every provider, its operations and logos, searchable in the browser; connecting to
+any of them is a single `api()` call.
 
 ## One line per service
 
