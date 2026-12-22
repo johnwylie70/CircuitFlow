@@ -12,32 +12,34 @@ from circuitflow import api
 
 # Google Sheets — append a row
 sheets = api("google-sheets", token_env="GOOGLE_TOKEN")
-sheets.append_row(spreadsheet_id="abc123", values=[["Done", "2026-12-22"]])
+sheets.appendRow(spreadsheetId="abc123", range="Sheet1!A:C",
+                 valueInputOption="RAW", body={"values": [["Done", "2026-12-22"]]})
 
 # Slack — post to a channel
 slack = api("slack", token_env="SLACK_TOKEN")
-slack.post_message(channel="#ops", text="Deploy finished")
+slack.postMessage(body={"channel": "#ops", "text": "Deploy finished"})
 
 # Twilio — send an SMS
 twilio = api("twilio", token_env="TWILIO_TOKEN")
-twilio.send_message(to="+15551234567", body="Build failed")
+twilio.sendSms(AccountSid="AC123", body={"To": "+15551234567", "From": "+15550000000", "Body": "Build failed"})
 
 # Stripe — charge a customer
 stripe = api("stripe", token_env="STRIPE_TOKEN")
-stripe.create_charge(amount=2000, currency="usd", customer="cus_123")
+stripe.createCharge(body={"amount": 2000, "currency": "usd", "customer": "cus_123"})
 
 # GitHub — open an issue
 github = api("github", token_env="GITHUB_TOKEN")
-github.create_issue(title="Checkout is down", labels=["bug"])
+github.createIssue(owner="acme", repo="widgets", body={"title": "Checkout is down", "labels": ["bug"]})
 ```
 
 A chain is just calls in sequence — a new row alerts Slack and logs to Airtable:
 
 ```python
-row = sheets.append_row(spreadsheet_id="abc123", values=[input["status"]])
-slack.post_message(channel="#ops", text=f"New row: {row}")
-api("airtable", token_env="AIRTABLE_TOKEN").create_record(
-    base_id="app123", table_id="tbl456", fields={"status": row})
+row = sheets.appendRow(spreadsheetId="abc123", range="Sheet1!A:C",
+                       valueInputOption="RAW", body={"values": [[input["status"]]]})
+slack.postMessage(body={"channel": "#ops", "text": f"New row: {row}"})
+api("airtable", token_env="AIRTABLE_TOKEN").createRecords(
+    baseId="app123", tableIdOrName="Log", body={"records": [{"fields": {"status": input["status"]}}]})
 ```
 
 Hand a whole service to an agent with `.tools`:
