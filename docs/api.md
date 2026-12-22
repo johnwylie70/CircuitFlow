@@ -85,6 +85,7 @@ full signature in the detail pages.
 | `schedule` | function | [circuitflow.nodefns](api-core.md#circuitflownodefns) |
 | `next_run` | function | [circuitflow.nodefns](api-core.md#circuitflownodefns) |
 | `store` | function | [circuitflow.nodefns](api-core.md#circuitflownodefns) |
+| `api` | function | [circuitflow.services](api-runtime.md#circuitflowservices) |
 | `allocation` | module | [circuitflow.allocation](api-runtime.md#circuitflowallocation) |
 | `board` | module | [circuitflow.board](api-runtime.md#circuitflowboard) |
 | `budget` | module | [circuitflow.budget](api-runtime.md#circuitflowbudget) |
@@ -113,6 +114,7 @@ full signature in the detail pages.
 | `guardrails` | module | [circuitflow.guardrails](api-evals.md#circuitflowguardrails) |
 | `voice` | module | [circuitflow.voice](api-models.md#circuitflowvoice) |
 | `skills` | module | [circuitflow.skills](api-core.md#circuitflowskills) |
+| `services` | module | [circuitflow.services](api-runtime.md#circuitflowservices) |
 | `__version__` | str | [circuitflow](#top-level-package) |
 
 ## Configuration and environment

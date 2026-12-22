@@ -692,6 +692,54 @@ def _cmd_graph(args) -> int:
     return 0
 
 
+def _cmd_services(args) -> int:
+    """`circuitflow services …` — the service catalog: list / search / probe / describe.
+
+    Discovery + health for the `api(...)` resolver. `list`/`search` read the
+    catalog index (local dir ∪ cache ∪ bundled — offline-aware, never the CDN);
+    `probe`/`describe` resolve the service and check it.
+    """
+    from . import services as _services
+    cmd = getattr(args, "services_command", None)
+    if cmd in ("list", "search"):
+        query = (getattr(args, "query", "") or "").lower().strip()
+        names = sorted(_services.list_services())
+        if query:
+            names = [n for n in names if query in n.lower()]
+        print(json.dumps(names, indent=2))
+        return 0
+    if cmd == "probe":
+        result = _services.probe(args.name, token_env=getattr(args, "token_env", None),
+                                 allow_private=getattr(args, "allow_private", False))
+        print(json.dumps(result, indent=2))
+        return 0 if result.get("ok") else 1
+    if cmd == "describe":
+        try:
+            manifest = _services.resolve_manifest(args.name)
+        except _services.ApiError as exc:
+            print(json.dumps({"error": str(exc)}))
+            return 1
+        servers = manifest.get("servers") or []
+        base = str((servers[0] or {}).get("url") or "") if servers else ""
+        ops = []
+        for path, item in (manifest.get("paths") or {}).items():
+            if not isinstance(item, dict):
+                continue
+            for method, operation in item.items():
+                if method.lower() not in ("get", "post", "put", "patch", "delete") or not isinstance(operation, dict):
+                    continue
+                ops.append({
+                    "operationId": operation.get("operationId") or "%s %s" % (method, path),
+                    "method": method.upper(),
+                    "path": path,
+                    "summary": operation.get("summary") or "",
+                })
+        print(json.dumps({"service": args.name, "baseUrl": base, "operations": ops}, indent=2))
+        return 0
+    print(json.dumps({"error": "unknown services command: %r" % cmd}))
+    return 2
+
+
 _SCAFFOLD_FLOW = '''"""A first CircuitFlow flow — plain Python, zero dependencies to run it.
 
     python flow.py            # runs the example below
@@ -1213,6 +1261,19 @@ def main(argv: Optional[List[str]] = None) -> int:
     s_list = secrets_sub.add_parser("list", help="list secret names on a machine (values never shown)")
     s_list.add_argument("machine")
 
+    services_parser = sub.add_parser("services", help="the service catalog: list / search / probe / describe")
+    services_sub = services_parser.add_subparsers(dest="services_command", required=True)
+    services_sub.add_parser("list", help="list every service id the catalog can resolve (offline-aware)")
+    sv_search = services_sub.add_parser("search", help="fuzzy-match service ids by name / alias / brand")
+    sv_search.add_argument("query", nargs="?", default="")
+    sv_probe = services_sub.add_parser("probe", help="is a service reachable with these credentials?")
+    sv_probe.add_argument("name")
+    sv_probe.add_argument("--token-env", default=None, help="env var holding the credential")
+    sv_probe.add_argument("--allow-private", action="store_true",
+                          help="permit a private/intranet host (user-defined services)")
+    sv_describe = services_sub.add_parser("describe", help="show a service's operations + auth scheme")
+    sv_describe.add_argument("name")
+
     args = parser.parse_args(argv)
     if getattr(args, "local", None):
         os.environ["CIRCUITFLOW_LOCAL"] = args.local
@@ -1244,6 +1305,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         return _cmd_queue(args)
     if args.command == "bundle":
         return _cmd_bundle(args)
+    if args.command == "services":
+        return _cmd_services(args)
     if args.command in ("login", "logout", "token", "whoami", "machine", "deploy", "factory", "open", "secrets", "usage"):
         return _cmd_cloud(args)
     if args.command == "fleet":

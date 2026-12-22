@@ -44,6 +44,7 @@ PAGES = [
     ("dialects", "dialects.md", "Framework dialects", "Agents and workflows"),
     ("procedures", "procedures.md", "Procedures", "Agents and workflows"),
     ("nodes", "nodes.md", "Node functions", "Agents and workflows"),
+    ("services", "services.md", "Service connectors", "Agents and workflows"),
     ("custom-pipelines", "custom-pipelines.md", "Building your own pipeline", "Agents and workflows"),
     ("models", "models.md", "Models", "Models and knowledge"),
     ("knowledge", "knowledge.md", "Knowledge", "Models and knowledge"),

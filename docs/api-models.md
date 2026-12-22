@@ -2606,11 +2606,11 @@ A decorator's `model=` -> a model: an instance, or a name in the file's CONFIG.
 | Name | Value |
 |---|---|
 | `BASE_URLS` | `{'openai': 'https://api.openai.com/v1', 'openrouter': 'https://openrouter.ai/api/v1', 'groq': 'https://api.groq.com/openai/v1', 'mistral': '…` |
-| `BUILT` | `{'openrouter', 'deepseek', 'gemini', 'llamacpp', 'lmstudio', 'google', 'vllm', 'groq', 'xai', 'mistral', 'anthropic', 'cli', 'fireworks', 'f…` |
-| `CLOUD_PROVIDERS` | `{'mistral', 'openrouter', 'deepseek', 'fireworks', 'xai', 'together', 'google', 'gemini', 'openai', 'groq', 'anthropic'}` |
+| `BUILT` | `{'fake', 'gemini', 'llamacpp', 'openai', 'local', 'deepseek', 'xai', 'fireworks', 'google', 'anthropic', 'cli', 'together', 'lmstudio', 'ope…` |
+| `CLOUD_PROVIDERS` | `{'gemini', 'together', 'openrouter', 'openai', 'groq', 'deepseek', 'xai', 'fireworks', 'google', 'mistral', 'anthropic'}` |
 | `CONVENTIONAL_KEYS` | `{'openai': 'OPENAI_API_KEY', 'anthropic': 'ANTHROPIC_API_KEY', 'google': 'GEMINI_API_KEY', 'gemini': 'GEMINI_API_KEY', 'groq': 'GROQ_API_KEY…` |
 | `DEFAULT_COMMANDS` | `{'claude-code': ['claude', '-p'], 'claude': ['claude', '-p'], 'opencode': ['opencode', 'run', '--format', 'json'], 'codex': ['codex', 'exec'…` |
-| `LOCAL_PROVIDERS` | `{'lmstudio', 'cli', 'ollama', 'vllm', 'llamacpp', 'local'}` |
+| `LOCAL_PROVIDERS` | `{'cli', 'vllm', 'llamacpp', 'lmstudio', 'ollama', 'local'}` |
 
 ---
 
@@ -2625,6 +2625,104 @@ exposes `session()` when it does.
 
 Provider differences stop here. The agent loop, the harness and the factory
 never branch on which model is behind the interface.
+
+### ApiAuthError
+
+**class** — base: ApiError
+
+```python
+class ApiAuthError(message: str, *, service: str = '', operation: str = '')
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `message` | str |  | positional or keyword |
+| `service` | str | '' | keyword only |
+| `operation` | str | '' | keyword only |
+
+The credential is missing, expired or rejected. The message names the env var.
+
+### ApiError
+
+**class** — base: CircuitFlowError
+
+```python
+class ApiError(message: str, *, service: str = '', operation: str = '')
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `message` | str |  | positional or keyword |
+| `service` | str | '' | keyword only |
+| `operation` | str | '' | keyword only |
+
+Base of integration failures. Carries the service + operation that failed.
+
+### ApiNetwork
+
+**class** — base: ApiError
+
+```python
+class ApiNetwork(message: str, *, service: str = '', operation: str = '')
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `message` | str |  | positional or keyword |
+| `service` | str | '' | keyword only |
+| `operation` | str | '' | keyword only |
+
+The endpoint was unreachable / DNS / connection refused after retries.
+
+### ApiNotFound
+
+**class** — base: ApiError
+
+```python
+class ApiNotFound(message: str, *, service: str = '', operation: str = '')
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `message` | str |  | positional or keyword |
+| `service` | str | '' | keyword only |
+| `operation` | str | '' | keyword only |
+
+The operation no longer exists (removed in a new spec version), or the
+resource was not found. Pin an older version or update the call.
+
+### ApiRateLimit
+
+**class** — base: ApiError
+
+```python
+class ApiRateLimit(message: str, *, retry_after: Optional[float] = None, service: str = '', operation: str = '')
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `message` | str |  | positional or keyword |
+| `retry_after` | Optional[float] | None | keyword only |
+| `service` | str | '' | keyword only |
+| `operation` | str | '' | keyword only |
+
+The service asked us to slow down; `retry_after` seconds may be set.
+
+### ApiRemovedOperation
+
+**class** — base: ApiError
+
+```python
+class ApiRemovedOperation(message: str, *, service: str = '', operation: str = '')
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `message` | str |  | positional or keyword |
+| `service` | str | '' | keyword only |
+| `operation` | str | '' | keyword only |
+
+The operation was removed in the resolved spec version. Pin `name@version`.
 
 ### AuthError (circuitflow.models.base, class)
 

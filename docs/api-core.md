@@ -2661,40 +2661,6 @@ state dicts.
 circuitflow[maf]`): importing this module never requires it (not even
 pydantic); building or running a workflow does.
 
-### StationExecutor
-
-**class** — base: Executor
-
-```python
-class StationExecutor(step: Any = None, *, id: Optional[str] = None, loopback: Optional[Union[str, Tuple[str, int]]] = None, terminal: bool = False, project: Any = None, model: Any = None, extra_tools: Optional[Iterable[Any]] = None, key: Optional[str] = None) -> None
-```
-
-| Parameter | Type | Default | Kind |
-|---|---|---|---|
-| `step` | Any | None | positional or keyword |
-| `id` | Optional[str] | None | keyword only |
-| `loopback` | Optional[Union[str, Tuple[str, int]]] | None | keyword only |
-| `terminal` | bool | False | keyword only |
-| `project` | Any | None | keyword only |
-| `model` | Any | None | keyword only |
-| `extra_tools` | Optional[Iterable[Any]] | None | keyword only |
-| `key` | Optional[str] | None | keyword only |
-
-One CircuitFlow station as a MAF executor: run the station,
-merge its result into the lane message, then send or yield by
-`station_should_send`.
-
-#### handle (method)
-
-```python
-def handle(msg: LaneMessage, ctx: WorkflowContext[LaneMessage, LaneMessage]) -> None
-```
-
-| Parameter | Type | Default | Kind |
-|---|---|---|---|
-| `msg` | LaneMessage |  | positional or keyword |
-| `ctx` | WorkflowContext[LaneMessage, LaneMessage] |  | positional or keyword |
-
 ### arun_lane_workflow (circuitflow.maf, coroutine)
 
 ```python
@@ -2937,14 +2903,14 @@ search) is the behaviour; the decorator is the editor's signal.
 
 | Name | Value |
 |---|---|
-| `file` | `<circuitflow.nodefns._File object at 0x106b123c0>` |
-| `files` | `<circuitflow.nodefns._Files object at 0x106b12510>` |
-| `http` | `<circuitflow.nodefns._Http object at 0x106b11160>` |
-| `mcp` | `<circuitflow.nodefns._Mcp object at 0x106b12a50>` |
-| `save` | `<circuitflow.nodefns._Save object at 0x106b12660>` |
-| `ui` | `<circuitflow.nodefns._Ui object at 0x106b127b0>` |
-| `vectorstore` | `<circuitflow.nodefns._Vectorstore object at 0x106b12900>` |
-| `wait` | `<circuitflow.nodefns._Wait object at 0x106b12270>` |
+| `file` | `<circuitflow.nodefns._File object at 0x10865af90>` |
+| `files` | `<circuitflow.nodefns._Files object at 0x10865b230>` |
+| `http` | `<circuitflow.nodefns._Http object at 0x10865ae40>` |
+| `mcp` | `<circuitflow.nodefns._Mcp object at 0x10865b770>` |
+| `save` | `<circuitflow.nodefns._Save object at 0x10865b380>` |
+| `ui` | `<circuitflow.nodefns._Ui object at 0x10865b4d0>` |
+| `vectorstore` | `<circuitflow.nodefns._Vectorstore object at 0x10865b620>` |
+| `wait` | `<circuitflow.nodefns._Wait object at 0x10865aba0>` |
 
 ---
 

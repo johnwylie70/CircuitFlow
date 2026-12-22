@@ -39,7 +39,8 @@ from .adk import build_lane_workflow, run_lane_workflow, station_event
 from .openai_agents import build_lane_agents, run_lane_agents, set_default_model, stash_result, station_agent, station_tool
 from .nodefns import (env, file, files, gather, http, mcp, next_run, save,
                       schedule, store, ui, vectorstore, wait)
-from . import allocation, board, budget, database, evalkit, gate, guardrails, imgops, jobs, knowledge, models, notify, parks, pdf, plugin, queues, report, runstore, sandbox, scheduler, serve, skills, telemetry, stores, tovec, vision, voice, worktrees
+from .services import api
+from . import allocation, board, budget, database, evalkit, gate, guardrails, imgops, jobs, knowledge, models, notify, parks, pdf, plugin, queues, report, runstore, sandbox, scheduler, services, serve, skills, telemetry, stores, tovec, vision, voice, worktrees
 
 __all__ = [
     "flow", "agent", "harness", "factory", "station", "manager", "stations", "merge_station_result",
@@ -54,6 +55,6 @@ __all__ = [
     "build_lane_workflow", "run_lane_workflow", "station_event",
     "build_lane_agents", "run_lane_agents", "set_default_model", "stash_result", "station_agent", "station_tool",
     "http", "gather", "wait", "file", "files", "save", "ui", "vectorstore", "mcp",
-    "env", "schedule", "next_run", "store",
-    "allocation", "board", "budget", "knowledge", "models", "imgops", "database", "notify", "vision", "tovec", "pdf", "serve", "report", "stores", "plugin", "runstore", "parks", "scheduler", "telemetry", "evalkit", "jobs", "queues", "gate", "worktrees", "sandbox", "guardrails", "voice", "skills", "__version__",
+    "env", "schedule", "next_run", "store", "api",
+    "allocation", "board", "budget", "knowledge", "models", "imgops", "database", "notify", "vision", "tovec", "pdf", "serve", "report", "stores", "plugin", "runstore", "parks", "scheduler", "telemetry", "evalkit", "jobs", "queues", "gate", "worktrees", "sandbox", "guardrails", "voice", "skills", "services", "__version__",
 ]

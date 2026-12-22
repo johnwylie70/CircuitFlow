@@ -72,6 +72,7 @@ aside.open ~ #tooclose{display:block}
 <a href="dialects.html">Framework dialects</a>
 <a href="procedures.html">Procedures</a>
 <a href="nodes.html">Node functions</a>
+<a href="services.html">Service connectors</a>
 <a href="custom-pipelines.html">Building your own pipeline</a>
 <h3>Models and knowledge</h3>
 <a href="models.html">Models</a>
@@ -6306,116 +6307,10 @@ station memory behave as in the shortform pipeline.</p>
 (<code>pip install circuitflow[maf]</code>): importing this module never
 requires it (not even pydantic); building or running a workflow
 does.</p>
-<h3 id="stationexecutor">StationExecutor</h3>
-<p><strong>class</strong> — base: Executor</p>
-<div class="sourceCode" id="cb130"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb130-1"><a href="#cb130-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> StationExecutor(step: Any <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, <span class="bu">id</span>: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, loopback: Optional[Union[<span class="bu">str</span>, Tuple[<span class="bu">str</span>, <span class="bu">int</span>]]] <span class="op">=</span> <span class="va">None</span>, terminal: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>, project: Any <span class="op">=</span> <span class="va">None</span>, model: Any <span class="op">=</span> <span class="va">None</span>, extra_tools: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>, key: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
-<table>
-<colgroup>
-<col style="width: 25%" />
-<col style="width: 25%" />
-<col style="width: 25%" />
-<col style="width: 25%" />
-</colgroup>
-<thead>
-<tr>
-<th>Parameter</th>
-<th>Type</th>
-<th>Default</th>
-<th>Kind</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>step</code></td>
-<td>Any</td>
-<td>None</td>
-<td>positional or keyword</td>
-</tr>
-<tr>
-<td><code>id</code></td>
-<td>Optional[str]</td>
-<td>None</td>
-<td>keyword only</td>
-</tr>
-<tr>
-<td><code>loopback</code></td>
-<td>Optional[Union[str, Tuple[str, int]]]</td>
-<td>None</td>
-<td>keyword only</td>
-</tr>
-<tr>
-<td><code>terminal</code></td>
-<td>bool</td>
-<td>False</td>
-<td>keyword only</td>
-</tr>
-<tr>
-<td><code>project</code></td>
-<td>Any</td>
-<td>None</td>
-<td>keyword only</td>
-</tr>
-<tr>
-<td><code>model</code></td>
-<td>Any</td>
-<td>None</td>
-<td>keyword only</td>
-</tr>
-<tr>
-<td><code>extra_tools</code></td>
-<td>Optional[Iterable[Any]]</td>
-<td>None</td>
-<td>keyword only</td>
-</tr>
-<tr>
-<td><code>key</code></td>
-<td>Optional[str]</td>
-<td>None</td>
-<td>keyword only</td>
-</tr>
-</tbody>
-</table>
-<p>One CircuitFlow station as a MAF executor: run the station, merge its
-result into the lane message, then send or yield by
-<code>station_should_send</code>.</p>
-<h4 id="handle-method">handle (method)</h4>
-<div class="sourceCode" id="cb131"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb131-1"><a href="#cb131-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> handle(msg: LaneMessage, ctx: WorkflowContext[LaneMessage, LaneMessage]) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
-<table>
-<colgroup>
-<col style="width: 25%" />
-<col style="width: 25%" />
-<col style="width: 25%" />
-<col style="width: 25%" />
-</colgroup>
-<thead>
-<tr>
-<th>Parameter</th>
-<th>Type</th>
-<th>Default</th>
-<th>Kind</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>msg</code></td>
-<td>LaneMessage</td>
-<td></td>
-<td>positional or keyword</td>
-</tr>
-<tr>
-<td><code>ctx</code></td>
-<td>WorkflowContext[LaneMessage, LaneMessage]</td>
-<td></td>
-<td>positional or keyword</td>
-</tr>
-</tbody>
-</table>
 <h3 id="arun_lane_workflow-circuitflow.maf-coroutine">arun_lane_workflow
 (circuitflow.maf, coroutine)</h3>
-<div class="sourceCode" id="cb132"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb132-1"><a href="#cb132-1" aria-hidden="true" tabindex="-1"></a><span class="cf">async</span> <span class="kw">def</span> arun_lane_workflow(workflow: Any, ticket: Dict[<span class="bu">str</span>, Any], <span class="op">*</span>, on_event: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, stream: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<div class="sourceCode" id="cb130"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb130-1"><a href="#cb130-1" aria-hidden="true" tabindex="-1"></a><span class="cf">async</span> <span class="kw">def</span> arun_lane_workflow(workflow: Any, ticket: Dict[<span class="bu">str</span>, Any], <span class="op">*</span>, on_event: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, stream: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -6462,8 +6357,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb132-1"><a 
 <h3
 id="build_lane_workflow-circuitflow.maf-function">build_lane_workflow
 (circuitflow.maf, function)</h3>
-<div class="sourceCode" id="cb133"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb133-1"><a href="#cb133-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> build_lane_workflow(steps: Iterable[Any], <span class="op">*</span>, loopbacks: Optional[Dict[<span class="bu">str</span>, Union[<span class="bu">str</span>, Tuple[<span class="bu">str</span>, <span class="bu">int</span>]]]] <span class="op">=</span> <span class="va">None</span>, project: Any <span class="op">=</span> <span class="va">None</span>, model: Any <span class="op">=</span> <span class="va">None</span>, extra_tools: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
+<div class="sourceCode" id="cb131"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb131-1"><a href="#cb131-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> build_lane_workflow(steps: Iterable[Any], <span class="op">*</span>, loopbacks: Optional[Dict[<span class="bu">str</span>, Union[<span class="bu">str</span>, Tuple[<span class="bu">str</span>, <span class="bu">int</span>]]]] <span class="op">=</span> <span class="va">None</span>, project: Any <span class="op">=</span> <span class="va">None</span>, model: Any <span class="op">=</span> <span class="va">None</span>, extra_tools: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -6521,8 +6416,8 @@ everything else takes the default edge to the next station. Returns the
 workflow; invoke it via <code>run_lane_workflow</code>.</p>
 <h3 id="run_lane_workflow-circuitflow.maf-function">run_lane_workflow
 (circuitflow.maf, function)</h3>
-<div class="sourceCode" id="cb134"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb134-1"><a href="#cb134-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run_lane_workflow(workflow: Any, ticket: Dict[<span class="bu">str</span>, Any], <span class="op">*</span>, on_event: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, stream: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<div class="sourceCode" id="cb132"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb132-1"><a href="#cb132-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run_lane_workflow(workflow: Any, ticket: Dict[<span class="bu">str</span>, Any], <span class="op">*</span>, on_event: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, stream: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -6577,8 +6472,8 @@ on the board inside a lane); the final message is reconstructed from the
 streamed outputs.</p>
 <h3 id="station_executor-circuitflow.maf-function">station_executor
 (circuitflow.maf, function)</h3>
-<div class="sourceCode" id="cb136"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb136-1"><a href="#cb136-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> station_executor(step: Any <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, <span class="op">**</span>kwargs: Any) <span class="op">-&gt;</span> Any</span></code></pre></div>
+<div class="sourceCode" id="cb134"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb134-1"><a href="#cb134-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> station_executor(step: Any <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, <span class="op">**</span>kwargs: Any) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -6606,8 +6501,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb136-1"><a 
 <p>Build one <code>StationExecutor</code> (the short-form building
 block).</p>
 <h3 id="station_message">station_message</h3>
-<div class="sourceCode" id="cb137"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb137-1"><a href="#cb137-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> station_message(msg: Any, result: Any, station: <span class="bu">str</span>, <span class="op">*</span>, loopback: Optional[Union[<span class="bu">str</span>, Tuple[<span class="bu">str</span>, <span class="bu">int</span>]]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
+<div class="sourceCode" id="cb135"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb135-1"><a href="#cb135-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> station_message(msg: Any, result: Any, station: <span class="bu">str</span>, <span class="op">*</span>, loopback: Optional[Union[<span class="bu">str</span>, Tuple[<span class="bu">str</span>, <span class="bu">int</span>]]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -6658,8 +6553,8 @@ the loop-back attempt on <code>send_back</code>, and returns the next
 <code>station_should_send</code>’s; the routing back itself is the
 switch-case edge’s.</p>
 <h3 id="station_should_send">station_should_send</h3>
-<div class="sourceCode" id="cb138"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb138-1"><a href="#cb138-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> station_should_send(msg: Any, <span class="op">*</span>, loopback: Optional[Union[<span class="bu">str</span>, Tuple[<span class="bu">str</span>, <span class="bu">int</span>]]] <span class="op">=</span> <span class="va">None</span>, terminal: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> <span class="bu">bool</span></span></code></pre></div>
+<div class="sourceCode" id="cb136"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb136-1"><a href="#cb136-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> station_should_send(msg: Any, <span class="op">*</span>, loopback: Optional[Union[<span class="bu">str</span>, Tuple[<span class="bu">str</span>, <span class="bu">int</span>]]] <span class="op">=</span> <span class="va">None</span>, terminal: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> <span class="bu">bool</span></span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -6747,8 +6642,8 @@ failing with a named error when it is absent. Display-only canvas nodes
 (chart, web, 3D, notes…) have no Python execution meaning and
 deliberately have no function here.</p>
 <h3 id="env">env</h3>
-<div class="sourceCode" id="cb140"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb140-1"><a href="#cb140-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> env(name: <span class="bu">str</span>, default: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Optional[<span class="bu">str</span>]</span></code></pre></div>
+<div class="sourceCode" id="cb138"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb138-1"><a href="#cb138-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> env(name: <span class="bu">str</span>, default: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Optional[<span class="bu">str</span>]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -6776,8 +6671,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb140-1"><a 
 <p>An environment variable’s value, or <code>default</code> when
 unset.</p>
 <h3 id="gather">gather</h3>
-<div class="sourceCode" id="cb141"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb141-1"><a href="#cb141-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> gather(<span class="op">*</span>values: Any) <span class="op">-&gt;</span> List[Any]</span></code></pre></div>
+<div class="sourceCode" id="cb139"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb139-1"><a href="#cb139-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> gather(<span class="op">*</span>values: Any) <span class="op">-&gt;</span> List[Any]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -6803,8 +6698,8 @@ not a scheduler. A coroutine reaching here means hand-written code
 expected asyncio semantics; say so instead of silently discarding
 it.</p>
 <h3 id="next_run">next_run</h3>
-<div class="sourceCode" id="cb142"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb142-1"><a href="#cb142-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> next_run(spec_or_fn: Any, after: Optional[_dt.datetime] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> _dt.datetime</span></code></pre></div>
+<div class="sourceCode" id="cb140"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb140-1"><a href="#cb140-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> next_run(spec_or_fn: Any, after: Optional[_dt.datetime] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> _dt.datetime</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -6835,8 +6730,8 @@ now).</p>
 supports the <code>*</code>, list, range and step forms; day-of-month
 and day-of-week both must match (AND semantics), dow 0=Sunday.</p>
 <h3 id="schedule">schedule</h3>
-<div class="sourceCode" id="cb143"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb143-1"><a href="#cb143-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> schedule(fn: Optional[Callable] <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, cron: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, every: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>, daily: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
+<div class="sourceCode" id="cb141"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb141-1"><a href="#cb141-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> schedule(fn: Optional[Callable] <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, cron: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, every: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>, daily: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -6878,8 +6773,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb143-1"><a 
 <code>@schedule(every=60)</code> (seconds), or
 <code>@schedule(daily="09:30")</code>.</p>
 <h3 id="store">store</h3>
-<div class="sourceCode" id="cb144"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb144-1"><a href="#cb144-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> store(fn: Optional[Callable] <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
+<div class="sourceCode" id="cb142"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb142-1"><a href="#cb142-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> store(fn: Optional[Callable] <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -6926,35 +6821,35 @@ behaviour; the decorator is the editor’s signal.</p>
 <tbody>
 <tr>
 <td><code>file</code></td>
-<td><code>&lt;circuitflow.nodefns._File object at 0x106b123c0&gt;</code></td>
+<td><code>&lt;circuitflow.nodefns._File object at 0x10865af90&gt;</code></td>
 </tr>
 <tr>
 <td><code>files</code></td>
-<td><code>&lt;circuitflow.nodefns._Files object at 0x106b12510&gt;</code></td>
+<td><code>&lt;circuitflow.nodefns._Files object at 0x10865b230&gt;</code></td>
 </tr>
 <tr>
 <td><code>http</code></td>
-<td><code>&lt;circuitflow.nodefns._Http object at 0x106b11160&gt;</code></td>
+<td><code>&lt;circuitflow.nodefns._Http object at 0x10865ae40&gt;</code></td>
 </tr>
 <tr>
 <td><code>mcp</code></td>
-<td><code>&lt;circuitflow.nodefns._Mcp object at 0x106b12a50&gt;</code></td>
+<td><code>&lt;circuitflow.nodefns._Mcp object at 0x10865b770&gt;</code></td>
 </tr>
 <tr>
 <td><code>save</code></td>
-<td><code>&lt;circuitflow.nodefns._Save object at 0x106b12660&gt;</code></td>
+<td><code>&lt;circuitflow.nodefns._Save object at 0x10865b380&gt;</code></td>
 </tr>
 <tr>
 <td><code>ui</code></td>
-<td><code>&lt;circuitflow.nodefns._Ui object at 0x106b127b0&gt;</code></td>
+<td><code>&lt;circuitflow.nodefns._Ui object at 0x10865b4d0&gt;</code></td>
 </tr>
 <tr>
 <td><code>vectorstore</code></td>
-<td><code>&lt;circuitflow.nodefns._Vectorstore object at 0x106b12900&gt;</code></td>
+<td><code>&lt;circuitflow.nodefns._Vectorstore object at 0x10865b620&gt;</code></td>
 </tr>
 <tr>
 <td><code>wait</code></td>
-<td><code>&lt;circuitflow.nodefns._Wait object at 0x106b12270&gt;</code></td>
+<td><code>&lt;circuitflow.nodefns._Wait object at 0x10865aba0&gt;</code></td>
 </tr>
 </tbody>
 </table>
@@ -6979,21 +6874,21 @@ plant’s proxy inside a lane), stashes the result in the context, and
 returns it as JSON. The bridge runner reads the result from the context
 — the LLM’s paraphrase never decides the factory’s routing.</li>
 </ul>
-<div class="sourceCode" id="cb145"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb145-1"><a href="#cb145-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.openai_agents <span class="im">import</span> run_lane_agents, station_agent</span>
-<span id="cb145-2"><a href="#cb145-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb145-3"><a href="#cb145-3" aria-hidden="true" tabindex="-1"></a>build_agent <span class="op">=</span> station_agent(<span class="st">&quot;build&quot;</span>)</span>
-<span id="cb145-4"><a href="#cb145-4" aria-hidden="true" tabindex="-1"></a>validate_agent <span class="op">=</span> station_agent(</span>
-<span id="cb145-5"><a href="#cb145-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;validate&quot;</span>,</span>
-<span id="cb145-6"><a href="#cb145-6" aria-hidden="true" tabindex="-1"></a>    instructions<span class="op">=</span><span class="st">&quot;You are the validate station. Call run_validate exactly &quot;</span></span>
-<span id="cb145-7"><a href="#cb145-7" aria-hidden="true" tabindex="-1"></a>                 <span class="st">&quot;once, then reply with only its JSON.&quot;</span>,   <span class="co"># yours to edit</span></span>
-<span id="cb145-8"><a href="#cb145-8" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb145-9"><a href="#cb145-9" aria-hidden="true" tabindex="-1"></a>lane_agents <span class="op">=</span> [build_agent, validate_agent]</span>
-<span id="cb145-10"><a href="#cb145-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb145-11"><a href="#cb145-11" aria-hidden="true" tabindex="-1"></a><span class="at">@factory</span>(board<span class="op">=</span><span class="st">&quot;local&quot;</span>, gate<span class="op">=</span><span class="st">&quot;human&quot;</span>, name<span class="op">=</span><span class="st">&quot;release&quot;</span>)</span>
-<span id="cb145-12"><a href="#cb145-12" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> release_lane(ticket):</span>
-<span id="cb145-13"><a href="#cb145-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> run_lane_agents(lane_agents, ticket,</span>
-<span id="cb145-14"><a href="#cb145-14" aria-hidden="true" tabindex="-1"></a>                           loopbacks<span class="op">=</span>{<span class="st">&quot;validate&quot;</span>: (<span class="st">&quot;build&quot;</span>, <span class="dv">3</span>)})</span></code></pre></div>
+<div class="sourceCode" id="cb143"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb143-1"><a href="#cb143-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.openai_agents <span class="im">import</span> run_lane_agents, station_agent</span>
+<span id="cb143-2"><a href="#cb143-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb143-3"><a href="#cb143-3" aria-hidden="true" tabindex="-1"></a>build_agent <span class="op">=</span> station_agent(<span class="st">&quot;build&quot;</span>)</span>
+<span id="cb143-4"><a href="#cb143-4" aria-hidden="true" tabindex="-1"></a>validate_agent <span class="op">=</span> station_agent(</span>
+<span id="cb143-5"><a href="#cb143-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;validate&quot;</span>,</span>
+<span id="cb143-6"><a href="#cb143-6" aria-hidden="true" tabindex="-1"></a>    instructions<span class="op">=</span><span class="st">&quot;You are the validate station. Call run_validate exactly &quot;</span></span>
+<span id="cb143-7"><a href="#cb143-7" aria-hidden="true" tabindex="-1"></a>                 <span class="st">&quot;once, then reply with only its JSON.&quot;</span>,   <span class="co"># yours to edit</span></span>
+<span id="cb143-8"><a href="#cb143-8" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb143-9"><a href="#cb143-9" aria-hidden="true" tabindex="-1"></a>lane_agents <span class="op">=</span> [build_agent, validate_agent]</span>
+<span id="cb143-10"><a href="#cb143-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb143-11"><a href="#cb143-11" aria-hidden="true" tabindex="-1"></a><span class="at">@factory</span>(board<span class="op">=</span><span class="st">&quot;local&quot;</span>, gate<span class="op">=</span><span class="st">&quot;human&quot;</span>, name<span class="op">=</span><span class="st">&quot;release&quot;</span>)</span>
+<span id="cb143-12"><a href="#cb143-12" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> release_lane(ticket):</span>
+<span id="cb143-13"><a href="#cb143-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> run_lane_agents(lane_agents, ticket,</span>
+<span id="cb143-14"><a href="#cb143-14" aria-hidden="true" tabindex="-1"></a>                           loopbacks<span class="op">=</span>{<span class="st">&quot;validate&quot;</span>: (<span class="st">&quot;build&quot;</span>, <span class="dv">3</span>)})</span></code></pre></div>
 <p>The short form is <code>build_lane_agents([...])</code> — the same
 agents assembled for you. Models: the agents need an SDK model (the SDK
 default — <code>OPENAI_API_KEY</code> — or one you pass as
@@ -7009,8 +6904,8 @@ restored for the plant to triage.</p>
 (<code>pip install circuitflow[openai]</code>): importing this module
 never requires it; building or running agents does.</p>
 <h3 id="arun_lane_agents">arun_lane_agents</h3>
-<div class="sourceCode" id="cb146"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb146-1"><a href="#cb146-1" aria-hidden="true" tabindex="-1"></a><span class="cf">async</span> <span class="kw">def</span> arun_lane_agents(agents: Iterable[Any], ticket: Dict[<span class="bu">str</span>, Any], <span class="op">*</span>, loopbacks: Optional[Dict[<span class="bu">str</span>, Union[<span class="bu">str</span>, Tuple[<span class="bu">str</span>, <span class="bu">int</span>]]]] <span class="op">=</span> <span class="va">None</span>, model: Any <span class="op">=</span> <span class="va">None</span>, on_event: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<div class="sourceCode" id="cb144"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb144-1"><a href="#cb144-1" aria-hidden="true" tabindex="-1"></a><span class="cf">async</span> <span class="kw">def</span> arun_lane_agents(agents: Iterable[Any], ticket: Dict[<span class="bu">str</span>, Any], <span class="op">*</span>, loopbacks: Optional[Dict[<span class="bu">str</span>, Union[<span class="bu">str</span>, Tuple[<span class="bu">str</span>, <span class="bu">int</span>]]]] <span class="op">=</span> <span class="va">None</span>, model: Any <span class="op">=</span> <span class="va">None</span>, on_event: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -7062,8 +6957,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb146-1"><a 
 <p>Await a lane of station agents over one envelope (async caller’s
 form).</p>
 <h3 id="build_lane_agents">build_lane_agents</h3>
-<div class="sourceCode" id="cb147"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb147-1"><a href="#cb147-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> build_lane_agents(steps: Iterable[Any], <span class="op">*</span>, project: Any <span class="op">=</span> <span class="va">None</span>, station_model: Any <span class="op">=</span> <span class="va">None</span>, agent_model: Any <span class="op">=</span> <span class="va">None</span>, extra_tools: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> List[Any]</span></code></pre></div>
+<div class="sourceCode" id="cb145"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb145-1"><a href="#cb145-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> build_lane_agents(steps: Iterable[Any], <span class="op">*</span>, project: Any <span class="op">=</span> <span class="va">None</span>, station_model: Any <span class="op">=</span> <span class="va">None</span>, agent_model: Any <span class="op">=</span> <span class="va">None</span>, extra_tools: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> List[Any]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7110,8 +7005,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb147-1"><a 
 <code>station_agent</code> per step, in order. Sequence them with
 <code>run_lane_agents</code> (the loop-back bounds live there).</p>
 <h3 id="run_lane_agents">run_lane_agents</h3>
-<div class="sourceCode" id="cb148"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb148-1"><a href="#cb148-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run_lane_agents(agents: Iterable[Any], ticket: Dict[<span class="bu">str</span>, Any], <span class="op">*</span>, loopbacks: Optional[Dict[<span class="bu">str</span>, Union[<span class="bu">str</span>, Tuple[<span class="bu">str</span>, <span class="bu">int</span>]]]] <span class="op">=</span> <span class="va">None</span>, model: Any <span class="op">=</span> <span class="va">None</span>, on_event: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<div class="sourceCode" id="cb146"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb146-1"><a href="#cb146-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run_lane_agents(agents: Iterable[Any], ticket: Dict[<span class="bu">str</span>, Any], <span class="op">*</span>, loopbacks: Optional[Dict[<span class="bu">str</span>, Union[<span class="bu">str</span>, Tuple[<span class="bu">str</span>, <span class="bu">int</span>]]]] <span class="op">=</span> <span class="va">None</span>, model: Any <span class="op">=</span> <span class="va">None</span>, on_event: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -7170,8 +7065,8 @@ def release(ticket):
     return run_lane_agents(lane_agents, ticket,
                            loopbacks={&quot;validate&quot;: (&quot;build&quot;, 3)})</code></pre>
 <h3 id="set_default_model">set_default_model</h3>
-<div class="sourceCode" id="cb150"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb150-1"><a href="#cb150-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> set_default_model(model: Any) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb148"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb148-1"><a href="#cb148-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> set_default_model(model: Any) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7195,8 +7090,8 @@ per-call (e.g. a LiteLLM/custom model, or a test fake).
 <code>None</code> clears it (the SDK’s own default resolution
 applies).</p>
 <h3 id="stash_result">stash_result</h3>
-<div class="sourceCode" id="cb151"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb151-1"><a href="#cb151-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> stash_result(ctx: Any, result: Any) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
+<div class="sourceCode" id="cb149"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb149-1"><a href="#cb149-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> stash_result(ctx: Any, result: Any) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7226,8 +7121,8 @@ tool’s JSON text. The editable tool functions in generated longform code
 call this after their station call — one line, so the body stays a
 readable station call the user can customize around.</p>
 <h3 id="station_agent">station_agent</h3>
-<div class="sourceCode" id="cb152"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb152-1"><a href="#cb152-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> station_agent(step: Any, <span class="op">*</span>, key: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, instructions: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, agent_model: Any <span class="op">=</span> <span class="va">None</span>, project: Any <span class="op">=</span> <span class="va">None</span>, station_model: Any <span class="op">=</span> <span class="va">None</span>, extra_tools: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
+<div class="sourceCode" id="cb150"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb150-1"><a href="#cb150-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> station_agent(step: Any, <span class="op">*</span>, key: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, instructions: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, agent_model: Any <span class="op">=</span> <span class="va">None</span>, project: Any <span class="op">=</span> <span class="va">None</span>, station_model: Any <span class="op">=</span> <span class="va">None</span>, extra_tools: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7289,8 +7184,8 @@ the JSON. <code>agent_model</code> is the SDK model for the agent loop
 default); <code>station_model</code> is the CircuitFlow model the
 station runs on.</p>
 <h3 id="station_tool">station_tool</h3>
-<div class="sourceCode" id="cb153"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb153-1"><a href="#cb153-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> station_tool(step: Any, <span class="op">*</span>, project: Any <span class="op">=</span> <span class="va">None</span>, model: Any <span class="op">=</span> <span class="va">None</span>, extra_tools: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>, key: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
+<div class="sourceCode" id="cb151"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb151-1"><a href="#cb151-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> station_tool(step: Any, <span class="op">*</span>, project: Any <span class="op">=</span> <span class="va">None</span>, model: Any <span class="op">=</span> <span class="va">None</span>, extra_tools: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>, key: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7356,8 +7251,8 @@ JSON Schema when the procedure has one (the canvas’s Parameters Schema
 maps onto this).</p>
 <h3 id="procspec">ProcSpec</h3>
 <p><strong>dataclass</strong></p>
-<div class="sourceCode" id="cb155"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb155-1"><a href="#cb155-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ProcSpec(name: <span class="bu">str</span>, description: <span class="bu">str</span>, parameters: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb153"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb153-1"><a href="#cb153-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ProcSpec(name: <span class="bu">str</span>, description: <span class="bu">str</span>, parameters: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7385,8 +7280,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb155-1"><a 
 </tbody>
 </table>
 <h3 id="discover">discover</h3>
-<div class="sourceCode" id="cb156"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb156-1"><a href="#cb156-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> discover(module_globals: Mapping[<span class="bu">str</span>, Any]) <span class="op">-&gt;</span> List[Tool]</span></code></pre></div>
+<div class="sourceCode" id="cb154"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb154-1"><a href="#cb154-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> discover(module_globals: Mapping[<span class="bu">str</span>, Any]) <span class="op">-&gt;</span> List[Tool]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7408,8 +7303,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb156-1"><a 
 <p>Every <span class="citation" data-cites="proc">@proc</span> defined
 in the agent’s module, as <code>proc_&lt;name&gt;</code> tools.</p>
 <h3 id="proc">proc</h3>
-<div class="sourceCode" id="cb157"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb157-1"><a href="#cb157-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> proc(fn: Optional[F] <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, description: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, parameters: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
+<div class="sourceCode" id="cb155"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb155-1"><a href="#cb155-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> proc(fn: Optional[F] <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, description: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, parameters: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7455,8 +7350,8 @@ data-cites="agent">@agent</span> because procedures and tools need the
 same reader, and neither should import the other’s decorator to get
 it.</p>
 <h3 id="is_union">is_union</h3>
-<div class="sourceCode" id="cb158"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb158-1"><a href="#cb158-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> is_union(origin: Any) <span class="op">-&gt;</span> <span class="bu">bool</span></span></code></pre></div>
+<div class="sourceCode" id="cb156"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb156-1"><a href="#cb156-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> is_union(origin: Any) <span class="op">-&gt;</span> <span class="bu">bool</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7476,8 +7371,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb158-1"><a 
 </tbody>
 </table>
 <h3 id="json_type">json_type</h3>
-<div class="sourceCode" id="cb159"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb159-1"><a href="#cb159-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> json_type(annotation: Any) <span class="op">-&gt;</span> Optional[<span class="bu">str</span>]</span></code></pre></div>
+<div class="sourceCode" id="cb157"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb157-1"><a href="#cb157-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> json_type(annotation: Any) <span class="op">-&gt;</span> Optional[<span class="bu">str</span>]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7497,8 +7392,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb159-1"><a 
 </tbody>
 </table>
 <h3 id="param_docs">param_docs</h3>
-<div class="sourceCode" id="cb160"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb160-1"><a href="#cb160-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> param_docs(fn: Callable[..., Any]) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, <span class="bu">str</span>]</span></code></pre></div>
+<div class="sourceCode" id="cb158"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb158-1"><a href="#cb158-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> param_docs(fn: Callable[..., Any]) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, <span class="bu">str</span>]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7520,8 +7415,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb160-1"><a 
 <p><code>name: what it is</code> lines from the docstring (Google/Sphinx
 tolerant).</p>
 <h3 id="parameters_of">parameters_of</h3>
-<div class="sourceCode" id="cb161"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb161-1"><a href="#cb161-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> parameters_of(fn: Callable[..., Any]) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<div class="sourceCode" id="cb159"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb159-1"><a href="#cb159-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> parameters_of(fn: Callable[..., Any]) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7543,8 +7438,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb161-1"><a 
 <p>Just the parameters object, for callers that build the rest
 themselves.</p>
 <h3 id="tool_schema">tool_schema</h3>
-<div class="sourceCode" id="cb162"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb162-1"><a href="#cb162-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> tool_schema(fn: Callable[..., Any]) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<div class="sourceCode" id="cb160"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb160-1"><a href="#cb160-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> tool_schema(fn: Callable[..., Any]) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7582,8 +7477,8 @@ falls back to its first heading as the name and its first paragraph as
 the description.</p>
 <h3 id="skill">Skill</h3>
 <p><strong>dataclass</strong></p>
-<div class="sourceCode" id="cb164"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb164-1"><a href="#cb164-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Skill(name: <span class="bu">str</span>, description: <span class="bu">str</span>, body: <span class="bu">str</span>, path: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb162"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb162-1"><a href="#cb162-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Skill(name: <span class="bu">str</span>, description: <span class="bu">str</span>, body: <span class="bu">str</span>, path: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7616,8 +7511,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb164-1"><a 
 </tbody>
 </table>
 <h3 id="load_skills">load_skills</h3>
-<div class="sourceCode" id="cb165"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb165-1"><a href="#cb165-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> load_skills(<span class="op">*</span>paths: Union[<span class="bu">str</span>, Path]) <span class="op">-&gt;</span> List[Skill]</span></code></pre></div>
+<div class="sourceCode" id="cb163"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb163-1"><a href="#cb163-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> load_skills(<span class="op">*</span>paths: Union[<span class="bu">str</span>, Path]) <span class="op">-&gt;</span> List[Skill]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7638,8 +7533,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb165-1"><a 
 </table>
 <p>Load skills from files or folders (each folder’s SKILL.md).</p>
 <h3 id="render_skills">render_skills</h3>
-<div class="sourceCode" id="cb166"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb166-1"><a href="#cb166-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> render_skills(skills: Sequence[Skill]) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
+<div class="sourceCode" id="cb164"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb164-1"><a href="#cb164-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> render_skills(skills: Sequence[Skill]) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7679,8 +7574,8 @@ code: code around a session goes in the optional
 <h3 id="station-circuitflow.stations-class">Station
 (circuitflow.stations, class)</h3>
 <p><strong>class</strong></p>
-<div class="sourceCode" id="cb168"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb168-1"><a href="#cb168-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Station(fn: Optional[Callable[..., Any]] <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, role: <span class="bu">str</span>, name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, model: Any <span class="op">=</span> <span class="st">&#39;default&#39;</span>, brief_file: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, tools: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>, exits: Optional[Iterable[<span class="bu">str</span>]] <span class="op">=</span> <span class="va">None</span>, project: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;.&#39;</span>, before: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Dict[<span class="bu">str</span>, Any]]] <span class="op">=</span> <span class="va">None</span>, after: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Dict[<span class="bu">str</span>, Any]]] <span class="op">=</span> <span class="va">None</span>, max_steps: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>, max_duration: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb166"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb166-1"><a href="#cb166-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Station(fn: Optional[Callable[..., Any]] <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, role: <span class="bu">str</span>, name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, model: Any <span class="op">=</span> <span class="st">&#39;default&#39;</span>, brief_file: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, tools: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>, exits: Optional[Iterable[<span class="bu">str</span>]] <span class="op">=</span> <span class="va">None</span>, project: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;.&#39;</span>, before: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Dict[<span class="bu">str</span>, Any]]] <span class="op">=</span> <span class="va">None</span>, after: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Dict[<span class="bu">str</span>, Any]]] <span class="op">=</span> <span class="va">None</span>, max_steps: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>, max_duration: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -7780,8 +7675,8 @@ function’s docstring, the role’s exits and tools. The result is the
 harness dict: the exit payload plus <code>exit</code>,
 <code>steps</code>, <code>usage</code> and <code>trace</code>.</p>
 <h4 id="call-method-1"><strong>call</strong> (method)</h4>
-<div class="sourceCode" id="cb169"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb169-1"><a href="#cb169-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> <span class="fu">__call__</span>(work: Dict[<span class="bu">str</span>, Any], <span class="op">*</span>, project: Optional[Any] <span class="op">=</span> <span class="va">None</span>, brief_root: Optional[Any] <span class="op">=</span> <span class="va">None</span>, model: Any <span class="op">=</span> <span class="va">None</span>, max_steps: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>, max_duration: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>, extra_tools: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<div class="sourceCode" id="cb167"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb167-1"><a href="#cb167-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> <span class="fu">__call__</span>(work: Dict[<span class="bu">str</span>, Any], <span class="op">*</span>, project: Optional[Any] <span class="op">=</span> <span class="va">None</span>, brief_root: Optional[Any] <span class="op">=</span> <span class="va">None</span>, model: Any <span class="op">=</span> <span class="va">None</span>, max_steps: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>, max_duration: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>, extra_tools: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7838,11 +7733,11 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb169-1"><a 
 </table>
 <p>Call self as a function.</p>
 <h4 id="spec-method">spec (method)</h4>
-<div class="sourceCode" id="cb170"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb170-1"><a href="#cb170-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> spec() <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<div class="sourceCode" id="cb168"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb168-1"><a href="#cb168-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> spec() <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <h3 id="make_station">make_station</h3>
-<div class="sourceCode" id="cb171"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb171-1"><a href="#cb171-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> make_station(role: <span class="bu">str</span>, <span class="op">*</span>, <span class="op">**</span>overrides: Any) <span class="op">-&gt;</span> Station</span></code></pre></div>
+<div class="sourceCode" id="cb169"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb169-1"><a href="#cb169-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> make_station(role: <span class="bu">str</span>, <span class="op">*</span>, <span class="op">**</span>overrides: Any) <span class="op">-&gt;</span> Station</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7870,8 +7765,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb171-1"><a 
 <p>The default station for a role (what a role name in a pipeline
 means).</p>
 <h3 id="move_to_lane_station">move_to_lane_station</h3>
-<div class="sourceCode" id="cb172"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb172-1"><a href="#cb172-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> move_to_lane_station(to_list: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>) <span class="op">-&gt;</span> Callable[[Dict[<span class="bu">str</span>, Any]], Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<div class="sourceCode" id="cb170"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb170-1"><a href="#cb170-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> move_to_lane_station(to_list: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>) <span class="op">-&gt;</span> Callable[[Dict[<span class="bu">str</span>, Any]], Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7897,8 +7792,8 @@ plant hears <code>exit: "route"</code>, moves the ticket onto
 canvas’s Route-to-lane node compiles to this; the audit trail carries
 the hop row the plant appends.</p>
 <h3 id="resolve_station">resolve_station</h3>
-<div class="sourceCode" id="cb173"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb173-1"><a href="#cb173-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> resolve_station(item: Any) <span class="op">-&gt;</span> Callable[..., Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<div class="sourceCode" id="cb171"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb171-1"><a href="#cb171-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> resolve_station(item: Any) <span class="op">-&gt;</span> Callable[..., Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -7924,8 +7819,8 @@ station whose work is the function — the factory’s tests and escape
 hatches rely on this).</p>
 <h3 id="station-circuitflow.stations-function">station
 (circuitflow.stations, function)</h3>
-<div class="sourceCode" id="cb174"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb174-1"><a href="#cb174-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> station(_fn: Optional[Callable[..., Any]] <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, role: <span class="bu">str</span>, name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, model: Any <span class="op">=</span> <span class="st">&#39;default&#39;</span>, brief_file: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, tools: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>, exits: Optional[Iterable[<span class="bu">str</span>]] <span class="op">=</span> <span class="va">None</span>, project: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;.&#39;</span>, before: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Dict[<span class="bu">str</span>, Any]]] <span class="op">=</span> <span class="va">None</span>, after: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Dict[<span class="bu">str</span>, Any]]] <span class="op">=</span> <span class="va">None</span>, max_steps: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>, max_duration: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
+<div class="sourceCode" id="cb172"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb172-1"><a href="#cb172-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> station(_fn: Optional[Callable[..., Any]] <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, role: <span class="bu">str</span>, name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, model: Any <span class="op">=</span> <span class="st">&#39;default&#39;</span>, brief_file: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, tools: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>, exits: Optional[Iterable[<span class="bu">str</span>]] <span class="op">=</span> <span class="va">None</span>, project: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;.&#39;</span>, before: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Dict[<span class="bu">str</span>, Any]]] <span class="op">=</span> <span class="va">None</span>, after: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Dict[<span class="bu">str</span>, Any]]] <span class="op">=</span> <span class="va">None</span>, max_steps: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>, max_duration: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -8020,8 +7915,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb174-1"><a 
 function name is the station’s name; its docstring is the extra
 instructions.</p>
 <h3 id="station_key">station_key</h3>
-<div class="sourceCode" id="cb175"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb175-1"><a href="#cb175-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> station_key(item: Any, resolved: Callable[..., Any]) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
+<div class="sourceCode" id="cb173"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb173-1"><a href="#cb173-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> station_key(item: Any, resolved: Callable[..., Any]) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -8088,29 +7983,29 @@ envelope in the invocation state, merges the result (lib-owned
 conditions (<code>station_proceeds</code> /
 <code>station_looped_back</code>) route on it.</li>
 </ul>
-<div class="sourceCode" id="cb176"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb176-1"><a href="#cb176-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> strands.multiagent.graph <span class="im">import</span> GraphBuilder</span>
-<span id="cb176-2"><a href="#cb176-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb176-3"><a href="#cb176-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> stations</span>
-<span id="cb176-4"><a href="#cb176-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.strands <span class="im">import</span> StationExecutor, run_lane_workflow, station_looped_back, station_proceeds</span>
-<span id="cb176-5"><a href="#cb176-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb176-6"><a href="#cb176-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb176-7"><a href="#cb176-7" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ValidateNode(StationExecutor):</span>
-<span id="cb176-8"><a href="#cb176-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>):</span>
-<span id="cb176-9"><a href="#cb176-9" aria-hidden="true" tabindex="-1"></a>        <span class="bu">super</span>().<span class="fu">__init__</span>(<span class="st">&quot;validate&quot;</span>, loopback<span class="op">=</span>(<span class="st">&quot;build&quot;</span>, <span class="dv">3</span>))</span>
-<span id="cb176-10"><a href="#cb176-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb176-11"><a href="#cb176-11" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> run_station(<span class="va">self</span>, work):</span>
-<span id="cb176-12"><a href="#cb176-12" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> stations.validate(work)  <span class="co"># yours to customize</span></span>
-<span id="cb176-13"><a href="#cb176-13" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb176-14"><a href="#cb176-14" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb176-15"><a href="#cb176-15" aria-hidden="true" tabindex="-1"></a>builder <span class="op">=</span> GraphBuilder()</span>
-<span id="cb176-16"><a href="#cb176-16" aria-hidden="true" tabindex="-1"></a>builder.add_node(StationExecutor(<span class="st">&quot;build&quot;</span>), node_id<span class="op">=</span><span class="st">&quot;build&quot;</span>)</span>
-<span id="cb176-17"><a href="#cb176-17" aria-hidden="true" tabindex="-1"></a>builder.add_node(ValidateNode(), node_id<span class="op">=</span><span class="st">&quot;validate&quot;</span>)</span>
-<span id="cb176-18"><a href="#cb176-18" aria-hidden="true" tabindex="-1"></a>builder.set_entry_point(<span class="st">&quot;build&quot;</span>)</span>
-<span id="cb176-19"><a href="#cb176-19" aria-hidden="true" tabindex="-1"></a>builder.add_edge(<span class="st">&quot;build&quot;</span>, <span class="st">&quot;validate&quot;</span>, condition<span class="op">=</span>station_proceeds(<span class="st">&quot;build&quot;</span>))</span>
-<span id="cb176-20"><a href="#cb176-20" aria-hidden="true" tabindex="-1"></a>builder.add_edge(<span class="st">&quot;validate&quot;</span>, <span class="st">&quot;build&quot;</span>, condition<span class="op">=</span>station_looped_back(<span class="st">&quot;validate&quot;</span>, <span class="st">&quot;build&quot;</span>, <span class="dv">3</span>))</span>
-<span id="cb176-21"><a href="#cb176-21" aria-hidden="true" tabindex="-1"></a>builder.add_edge(<span class="st">&quot;validate&quot;</span>, <span class="st">&quot;review&quot;</span>, condition<span class="op">=</span>station_proceeds(<span class="st">&quot;validate&quot;</span>, has_loopback<span class="op">=</span><span class="va">True</span>))</span>
-<span id="cb176-22"><a href="#cb176-22" aria-hidden="true" tabindex="-1"></a>lane_graph <span class="op">=</span> builder.build()  <span class="co"># (with a review node added likewise)</span></span></code></pre></div>
+<div class="sourceCode" id="cb174"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb174-1"><a href="#cb174-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> strands.multiagent.graph <span class="im">import</span> GraphBuilder</span>
+<span id="cb174-2"><a href="#cb174-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb174-3"><a href="#cb174-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> stations</span>
+<span id="cb174-4"><a href="#cb174-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.strands <span class="im">import</span> StationExecutor, run_lane_workflow, station_looped_back, station_proceeds</span>
+<span id="cb174-5"><a href="#cb174-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb174-6"><a href="#cb174-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb174-7"><a href="#cb174-7" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ValidateNode(StationExecutor):</span>
+<span id="cb174-8"><a href="#cb174-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>):</span>
+<span id="cb174-9"><a href="#cb174-9" aria-hidden="true" tabindex="-1"></a>        <span class="bu">super</span>().<span class="fu">__init__</span>(<span class="st">&quot;validate&quot;</span>, loopback<span class="op">=</span>(<span class="st">&quot;build&quot;</span>, <span class="dv">3</span>))</span>
+<span id="cb174-10"><a href="#cb174-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb174-11"><a href="#cb174-11" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> run_station(<span class="va">self</span>, work):</span>
+<span id="cb174-12"><a href="#cb174-12" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> stations.validate(work)  <span class="co"># yours to customize</span></span>
+<span id="cb174-13"><a href="#cb174-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb174-14"><a href="#cb174-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb174-15"><a href="#cb174-15" aria-hidden="true" tabindex="-1"></a>builder <span class="op">=</span> GraphBuilder()</span>
+<span id="cb174-16"><a href="#cb174-16" aria-hidden="true" tabindex="-1"></a>builder.add_node(StationExecutor(<span class="st">&quot;build&quot;</span>), node_id<span class="op">=</span><span class="st">&quot;build&quot;</span>)</span>
+<span id="cb174-17"><a href="#cb174-17" aria-hidden="true" tabindex="-1"></a>builder.add_node(ValidateNode(), node_id<span class="op">=</span><span class="st">&quot;validate&quot;</span>)</span>
+<span id="cb174-18"><a href="#cb174-18" aria-hidden="true" tabindex="-1"></a>builder.set_entry_point(<span class="st">&quot;build&quot;</span>)</span>
+<span id="cb174-19"><a href="#cb174-19" aria-hidden="true" tabindex="-1"></a>builder.add_edge(<span class="st">&quot;build&quot;</span>, <span class="st">&quot;validate&quot;</span>, condition<span class="op">=</span>station_proceeds(<span class="st">&quot;build&quot;</span>))</span>
+<span id="cb174-20"><a href="#cb174-20" aria-hidden="true" tabindex="-1"></a>builder.add_edge(<span class="st">&quot;validate&quot;</span>, <span class="st">&quot;build&quot;</span>, condition<span class="op">=</span>station_looped_back(<span class="st">&quot;validate&quot;</span>, <span class="st">&quot;build&quot;</span>, <span class="dv">3</span>))</span>
+<span id="cb174-21"><a href="#cb174-21" aria-hidden="true" tabindex="-1"></a>builder.add_edge(<span class="st">&quot;validate&quot;</span>, <span class="st">&quot;review&quot;</span>, condition<span class="op">=</span>station_proceeds(<span class="st">&quot;validate&quot;</span>, has_loopback<span class="op">=</span><span class="va">True</span>))</span>
+<span id="cb174-22"><a href="#cb174-22" aria-hidden="true" tabindex="-1"></a>lane_graph <span class="op">=</span> builder.build()  <span class="co"># (with a review node added likewise)</span></span></code></pre></div>
 <p>The short form is
 <code>build_lane_workflow([...], loopbacks={...})</code> — the same
 graph assembled for you. Either way the graph drops into a factory lane
@@ -8132,8 +8027,8 @@ never requires it; building or running a graph does.</p>
 <h3
 id="apply_station_result-circuitflow.strands-function">apply_station_result
 (circuitflow.strands, function)</h3>
-<div class="sourceCode" id="cb177"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb177-1"><a href="#cb177-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> apply_station_result(state: Dict[<span class="bu">str</span>, Any], result: Any, station: <span class="bu">str</span>, <span class="op">*</span>, loopback: Optional[Union[<span class="bu">str</span>, Tuple[<span class="bu">str</span>, <span class="bu">int</span>]]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
+<div class="sourceCode" id="cb175"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb175-1"><a href="#cb175-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> apply_station_result(state: Dict[<span class="bu">str</span>, Any], result: Any, station: <span class="bu">str</span>, <span class="op">*</span>, loopback: Optional[Union[<span class="bu">str</span>, Tuple[<span class="bu">str</span>, <span class="bu">int</span>]]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -8214,8 +8109,8 @@ dialects.</p>
 <h3
 id="arun_lane_workflow-circuitflow.strands-coroutine">arun_lane_workflow
 (circuitflow.strands, coroutine)</h3>
-<div class="sourceCode" id="cb178"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb178-1"><a href="#cb178-1" aria-hidden="true" tabindex="-1"></a><span class="cf">async</span> <span class="kw">def</span> arun_lane_workflow(graph: Any, ticket: Dict[<span class="bu">str</span>, Any], <span class="op">*</span>, on_event: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<div class="sourceCode" id="cb176"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb176-1"><a href="#cb176-1" aria-hidden="true" tabindex="-1"></a><span class="cf">async</span> <span class="kw">def</span> arun_lane_workflow(graph: Any, ticket: Dict[<span class="bu">str</span>, Any], <span class="op">*</span>, on_event: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -8281,8 +8176,8 @@ form).</p>
 <h3
 id="build_lane_workflow-circuitflow.strands-function">build_lane_workflow
 (circuitflow.strands, function)</h3>
-<div class="sourceCode" id="cb179"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb179-1"><a href="#cb179-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> build_lane_workflow(steps: Iterable[Any], <span class="op">*</span>, loopbacks: Optional[Dict[<span class="bu">str</span>, Union[<span class="bu">str</span>, Tuple[<span class="bu">str</span>, <span class="bu">int</span>]]]] <span class="op">=</span> <span class="va">None</span>, name: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;lane&#39;</span>, project: Any <span class="op">=</span> <span class="va">None</span>, model: Any <span class="op">=</span> <span class="va">None</span>, extra_tools: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
+<div class="sourceCode" id="cb177"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb177-1"><a href="#cb177-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> build_lane_workflow(steps: Iterable[Any], <span class="op">*</span>, loopbacks: Optional[Dict[<span class="bu">str</span>, Union[<span class="bu">str</span>, Tuple[<span class="bu">str</span>, <span class="bu">int</span>]]]] <span class="op">=</span> <span class="va">None</span>, name: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;lane&#39;</span>, project: Any <span class="op">=</span> <span class="va">None</span>, model: Any <span class="op">=</span> <span class="va">None</span>, extra_tools: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -8370,8 +8265,8 @@ runs. Returns the graph; invoke it via
 <code>run_lane_workflow</code>.</p>
 <h3 id="route_for_exit-circuitflow.strands-function">route_for_exit
 (circuitflow.strands, function)</h3>
-<div class="sourceCode" id="cb180"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb180-1"><a href="#cb180-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> route_for_exit(exit_name: <span class="bu">str</span>, <span class="op">*</span>, loopback_target: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, within_bound: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>, next_name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
+<div class="sourceCode" id="cb178"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb178-1"><a href="#cb178-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> route_for_exit(exit_name: <span class="bu">str</span>, <span class="op">*</span>, loopback_target: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, within_bound: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>, next_name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -8413,8 +8308,8 @@ bridge shares: within-bound <code>send_back</code> names the loop-back
 target, exhaustion and give_up/error end the walk, anything else names
 the next station (END when none).</p>
 <h3 id="routed_to">routed_to</h3>
-<div class="sourceCode" id="cb181"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb181-1"><a href="#cb181-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> routed_to(label: <span class="bu">str</span>, <span class="op">*</span>, key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;route&#39;</span>) <span class="op">-&gt;</span> Callable[..., <span class="bu">bool</span>]</span></code></pre></div>
+<div class="sourceCode" id="cb179"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb179-1"><a href="#cb179-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> routed_to(label: <span class="bu">str</span>, <span class="op">*</span>, key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;route&#39;</span>) <span class="op">-&gt;</span> Callable[..., <span class="bu">bool</span>]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -8447,8 +8342,8 @@ station_proceeds/station_looped_back.</p>
 <h3
 id="run_lane_workflow-circuitflow.strands-function">run_lane_workflow
 (circuitflow.strands, function)</h3>
-<div class="sourceCode" id="cb182"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb182-1"><a href="#cb182-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run_lane_workflow(graph: Any, ticket: Dict[<span class="bu">str</span>, Any], <span class="op">*</span>, on_event: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<div class="sourceCode" id="cb180"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb180-1"><a href="#cb180-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run_lane_workflow(graph: Any, ticket: Dict[<span class="bu">str</span>, Any], <span class="op">*</span>, on_event: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -8517,8 +8412,8 @@ def release(ticket):
     return run_lane_workflow(lane_graph, ticket)</code></pre>
 <h3 id="station_executor-circuitflow.strands-function">station_executor
 (circuitflow.strands, function)</h3>
-<div class="sourceCode" id="cb184"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb184-1"><a href="#cb184-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> station_executor(step: Any, <span class="op">*</span>, project: Any <span class="op">=</span> <span class="va">None</span>, model: Any <span class="op">=</span> <span class="va">None</span>, loopback: Optional[Union[<span class="bu">str</span>, Tuple[<span class="bu">str</span>, <span class="bu">int</span>]]] <span class="op">=</span> <span class="va">None</span>, extra_tools: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
+<div class="sourceCode" id="cb182"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb182-1"><a href="#cb182-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> station_executor(step: Any, <span class="op">*</span>, project: Any <span class="op">=</span> <span class="va">None</span>, model: Any <span class="op">=</span> <span class="va">None</span>, loopback: Optional[Union[<span class="bu">str</span>, Tuple[<span class="bu">str</span>, <span class="bu">int</span>]]] <span class="op">=</span> <span class="va">None</span>, extra_tools: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -8593,8 +8488,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb184-1"><a 
 </table>
 <p>Adapt one CircuitFlow step into a Strands graph node executor.</p>
 <h3 id="station_looped_back">station_looped_back</h3>
-<div class="sourceCode" id="cb185"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb185-1"><a href="#cb185-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> station_looped_back(station: <span class="bu">str</span>, target: <span class="bu">str</span>, retries: <span class="bu">int</span> <span class="op">=</span> <span class="dv">3</span>, <span class="op">*</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>) <span class="op">-&gt;</span> Callable[..., <span class="bu">bool</span>]</span></code></pre></div>
+<div class="sourceCode" id="cb183"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb183-1"><a href="#cb183-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> station_looped_back(station: <span class="bu">str</span>, target: <span class="bu">str</span>, retries: <span class="bu">int</span> <span class="op">=</span> <span class="dv">3</span>, <span class="op">*</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>) <span class="op">-&gt;</span> Callable[..., <span class="bu">bool</span>]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -8641,8 +8536,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb185-1"><a 
 the attempt count for <code>&lt;station&gt;-&gt;&lt;target&gt;</code> is
 within bound.</p>
 <h3 id="station_proceeds">station_proceeds</h3>
-<div class="sourceCode" id="cb186"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb186-1"><a href="#cb186-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> station_proceeds(station: <span class="bu">str</span>, <span class="op">*</span>, has_loopback: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>) <span class="op">-&gt;</span> Callable[..., <span class="bu">bool</span>]</span></code></pre></div>
+<div class="sourceCode" id="cb184"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb184-1"><a href="#cb184-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> station_proceeds(station: <span class="bu">str</span>, <span class="op">*</span>, has_loopback: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>) <span class="op">-&gt;</span> Callable[..., <span class="bu">bool</span>]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -8703,8 +8598,8 @@ function is optional when it is already listed in
 <h3 id="tool-circuitflow.tools-class">Tool (circuitflow.tools,
 class)</h3>
 <p><strong>dataclass</strong></p>
-<div class="sourceCode" id="cb187"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb187-1"><a href="#cb187-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Tool(fn: Callable[..., Any], name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, description: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, parameters: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb185"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb185-1"><a href="#cb185-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Tool(fn: Callable[..., Any], name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, description: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, parameters: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -8739,8 +8634,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb187-1"><a 
 <p>A callable with an explicit name, description and JSON Schema.</p>
 <h4 id="tool_name-property">tool_name <code>property</code></h4>
 <h3 id="as_tool">as_tool</h3>
-<div class="sourceCode" id="cb188"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb188-1"><a href="#cb188-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> as_tool(item: Any) <span class="op">-&gt;</span> Tool</span></code></pre></div>
+<div class="sourceCode" id="cb186"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb186-1"><a href="#cb186-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> as_tool(item: Any) <span class="op">-&gt;</span> Tool</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -8761,8 +8656,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb188-1"><a 
 </table>
 <p>Normalise a function, a Tool, or a toolset object into Tools.</p>
 <h3 id="as_tools">as_tools</h3>
-<div class="sourceCode" id="cb189"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb189-1"><a href="#cb189-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> as_tools(items: Optional[Sequence[Any]]) <span class="op">-&gt;</span> List[Tool]</span></code></pre></div>
+<div class="sourceCode" id="cb187"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb187-1"><a href="#cb187-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> as_tools(items: Optional[Sequence[Any]]) <span class="op">-&gt;</span> List[Tool]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -8784,8 +8679,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb189-1"><a 
 <p>Flatten functions, Tool specs and toolset objects into a list of
 Tools.</p>
 <h3 id="define_tool">define_tool</h3>
-<div class="sourceCode" id="cb190"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb190-1"><a href="#cb190-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> define_tool(fn: Callable[..., Any], <span class="op">*</span>, name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, description: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, parameters: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Tool</span></code></pre></div>
+<div class="sourceCode" id="cb188"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb188-1"><a href="#cb188-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> define_tool(fn: Callable[..., Any], <span class="op">*</span>, name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, description: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, parameters: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Tool</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -8824,8 +8719,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb190-1"><a 
 </table>
 <h3 id="tool-circuitflow.tools-function">tool (circuitflow.tools,
 function)</h3>
-<div class="sourceCode" id="cb191"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb191-1"><a href="#cb191-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> tool(fn: Optional[F] <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, description: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
+<div class="sourceCode" id="cb189"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb189-1"><a href="#cb189-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> tool(fn: Optional[F] <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, description: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -8874,8 +8769,8 @@ printed: a harness is headless, and whatever calls it decides how to
 show the trace.</p>
 <h3 id="harness-circuitflow.harness.api-function">harness
 (circuitflow.harness.api, function)</h3>
-<div class="sourceCode" id="cb193"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb193-1"><a href="#cb193-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> harness(_fn: Optional[F] <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, model: Any <span class="op">=</span> <span class="st">&#39;default&#39;</span>, brief: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, brief_file: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, context: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, tools: Iterable[Any] <span class="op">=</span> (<span class="st">&#39;files&#39;</span>, <span class="st">&#39;shell&#39;</span>), knowledge: Optional[Sequence[Any]] <span class="op">=</span> <span class="va">None</span>, procs: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>, project: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;.&#39;</span>, exits: Optional[Sequence[<span class="bu">str</span>]] <span class="op">=</span> <span class="va">None</span>, max_steps: <span class="bu">int</span> <span class="op">=</span> <span class="dv">20</span>, duration: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>, max_nudges: <span class="bu">int</span> <span class="op">=</span> <span class="dv">2</span>, context_share: <span class="bu">float</span> <span class="op">=</span> <span class="fl">0.55</span>, sandbox: Any <span class="op">=</span> <span class="va">None</span>, tool_guards: Any <span class="op">=</span> <span class="va">None</span>, skills: Any <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
+<div class="sourceCode" id="cb191"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb191-1"><a href="#cb191-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> harness(_fn: Optional[F] <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, model: Any <span class="op">=</span> <span class="st">&#39;default&#39;</span>, brief: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, brief_file: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, context: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, tools: Iterable[Any] <span class="op">=</span> (<span class="st">&#39;files&#39;</span>, <span class="st">&#39;shell&#39;</span>), knowledge: Optional[Sequence[Any]] <span class="op">=</span> <span class="va">None</span>, procs: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>, project: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;.&#39;</span>, exits: Optional[Sequence[<span class="bu">str</span>]] <span class="op">=</span> <span class="va">None</span>, max_steps: <span class="bu">int</span> <span class="op">=</span> <span class="dv">20</span>, duration: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>, max_nudges: <span class="bu">int</span> <span class="op">=</span> <span class="dv">2</span>, context_share: <span class="bu">float</span> <span class="op">=</span> <span class="fl">0.55</span>, sandbox: Any <span class="op">=</span> <span class="va">None</span>, tool_guards: Any <span class="op">=</span> <span class="va">None</span>, skills: Any <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -9007,15 +8902,15 @@ validating the answer is non-empty.</p>
 <h3 id="missingexit-circuitflow.harness.session-class">MissingExit
 (circuitflow.harness.session, class)</h3>
 <p><strong>class</strong> — base: CircuitFlowError</p>
-<div class="sourceCode" id="cb194"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb194-1"><a href="#cb194-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> MissingExit</span></code></pre></div>
+<div class="sourceCode" id="cb192"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb192-1"><a href="#cb192-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> MissingExit</span></code></pre></div>
 <p>A session that must end by calling an operation answered in prose
 instead.</p>
 <h3 id="session-circuitflow.harness.session-class">Session
 (circuitflow.harness.session, class)</h3>
 <p><strong>class</strong></p>
-<div class="sourceCode" id="cb195"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb195-1"><a href="#cb195-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Session(model: Model, brief: <span class="bu">str</span>, context: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, tools: Optional[Mapping[<span class="bu">str</span>, Callable[..., Any]]] <span class="op">=</span> <span class="va">None</span>, extra_tools: Optional[Sequence[Tool]] <span class="op">=</span> <span class="va">None</span>, knowledge: Optional[Sequence[knowledge_api.Knowledge]] <span class="op">=</span> <span class="va">None</span>, workspace: Optional[Workspace] <span class="op">=</span> <span class="va">None</span>, exits: Optional[Sequence[ExitDefinition]] <span class="op">=</span> <span class="va">None</span>, max_steps: <span class="bu">int</span> <span class="op">=</span> <span class="dv">20</span>, max_nudges: <span class="bu">int</span> <span class="op">=</span> <span class="dv">2</span>, context_share: <span class="bu">float</span> <span class="op">=</span> <span class="fl">0.55</span>, sleep: Callable[[<span class="bu">float</span>], <span class="va">None</span>] <span class="op">=</span> <span class="op">&lt;</span>built<span class="op">-</span><span class="kw">in</span> function sleep<span class="op">&gt;</span>, duration: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>, clock: Callable[[], <span class="bu">float</span>] <span class="op">=</span> <span class="op">&lt;</span>built<span class="op">-</span><span class="kw">in</span> function monotonic<span class="op">&gt;</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb193"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb193-1"><a href="#cb193-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Session(model: Model, brief: <span class="bu">str</span>, context: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, tools: Optional[Mapping[<span class="bu">str</span>, Callable[..., Any]]] <span class="op">=</span> <span class="va">None</span>, extra_tools: Optional[Sequence[Tool]] <span class="op">=</span> <span class="va">None</span>, knowledge: Optional[Sequence[knowledge_api.Knowledge]] <span class="op">=</span> <span class="va">None</span>, workspace: Optional[Workspace] <span class="op">=</span> <span class="va">None</span>, exits: Optional[Sequence[ExitDefinition]] <span class="op">=</span> <span class="va">None</span>, max_steps: <span class="bu">int</span> <span class="op">=</span> <span class="dv">20</span>, max_nudges: <span class="bu">int</span> <span class="op">=</span> <span class="dv">2</span>, context_share: <span class="bu">float</span> <span class="op">=</span> <span class="fl">0.55</span>, sleep: Callable[[<span class="bu">float</span>], <span class="va">None</span>] <span class="op">=</span> <span class="op">&lt;</span>built<span class="op">-</span><span class="kw">in</span> function sleep<span class="op">&gt;</span>, duration: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>, clock: Callable[[], <span class="bu">float</span>] <span class="op">=</span> <span class="op">&lt;</span>built<span class="op">-</span><span class="kw">in</span> function monotonic<span class="op">&gt;</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -9121,8 +9016,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb195-1"><a 
 <p>A single run of a harness: one brief, one piece of work, one
 exit.</p>
 <h4 id="run-method-2">run (method)</h4>
-<div class="sourceCode" id="cb196"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb196-1"><a href="#cb196-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run(material: Any) <span class="op">-&gt;</span> SessionResult</span></code></pre></div>
+<div class="sourceCode" id="cb194"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb194-1"><a href="#cb194-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run(material: Any) <span class="op">-&gt;</span> SessionResult</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -9142,8 +9037,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb196-1"><a 
 </tbody>
 </table>
 <h4 id="compact-method-1">compact (method)</h4>
-<div class="sourceCode" id="cb197"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb197-1"><a href="#cb197-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> compact(force: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> <span class="bu">bool</span></span></code></pre></div>
+<div class="sourceCode" id="cb195"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb195-1"><a href="#cb195-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> compact(force: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> <span class="bu">bool</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -9167,8 +9062,8 @@ it did.</p>
 <h3 id="sessionresult-circuitflow.harness.session-class">SessionResult
 (circuitflow.harness.session, class)</h3>
 <p><strong>dataclass</strong></p>
-<div class="sourceCode" id="cb198"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb198-1"><a href="#cb198-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> SessionResult(exit: Exit, messages: List[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>, trace: List[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>, steps: <span class="bu">int</span> <span class="op">=</span> <span class="dv">0</span>, usage: Usage <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>, compacted: <span class="bu">int</span> <span class="op">=</span> <span class="dv">0</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb196"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb196-1"><a href="#cb196-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> SessionResult(exit: Exit, messages: List[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>, trace: List[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>, steps: <span class="bu">int</span> <span class="op">=</span> <span class="dv">0</span>, usage: Usage <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>, compacted: <span class="bu">int</span> <span class="op">=</span> <span class="dv">0</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 33%" />
@@ -9217,19 +9112,19 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb198-1"><a 
 </table>
 <p>What one finished session produced.</p>
 <h4 id="as_dict-method-1">as_dict (method)</h4>
-<div class="sourceCode" id="cb199"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb199-1"><a href="#cb199-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> as_dict() <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<div class="sourceCode" id="cb197"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb197-1"><a href="#cb197-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> as_dict() <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <p>A flow-friendly shape: the payload, plus what ended it and its
 trace.</p>
 <h3 id="sessiontimeout">SessionTimeout</h3>
 <p><strong>class</strong> — base: CircuitFlowError</p>
-<div class="sourceCode" id="cb200"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb200-1"><a href="#cb200-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> SessionTimeout</span></code></pre></div>
+<div class="sourceCode" id="cb198"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb198-1"><a href="#cb198-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> SessionTimeout</span></code></pre></div>
 <p>A session ran past its wall-clock cap (the factory’s max
 duration).</p>
 <h3 id="material_text">material_text</h3>
-<div class="sourceCode" id="cb201"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb201-1"><a href="#cb201-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> material_text(args: Sequence[Any], kwargs: Mapping[<span class="bu">str</span>, Any]) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
+<div class="sourceCode" id="cb199"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb199-1"><a href="#cb199-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> material_text(args: Sequence[Any], kwargs: Mapping[<span class="bu">str</span>, Any]) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
 <table>
 <thead>
 <tr>

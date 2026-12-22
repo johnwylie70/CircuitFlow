@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Service connectors — CircuitFlow docs</title>
+<link rel="icon" href="assets/logo-white.png">
+<style>
+*{box-sizing:border-box} html,body{height:100%}
+html{background:#0c0c0e;overscroll-behavior-y:none}
+body{margin:0;font-family:system-ui,sans-serif;background:#0c0c0e;color:#d4d4d8;overscroll-behavior-y:none}
+aside{width:264px;border-right:1px solid #27272a;background:#101012;position:fixed;left:0;top:0;bottom:0;overflow-y:auto;padding:1rem .75rem;z-index:10}
+.brand{display:flex;align-items:center;gap:6px;margin:.25rem .5rem 1rem;text-decoration:none}
+.brand img{border-radius:4px}
+.wordmark{font-weight:700;font-size:18px;line-height:28px;background:linear-gradient(90deg,#06b6d4,#c084fc);-webkit-background-clip:text;background-clip:text;color:transparent}
+nav h3{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#71717a;margin:1rem .5rem .35rem}
+nav a{display:block;padding:.35rem .5rem;border-radius:6px;color:#a1a1aa;text-decoration:none;font-size:13px}
+nav a:hover{background:#27272a;color:#e4e4e7}
+nav a.on{background:rgba(144,170,228,.15);color:#90AAE4;font-weight:500}
+main{margin-left:264px;padding:2rem 2.5rem;max-width:1164px}
+main h1{font-size:1.7rem;color:#f4f4f5} main h2{color:#f4f4f5;border-bottom:1px solid #27272a;padding-bottom:.35rem;margin-top:2.2rem}
+main h3{color:#e4e4e7} main a{color:#90AAE4} main p,main li{line-height:1.65;color:#c8c8cc}
+main code{background:#27272a;border-radius:4px;padding:.1rem .35rem;font-size:.86em;color:#e4e4e7}
+main pre{background:#141416;border:1px solid #27272a;border-radius:8px;padding:1rem;overflow-x:auto}
+main pre code{background:none;padding:0;color:#e6edf3}
+.sourceCode .kw,.sourceCode .cf,.sourceCode .im{color:#ff7b72;font-weight:600}
+.sourceCode .st{color:#a5d6ff}
+.sourceCode .co{color:#8b949e;font-style:italic}
+.sourceCode .dv,.sourceCode .op,.sourceCode .on{color:#79c0ff}
+.sourceCode .at,.sourceCode .bu{color:#ffa657}
+.sourceCode .fu{color:#d2a8ff}
+.sourceCode .va{color:#e6edf3}
+.sourceCode .cn{color:#ffa657}
+.sourceCode .er{color:#ff7b72}
+main table{border-collapse:collapse;width:100%;margin:1rem 0}
+main th,main td{border:1px solid #27272a;padding:.45rem .7rem;text-align:left;font-size:.92em}
+main th{background:#18181b;color:#f4f4f5}
+main img{max-width:100%;border-radius:8px;border:1px solid #27272a}
+main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;color:#a1a1aa}
+#tocbar{display:none}
+#tocbtn{display:none;width:2.75rem;height:2.75rem;border-radius:9999px;border:0;background:#2563eb;color:#fff;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.5);font-size:1.2rem}
+#tooclose{display:none;position:fixed;top:.5rem;right:.75rem;z-index:30;border:0;background:none;color:#a1a1aa;font-size:1.25rem;cursor:pointer;padding:.5rem}
+#tocbackdrop{display:none;position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.5);backdrop-filter:blur(4px)}
+aside.open ~ #tocbackdrop{display:block}
+aside.open ~ #tooclose{display:block}
+@media (max-width:760px){aside{width:20rem;transform:translateX(-100%);transition:transform .2s ease}aside.open{transform:translateX(0);box-shadow:0 0 40px rgba(0,0,0,.6)}main{margin-left:0;padding:1.25rem}#tocbar{display:block;padding:0.5rem 0.75rem 0}#tocbtn{display:inline-flex}}
+</style>
+</head>
+<body>
+<aside>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<nav>
+<a href="index.html">Docs home</a>
+<h3>Getting started</h3>
+<a href="tutorial.html">Tutorial: getting started</a>
+<a href="examples.html">Examples</a>
+<a href="agent-lifecycle.html">Taking an agent to production</a>
+<h3>Software factory</h3>
+<a href="factory.html">Factory</a>
+<a href="board.html">The board</a>
+<a href="journey.html">The ticket's journey</a>
+<a href="recipes.html">Recipes</a>
+<a href="issues.html">Jira and GitHub issues</a>
+<a href="fleet-design.html">Fleet design & SDLC</a>
+<a href="fleet.html">Fleet Manager</a>
+<h3>Agents and workflows</h3>
+<a href="agents.html">Agents</a>
+<a href="harness.html">Harness</a>
+<a href="voice.html">Voice</a>
+<a href="flows.html">Flows</a>
+<a href="worktrees.html">Worktrees</a>
+<a href="dialects.html">Framework dialects</a>
+<a href="procedures.html">Procedures</a>
+<a href="nodes.html">Node functions</a>
+<a href="services.html" class="on" aria-current="page">Service connectors</a>
+<a href="custom-pipelines.html">Building your own pipeline</a>
+<h3>Models and knowledge</h3>
+<a href="models.html">Models</a>
+<a href="knowledge.html">Knowledge</a>
+<h3>Evaluation and observability</h3>
+<a href="evaluating-agents.html">Evaluating your agent</a>
+<a href="judges.html">Judges</a>
+<a href="evals.html">Evals</a>
+<a href="checking-agent-safety.html">Checking your agent is safe</a>
+<a href="safety-evals.html">Safety Evals</a>
+<a href="monitoring-agents.html">Monitoring your first agent</a>
+<a href="observability.html">Observability</a>
+<a href="integrations.html">Integrations</a>
+<h3>In production</h3>
+<a href="enterprise.html">In production</a>
+<a href="runs.html">Durable runs</a>
+<a href="scheduling.html">Schedules & jobs</a>
+<a href="queues.html">Queues & workers</a>
+<a href="gates.html">Gates</a>
+<a href="budget.html">Budgets</a>
+<a href="serving.html">Serving APIs & workers</a>
+<a href="deploy.html">Deploying</a>
+<a href="logging.html">Logging</a>
+<a href="debugging.html">Debugging</a>
+<h3>Safety and governance</h3>
+<a href="guardrails.html">Guardrails</a>
+<a href="safety.html">Safety and governance</a>
+<a href="sandbox.html">Sandboxing</a>
+<h3>Reference</h3>
+<a href="api.html">API Reference</a>
+<a href="api-core.html">Core API</a>
+<a href="api-models.html">Models API</a>
+<a href="api-evals.html">Evals API</a>
+<a href="api-runtime.html">Runtime API</a>
+<a href="cli.html">CLI reference</a>
+<a href="migration.html">Coming from other frameworks</a>
+<a href="terminology.html">Terminology</a>
+</nav>
+</aside>
+<div id="tocbar"><button id="tocbtn" aria-label="Table of contents" onclick="document.querySelector('aside').classList.toggle('open')">&#9776;</button></div>
+<main>
+<h1 id="service-connectors">Service Connectors</h1>
+<p>CircuitFlow ships with <strong>hundreds of services already defined —
+out of the box.</strong> Google Sheets, Slack, GitHub, Stripe, Twilio,
+Notion, HubSpot, Airtable, Shopify and more: each is one
+<code>api()</code> call away, from a catalogue that grows by pull
+request. No connectors to install, no per-service code to write.</p>
+<h2 id="one-line-per-service">One line per service</h2>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> api</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Google Sheets — append a row</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>sheets <span class="op">=</span> api(<span class="st">&quot;google-sheets&quot;</span>, token_env<span class="op">=</span><span class="st">&quot;GOOGLE_TOKEN&quot;</span>)</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>sheets.append_row(spreadsheet_id<span class="op">=</span><span class="st">&quot;abc123&quot;</span>, values<span class="op">=</span>[[<span class="st">&quot;Done&quot;</span>, <span class="st">&quot;2026-12-22&quot;</span>]])</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Slack — post to a channel</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>slack <span class="op">=</span> api(<span class="st">&quot;slack&quot;</span>, token_env<span class="op">=</span><span class="st">&quot;SLACK_TOKEN&quot;</span>)</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>slack.post_message(channel<span class="op">=</span><span class="st">&quot;#ops&quot;</span>, text<span class="op">=</span><span class="st">&quot;Deploy finished&quot;</span>)</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="co"># Twilio — send an SMS</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>twilio <span class="op">=</span> api(<span class="st">&quot;twilio&quot;</span>, token_env<span class="op">=</span><span class="st">&quot;TWILIO_TOKEN&quot;</span>)</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>twilio.send_message(to<span class="op">=</span><span class="st">&quot;+15551234567&quot;</span>, body<span class="op">=</span><span class="st">&quot;Build failed&quot;</span>)</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="co"># Stripe — charge a customer</span></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>stripe <span class="op">=</span> api(<span class="st">&quot;stripe&quot;</span>, token_env<span class="op">=</span><span class="st">&quot;STRIPE_TOKEN&quot;</span>)</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>stripe.create_charge(amount<span class="op">=</span><span class="dv">2000</span>, currency<span class="op">=</span><span class="st">&quot;usd&quot;</span>, customer<span class="op">=</span><span class="st">&quot;cus_123&quot;</span>)</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a><span class="co"># GitHub — open an issue</span></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>github <span class="op">=</span> api(<span class="st">&quot;github&quot;</span>, token_env<span class="op">=</span><span class="st">&quot;GITHUB_TOKEN&quot;</span>)</span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>github.create_issue(title<span class="op">=</span><span class="st">&quot;Checkout is down&quot;</span>, labels<span class="op">=</span>[<span class="st">&quot;bug&quot;</span>])</span></code></pre></div>
+<p>A chain is just calls in sequence — a new row alerts Slack and logs
+to Airtable:</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>row <span class="op">=</span> sheets.append_row(spreadsheet_id<span class="op">=</span><span class="st">&quot;abc123&quot;</span>, values<span class="op">=</span>[<span class="bu">input</span>[<span class="st">&quot;status&quot;</span>]])</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>slack.post_message(channel<span class="op">=</span><span class="st">&quot;#ops&quot;</span>, text<span class="op">=</span><span class="ss">f&quot;New row: </span><span class="sc">{</span>row<span class="sc">}</span><span class="ss">&quot;</span>)</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>api(<span class="st">&quot;airtable&quot;</span>, token_env<span class="op">=</span><span class="st">&quot;AIRTABLE_TOKEN&quot;</span>).create_record(</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    base_id<span class="op">=</span><span class="st">&quot;app123&quot;</span>, table_id<span class="op">=</span><span class="st">&quot;tbl456&quot;</span>, fields<span class="op">=</span>{<span class="st">&quot;status&quot;</span>: row})</span></code></pre></div>
+<p>Hand a whole service to an agent with <code>.tools</code>:</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="at">@agent</span>(model<span class="op">=</span><span class="st">&quot;fast&quot;</span>, tools<span class="op">=</span>github.tools)</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> triage(issue: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    <span class="co">&#39;Triage a GitHub issue: reply with the next step.&#39;</span></span></code></pre></div>
+<p>The call runs once at module load; the operations are attribute
+access — no per-call lookup, no network until you call one.</p>
+<h2 id="the-catalogue">The catalogue</h2>
+<p>Connectors live in a public catalogue repo: one folder per service
+holding a compact spec, an icon, and its auth scheme. <strong>Adding a
+service is a 15-minute PR</strong> — a spec file, an icon slug, and
+metadata; CI parses, lints and smoke-tests it and stamps it <em>last
+verified</em>. No per-service code is ever written: the spec is data,
+and <code>api()</code> generates the call from it.</p>
+<p>The same catalogue feeds Circuitry Studio’s integrations gallery, so
+a connector defined once works in both the visual editor and the Python
+library.</p>
+<h2 id="credentials-stay-in-the-environment">Credentials stay in the
+environment</h2>
+<p><code>token_env</code> names the environment variable holding the
+credential. The catalogue never carries secrets — the file names the
+variable, the environment supplies the value. A service whose host is
+private is rejected by default (an SSRF guard); your own intranet API
+opts in with <code>allow_private=True</code>.</p>
+<h2 id="when-a-call-fails">When a call fails</h2>
+<p>Plugin calls raise <strong>typed errors</strong>, not error dicts —
+<code>ApiAuthError</code>, <code>ApiRateLimit</code> (with
+<code>retry_after</code>), <code>ApiNotFound</code>,
+<code>ApiNetwork</code>. At an agent’s tool seam these become error text
+the model sees, so it can retry or explain.
+<code>preflight(["github", "stripe"])</code> probes every service before
+a run and reports green/red, so a dead credential surfaces before work
+begins.</p>
+<h2 id="see-also">See also</h2>
+<ul>
+<li><a href="integrations.html">Integrations</a> — the enterprise systems
+you operate</li>
+<li><a href="nodes.html">Node functions</a> — the built-in families behind
+canvas nodes</li>
+<li><a href="api-runtime.html#circuitflowservices">API reference</a> —
+<code>api</code>, <code>probe</code>, <code>preflight</code> and the
+<code>ApiError</code> hierarchy</li>
+</ul>
+
+</main>
+<button id="tooclose" aria-label="Close table of contents" onclick="document.querySelector('aside').classList.remove('open')">&#10005;</button>
+<div id="tocbackdrop" onclick="document.querySelector('aside').classList.remove('open')"></div>
+<script>document.querySelectorAll('aside a').forEach(function(a){a.addEventListener('click',function(){document.querySelector('aside').classList.remove('open')})});</script>
+</body>
+</html>

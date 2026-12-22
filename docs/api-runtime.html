@@ -72,6 +72,7 @@ aside.open ~ #tooclose{display:block}
 <a href="dialects.html">Framework dialects</a>
 <a href="procedures.html">Procedures</a>
 <a href="nodes.html">Node functions</a>
+<a href="services.html">Service connectors</a>
 <a href="custom-pipelines.html">Building your own pipeline</a>
 <h3>Models and knowledge</h3>
 <a href="models.html">Models</a>
@@ -7489,7 +7490,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb294-1"><a 
 claim → viewer (least privilege).</p>
 <h3 id="verify_token">verify_token</h3>
 <div class="sourceCode" id="cb295"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb295-1"><a href="#cb295-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> verify_token(token: <span class="bu">str</span>, <span class="op">*</span>, issuer: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, audience: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, jwks: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, jwks_url: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, fetch: Callable[[<span class="bu">str</span>], Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="op">&lt;</span>function fetch_jwks at <span class="bn">0x106e58ca0</span><span class="op">&gt;</span>, now: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+class="sourceCode python"><code class="sourceCode python"><span id="cb295-1"><a href="#cb295-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> verify_token(token: <span class="bu">str</span>, <span class="op">*</span>, issuer: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, audience: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, jwks: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, jwks_url: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, fetch: Callable[[<span class="bu">str</span>], Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="op">&lt;</span>function fetch_jwks at <span class="bn">0x1088d5f80</span><span class="op">&gt;</span>, now: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -7539,7 +7540,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb295-1"><a 
 <tr>
 <td><code>fetch</code></td>
 <td>Callable[[str], Dict[str, Any]]</td>
-<td>&lt;function fetch_jwks at 0x106e58ca0&gt;</td>
+<td>&lt;function fetch_jwks at 0x1088d5f80&gt;</td>
 <td>keyword only</td>
 </tr>
 <tr>
@@ -12081,6 +12082,443 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb439-1"><a 
 <p>One flow function as one webhook endpoint (the single-route
 form).</p>
 <hr />
+<h2 id="circuitflow.services">circuitflow.services</h2>
+<p><code>api(...)</code> — the service catalog resolver: a service id
+becomes a Plugin.</p>
+<p>The catalog is an open, GitHub-hosted set of compact OpenAPI
+manifests (one per service, e.g. <code>google-sheets</code>,
+<code>slack</code>, <code>twilio</code>).
+<code>api("google-sheets")</code> resolves that id to a manifest and
+returns the same <code>Plugin</code> <code>load_plugin</code> builds —
+operations callable by attribute, <code>Plugin.tools</code> for an
+agent.</p>
+<p>Resolution is OFFLINE-FIRST and once per process (never per
+call):</p>
+<pre><code>CIRCUITFLOW_SERVICES_DIR  → a local catalog checkout (dev / tests / air-gap)
+on-disk cache             → ~/.circuitflow/services/&lt;name&gt;@&lt;hash&gt;.json
+bundled defaults           → the package&#39;s own top-N services
+CDN                        → the catalog repo (hash-pinned, immutable)</code></pre>
+<p>Manifests are CONTENT-ADDRESSED: the cache key is the manifest hash,
+so a pinned <code>name@version</code> never silently changes — a bump is
+a new hash. <code>api()</code> is called once at module load and returns
+a Plugin; operation calls are attribute access on it (O(1), no network,
+no lookup).</p>
+<p>Failures RAISE typed errors (ApiError subclasses) rather than
+returning canvas-style dicts — a plugin call is a function call, and its
+failures should look like one. The agent tool seam already converts any
+raise into error text for the model, so these need no special handling
+there.</p>
+<p>Stdlib only (urllib + json + hashlib): no extra, works
+air-gapped.</p>
+<h3 id="apiautherror">ApiAuthError</h3>
+<p><strong>class</strong> — base: ApiError</p>
+<div class="sourceCode" id="cb441"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb441-1"><a href="#cb441-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ApiAuthError(message: <span class="bu">str</span>, <span class="op">*</span>, service: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, operation: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>)</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>message</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>service</code></td>
+<td>str</td>
+<td>’’</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>operation</code></td>
+<td>str</td>
+<td>’’</td>
+<td>keyword only</td>
+</tr>
+</tbody>
+</table>
+<p>The credential is missing, expired or rejected. The message names the
+env var.</p>
+<h3 id="apierror">ApiError</h3>
+<p><strong>class</strong> — base: CircuitFlowError</p>
+<div class="sourceCode" id="cb442"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb442-1"><a href="#cb442-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ApiError(message: <span class="bu">str</span>, <span class="op">*</span>, service: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, operation: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>)</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>message</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>service</code></td>
+<td>str</td>
+<td>’’</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>operation</code></td>
+<td>str</td>
+<td>’’</td>
+<td>keyword only</td>
+</tr>
+</tbody>
+</table>
+<p>Base of integration failures. Carries the service + operation that
+failed.</p>
+<h3 id="apinetwork">ApiNetwork</h3>
+<p><strong>class</strong> — base: ApiError</p>
+<div class="sourceCode" id="cb443"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb443-1"><a href="#cb443-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ApiNetwork(message: <span class="bu">str</span>, <span class="op">*</span>, service: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, operation: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>)</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>message</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>service</code></td>
+<td>str</td>
+<td>’’</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>operation</code></td>
+<td>str</td>
+<td>’’</td>
+<td>keyword only</td>
+</tr>
+</tbody>
+</table>
+<p>The endpoint was unreachable / DNS / connection refused after
+retries.</p>
+<h3 id="apinotfound">ApiNotFound</h3>
+<p><strong>class</strong> — base: ApiError</p>
+<div class="sourceCode" id="cb444"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb444-1"><a href="#cb444-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ApiNotFound(message: <span class="bu">str</span>, <span class="op">*</span>, service: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, operation: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>)</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>message</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>service</code></td>
+<td>str</td>
+<td>’’</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>operation</code></td>
+<td>str</td>
+<td>’’</td>
+<td>keyword only</td>
+</tr>
+</tbody>
+</table>
+<p>The operation no longer exists (removed in a new spec version), or
+the resource was not found. Pin an older version or update the call.</p>
+<h3 id="apiratelimit">ApiRateLimit</h3>
+<p><strong>class</strong> — base: ApiError</p>
+<div class="sourceCode" id="cb445"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb445-1"><a href="#cb445-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ApiRateLimit(message: <span class="bu">str</span>, <span class="op">*</span>, retry_after: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>, service: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, operation: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>)</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>message</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>retry_after</code></td>
+<td>Optional[float]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>service</code></td>
+<td>str</td>
+<td>’’</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>operation</code></td>
+<td>str</td>
+<td>’’</td>
+<td>keyword only</td>
+</tr>
+</tbody>
+</table>
+<p>The service asked us to slow down; <code>retry_after</code> seconds
+may be set.</p>
+<h3 id="apiremovedoperation">ApiRemovedOperation</h3>
+<p><strong>class</strong> — base: ApiError</p>
+<div class="sourceCode" id="cb446"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb446-1"><a href="#cb446-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ApiRemovedOperation(message: <span class="bu">str</span>, <span class="op">*</span>, service: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, operation: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>)</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>message</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>service</code></td>
+<td>str</td>
+<td>’’</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>operation</code></td>
+<td>str</td>
+<td>’’</td>
+<td>keyword only</td>
+</tr>
+</tbody>
+</table>
+<p>The operation was removed in the resolved spec version. Pin
+<code>name@version</code>.</p>
+<h3 id="api">api</h3>
+<div class="sourceCode" id="cb447"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb447-1"><a href="#cb447-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> api(name: <span class="bu">str</span>, <span class="op">*</span>, token_env: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, headers: Optional[Mapping[<span class="bu">str</span>, <span class="bu">str</span>]] <span class="op">=</span> <span class="va">None</span>, allow_private: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> Plugin</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>token_env</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>headers</code></td>
+<td>Optional[Mapping[str, str]]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>allow_private</code></td>
+<td>bool</td>
+<td>False</td>
+<td>keyword only</td>
+</tr>
+</tbody>
+</table>
+<p>Resolve a service id to a Plugin (operations callable by
+attribute).</p>
+<p><code>token_env</code> names the env var whose value rides as the
+Bearer token (the catalog never carries credentials — the environment
+does). <code>allow_private</code> permits a user-defined service on an
+intranet host (private IPs blocked by default for catalog entries;
+explicit opt-in for your own APIs).</p>
+<h3 id="list_services">list_services</h3>
+<div class="sourceCode" id="cb448"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb448-1"><a href="#cb448-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> list_services() <span class="op">-&gt;</span> List[<span class="bu">str</span>]</span></code></pre></div>
+<p>Every service id resolvable right now: local dir ∪ cache ∪
+bundled.</p>
+<p>Offline-aware — never reaches the network. Powers
+<code>circuitflow services</code> and the catalog search.</p>
+<h3 id="preflight">preflight</h3>
+<div class="sourceCode" id="cb449"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb449-1"><a href="#cb449-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> preflight(names: List[<span class="bu">str</span>], <span class="op">*</span>, token_env: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, allow_private: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>names</code></td>
+<td>List[str]</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>token_env</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>allow_private</code></td>
+<td>bool</td>
+<td>False</td>
+<td>keyword only</td>
+</tr>
+</tbody>
+</table>
+<p>Probe every service a flow uses before the run — the 2am-failure
+fix.</p>
+<p>Returns {name: probe-result}. Run it at the top of a flow so a dead
+credential or removed operation is reported before work begins, not
+after.</p>
+<h3 id="probe">probe</h3>
+<div class="sourceCode" id="cb450"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb450-1"><a href="#cb450-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> probe(name: <span class="bu">str</span>, <span class="op">*</span>, token_env: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, allow_private: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>token_env</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>allow_private</code></td>
+<td>bool</td>
+<td>False</td>
+<td>keyword only</td>
+</tr>
+</tbody>
+</table>
+<p>Is the service reachable with these credentials? A cheap, typed
+check.</p>
+<p>Returns {“ok”: bool, “service”: str, “error”: str|None}. A probe
+REPORTS failures — it never raises: an unresolvable service, a dead
+endpoint and a bad credential all come back as ok=False with the reason,
+so a preflight over many services completes and reports the whole
+picture at once.</p>
+<h3 id="resolve_manifest">resolve_manifest</h3>
+<div class="sourceCode" id="cb451"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb451-1"><a href="#cb451-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> resolve_manifest(name: <span class="bu">str</span>, <span class="op">*</span>, pin: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>pin</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+</tbody>
+</table>
+<p>Resolve a service id to its compact OpenAPI manifest,
+offline-first.</p>
+<p>Ladder: local dir → on-disk cache → bundled → CDN (skipped when
+offline). The result is memoized per (name, pin) for the process.</p>
+<h3 id="constants-circuitflow.services">Constants
+(circuitflow.services)</h3>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SERVICES_CDN_ENV</code></td>
+<td><code>'CIRCUITFLOW_SERVICES_CDN'</code></td>
+</tr>
+<tr>
+<td><code>SERVICES_DIR_ENV</code></td>
+<td><code>'CIRCUITFLOW_SERVICES_DIR'</code></td>
+</tr>
+<tr>
+<td><code>SERVICES_OFFLINE_ENV</code></td>
+<td><code>'CIRCUITFLOW_SERVICES_OFFLINE'</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
 <h2 id="circuitflow.telemetry">circuitflow.telemetry</h2>
 <p>Telemetry — OpenTelemetry tracing, metrics and trace propagation.</p>
 <p>CircuitFlow stays stdlib-only: the OpenTelemetry API is imported
@@ -12117,8 +12555,8 @@ an OTLP exporter at them and the spans/metrics here flow in without
 per-vendor code.</p>
 <h3 id="tracedmodel">TracedModel</h3>
 <p><strong>class</strong></p>
-<div class="sourceCode" id="cb441"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb441-1"><a href="#cb441-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> TracedModel(inner: Any, <span class="op">*</span>, provider: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, model_id: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb453"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb453-1"><a href="#cb453-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> TracedModel(inner: Any, <span class="op">*</span>, provider: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, model_id: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -12156,8 +12594,8 @@ span.</p>
 wrap even when telemetry is off — calls pass straight through with no
 span.</p>
 <h4 id="complete-method-5">complete (method)</h4>
-<div class="sourceCode" id="cb442"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb442-1"><a href="#cb442-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> complete(messages: Any, tools: Any <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, <span class="op">**</span>kwargs: Any) <span class="op">-&gt;</span> Any</span></code></pre></div>
+<div class="sourceCode" id="cb454"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb454-1"><a href="#cb454-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> complete(messages: Any, tools: Any <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, <span class="op">**</span>kwargs: Any) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -12189,8 +12627,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb442-1"><a 
 </tbody>
 </table>
 <h4 id="stream_complete-method">stream_complete (method)</h4>
-<div class="sourceCode" id="cb443"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb443-1"><a href="#cb443-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> stream_complete(messages: Any, tools: Any <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, <span class="op">**</span>kwargs: Any) <span class="op">-&gt;</span> Any</span></code></pre></div>
+<div class="sourceCode" id="cb455"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb455-1"><a href="#cb455-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> stream_complete(messages: Any, tools: Any <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, <span class="op">**</span>kwargs: Any) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -12222,8 +12660,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb443-1"><a 
 </tbody>
 </table>
 <h3 id="auto_configure_from_env">auto_configure_from_env</h3>
-<div class="sourceCode" id="cb444"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb444-1"><a href="#cb444-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> auto_configure_from_env() <span class="op">-&gt;</span> <span class="bu">bool</span></span></code></pre></div>
+<div class="sourceCode" id="cb456"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb456-1"><a href="#cb456-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> auto_configure_from_env() <span class="op">-&gt;</span> <span class="bu">bool</span></span></code></pre></div>
 <p>Configure telemetry from <code>CIRCUITFLOW_OTEL</code> when set.</p>
 <p>Values: unset/<code>0</code>/<code>false</code> do nothing;
 <code>1</code>/<code>true</code> uses the globally configured OTel SDK;
@@ -12231,8 +12669,8 @@ any other value is treated as an OTLP endpoint URL
 (<code>http://...</code> or <code>grpc://...</code> selects the OTLP
 protocol).</p>
 <h3 id="configure_telemetry">configure_telemetry</h3>
-<div class="sourceCode" id="cb445"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb445-1"><a href="#cb445-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> configure_telemetry(service_name: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;circuitflow&#39;</span>, <span class="op">*</span>, tracer: Any <span class="op">=</span> <span class="va">None</span>, meter: Any <span class="op">=</span> <span class="va">None</span>, tracer_provider: Any <span class="op">=</span> <span class="va">None</span>, meter_provider: Any <span class="op">=</span> <span class="va">None</span>, otlp_endpoint: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, otlp_protocol: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;http&#39;</span>, console: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>, resource_attributes: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, sample_ratio: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>, capture_content: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>, service_version: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<div class="sourceCode" id="cb457"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb457-1"><a href="#cb457-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> configure_telemetry(service_name: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;circuitflow&#39;</span>, <span class="op">*</span>, tracer: Any <span class="op">=</span> <span class="va">None</span>, meter: Any <span class="op">=</span> <span class="va">None</span>, tracer_provider: Any <span class="op">=</span> <span class="va">None</span>, meter_provider: Any <span class="op">=</span> <span class="va">None</span>, otlp_endpoint: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, otlp_protocol: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;http&#39;</span>, console: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>, resource_attributes: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, sample_ratio: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>, capture_content: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>, service_version: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -12338,8 +12776,8 @@ configured OpenTelemetry tracer/meter
 <code>tracer</code>, <code>meter</code>, <code>capture_content</code>).
 Call <code>reset_telemetry()</code> in tests or to turn it off.</p>
 <h3 id="counter">counter</h3>
-<div class="sourceCode" id="cb446"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb446-1"><a href="#cb446-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> counter(name: <span class="bu">str</span>, value: <span class="bu">float</span> <span class="op">=</span> <span class="dv">1</span>, attributes: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb458"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb458-1"><a href="#cb458-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> counter(name: <span class="bu">str</span>, value: <span class="bu">float</span> <span class="op">=</span> <span class="dv">1</span>, attributes: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -12379,12 +12817,12 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb446-1"><a 
 <p>Record an OpenTelemetry counter (no-op when no meter is
 configured).</p>
 <h3 id="current_trace_id">current_trace_id</h3>
-<div class="sourceCode" id="cb447"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb447-1"><a href="#cb447-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> current_trace_id() <span class="op">-&gt;</span> Optional[<span class="bu">str</span>]</span></code></pre></div>
+<div class="sourceCode" id="cb459"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb459-1"><a href="#cb459-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> current_trace_id() <span class="op">-&gt;</span> Optional[<span class="bu">str</span>]</span></code></pre></div>
 <p>Hex trace id of the active span, or None when unavailable.</p>
 <h3 id="extract_trace_headers">extract_trace_headers</h3>
-<div class="sourceCode" id="cb448"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb448-1"><a href="#cb448-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> extract_trace_headers(carrier: Mapping[<span class="bu">str</span>, <span class="bu">str</span>]) <span class="op">-&gt;</span> Any</span></code></pre></div>
+<div class="sourceCode" id="cb460"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb460-1"><a href="#cb460-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> extract_trace_headers(carrier: Mapping[<span class="bu">str</span>, <span class="bu">str</span>]) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -12406,8 +12844,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb448-1"><a 
 <p>Extract W3C trace context from incoming headers into an OTel
 context.</p>
 <h3 id="histogram">histogram</h3>
-<div class="sourceCode" id="cb449"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb449-1"><a href="#cb449-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> histogram(name: <span class="bu">str</span>, value: <span class="bu">float</span>, attributes: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, unit: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb461"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb461-1"><a href="#cb461-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> histogram(name: <span class="bu">str</span>, value: <span class="bu">float</span>, attributes: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, unit: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -12453,8 +12891,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb449-1"><a 
 <p>Record an OpenTelemetry histogram (no-op when no meter is
 configured).</p>
 <h3 id="inject_events">inject_events</h3>
-<div class="sourceCode" id="cb450"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb450-1"><a href="#cb450-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> inject_events(events: Iterable[Dict[<span class="bu">str</span>, Any]], sink: Callable[[Dict[<span class="bu">str</span>, Any]], <span class="va">None</span>]) <span class="op">-&gt;</span> <span class="bu">int</span></span></code></pre></div>
+<div class="sourceCode" id="cb462"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb462-1"><a href="#cb462-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> inject_events(events: Iterable[Dict[<span class="bu">str</span>, Any]], sink: Callable[[Dict[<span class="bu">str</span>, Any]], <span class="va">None</span>]) <span class="op">-&gt;</span> <span class="bu">int</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -12482,8 +12920,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb450-1"><a 
 <p>Replay recorded events through a sink; returns how many were
 sent.</p>
 <h3 id="inject_trace_headers">inject_trace_headers</h3>
-<div class="sourceCode" id="cb451"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb451-1"><a href="#cb451-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> inject_trace_headers(carrier: Optional[Dict[<span class="bu">str</span>, <span class="bu">str</span>]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, <span class="bu">str</span>]</span></code></pre></div>
+<div class="sourceCode" id="cb463"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb463-1"><a href="#cb463-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> inject_trace_headers(carrier: Optional[Dict[<span class="bu">str</span>, <span class="bu">str</span>]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, <span class="bu">str</span>]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -12505,8 +12943,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb451-1"><a 
 <p>Inject W3C trace context (<code>traceparent</code>) into a header
 dict for propagation.</p>
 <h3 id="instrument_model">instrument_model</h3>
-<div class="sourceCode" id="cb452"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb452-1"><a href="#cb452-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> instrument_model(model: Any, <span class="op">*</span>, provider: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, model_id: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
+<div class="sourceCode" id="cb464"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb464-1"><a href="#cb464-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> instrument_model(model: Any, <span class="op">*</span>, provider: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, model_id: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -12539,11 +12977,11 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb452-1"><a 
 </table>
 <p>Wrap any model object so its calls emit GenAI spans/metrics.</p>
 <h3 id="is_configured">is_configured</h3>
-<div class="sourceCode" id="cb453"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb453-1"><a href="#cb453-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> is_configured() <span class="op">-&gt;</span> <span class="bu">bool</span></span></code></pre></div>
+<div class="sourceCode" id="cb465"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb465-1"><a href="#cb465-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> is_configured() <span class="op">-&gt;</span> <span class="bu">bool</span></span></code></pre></div>
 <h3 id="observe_event">observe_event</h3>
-<div class="sourceCode" id="cb454"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb454-1"><a href="#cb454-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> observe_event(event: Dict[<span class="bu">str</span>, Any]) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb466"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb466-1"><a href="#cb466-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> observe_event(event: Dict[<span class="bu">str</span>, Any]) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -12565,8 +13003,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb454-1"><a 
 <p>Feed a runner event to the configured telemetry sink (called by
 runner).</p>
 <h3 id="otel_log_handler">otel_log_handler</h3>
-<div class="sourceCode" id="cb455"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb455-1"><a href="#cb455-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> otel_log_handler(logger_provider: Any <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, endpoint: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, service_name: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;circuitflow&#39;</span>, level: Any <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
+<div class="sourceCode" id="cb467"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb467-1"><a href="#cb467-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> otel_log_handler(logger_provider: Any <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, endpoint: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, service_name: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;circuitflow&#39;</span>, level: Any <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -12613,8 +13051,8 @@ any stdlib logger. Requires the <code>[otel]</code> extra; raises a
 named CircuitFlowError when OpenTelemetry logging support is
 unavailable.</p>
 <h3 id="otel_sink">otel_sink</h3>
-<div class="sourceCode" id="cb456"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb456-1"><a href="#cb456-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> otel_sink(tracer: Any <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, service_name: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;circuitflow&#39;</span>, include_output: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> Callable[[Dict[<span class="bu">str</span>, Any]], <span class="va">None</span>]</span></code></pre></div>
+<div class="sourceCode" id="cb468"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb468-1"><a href="#cb468-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> otel_sink(tracer: Any <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, service_name: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;circuitflow&#39;</span>, include_output: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> Callable[[Dict[<span class="bu">str</span>, Any]], <span class="va">None</span>]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -12652,13 +13090,13 @@ execution.</p>
 (<code>pip install circuitflow[otel]</code>), but a test double or
 another vendor’s tracer with the same protocol works.</p>
 <h3 id="reset_telemetry">reset_telemetry</h3>
-<div class="sourceCode" id="cb457"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb457-1"><a href="#cb457-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> reset_telemetry() <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb469"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb469-1"><a href="#cb469-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> reset_telemetry() <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <p>Disable telemetry and drop the active tracer/meter (tests,
 teardown).</p>
 <h3 id="span">span</h3>
-<div class="sourceCode" id="cb458"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb458-1"><a href="#cb458-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> span(name: <span class="bu">str</span>, attributes: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb470"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb470-1"><a href="#cb470-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> span(name: <span class="bu">str</span>, attributes: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>)</span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -12692,8 +13130,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb458-1"><a 
 <p>Context manager for a span; a no-op when telemetry is not
 configured.</p>
 <h3 id="use_trace_context">use_trace_context</h3>
-<div class="sourceCode" id="cb459"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb459-1"><a href="#cb459-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> use_trace_context(carrier: Mapping[<span class="bu">str</span>, <span class="bu">str</span>])</span></code></pre></div>
+<div class="sourceCode" id="cb471"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb471-1"><a href="#cb471-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> use_trace_context(carrier: Mapping[<span class="bu">str</span>, <span class="bu">str</span>])</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -12743,8 +13181,8 @@ checkout is never mutated when cloning; with symlinks writes through
 shared entries intentionally reach the main tree.</p>
 <h3 id="worktree">Worktree</h3>
 <p><strong>class</strong></p>
-<div class="sourceCode" id="cb461"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb461-1"><a href="#cb461-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Worktree(project: Any <span class="op">=</span> <span class="st">&#39;.&#39;</span>, name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, key: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, branch: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, path: Optional[Any] <span class="op">=</span> <span class="va">None</span>, base_dir: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;.circuitflow/worktrees&#39;</span>, onboard: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;symlink&#39;</span>, title_slug: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, exclude: Iterable[<span class="bu">str</span>] <span class="op">=</span> (<span class="st">&#39;.worktrees/&#39;</span>, <span class="st">&#39;.circuitflow/&#39;</span>)) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb473"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb473-1"><a href="#cb473-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Worktree(project: Any <span class="op">=</span> <span class="st">&#39;.&#39;</span>, name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, key: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, branch: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, path: Optional[Any] <span class="op">=</span> <span class="va">None</span>, base_dir: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;.circuitflow/worktrees&#39;</span>, onboard: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;symlink&#39;</span>, title_slug: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, exclude: Iterable[<span class="bu">str</span>] <span class="op">=</span> (<span class="st">&#39;.worktrees/&#39;</span>, <span class="st">&#39;.circuitflow/&#39;</span>)) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -12827,18 +13265,18 @@ branch to <code>worktree/&lt;key&gt;</code>. Pass <code>branch=</code> /
 releases on exit (dirty trees stay put). Without the context manager
 call <code>create()</code> and <code>release()</code> explicitly.</p>
 <h4 id="create-method">create (method)</h4>
-<div class="sourceCode" id="cb462"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb462-1"><a href="#cb462-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> create() <span class="op">-&gt;</span> <span class="st">&#39;Worktree&#39;</span></span></code></pre></div>
+<div class="sourceCode" id="cb474"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb474-1"><a href="#cb474-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> create() <span class="op">-&gt;</span> <span class="st">&#39;Worktree&#39;</span></span></code></pre></div>
 <p>Create the linked worktree (or reuse an existing checkout).</p>
 <h4 id="release-method">release (method)</h4>
-<div class="sourceCode" id="cb463"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb463-1"><a href="#cb463-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> release() <span class="op">-&gt;</span> <span class="bu">bool</span></span></code></pre></div>
+<div class="sourceCode" id="cb475"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb475-1"><a href="#cb475-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> release() <span class="op">-&gt;</span> <span class="bu">bool</span></span></code></pre></div>
 <p>Remove this worktree if clean; dirty trees are preserved.</p>
 <p>Entries materialized by onboarding are treated as baseline, not agent
 work; tracked edits or newly created files still keep the tree.</p>
 <h3 id="enumerate_untracked">enumerate_untracked</h3>
-<div class="sourceCode" id="cb464"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb464-1"><a href="#cb464-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> enumerate_untracked(project: Any, exclude: Iterable[<span class="bu">str</span>] <span class="op">=</span> (<span class="st">&#39;.worktrees/&#39;</span>, <span class="st">&#39;.circuitflow/&#39;</span>)) <span class="op">-&gt;</span> List[<span class="bu">str</span>]</span></code></pre></div>
+<div class="sourceCode" id="cb476"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb476-1"><a href="#cb476-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> enumerate_untracked(project: Any, exclude: Iterable[<span class="bu">str</span>] <span class="op">=</span> (<span class="st">&#39;.worktrees/&#39;</span>, <span class="st">&#39;.circuitflow/&#39;</span>)) <span class="op">-&gt;</span> List[<span class="bu">str</span>]</span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -12876,8 +13314,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb464-1"><a 
 not a hundred thousand files. Nested worktree/project-state dirs are
 skipped.</p>
 <h3 id="list_worktrees">list_worktrees</h3>
-<div class="sourceCode" id="cb465"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb465-1"><a href="#cb465-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> list_worktrees(project: Any) <span class="op">-&gt;</span> List[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<div class="sourceCode" id="cb477"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb477-1"><a href="#cb477-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> list_worktrees(project: Any) <span class="op">-&gt;</span> List[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -12899,8 +13337,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb465-1"><a 
 <p>Parse <code>git worktree list --porcelain</code> into
 path/branch/is_main entries.</p>
 <h3 id="onboard_worktree">onboard_worktree</h3>
-<div class="sourceCode" id="cb466"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb466-1"><a href="#cb466-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> onboard_worktree(project: Any, worktree: Any, <span class="op">*</span>, mode: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;symlink&#39;</span>, exclude: Iterable[<span class="bu">str</span>] <span class="op">=</span> (<span class="st">&#39;.worktrees/&#39;</span>, <span class="st">&#39;.circuitflow/&#39;</span>)) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<div class="sourceCode" id="cb478"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb478-1"><a href="#cb478-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> onboard_worktree(project: Any, worktree: Any, <span class="op">*</span>, mode: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;symlink&#39;</span>, exclude: Iterable[<span class="bu">str</span>] <span class="op">=</span> (<span class="st">&#39;.worktrees/&#39;</span>, <span class="st">&#39;.circuitflow/&#39;</span>)) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -12951,8 +13389,8 @@ worktree.</p>
 failed entry lands in <code>failed</code> and never fails the
 worktree.</p>
 <h3 id="release_worktree">release_worktree</h3>
-<div class="sourceCode" id="cb467"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb467-1"><a href="#cb467-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> release_worktree(project: Any, path: Any, <span class="op">*</span>, ignore: Iterable[<span class="bu">str</span>] <span class="op">=</span> ()) <span class="op">-&gt;</span> <span class="bu">bool</span></span></code></pre></div>
+<div class="sourceCode" id="cb479"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb479-1"><a href="#cb479-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> release_worktree(project: Any, path: Any, <span class="op">*</span>, ignore: Iterable[<span class="bu">str</span>] <span class="op">=</span> ()) <span class="op">-&gt;</span> <span class="bu">bool</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -12991,8 +13429,8 @@ state, not work a human needs to keep, so a tree carrying only those
 still counts as clean. Returns True when the tree was removed (or
 already absent).</p>
 <h3 id="safe_key">safe_key</h3>
-<div class="sourceCode" id="cb468"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb468-1"><a href="#cb468-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> safe_key(raw: Any) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
+<div class="sourceCode" id="cb480"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb480-1"><a href="#cb480-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> safe_key(raw: Any) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -13013,8 +13451,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb468-1"><a 
 </table>
 <p>A filesystem-safe worktree key (also safe for branch names).</p>
 <h3 id="worktree_path">worktree_path</h3>
-<div class="sourceCode" id="cb469"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb469-1"><a href="#cb469-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> worktree_path(project: Any, name: <span class="bu">str</span>, <span class="op">*</span>, base_dir: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;.circuitflow/worktrees&#39;</span>) <span class="op">-&gt;</span> Path</span></code></pre></div>
+<div class="sourceCode" id="cb481"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb481-1"><a href="#cb481-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> worktree_path(project: Any, name: <span class="bu">str</span>, <span class="op">*</span>, base_dir: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;.circuitflow/worktrees&#39;</span>) <span class="op">-&gt;</span> Path</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -13096,12 +13534,12 @@ defined in the flow module’s own file — the editor maps those names to
 canvas nodes by its ‘# node:’ markers.</p>
 <h3 id="flowcancelled">FlowCancelled</h3>
 <p><strong>class</strong> — base: Exception</p>
-<div class="sourceCode" id="cb470"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb470-1"><a href="#cb470-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> FlowCancelled</span></code></pre></div>
+<div class="sourceCode" id="cb482"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb482-1"><a href="#cb482-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> FlowCancelled</span></code></pre></div>
 <p>Raised from the trace hook when stop() is requested.</p>
 <h3 id="run">run</h3>
-<div class="sourceCode" id="cb471"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb471-1"><a href="#cb471-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run(flow_module: Any, entry: <span class="bu">str</span>, args: <span class="bu">tuple</span> <span class="op">=</span> (), on_event: Optional[Callable[[<span class="bu">dict</span>], <span class="va">None</span>]] <span class="op">=</span> <span class="va">None</span>, should_stop: Optional[Callable[[], <span class="bu">bool</span>]] <span class="op">=</span> <span class="va">None</span>, run_store: Any <span class="op">=</span> <span class="va">None</span>, run_id: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, park_at_ui: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>, park_answers: Any <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
+<div class="sourceCode" id="cb483"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb483-1"><a href="#cb483-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run(flow_module: Any, entry: <span class="bu">str</span>, args: <span class="bu">tuple</span> <span class="op">=</span> (), on_event: Optional[Callable[[<span class="bu">dict</span>], <span class="va">None</span>]] <span class="op">=</span> <span class="va">None</span>, should_stop: Optional[Callable[[], <span class="bu">bool</span>]] <span class="op">=</span> <span class="va">None</span>, run_store: Any <span class="op">=</span> <span class="va">None</span>, run_id: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, park_at_ui: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>, park_answers: Any <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />

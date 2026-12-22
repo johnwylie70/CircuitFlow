@@ -55,6 +55,50 @@ class StepLimit(CircuitFlowError):
     """A step used its whole tool budget without finishing."""
 
 
+# ── Integration (API) errors ───────────────────────────────────────────────
+#
+# `api(...)` / `load_plugin(...)` callables RAISE these rather than returning
+# canvas-style error dicts: a plugin call is a function call, and its failures
+# should look like one. The kind is the branch condition — `except ApiRateLimit`
+# sleeps `retry_after`, `except ApiAuthError` names the env var to set. The
+# agent tool seam already converts any raise into error text for the model, so
+# these need no special handling there.
+
+class ApiError(CircuitFlowError):
+    """Base of integration failures. Carries the service + operation that failed."""
+
+    def __init__(self, message: str, *, service: str = "", operation: str = ""):
+        super().__init__(message)
+        self.service = service
+        self.operation = operation
+
+
+class ApiAuthError(ApiError):
+    """The credential is missing, expired or rejected. The message names the env var."""
+
+
+class ApiRateLimit(ApiError):
+    """The service asked us to slow down; `retry_after` seconds may be set."""
+
+    def __init__(self, message: str, *, retry_after: Optional[float] = None,
+                 service: str = "", operation: str = ""):
+        super().__init__(message, service=service, operation=operation)
+        self.retry_after = retry_after
+
+
+class ApiNotFound(ApiError):
+    """The operation no longer exists (removed in a new spec version), or the
+    resource was not found. Pin an older version or update the call."""
+
+
+class ApiNetwork(ApiError):
+    """The endpoint was unreachable / DNS / connection refused after retries."""
+
+
+class ApiRemovedOperation(ApiError):
+    """The operation was removed in the resolved spec version. Pin `name@version`."""
+
+
 @dataclass
 class Usage:
     prompt_tokens: int = 0

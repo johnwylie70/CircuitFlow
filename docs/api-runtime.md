@@ -3568,7 +3568,7 @@ claim → viewer (least privilege).
 ### verify_token
 
 ```python
-def verify_token(token: str, *, issuer: Optional[str] = None, audience: Optional[str] = None, jwks: Optional[Dict[str, Any]] = None, jwks_url: Optional[str] = None, fetch: Callable[[str], Dict[str, Any]] = <function fetch_jwks at 0x106e58ca0>, now: Optional[float] = None) -> Optional[Dict[str, Any]]
+def verify_token(token: str, *, issuer: Optional[str] = None, audience: Optional[str] = None, jwks: Optional[Dict[str, Any]] = None, jwks_url: Optional[str] = None, fetch: Callable[[str], Dict[str, Any]] = <function fetch_jwks at 0x1088d5f80>, now: Optional[float] = None) -> Optional[Dict[str, Any]]
 ```
 
 | Parameter | Type | Default | Kind |
@@ -3578,7 +3578,7 @@ def verify_token(token: str, *, issuer: Optional[str] = None, audience: Optional
 | `audience` | Optional[str] | None | keyword only |
 | `jwks` | Optional[Dict[str, Any]] | None | keyword only |
 | `jwks_url` | Optional[str] | None | keyword only |
-| `fetch` | Callable[[str], Dict[str, Any]] | <function fetch_jwks at 0x106e58ca0> | keyword only |
+| `fetch` | Callable[[str], Dict[str, Any]] | <function fetch_jwks at 0x1088d5f80> | keyword only |
 | `now` | Optional[float] | None | keyword only |
 
 Verified claims dict, or None for any failure whatsoever.
@@ -5613,6 +5613,225 @@ def webhook_app(flow_fn: Callable[..., Any], path: str = '/webhook', *, **kwargs
 | `kwargs` | Any |  | var keyword |
 
 One flow function as one webhook endpoint (the single-route form).
+
+---
+
+## circuitflow.services
+
+`api(...)` — the service catalog resolver: a service id becomes a Plugin.
+
+The catalog is an open, GitHub-hosted set of compact OpenAPI manifests (one per
+service, e.g. `google-sheets`, `slack`, `twilio`). `api("google-sheets")`
+resolves that id to a manifest and returns the same `Plugin` `load_plugin`
+builds — operations callable by attribute, `Plugin.tools` for an agent.
+
+Resolution is OFFLINE-FIRST and once per process (never per call):
+
+    CIRCUITFLOW_SERVICES_DIR  → a local catalog checkout (dev / tests / air-gap)
+    on-disk cache             → ~/.circuitflow/services/<name>@<hash>.json
+    bundled defaults           → the package's own top-N services
+    CDN                        → the catalog repo (hash-pinned, immutable)
+
+Manifests are CONTENT-ADDRESSED: the cache key is the manifest hash, so a
+pinned `name@version` never silently changes — a bump is a new hash. `api()` is
+called once at module load and returns a Plugin; operation calls are attribute
+access on it (O(1), no network, no lookup).
+
+Failures RAISE typed errors (ApiError subclasses) rather than returning
+canvas-style dicts — a plugin call is a function call, and its failures should
+look like one. The agent tool seam already converts any raise into error text
+for the model, so these need no special handling there.
+
+Stdlib only (urllib + json + hashlib): no extra, works air-gapped.
+
+### ApiAuthError
+
+**class** — base: ApiError
+
+```python
+class ApiAuthError(message: str, *, service: str = '', operation: str = '')
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `message` | str |  | positional or keyword |
+| `service` | str | '' | keyword only |
+| `operation` | str | '' | keyword only |
+
+The credential is missing, expired or rejected. The message names the env var.
+
+### ApiError
+
+**class** — base: CircuitFlowError
+
+```python
+class ApiError(message: str, *, service: str = '', operation: str = '')
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `message` | str |  | positional or keyword |
+| `service` | str | '' | keyword only |
+| `operation` | str | '' | keyword only |
+
+Base of integration failures. Carries the service + operation that failed.
+
+### ApiNetwork
+
+**class** — base: ApiError
+
+```python
+class ApiNetwork(message: str, *, service: str = '', operation: str = '')
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `message` | str |  | positional or keyword |
+| `service` | str | '' | keyword only |
+| `operation` | str | '' | keyword only |
+
+The endpoint was unreachable / DNS / connection refused after retries.
+
+### ApiNotFound
+
+**class** — base: ApiError
+
+```python
+class ApiNotFound(message: str, *, service: str = '', operation: str = '')
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `message` | str |  | positional or keyword |
+| `service` | str | '' | keyword only |
+| `operation` | str | '' | keyword only |
+
+The operation no longer exists (removed in a new spec version), or the
+resource was not found. Pin an older version or update the call.
+
+### ApiRateLimit
+
+**class** — base: ApiError
+
+```python
+class ApiRateLimit(message: str, *, retry_after: Optional[float] = None, service: str = '', operation: str = '')
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `message` | str |  | positional or keyword |
+| `retry_after` | Optional[float] | None | keyword only |
+| `service` | str | '' | keyword only |
+| `operation` | str | '' | keyword only |
+
+The service asked us to slow down; `retry_after` seconds may be set.
+
+### ApiRemovedOperation
+
+**class** — base: ApiError
+
+```python
+class ApiRemovedOperation(message: str, *, service: str = '', operation: str = '')
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `message` | str |  | positional or keyword |
+| `service` | str | '' | keyword only |
+| `operation` | str | '' | keyword only |
+
+The operation was removed in the resolved spec version. Pin `name@version`.
+
+### api
+
+```python
+def api(name: str, *, token_env: Optional[str] = None, headers: Optional[Mapping[str, str]] = None, allow_private: bool = False) -> Plugin
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `name` | str |  | positional or keyword |
+| `token_env` | Optional[str] | None | keyword only |
+| `headers` | Optional[Mapping[str, str]] | None | keyword only |
+| `allow_private` | bool | False | keyword only |
+
+Resolve a service id to a Plugin (operations callable by attribute).
+
+`token_env` names the env var whose value rides as the Bearer token (the
+catalog never carries credentials — the environment does). `allow_private`
+permits a user-defined service on an intranet host (private IPs blocked by
+default for catalog entries; explicit opt-in for your own APIs).
+
+### list_services
+
+```python
+def list_services() -> List[str]
+```
+
+Every service id resolvable right now: local dir ∪ cache ∪ bundled.
+
+Offline-aware — never reaches the network. Powers `circuitflow services`
+and the catalog search.
+
+### preflight
+
+```python
+def preflight(names: List[str], *, token_env: Optional[str] = None, allow_private: bool = False) -> Dict[str, Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `names` | List[str] |  | positional or keyword |
+| `token_env` | Optional[str] | None | keyword only |
+| `allow_private` | bool | False | keyword only |
+
+Probe every service a flow uses before the run — the 2am-failure fix.
+
+Returns {name: probe-result}. Run it at the top of a flow so a dead
+credential or removed operation is reported before work begins, not after.
+
+### probe
+
+```python
+def probe(name: str, *, token_env: Optional[str] = None, allow_private: bool = False) -> Dict[str, Any]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `name` | str |  | positional or keyword |
+| `token_env` | Optional[str] | None | keyword only |
+| `allow_private` | bool | False | keyword only |
+
+Is the service reachable with these credentials? A cheap, typed check.
+
+Returns {"ok": bool, "service": str, "error": str|None}. A probe REPORTS
+failures — it never raises: an unresolvable service, a dead endpoint and a
+bad credential all come back as ok=False with the reason, so a preflight
+over many services completes and reports the whole picture at once.
+
+### resolve_manifest
+
+```python
+def resolve_manifest(name: str, *, pin: Optional[str] = None) -> Dict[str, Any]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `name` | str |  | positional or keyword |
+| `pin` | Optional[str] | None | keyword only |
+
+Resolve a service id to its compact OpenAPI manifest, offline-first.
+
+Ladder: local dir → on-disk cache → bundled → CDN (skipped when offline).
+The result is memoized per (name, pin) for the process.
+
+### Constants (circuitflow.services)
+
+| Name | Value |
+|---|---|
+| `SERVICES_CDN_ENV` | `'CIRCUITFLOW_SERVICES_CDN'` |
+| `SERVICES_DIR_ENV` | `'CIRCUITFLOW_SERVICES_DIR'` |
+| `SERVICES_OFFLINE_ENV` | `'CIRCUITFLOW_SERVICES_OFFLINE'` |
 
 ---
 
