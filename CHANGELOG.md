@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.3 — documentation links under the standalone /circuitflow tree
+
+- No library code changes. README documentation links now point at the
+  standalone CircuitFlow docs at circuitry.dev/circuitflow (docs home
+  /circuitflow/docs, topic pages /circuitflow/<topic>); the project
+  Documentation URL points at /circuitflow/docs.
+
 ## 1.4.2 — metadata and documentation links
 
 - No library code changes. README links now point at the hosted documentation

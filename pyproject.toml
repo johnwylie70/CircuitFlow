@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "circuitflow"
-version = "1.4.2"
+version = "1.4.3"
 description = "An agentic workflow library and a ready-made AI harness automation platform."
 readme = "README.md"
 requires-python = ">=3.9"
@@ -24,7 +24,7 @@ classifiers = [
 
 [project.urls]
 Homepage = "https://www.circuitry.dev/circuitflow"
-Documentation = "https://www.circuitry.dev/docs/circuitflow"
+Documentation = "https://www.circuitry.dev/circuitflow/docs"
 Source = "https://github.com/johnwylie70/CircuitFlow"
 Issues = "https://github.com/johnwylie70/CircuitFlow/issues"
 Changelog = "https://github.com/johnwylie70/CircuitFlow/blob/main/CHANGELOG.md"
