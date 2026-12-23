@@ -23,7 +23,7 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://www.circuitry.dev/docs/circuitflow"
+Homepage = "https://www.circuitry.dev/circuitflow"
 Documentation = "https://www.circuitry.dev/docs/circuitflow"
 Source = "https://github.com/johnwylie70/CircuitFlow"
 Issues = "https://github.com/johnwylie70/CircuitFlow/issues"
