@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.2 — metadata and documentation links
+
+- No library code changes. README links now point at the hosted documentation
+  at circuitry.dev (so they render on GitHub and PyPI), the README top links to
+  the standalone CircuitFlow product page, and the project Homepage URL points
+  at https://www.circuitry.dev/circuitflow.
+
 ## 1.3.0 — reusable factory mechanics: worktrees, gates, budgets
 
 - **Worktrees** — new `circuitflow.worktrees` module + top-level `Worktree`:
