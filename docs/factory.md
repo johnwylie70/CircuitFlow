@@ -44,6 +44,26 @@ When you call `serve()`, the plant runs continuously until stopped:
 5. **Human gate:** With `gate="human"`, completed tickets park in **Review** (persisted across restarts) until a person approves or rejects them.
 6. **Post-gate (`then`):** Approved batches run `then` steps in order (such as `integrate`, `deploy`, `release-pr`) and record the outcome on the board.
 
+### Testing and quality checklists
+
+Review and Visual QA default to a **headless browser** (Chrome/Chromium via
+chrome-devtools, Playwright or Puppeteer from the shell) for web surfaces when
+the plant runs headless. A project's `local_test_strategy` /
+`cloud_test_strategy`, a station Context note, or the ticket's `TEST STRATEGY`
+can name another method — Chrome DevTools, a simulator/emulator, frame capture,
+a script — and overrides that default. Non-visual tickets (APIs, libraries,
+data changes, pure refactors) or plans marked `skip-visual` complete
+immediately: no browser, no checklist and no re-running Validate's tests.
+
+Every station can call `checklist(domain)` for concrete common-defect checks
+on demand — `web`, `mobile-app`, `app`, `game-2d`, `game-3d`, `3d`, `api`,
+`cli`, `media`, `docs`. The ticket turn suggests the matching domains from the
+ticket text. The 3D-game checklist covers z-fighting/polygon flicker,
+culling/clipping, lighting and UVs, character proportions, rigging/animation
+and "too simplistic" fidelity vs the reference; the docs checklist covers
+drift/gap detection for public surfaces and forbids leaking internal notes or
+inner workings.
+
 For CI or one-shot runs, call `once()` instead of `serve()` to process one batch and return a summary report.
 
 ---
@@ -57,7 +77,7 @@ Naming a role string in `pipeline=[...]` or `then=[...]` loads that role's defau
 | `plan` | Research and write the implementation plan | Reads project guides and web search |
 | `build` | Implement the change | Reads guides; owns the lane worktree branch |
 | `validate` | Verify correctness and test evidence | `send_back` to the station that can fix findings |
-| `review` | Verify rendered UI or behavior | Browser tools; `attach` screenshots to cards |
+| `review` | Verify rendered UI or behavior | Browser/headless shell + `checklist(domain)`; `attach` screenshots to cards |
 | `security` | Audit changes for security/compliance | `send_back` when security issues are found |
 | `visualqa` | Inspect rendered output visually | Browser tools and screenshots |
 | `integrate` | Merge approved lane worktrees | Batch step; `send_back` on unresolvable conflicts |

@@ -1263,7 +1263,7 @@ Library machinery — bodies call it, they don't edit it.
 | `MANAGER_INSTRUCTIONS` | `'THE INPUT: the claimable batch (ticket id, title, notes, depends_on rows), each ticket\'s trail excerpt (what happened on the floor before)…` |
 | `ROLES` | `{'plan': {'title': 'Plan', 'exits': ('complete', 'give_up', 'file_ticket', 'notify', 'error'), 'tools': ('read', 'list', 'search', 'web'), '…` |
 | `SPEC_SPLIT_BRIEF` | `'You plan work for a software factory. You read a spec and break it down into logical chunks of work — each chunk something we could verify …` |
-| `SPEC_SPLIT_INSTRUCTIONS` | `'Your tools (the only board writes this run has):\n- board_overview / board_search / board_fetch — read the board (specs, backlog titles, re…` |
+| `SPEC_SPLIT_INSTRUCTIONS` | `"Your tools (the only board writes this run has):\n- read / list / search — inspect the bound project codebase to ground the split (existing…` |
 
 ---
 

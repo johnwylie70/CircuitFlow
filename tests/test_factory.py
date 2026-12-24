@@ -2143,7 +2143,7 @@ def test_line_manager_reallocates_an_allocation_roadblock_internally(tmp_path):
     assert board.get("ALLOC")["state"] == "done"
 
 
-def test_capability_probe_reports_visual_availability_honestly(tmp_path):
+def test_capability_probe_reports_visual_availability_honestly(tmp_path, monkeypatch):
     # A deployed plant must not assume a browser: the probe reports the
     # chromium/playwright/tool-grant truth, describe() carries it, and a
     # review station on a browser-less plant is told to pass on visual.
@@ -2152,10 +2152,13 @@ def test_capability_probe_reports_visual_availability_honestly(tmp_path):
     caps = _probe_capabilities(models={"model": "strata", "utility_model": "strata", "fallback_model": None})
     assert {"browser_binary", "playwright", "station_browser_tools", "visual_review_available", "models"} <= set(caps)
     assert caps["models"]["model"] == "strata"
-    assert caps["visual_review_available"] is False  # no preset grants browser tools today
+    # Review/visualqa carry shell, so station_browser_tools is true; visual
+    # review availability tracks the installed browser runtime honestly.
+    assert caps["station_browser_tools"] is True
+    assert caps["visual_review_available"] is bool(caps["browser_binary"] or caps["playwright"])
     plant = factory(board=MemoryBoard([ticket()]), project=str(tmp_path), queue=QUEUE, lanes=1,
                     pipeline=[fake("build", complete())])
-    assert plant.describe()["capabilities"]["visual_review_available"] is False
+    assert plant.describe()["capabilities"]["visual_review_available"] == caps["visual_review_available"]
 
     seen: List[Dict[str, Any]] = []
 
@@ -2163,6 +2166,12 @@ def test_capability_probe_reports_visual_availability_honestly(tmp_path):
         seen.append(dict(work))
         return {"exit": "complete", "summary": "no visual surface"}
 
+    import importlib
+    factory_module = importlib.import_module("circuitflow.factory")
+    monkeypatch.setattr(factory_module, "_probe_capabilities", lambda models=None: {
+        "browser_binary": None, "playwright": False, "station_browser_tools": True,
+        "visual_review_available": False, "models": models or {},
+    })
     plant = factory(board=MemoryBoard([ticket("T1")]), project=str(tmp_path), queue=QUEUE, lanes=1,
                     pipeline=[fake("review", review)])
     plant.once()
@@ -2378,3 +2387,35 @@ def test_factory_gate_inspection_and_disposition(tmp_path):
     assert result["report"]["tickets"] == {"T1": "done"}
     with pytest.raises(ValueError, match="not parked"):
         plant.approve("T1")
+
+
+def test_review_skip_visual_fast_path_suppresses_checklist_hint(tmp_path):
+    seen = []
+
+    def plan(work):
+        return {"exit": "complete", "summary": "planned",
+                "for_check": "skip-visual — API only, no rendered surface"}
+
+    def review(work):
+        seen.append(dict(work))
+        return {"exit": "complete", "summary": "no visual surface — nothing to review"}
+
+    board = MemoryBoard([ticket("T1", title="Add an API endpoint", notes="API only, no UI")])
+    plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=1,
+                    pipeline=[fake("plan", plan), fake("review", review)])
+    plant.once()
+    assert "SKIP-VISUAL MARK" in seen[0].get("skip_visual", "")
+    assert "checklist_hint" not in seen[0]
+
+    # Validate still gets its checklist hint for the API surface.
+    seen_validate = []
+
+    def validate(work):
+        seen_validate.append(dict(work))
+        return {"exit": "complete", "summary": "unit tests pass"}
+
+    board2 = MemoryBoard([ticket("T1", title="Add an API endpoint", notes="API only, no UI")])
+    plant2 = factory(board=board2, project=str(tmp_path), queue=QUEUE, lanes=1,
+                     pipeline=[fake("plan", plan), fake("validate", validate)])
+    plant2.once()
+    assert "api" in seen_validate[0].get("checklist_hint", "")

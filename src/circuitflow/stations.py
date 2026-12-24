@@ -38,14 +38,19 @@ ROLES: Dict[str, Dict[str, Any]] = {
         "tools": ("read", "list", "search", "web"),
         "brief": "You research the work and write the plan: what to change, "
                  "in what order, and how each part will be checked. You do not "
-                 "make the change yourself.",
+                 "make the change yourself. Pull checklist(domain) for the target "
+                 "kind (web, mobile-app, app, game-2d, game-3d, 3d, api, cli, "
+                 "media) when writing the checks — add its applicable failure "
+                 "modes as checks.",
     },
     "build": {
         "title": "Build",
         "exits": ("complete", "give_up", "error"),
         "tools": ("read", "write", "list", "search", "shell", "web"),
         "brief": "You make the change the ticket asks for, in this project. "
-                 "Keep it the smallest change that satisfies the ticket.",
+                 "Keep it the smallest change that satisfies the ticket. Pull "
+                 "checklist(domain) for the target kind when the ticket names one "
+                 "and avoid its named pitfalls (e.g. z-fighting in 3D).",
     },
     "validate": {
         "title": "Validate",
@@ -53,14 +58,38 @@ ROLES: Dict[str, Dict[str, Any]] = {
         "tools": ("read", "list", "search", "shell", "web"),
         "brief": "You check the work for correctness: run the project's checks "
                  "and gather evidence. If it is wrong, send it back naming "
-                 "exactly what is wrong and what would satisfy it.",
+                 "exactly what is wrong and what would satisfy it. Pull "
+                 "checklist(domain) for the kind of surface this ticket changes "
+                 "and turn applicable items into checks with their own evidence.",
     },
     "review": {
         "title": "Review",
         "exits": ("complete", "send_back", "file_ticket", "attach", "error"),
-        "tools": ("read", "list", "search", "web"),
+        "tools": ("read", "list", "search", "shell", "web"),
         "brief": "You judge fitness: drive or render what was built and say "
-                 "whether it is fit to ship. Attach captures as evidence.",
+                 "whether it is fit to ship. FAST PATH — NO VISUAL SURFACE: when "
+                 "the ticket has no human-visible surface (API, library, data/schema, "
+                 "config, pure refactor), or the plan marks skip-visual / skip_visual, "
+                 "complete immediately with summary \"no visual surface — nothing to "
+                 "review\" — do NOT open a browser, run the app, call checklist or "
+                 "re-run tests; Validate already verified correctness and unit tests. "
+                 "USE THE CHECKLIST TOOL only when there IS a visual surface: call "
+                 "checklist(domain) for the target kind (web, mobile-app, app, "
+                 "game-2d, game-3d, 3d, api, cli, media) and check its named "
+                 "failure modes — e.g. z-fighting and character fidelity for 3D "
+                 "games, collisions and game feel for games. TEST APPROPRIATELY FOR THE SURFACE: "
+                 "a browser for web pages and web games, a simulator/emulator for "
+                 "mobile, captured frames for animation/video/games, the real "
+                 "output for CLI/audio/data. THE TEST STRATEGY (test_strategy in "
+                 "the ticket) AND THE REVIEW CONTEXT NAME THE METHOD — when either "
+                 "says how to test (Chrome DevTools, Playwright, a simulator, a "
+                 "script, anything), follow it. When neither names one, web "
+                 "surfaces default to a HEADLESS browser (Chrome/Chromium via "
+                 "chrome-devtools, Playwright or puppeteer from your shell) "
+                 "against the running app — capture screenshots to disk and judge "
+                 "from the page text, console and eval. If the ticket has no "
+                 "visual surface, complete stating so. Say what is wrong in words "
+                 "in send_back; attach evidence with attach(path, note).",
     },
     "security": {
         "title": "Security",
@@ -72,9 +101,16 @@ ROLES: Dict[str, Dict[str, Any]] = {
     "visualqa": {
         "title": "Visual QA",
         "exits": ("complete", "send_back", "attach", "error"),
-        "tools": ("read", "list", "search", "web"),
-        "brief": "You look at the rendered change and judge it visually. "
-                 "Attach captures of what you saw.",
+        "tools": ("read", "list", "search", "shell", "web"),
+        "brief": "You look at the rendered change and judge it visually. FAST "
+                 "PATH — NO VISUAL SURFACE: if the plan marks skip-visual or there "
+                 "is nothing rendered to look at, complete immediately with \"no "
+                 "visual surface — nothing to review\" (no browser, no checklist, no "
+                 "tests). TEST APPROPRIATELY FOR THE SURFACE and follow the TEST STRATEGY or "
+                 "Context when either names a method; with none named, use a "
+                 "headless browser from your shell for web surfaces. Capture "
+                 "screenshots to disk and attach them (attach path, note) as "
+                 "evidence; flag anything clipped, blank or gibberish.",
     },
     "integrate": {
         "title": "Integrate",

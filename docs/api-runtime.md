@@ -1363,6 +1363,74 @@ Junk or absent usage is zeros — estimates are never invented.
 
 ---
 
+## circuitflow.checklists
+
+Quality checklists for the kinds of things a factory builds.
+
+Mirrors Circuitry's `factory.checklist` data: concrete common-defect checks
+for web, mobile apps, desktop apps, 2D/3D games, 3D scenes, APIs, CLIs and
+media. Stations pull the relevant one on demand with the `checklist(domain)`
+tool instead of carrying every domain's checks in every prompt; the ticket
+turn carries a suggested domain hint derived from the ticket text.
+
+Pure data + pure functions (stdlib only) so stations, the spec splitter and
+the contract tests can all use it without a model or a project.
+
+### checklist_result
+
+```python
+def checklist_result(query: str = '') -> Dict[str, Any]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `query` | str | '' | positional or keyword |
+
+The tool's object answer: index when no domain, checklist for one.
+
+### render_checklist
+
+```python
+def render_checklist(query: str = '') -> str
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `query` | str | '' | positional or keyword |
+
+The text answer stations see from the `checklist` tool.
+
+### resolve_checklist
+
+```python
+def resolve_checklist(query: str) -> Optional[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `query` | str |  | positional or keyword |
+
+### suggest_checklists
+
+```python
+def suggest_checklists(text: str) -> List[str]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `text` | str |  | positional or keyword |
+
+Small hint of which checklists fit the ticket text (never mandatory).
+
+### Constants (circuitflow.checklists)
+
+| Name | Value |
+|---|---|
+| `CHECKLIST_IDS` | `('web', 'mobile-app', 'app', 'game-2d', 'game-3d', '3d', 'api', 'cli', 'media', 'docs')` |
+| `FACTORY_CHECKLISTS` | `[{'id': 'web', 'title': 'Web page / web app', 'when': 'A website, web app, landing page, dashboard or any browser-rendered UI.', 'items': ['…` |
+
+---
+
 ## circuitflow.cloud
 
 Circuitry cloud + your-cloud deployment for the CLI (docs/deploy.md).
@@ -3568,7 +3636,7 @@ claim → viewer (least privilege).
 ### verify_token
 
 ```python
-def verify_token(token: str, *, issuer: Optional[str] = None, audience: Optional[str] = None, jwks: Optional[Dict[str, Any]] = None, jwks_url: Optional[str] = None, fetch: Callable[[str], Dict[str, Any]] = <function fetch_jwks at 0x1088d5f80>, now: Optional[float] = None) -> Optional[Dict[str, Any]]
+def verify_token(token: str, *, issuer: Optional[str] = None, audience: Optional[str] = None, jwks: Optional[Dict[str, Any]] = None, jwks_url: Optional[str] = None, fetch: Callable[[str], Dict[str, Any]] = <function fetch_jwks at 0x10abf2fc0>, now: Optional[float] = None) -> Optional[Dict[str, Any]]
 ```
 
 | Parameter | Type | Default | Kind |
@@ -3578,7 +3646,7 @@ def verify_token(token: str, *, issuer: Optional[str] = None, audience: Optional
 | `audience` | Optional[str] | None | keyword only |
 | `jwks` | Optional[Dict[str, Any]] | None | keyword only |
 | `jwks_url` | Optional[str] | None | keyword only |
-| `fetch` | Callable[[str], Dict[str, Any]] | <function fetch_jwks at 0x1088d5f80> | keyword only |
+| `fetch` | Callable[[str], Dict[str, Any]] | <function fetch_jwks at 0x10abf2fc0> | keyword only |
 | `now` | Optional[float] | None | keyword only |
 
 Verified claims dict, or None for any failure whatsoever.

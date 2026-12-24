@@ -180,6 +180,29 @@ restarts) until a person approves or rejects them.</li>
 <code>deploy</code>, <code>release-pr</code>) and record the outcome on
 the board.</li>
 </ol>
+<h3 id="testing-and-quality-checklists">Testing and quality
+checklists</h3>
+<p>Review and Visual QA default to a <strong>headless browser</strong>
+(Chrome/Chromium via chrome-devtools, Playwright or Puppeteer from the
+shell) for web surfaces when the plant runs headless. A project’s
+<code>local_test_strategy</code> / <code>cloud_test_strategy</code>, a
+station Context note, or the ticket’s <code>TEST STRATEGY</code> can
+name another method — Chrome DevTools, a simulator/emulator, frame
+capture, a script — and overrides that default. Non-visual tickets
+(APIs, libraries, data changes, pure refactors) or plans marked
+<code>skip-visual</code> complete immediately: no browser, no checklist
+and no re-running Validate’s tests.</p>
+<p>Every station can call <code>checklist(domain)</code> for concrete
+common-defect checks on demand — <code>web</code>,
+<code>mobile-app</code>, <code>app</code>, <code>game-2d</code>,
+<code>game-3d</code>, <code>3d</code>, <code>api</code>,
+<code>cli</code>, <code>media</code>, <code>docs</code>. The ticket turn
+suggests the matching domains from the ticket text. The 3D-game
+checklist covers z-fighting/polygon flicker, culling/clipping, lighting
+and UVs, character proportions, rigging/animation and “too simplistic”
+fidelity vs the reference; the docs checklist covers drift/gap detection
+for public surfaces and forbids leaking internal notes or inner
+workings.</p>
 <p>For CI or one-shot runs, call <code>once()</code> instead of
 <code>serve()</code> to process one batch and return a summary
 report.</p>
@@ -220,7 +243,8 @@ report.</p>
 <tr>
 <td><code>review</code></td>
 <td>Verify rendered UI or behavior</td>
-<td>Browser tools; <code>attach</code> screenshots to cards</td>
+<td>Browser/headless shell + <code>checklist(domain)</code>;
+<code>attach</code> screenshots to cards</td>
 </tr>
 <tr>
 <td><code>security</code></td>

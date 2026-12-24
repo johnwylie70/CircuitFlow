@@ -113,7 +113,12 @@ def _probe_capabilities(models: Optional[Dict[str, Any]] = None) -> Dict[str, An
     except Exception:
         playwright = False
     review_tools = ROLES.get("review", {}).get("tools", ()) if "ROLES" in globals() else ()
-    station_browser = any(("browser" in t or "playwright" in t or "screenshot" in t) for t in review_tools)
+    # A station can drive a headless browser if it has shell or a dedicated
+    # browser/playwright/screenshot tool grant (review/visualqa carry shell).
+    station_browser = any(
+        t in ("shell", "browser", "playwright", "screenshot")
+        or "browser" in t or "playwright" in t or "screenshot" in t
+        for t in review_tools)
     return {
         "browser_binary": binary,
         "playwright": playwright,
@@ -126,6 +131,7 @@ def _probe_capabilities(models: Optional[Dict[str, Any]] = None) -> Dict[str, An
         "models": models or {},
     }
 from .stations import ROLES, Station, make_station, resolve_station, station_key
+from .checklists import render_checklist, suggest_checklists
 
 
 # ---------------------------------------------------------------------------
@@ -256,15 +262,25 @@ SPEC_SPLIT_BRIEF = (
     "tickets. Split only where the spec genuinely has separate deliverables with "
     "their own acceptance, or a prerequisite that must land first. A spec naming "
     "several capabilities (auth, submission, review and reporting in one platform) "
-    "is several tickets — never one. One ticket is valid for a small coherent job; "
-    "every extra ticket costs a full pipeline walk.\n\n"
+    "is several tickets — never one. Make an educated guess at the count: a "
+    "really simple, coherent task can be a single well-defined ticket, but a "
+    "request to create backlog tickets usually expects more than one — otherwise "
+    "the human could drag the spec into Queued and let its Plan node figure out a "
+    "plan. Estimate the count from the spec's scope, its distinct capabilities "
+    "and the distinct pieces the acceptance requires — never pad to a quota, "
+    "never cram a multi-part spec into one ticket.\n\n"
     "RESEARCH FIRST: when acceptance depends on reference material that is not in "
     "the repo (an original game's sprites and gameplay constants, an external "
-    "API's behaviour, a regulation's text), the first job is that research "
-    "deliverable — name the material itself (a reference pack: constants, artwork "
-    "sources, timings, links), and make its notes say what it must yield. Jobs "
-    "that consume it set depends_on on it. A prerequisite that must be produced or "
-    "found is still a job; do not collapse it into the ticket it enables.\n\n"
+    "API's behaviour, a regulation's text, a version or library to match), the "
+    "first job is that research deliverable — name the material itself (a "
+    "reference pack: constants, artwork sources, timings, usable links, "
+    "screenshots), and make its notes say what it must yield and that the harness "
+    "must search the web and record its sources. Jobs that consume it set "
+    "depends_on on it. A harness will research its own codebase by default, but "
+    "it will not look outside on the web unless told to — put that obligation in "
+    "the notes of any job whose acceptance needs external material. A prerequisite "
+    "that must be produced or found is still a job; do not collapse it into the "
+    "ticket it enables.\n\n"
     "ARTEFACTS: when a ticket's deliverable is material another step consumes, "
     "name that material itself as the deliverable — an artefact, not a note that "
     "records or describes it.\n\n"
@@ -296,6 +312,13 @@ SPEC_SPLIT_BRIEF = (
 #: limitation Circuitry's CLI split route answers with its MCP server).
 SPEC_SPLIT_INSTRUCTIONS = (
     "Your tools (the only board writes this run has):\n"
+    "- read / list / search — inspect the bound project codebase to ground the "
+    "split (existing structure, conventions, duplicates). You never modify files.\n"
+    "- web_search / web_read — look up outside references when the spec needs "
+    "them (original assets/constants, an external API's behaviour, a library "
+    "version). A harness researches its own codebase by default; use the web "
+    "only when the spec needs outside material, and name the source in the "
+    "research job's notes so downstream stations fetch it too.\n"
     "- board_overview / board_search / board_fetch — read the board "
     "(specs, backlog titles, related work) before you plan.\n"
     "- split(jobs) — THE planning verb: file the whole split in ONE call. "
@@ -1312,6 +1335,17 @@ class Factory:
 
         return [board_search, board_fetch, board_overview]
 
+    def _checklist_tools(self) -> List[Any]:
+        """The domain quality checklists as a tool (parity with Circuitry's
+        factory.checklist): checklist(domain) returns web, mobile-app, app,
+        game-2d, game-3d, 3d, api, cli or media checks; no domain lists them."""
+        def checklist(domain: str = "") -> str:
+            """Get the quality checklist for the kind of thing being built or
+            reviewed: web, mobile-app, app, game-2d, game-3d, 3d, api, cli or
+            media. Call with no domain to list them."""
+            return render_checklist(domain)
+        return [checklist]
+
     def _triage_dependents(self, dead_id: str) -> None:
         """The dead lane's aftermath: transitive dependents triage with the blocker named."""
         board = self._board
@@ -1531,7 +1565,8 @@ class Factory:
 
         runner = _harness(model=model, brief=self._split_brief_text(),
                           context=SPEC_SPLIT_INSTRUCTIONS,
-                          tools=self._board_tools() + [split, create],
+                          tools=["read", "list", "search", "web_search", "web_read"]
+                                + self._board_tools() + [split, create],
                           exits=["complete"], project=str(self._project_root()))(target)
         result = runner({"spec_id": spec["id"], "title": spec.get("title", ""),
                 "notes": spec.get("notes") or "",
@@ -1588,7 +1623,7 @@ class Factory:
             result = item(work, project=project, brief_root=self._project_root(),
                         model=self._resolved_model(model_override or self._effective_model()),
                         max_steps=self._effective_max_steps(), max_duration=self._effective_max_duration(),
-                        extra_tools=self._board_tools())
+                        extra_tools=self._board_tools() + self._checklist_tools())
         elif isinstance(item, str):
             station_obj = self._role_stations.get(item)
             if station_obj is None:
@@ -1598,7 +1633,7 @@ class Factory:
                                model=self._resolved_model(model_override or self._effective_model()),
                                 max_steps=self._effective_max_steps(),
                                 max_duration=self._effective_max_duration(),
-                                extra_tools=self._board_tools())
+                                extra_tools=self._board_tools() + self._checklist_tools())
         else:
             result = item(work)
             if not isinstance(result, dict):
@@ -1637,6 +1672,24 @@ class Factory:
         role = item.role if isinstance(item, Station) else item if isinstance(item, str) else getattr(item, "__name__", None)
         if role not in ("validate", "review", "visualqa") and "test_strategy" in work:
             work = {k: v for k, v in work.items() if k != "test_strategy"}
+        if role in ("plan", "build", "validate", "review", "visualqa", "security"):
+            hint_source = json.dumps({k: work.get(k) for k in ("title", "notes", "artifacts")}, default=str)[:6000]
+            plan_text = json.dumps(work.get("artifacts") or {}, default=str) + " " + str(work.get("plan_for_check") or "")
+            is_reviewer = role in ("review", "visualqa")
+            if is_reviewer and re.search(r"\bskip[-_ ]?visual\b", plan_text, re.I):
+                work = dict(work, skip_visual=(
+                    "SKIP-VISUAL MARK: this ticket has no human-visible surface to review — complete "
+                    "immediately with summary \"no visual surface — nothing to review\". Do NOT open "
+                    "a browser, run the app, call checklist or re-run tests; that work is done."))
+            else:
+                suggested = suggest_checklists(hint_source)
+                if suggested:
+                    work = dict(work, checklist_hint=(
+                        "CHECKLISTS FOR THIS KIND OF WORK%s: %s — call checklist(domain) for the matching "
+                        "one and check its specific failure modes.%s" % (
+                            " (only if this ticket has a human-visible surface)" if is_reviewer else "",
+                            ", ".join(suggested),
+                            " If there is no visual surface, skip the checklist and complete immediately." if is_reviewer else "")))
         self._clear_connection(work)
         fallback = self._picker_model("fallback")
         quirk_retried = False
@@ -1750,9 +1803,10 @@ class Factory:
                 work["plan_for_check"] = plan_artifact.get("for_check", plan_artifact)
             if key in ("review", "visualqa") and not self.capabilities()["visual_review_available"]:
                 work["visual_note"] = (
-                    "No browser tooling in this plant (capability probe: no station browser grant "
-                    "and/or no chromium/playwright installed). If this ticket has no visual surface, "
-                    "complete stating so — do not give up for lack of a browser.")
+                    "No browser tooling found in this plant (capability probe: no station browser "
+                    "grant and/or no chromium/playwright installed). If this ticket has no visual "
+                    "surface, complete stating so — do not give up for lack of a browser; if it "
+                    "does, say what is missing.")
             prior = [e for e in incoming.get("trail") or []
                      if isinstance(e, dict) and e.get("station") == key]
             if prior:

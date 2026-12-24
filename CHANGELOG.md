@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.4.4 — quality checklists, review testing defaults and spec-split research
+
+- **Quality checklists (`checklist(domain)` tool)** — every station session can
+  pull concrete common-defect checks on demand for `web`, `mobile-app`, `app`,
+  `game-2d`, `game-3d`, `3d`, `api`, `cli`, `media` and `docs`; ticket turns
+  suggest the relevant domains automatically. The 3D-game list covers
+  z-fighting/polygon flicker, culling/clipping, lighting/UVs, character
+  proportions, rig/animation faults and "too simplistic" fidelity checks; docs
+  covers drift/gap detection on public surfaces and a no-internals boundary.
+- **Review/Visual QA testing** — review and visualqa presets gain `shell` so
+  headless plants can launch the app and drive Chrome/Chromium via
+  chrome-devtools, Playwright or Puppeteer. Briefs tell stations to test
+  appropriately for the surface and follow the ticket's `test_strategy` or
+  Context when it names a method. Capability probing now counts shell as a
+  browser-capable grant; non-visual tickets and plans marked `skip-visual`
+  complete immediately without a browser, checklist or re-running Validate.
+- **Spec split** — the split harness can inspect the bound project codebase
+  and web-search when a spec needs outside references; briefs make an educated
+  guess at ticket count (one ticket only for truly simple tasks, usually several
+  when asked to split), restore research-first prerequisite tickets and prompt
+  downstream research jobs to search the web and record sources.
+
 ## 1.4.3 — documentation links under the standalone /circuitflow tree
 
 - No library code changes. README documentation links now point at the
