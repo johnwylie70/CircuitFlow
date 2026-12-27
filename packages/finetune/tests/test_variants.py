@@ -169,6 +169,7 @@ def test_export_mlx_command_and_variant(tmp_path, monkeypatch):
     monkeypatch.setattr(exports_mod, "_run", fake_run)
     monkeypatch.setattr(exports_mod.shutil, "which", lambda name: str(exe) if name == "mlx_lm.convert" else None)
     monkeypatch.setattr(exports_mod.importlib.util, "find_spec", lambda name: object())
+    monkeypatch.setattr(exports_mod.sys, "platform", "darwin")
     variant = export_mlx(bundle, 4, source=merged, auto_install=False)
     assert variant.id == "mlx-4bit" and variant.format == "mlx" and variant.bits == 4
     assert Path(variant.path).is_dir() and (Path(variant.path) / "model.safetensors").exists()
