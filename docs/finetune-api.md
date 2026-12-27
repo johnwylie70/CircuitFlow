@@ -473,7 +473,7 @@ A small human-readable comparison table for the CLI/docs.
 
 ## Classes
 
-### `BaseModel`
+### class `BaseModel`
 
 ```python
 class BaseModel(id: 'str', params_b: 'float', context: 'int', licence: 'str', notes: 'str' = '') -> None
@@ -481,7 +481,7 @@ class BaseModel(id: 'str', params_b: 'float', context: 'int', licence: 'str', no
 
 BaseModel(id: 'str', params_b: 'float', context: 'int', licence: 'str', notes: 'str' = '')
 
-### `Backend`
+### class `Backend`
 
 ```python
 class Backend()
@@ -489,7 +489,7 @@ class Backend()
 
 
 
-### `BackendUnavailable`
+### class `BackendUnavailable`
 
 ```python
 class BackendUnavailable(...)
@@ -497,7 +497,7 @@ class BackendUnavailable(...)
 
 No usable trainer stack is installed for this target.
 
-### `DataCard`
+### class `DataCard`
 
 ```python
 class DataCard(name: 'str', total: 'int', kinds: 'Dict[str, int]' = <factory>, splits: 'SplitStats' = <factory>, sources: 'List[str]' = <factory>, flagged: 'List[str]' = <factory>, skipped: 'List[str]' = <factory>, est_target_tokens: 'int' = 0, contamination: 'List[str]' = <factory>, samples: 'Dict[str, Any]' = <factory>) -> None
@@ -505,7 +505,7 @@ class DataCard(name: 'str', total: 'int', kinds: 'Dict[str, int]' = <factory>, s
 
 A summary of a built dataset — the thing you read before training.
 
-### `Dataset`
+### class `Dataset`
 
 ```python
 class Dataset(records: 'List[Record]', card: 'DataCard', skipped: 'List[str]' = <factory>) -> None
@@ -513,7 +513,7 @@ class Dataset(records: 'List[Record]', card: 'DataCard', skipped: 'List[str]' = 
 
 Records plus the data card that describes how they were made.
 
-### `EvalScore`
+### class `EvalScore`
 
 ```python
 class EvalScore(n: 'int' = 0, passed: 'int' = 0) -> None
@@ -521,7 +521,7 @@ class EvalScore(n: 'int' = 0, passed: 'int' = 0) -> None
 
 EvalScore(n: 'int' = 0, passed: 'int' = 0)
 
-### `FineTuneJob`
+### class `FineTuneJob`
 
 ```python
 class FineTuneJob(name: 'str', data: 'Any', *, base: 'str' = 'auto', recipe: 'str' = 'sft', eval: 'Any' = None, target: 'str' = 'auto', holdout: 'float' = 0.2, val: 'float' = 0.0, seed: 'int' = 0, system: 'Optional[str]' = None, kind: 'Optional[str]' = None, prompt: 'Optional[str]' = None, response: 'Optional[str]' = None, train_on: 'Optional[Sequence[str]]' = None, max_chars: 'int' = 1500, hyperparams: 'Optional[Mapping[str, Any]]' = None, out: 'Any' = None) -> 'None'
@@ -529,7 +529,7 @@ class FineTuneJob(name: 'str', data: 'Any', *, base: 'str' = 'auto', recipe: 'st
 
 A fine-tuning run: data + recipe + target, built into a portable bundle.
 
-### `HFBackend`
+### class `HFBackend`
 
 ```python
 class HFBackend()
@@ -537,7 +537,7 @@ class HFBackend()
 
 
 
-### `Hardware`
+### class `Hardware`
 
 ```python
 class Hardware(platform: 'str', machine: 'str', python: 'str', memory_gb: 'Optional[float]' = None, gpu_name: 'Optional[str]' = None, vram_gb: 'Optional[float]' = None, accelerator: 'str' = 'cpu') -> None
@@ -545,7 +545,7 @@ class Hardware(platform: 'str', machine: 'str', python: 'str', memory_gb: 'Optio
 
 Hardware(platform: 'str', machine: 'str', python: 'str', memory_gb: 'Optional[float]' = None, gpu_name: 'Optional[str]' = None, vram_gb: 'Optional[float]' = None, accelerator: 'str' = 'cpu')
 
-### `InstallError`
+### class `InstallError`
 
 ```python
 class InstallError(...)
@@ -553,7 +553,7 @@ class InstallError(...)
 
 A needed dependency could not be installed.
 
-### `MLXBackend`
+### class `MLXBackend`
 
 ```python
 class MLXBackend()
@@ -561,7 +561,7 @@ class MLXBackend()
 
 
 
-### `ModelServer`
+### class `ModelServer`
 
 ```python
 class ModelServer(model: 'str', *, adapter: 'Optional[str]' = None, runtime: 'str' = 'auto', host: 'str' = '127.0.0.1', port: 'Optional[int]' = None, name: 'Optional[str]' = None, timeout: 'float' = 120.0, log_path: 'Optional[Any]' = None, extra_args: 'Sequence[str]' = (), command: 'Optional[Sequence[str]]' = None, env: 'Optional[Dict[str, str]]' = None) -> 'None'
@@ -569,7 +569,7 @@ class ModelServer(model: 'str', *, adapter: 'Optional[str]' = None, runtime: 'st
 
 A managed local OpenAI-compatible model server.
 
-### `Plan`
+### class `Plan`
 
 ```python
 class Plan(name: 'str', recipe: 'str', base: 'BaseModel', hardware: 'Hardware', candidates: 'List[BaseModel]', target: 'str', card: 'DataCard', est_minutes: 'Optional[float]' = None, bundle_dir: 'str' = '') -> None
@@ -577,7 +577,7 @@ class Plan(name: 'str', recipe: 'str', base: 'BaseModel', hardware: 'Hardware', 
 
 Plan(name: 'str', recipe: 'str', base: 'BaseModel', hardware: 'Hardware', candidates: 'List[BaseModel]', target: 'str', card: 'DataCard', est_minutes: 'Optional[float]' = None, bundle_dir: 'str' = '')
 
-### `RenderedSample`
+### class `RenderedSample`
 
 ```python
 class RenderedSample(id: 'str', kind: 'str', input_ids: 'List[int]' = <factory>, labels: 'List[int]' = <factory>) -> None
@@ -585,7 +585,7 @@ class RenderedSample(id: 'str', kind: 'str', input_ids: 'List[int]' = <factory>,
 
 One tokenised record: inputs and target labels (masked with -100).
 
-### `Runner`
+### class `Runner`
 
 ```python
 class Runner()
@@ -593,7 +593,7 @@ class Runner()
 
 
 
-### `RunnerError`
+### class `RunnerError`
 
 ```python
 class RunnerError(...)
@@ -601,7 +601,7 @@ class RunnerError(...)
 
 Unspecified run-time error.
 
-### `ScoreCard`
+### class `ScoreCard`
 
 ```python
 class ScoreCard(base: 'EvalScore' = <factory>, tuned: 'EvalScore' = <factory>, fit: 'EvalScore' = <factory>, margin: 'float' = 0.0, promoted: 'bool' = False) -> None
@@ -609,7 +609,7 @@ class ScoreCard(base: 'EvalScore' = <factory>, tuned: 'EvalScore' = <factory>, f
 
 ScoreCard(base: 'EvalScore' = <factory>, tuned: 'EvalScore' = <factory>, fit: 'EvalScore' = <factory>, margin: 'float' = 0.0, promoted: 'bool' = False)
 
-### `ServerError`
+### class `ServerError`
 
 ```python
 class ServerError(...)
@@ -617,7 +617,7 @@ class ServerError(...)
 
 A local model server failed to start, become ready, or stop.
 
-### `SplitStats`
+### class `SplitStats`
 
 ```python
 class SplitStats(train: 'int' = 0, val: 'int' = 0, holdout: 'int' = 0) -> None
@@ -625,7 +625,7 @@ class SplitStats(train: 'int' = 0, val: 'int' = 0, holdout: 'int' = 0) -> None
 
 Row counts per split.
 
-### `SearchError`
+### class `SearchError`
 
 ```python
 class SearchError(...)
@@ -633,7 +633,7 @@ class SearchError(...)
 
 A model search failed.
 
-### `DownloadError`
+### class `DownloadError`
 
 ```python
 class DownloadError(...)
@@ -641,7 +641,7 @@ class DownloadError(...)
 
 A model download failed (missing repo, gated access, network).
 
-### `ExportError`
+### class `ExportError`
 
 ```python
 class ExportError(...)
@@ -649,7 +649,7 @@ class ExportError(...)
 
 An export tool is missing or a conversion/quantisation step failed.
 
-### `LlamaTools`
+### class `LlamaTools`
 
 ```python
 class LlamaTools(quantize: 'str', converter: 'str', server: 'Optional[str]' = None, version: 'str' = 'llama.cpp') -> None
@@ -657,7 +657,7 @@ class LlamaTools(quantize: 'str', converter: 'str', server: 'Optional[str]' = No
 
 LlamaTools(quantize: 'str', converter: 'str', server: 'Optional[str]' = None, version: 'str' = 'llama.cpp')
 
-### `Variant`
+### class `Variant`
 
 ```python
 class Variant(id: 'str', format: 'str', path: 'Optional[str]' = None, bits: 'Optional[int]' = None, group_size: 'Optional[int]' = None, size_bytes: 'Optional[int]' = None, devices: 'List[str]' = <factory>, runtimes: 'List[str]' = <factory>, tool: 'Optional[str]' = None, calibration: 'Optional[str]' = None, scorecard: 'Optional[Dict[str, Any]]' = None) -> None

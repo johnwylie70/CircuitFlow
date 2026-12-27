@@ -101,7 +101,9 @@ def build_api_page() -> str:
         lines += ["### `%s`" % name, "", "```python", sig, "```", "", desc, ""]
     lines += ["## Classes", ""]
     for name, sig, desc in classes:
-        lines += ["### `%s`" % name, "", "```python", sig, "```", "", desc, ""]
+        # "class" in the heading keeps class anchors distinct from same-named
+        # functions (e.g. ScoreCard vs scorecard()).
+        lines += ["### class `%s`" % name, "", "```python", sig, "```", "", desc, ""]
     if others:
         lines += ["## Constants and other names", ""]
         for name, value, desc in sorted(others):

@@ -388,108 +388,109 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb57-1"><a h
 class="sourceCode python"><code class="sourceCode python"><span id="cb58-1"><a href="#cb58-1" aria-hidden="true" tabindex="-1"></a>variant_table(variants: <span class="st">&#39;Sequence[Mapping[str, Any]]&#39;</span>, <span class="op">*</span>, best: <span class="st">&#39;Optional[float]&#39;</span> <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="st">&#39;str&#39;</span></span></code></pre></div>
 <p>A small human-readable comparison table for the CLI/docs.</p>
 <h2 id="classes">Classes</h2>
-<h3 id="basemodel"><code>BaseModel</code></h3>
+<h3 id="class-basemodel">class <code>BaseModel</code></h3>
 <div class="sourceCode" id="cb59"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb59-1"><a href="#cb59-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> BaseModel(<span class="bu">id</span>: <span class="st">&#39;str&#39;</span>, params_b: <span class="st">&#39;float&#39;</span>, context: <span class="st">&#39;int&#39;</span>, licence: <span class="st">&#39;str&#39;</span>, notes: <span class="st">&#39;str&#39;</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <p>BaseModel(id: ‘str’, params_b: ‘float’, context: ‘int’, licence:
 ‘str’, notes: ‘str’ = ’’)</p>
-<h3 id="backend"><code>Backend</code></h3>
+<h3 id="class-backend">class <code>Backend</code></h3>
 <div class="sourceCode" id="cb60"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb60-1"><a href="#cb60-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Backend()</span></code></pre></div>
-<h3 id="backendunavailable"><code>BackendUnavailable</code></h3>
+<h3 id="class-backendunavailable">class
+<code>BackendUnavailable</code></h3>
 <div class="sourceCode" id="cb61"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb61-1"><a href="#cb61-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> BackendUnavailable(...)</span></code></pre></div>
 <p>No usable trainer stack is installed for this target.</p>
-<h3 id="datacard"><code>DataCard</code></h3>
+<h3 id="class-datacard">class <code>DataCard</code></h3>
 <div class="sourceCode" id="cb62"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb62-1"><a href="#cb62-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> DataCard(name: <span class="st">&#39;str&#39;</span>, total: <span class="st">&#39;int&#39;</span>, kinds: <span class="st">&#39;Dict[str, int]&#39;</span> <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>, splits: <span class="st">&#39;SplitStats&#39;</span> <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>, sources: <span class="st">&#39;List[str]&#39;</span> <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>, flagged: <span class="st">&#39;List[str]&#39;</span> <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>, skipped: <span class="st">&#39;List[str]&#39;</span> <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>, est_target_tokens: <span class="st">&#39;int&#39;</span> <span class="op">=</span> <span class="dv">0</span>, contamination: <span class="st">&#39;List[str]&#39;</span> <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>, samples: <span class="st">&#39;Dict[str, Any]&#39;</span> <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <p>A summary of a built dataset — the thing you read before
 training.</p>
-<h3 id="dataset"><code>Dataset</code></h3>
+<h3 id="class-dataset">class <code>Dataset</code></h3>
 <div class="sourceCode" id="cb63"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb63-1"><a href="#cb63-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Dataset(records: <span class="st">&#39;List[Record]&#39;</span>, card: <span class="st">&#39;DataCard&#39;</span>, skipped: <span class="st">&#39;List[str]&#39;</span> <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <p>Records plus the data card that describes how they were made.</p>
-<h3 id="evalscore"><code>EvalScore</code></h3>
+<h3 id="class-evalscore">class <code>EvalScore</code></h3>
 <div class="sourceCode" id="cb64"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb64-1"><a href="#cb64-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> EvalScore(n: <span class="st">&#39;int&#39;</span> <span class="op">=</span> <span class="dv">0</span>, passed: <span class="st">&#39;int&#39;</span> <span class="op">=</span> <span class="dv">0</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <p>EvalScore(n: ‘int’ = 0, passed: ‘int’ = 0)</p>
-<h3 id="finetunejob"><code>FineTuneJob</code></h3>
+<h3 id="class-finetunejob">class <code>FineTuneJob</code></h3>
 <div class="sourceCode" id="cb65"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb65-1"><a href="#cb65-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> FineTuneJob(name: <span class="st">&#39;str&#39;</span>, data: <span class="st">&#39;Any&#39;</span>, <span class="op">*</span>, base: <span class="st">&#39;str&#39;</span> <span class="op">=</span> <span class="st">&#39;auto&#39;</span>, recipe: <span class="st">&#39;str&#39;</span> <span class="op">=</span> <span class="st">&#39;sft&#39;</span>, <span class="bu">eval</span>: <span class="st">&#39;Any&#39;</span> <span class="op">=</span> <span class="va">None</span>, target: <span class="st">&#39;str&#39;</span> <span class="op">=</span> <span class="st">&#39;auto&#39;</span>, holdout: <span class="st">&#39;float&#39;</span> <span class="op">=</span> <span class="fl">0.2</span>, val: <span class="st">&#39;float&#39;</span> <span class="op">=</span> <span class="fl">0.0</span>, seed: <span class="st">&#39;int&#39;</span> <span class="op">=</span> <span class="dv">0</span>, system: <span class="st">&#39;Optional[str]&#39;</span> <span class="op">=</span> <span class="va">None</span>, kind: <span class="st">&#39;Optional[str]&#39;</span> <span class="op">=</span> <span class="va">None</span>, prompt: <span class="st">&#39;Optional[str]&#39;</span> <span class="op">=</span> <span class="va">None</span>, response: <span class="st">&#39;Optional[str]&#39;</span> <span class="op">=</span> <span class="va">None</span>, train_on: <span class="st">&#39;Optional[Sequence[str]]&#39;</span> <span class="op">=</span> <span class="va">None</span>, max_chars: <span class="st">&#39;int&#39;</span> <span class="op">=</span> <span class="dv">1500</span>, hyperparams: <span class="st">&#39;Optional[Mapping[str, Any]]&#39;</span> <span class="op">=</span> <span class="va">None</span>, out: <span class="st">&#39;Any&#39;</span> <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="st">&#39;None&#39;</span></span></code></pre></div>
 <p>A fine-tuning run: data + recipe + target, built into a portable
 bundle.</p>
-<h3 id="hfbackend"><code>HFBackend</code></h3>
+<h3 id="class-hfbackend">class <code>HFBackend</code></h3>
 <div class="sourceCode" id="cb66"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb66-1"><a href="#cb66-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> HFBackend()</span></code></pre></div>
-<h3 id="hardware"><code>Hardware</code></h3>
+<h3 id="class-hardware">class <code>Hardware</code></h3>
 <div class="sourceCode" id="cb67"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb67-1"><a href="#cb67-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Hardware(platform: <span class="st">&#39;str&#39;</span>, machine: <span class="st">&#39;str&#39;</span>, python: <span class="st">&#39;str&#39;</span>, memory_gb: <span class="st">&#39;Optional[float]&#39;</span> <span class="op">=</span> <span class="va">None</span>, gpu_name: <span class="st">&#39;Optional[str]&#39;</span> <span class="op">=</span> <span class="va">None</span>, vram_gb: <span class="st">&#39;Optional[float]&#39;</span> <span class="op">=</span> <span class="va">None</span>, accelerator: <span class="st">&#39;str&#39;</span> <span class="op">=</span> <span class="st">&#39;cpu&#39;</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <p>Hardware(platform: ‘str’, machine: ‘str’, python: ‘str’, memory_gb:
 ‘Optional[float]’ = None, gpu_name: ‘Optional[str]’ = None, vram_gb:
 ‘Optional[float]’ = None, accelerator: ‘str’ = ‘cpu’)</p>
-<h3 id="installerror"><code>InstallError</code></h3>
+<h3 id="class-installerror">class <code>InstallError</code></h3>
 <div class="sourceCode" id="cb68"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb68-1"><a href="#cb68-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> InstallError(...)</span></code></pre></div>
 <p>A needed dependency could not be installed.</p>
-<h3 id="mlxbackend"><code>MLXBackend</code></h3>
+<h3 id="class-mlxbackend">class <code>MLXBackend</code></h3>
 <div class="sourceCode" id="cb69"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb69-1"><a href="#cb69-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> MLXBackend()</span></code></pre></div>
-<h3 id="modelserver"><code>ModelServer</code></h3>
+<h3 id="class-modelserver">class <code>ModelServer</code></h3>
 <div class="sourceCode" id="cb70"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb70-1"><a href="#cb70-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ModelServer(model: <span class="st">&#39;str&#39;</span>, <span class="op">*</span>, adapter: <span class="st">&#39;Optional[str]&#39;</span> <span class="op">=</span> <span class="va">None</span>, runtime: <span class="st">&#39;str&#39;</span> <span class="op">=</span> <span class="st">&#39;auto&#39;</span>, host: <span class="st">&#39;str&#39;</span> <span class="op">=</span> <span class="st">&#39;127.0.0.1&#39;</span>, port: <span class="st">&#39;Optional[int]&#39;</span> <span class="op">=</span> <span class="va">None</span>, name: <span class="st">&#39;Optional[str]&#39;</span> <span class="op">=</span> <span class="va">None</span>, timeout: <span class="st">&#39;float&#39;</span> <span class="op">=</span> <span class="fl">120.0</span>, log_path: <span class="st">&#39;Optional[Any]&#39;</span> <span class="op">=</span> <span class="va">None</span>, extra_args: <span class="st">&#39;Sequence[str]&#39;</span> <span class="op">=</span> (), command: <span class="st">&#39;Optional[Sequence[str]]&#39;</span> <span class="op">=</span> <span class="va">None</span>, env: <span class="st">&#39;Optional[Dict[str, str]]&#39;</span> <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="st">&#39;None&#39;</span></span></code></pre></div>
 <p>A managed local OpenAI-compatible model server.</p>
-<h3 id="plan"><code>Plan</code></h3>
+<h3 id="class-plan">class <code>Plan</code></h3>
 <div class="sourceCode" id="cb71"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb71-1"><a href="#cb71-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Plan(name: <span class="st">&#39;str&#39;</span>, recipe: <span class="st">&#39;str&#39;</span>, base: <span class="st">&#39;BaseModel&#39;</span>, hardware: <span class="st">&#39;Hardware&#39;</span>, candidates: <span class="st">&#39;List[BaseModel]&#39;</span>, target: <span class="st">&#39;str&#39;</span>, card: <span class="st">&#39;DataCard&#39;</span>, est_minutes: <span class="st">&#39;Optional[float]&#39;</span> <span class="op">=</span> <span class="va">None</span>, bundle_dir: <span class="st">&#39;str&#39;</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <p>Plan(name: ‘str’, recipe: ‘str’, base: ‘BaseModel’, hardware:
 ‘Hardware’, candidates: ‘List[BaseModel]’, target: ‘str’, card:
 ‘DataCard’, est_minutes: ‘Optional[float]’ = None, bundle_dir: ‘str’ =
 ’’)</p>
-<h3 id="renderedsample"><code>RenderedSample</code></h3>
+<h3 id="class-renderedsample">class <code>RenderedSample</code></h3>
 <div class="sourceCode" id="cb72"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb72-1"><a href="#cb72-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> RenderedSample(<span class="bu">id</span>: <span class="st">&#39;str&#39;</span>, kind: <span class="st">&#39;str&#39;</span>, input_ids: <span class="st">&#39;List[int]&#39;</span> <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>, labels: <span class="st">&#39;List[int]&#39;</span> <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <p>One tokenised record: inputs and target labels (masked with
 -100).</p>
-<h3 id="runner"><code>Runner</code></h3>
+<h3 id="class-runner">class <code>Runner</code></h3>
 <div class="sourceCode" id="cb73"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb73-1"><a href="#cb73-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Runner()</span></code></pre></div>
-<h3 id="runnererror"><code>RunnerError</code></h3>
+<h3 id="class-runnererror">class <code>RunnerError</code></h3>
 <div class="sourceCode" id="cb74"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb74-1"><a href="#cb74-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> RunnerError(...)</span></code></pre></div>
 <p>Unspecified run-time error.</p>
-<h3 id="scorecard-1"><code>ScoreCard</code></h3>
+<h3 id="class-scorecard">class <code>ScoreCard</code></h3>
 <div class="sourceCode" id="cb75"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb75-1"><a href="#cb75-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ScoreCard(base: <span class="st">&#39;EvalScore&#39;</span> <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>, tuned: <span class="st">&#39;EvalScore&#39;</span> <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>, fit: <span class="st">&#39;EvalScore&#39;</span> <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>, margin: <span class="st">&#39;float&#39;</span> <span class="op">=</span> <span class="fl">0.0</span>, promoted: <span class="st">&#39;bool&#39;</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <p>ScoreCard(base: ‘EvalScore’ = <factory>, tuned: ‘EvalScore’ =
 <factory>, fit: ‘EvalScore’ = <factory>, margin: ‘float’ = 0.0,
 promoted: ‘bool’ = False)</p>
-<h3 id="servererror"><code>ServerError</code></h3>
+<h3 id="class-servererror">class <code>ServerError</code></h3>
 <div class="sourceCode" id="cb76"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb76-1"><a href="#cb76-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ServerError(...)</span></code></pre></div>
 <p>A local model server failed to start, become ready, or stop.</p>
-<h3 id="splitstats"><code>SplitStats</code></h3>
+<h3 id="class-splitstats">class <code>SplitStats</code></h3>
 <div class="sourceCode" id="cb77"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb77-1"><a href="#cb77-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> SplitStats(train: <span class="st">&#39;int&#39;</span> <span class="op">=</span> <span class="dv">0</span>, val: <span class="st">&#39;int&#39;</span> <span class="op">=</span> <span class="dv">0</span>, holdout: <span class="st">&#39;int&#39;</span> <span class="op">=</span> <span class="dv">0</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <p>Row counts per split.</p>
-<h3 id="searcherror"><code>SearchError</code></h3>
+<h3 id="class-searcherror">class <code>SearchError</code></h3>
 <div class="sourceCode" id="cb78"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb78-1"><a href="#cb78-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> SearchError(...)</span></code></pre></div>
 <p>A model search failed.</p>
-<h3 id="downloaderror"><code>DownloadError</code></h3>
+<h3 id="class-downloaderror">class <code>DownloadError</code></h3>
 <div class="sourceCode" id="cb79"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb79-1"><a href="#cb79-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> DownloadError(...)</span></code></pre></div>
 <p>A model download failed (missing repo, gated access, network).</p>
-<h3 id="exporterror"><code>ExportError</code></h3>
+<h3 id="class-exporterror">class <code>ExportError</code></h3>
 <div class="sourceCode" id="cb80"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb80-1"><a href="#cb80-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ExportError(...)</span></code></pre></div>
 <p>An export tool is missing or a conversion/quantisation step
 failed.</p>
-<h3 id="llamatools"><code>LlamaTools</code></h3>
+<h3 id="class-llamatools">class <code>LlamaTools</code></h3>
 <div class="sourceCode" id="cb81"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb81-1"><a href="#cb81-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> LlamaTools(quantize: <span class="st">&#39;str&#39;</span>, converter: <span class="st">&#39;str&#39;</span>, server: <span class="st">&#39;Optional[str]&#39;</span> <span class="op">=</span> <span class="va">None</span>, version: <span class="st">&#39;str&#39;</span> <span class="op">=</span> <span class="st">&#39;llama.cpp&#39;</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <p>LlamaTools(quantize: ‘str’, converter: ‘str’, server: ‘Optional[str]’
 = None, version: ‘str’ = ‘llama.cpp’)</p>
-<h3 id="variant"><code>Variant</code></h3>
+<h3 id="class-variant">class <code>Variant</code></h3>
 <div class="sourceCode" id="cb82"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb82-1"><a href="#cb82-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Variant(<span class="bu">id</span>: <span class="st">&#39;str&#39;</span>, <span class="bu">format</span>: <span class="st">&#39;str&#39;</span>, path: <span class="st">&#39;Optional[str]&#39;</span> <span class="op">=</span> <span class="va">None</span>, bits: <span class="st">&#39;Optional[int]&#39;</span> <span class="op">=</span> <span class="va">None</span>, group_size: <span class="st">&#39;Optional[int]&#39;</span> <span class="op">=</span> <span class="va">None</span>, size_bytes: <span class="st">&#39;Optional[int]&#39;</span> <span class="op">=</span> <span class="va">None</span>, devices: <span class="st">&#39;List[str]&#39;</span> <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>, runtimes: <span class="st">&#39;List[str]&#39;</span> <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>, tool: <span class="st">&#39;Optional[str]&#39;</span> <span class="op">=</span> <span class="va">None</span>, calibration: <span class="st">&#39;Optional[str]&#39;</span> <span class="op">=</span> <span class="va">None</span>, scorecard: <span class="st">&#39;Optional[Dict[str, Any]]&#39;</span> <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <p>Variant(id: ‘str’, format: ‘str’, path: ‘Optional[str]’ = None, bits:
