@@ -1,6 +1,8 @@
 # Changelog
 
-## 1.5.0 — webhook seams, the production eval loop and cross-session memory
+## 1.5.0 — webhook seams, the production eval loop, cross-session memory and fine-tuning
+
+- **Fine-tuning stack** — `circuitflow-finetune` (`pip install "circuitflow[finetune]"`): Hugging Face model download/search, typed training records and builders (evals, conversations, corpus, files), loss-masked chat-template rendering, local/SSH/GPU training, held-out scorecards with judges, measured GGUF/MLX quant variants, model packaging for transformers/vLLM/llama.cpp/Ollama/browser WASM, `deploy("huggingface")` / `deploy("local")`, and a reference browser chat. See the guide: https://www.circuitry.dev/circuitflow/hf-to-browser
 
 - **`on_event=` on every serve dialect** — the request lifecycle as plain
   dicts: `{"kind": "request", "path": …}` on arrival, then one terminal
