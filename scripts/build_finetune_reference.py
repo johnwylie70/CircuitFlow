@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Regenerate docs/finetune-cli.md and docs/finetune-api.md from the package.
 
-Run after changing package commands/API:
-    python3 scripts/build_finetune_reference.py
+Run after changing package commands/API (use Python 3.12: argparse's help
+formatting differs between Python versions):
+    python3.12 scripts/build_finetune_reference.py
 """
 from __future__ import annotations
 

@@ -8,7 +8,8 @@ or `python -m circuitflow_finetune <cmd>`, and each accepts `--help`.
 
 ```text
 usage: circuitflow-finetune [-h] [--version]
-                            {data,show,plan,run,status,eval,package,deploy,download,hub-check,chat,serve,export,search,targets,install,doctor} ...
+                            {data,show,plan,run,status,eval,package,deploy,download,hub-check,chat,serve,export,search,targets,install,doctor}
+                            ...
 
 Fine-tune an open model on your data — records, bundle, scorecard, deploy.
 
@@ -66,7 +67,7 @@ positional arguments:
 options:
   -h, --help            show this help message and exit
   --kind {evals,files,conversations,corpus}
-  --out, -o OUT
+  --out OUT, -o OUT
   --holdout HOLDOUT
   --val VAL
   --seed SEED

@@ -41,6 +41,7 @@ jobs:
       - name: Test finetune package
         run: python -m pytest packages/finetune/tests -q
       - name: Check generated Fine-tune API/CLI docs
+        if: matrix.python-version == '3.12'
         run: |
           python scripts/build_finetune_reference.py
           git diff --exit-code docs/finetune-api.md docs/finetune-cli.md
