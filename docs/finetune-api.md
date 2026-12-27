@@ -7,14 +7,6 @@ Install with `pip install "circuitflow[finetune]"`; import
 
 ## Functions
 
-### `Record`
-
-```python
-Record(*args, **kwargs)
-```
-
-The type of parameterized generics.
-
 ### `available_runtimes`
 
 ```python
@@ -407,14 +399,6 @@ list_repo_files(repo_id: 'str', *, revision: 'str' = 'main', token: 'Optional[st
 
 List file paths in a Hugging Face model repository.
 
-### `Judge`
-
-```python
-Judge(*args, **kwargs)
-```
-
-
-
 ### `estimate_size_bytes`
 
 ```python
@@ -684,11 +668,13 @@ Variant(id: 'str', format: 'str', path: 'Optional[str]' = None, bits: 'Optional[
 ## Constants and other names
 
 - `CATALOG` — [BaseModel(id='Qwen/Qwen3-0.6B', params_b=0.6, context=32768, licence='Apache-2.0', notes='tiny task models; browser and
-- `DEFAULT_HYPERPARAMS` — {'epochs': 2, 'learning_rate': 0.0002, 'rank': 16, 'alpha': 32, 'batch_size': 1, 'max_seq_len': 2048} — dict() -> new empty dictionary
+- `DEFAULT_HYPERPARAMS` — {'epochs': 2, 'learning_rate': 0.0002, 'rank': 16, 'alpha': 32, 'batch_size': 1, 'max_seq_len': 2048}
 - `GGUF_QUANTS` — ('q4_k_m', 'q4_k_s', 'q4_0', 'q5_k_m', 'q5_k_s', 'q8_0')
 - `IGNORE_INDEX` — -100
+- `Judge` — typing.Callable[[str, str], typing.Any]
 - `KINDS` — ('completion', 'conversation', 'text', 'trace', 'preference')
 - `PACKAGE_TARGETS` — ('ollama', 'llamacpp', 'vllm', 'transformers', 'merged', 'wasm', 'in-process')
 - `RECIPES` — ('sft', 'domain', 'dpo')
+- `Record` — typing.Dict[str, typing.Any]
 - `SPLITS` — ('train', 'val', 'holdout')
 - `__version__` — '0.1.0'

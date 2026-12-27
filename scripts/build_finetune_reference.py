@@ -10,6 +10,7 @@ import argparse
 import contextlib
 import inspect
 import io
+import os
 import sys
 from pathlib import Path
 
@@ -22,6 +23,7 @@ import circuitflow_finetune as cf  # noqa: E402
 
 
 def _capture(argv):
+    os.environ["COLUMNS"] = "80"  # stable argparse wrapping across terminals/CI
     buf = io.StringIO()
     parser = build_parser()
     with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
@@ -75,14 +77,14 @@ def build_api_page() -> str:
             except (TypeError, ValueError):
                 sig = "(...)"
             classes.append((name, "class %s%s" % (name, sig), _describe(obj)))
-        elif callable(obj) and not inspect.ismodule(obj):
+        elif inspect.isfunction(obj) or inspect.isbuiltin(obj) or inspect.ismethod(obj):
             try:
                 sig = str(inspect.signature(obj))
             except (TypeError, ValueError):
                 sig = "(...)"
             functions.append((name, "%s%s" % (name, sig), _describe(obj)))
         else:
-            others.append((name, repr(obj)[:120], _describe(obj) if not isinstance(obj, (str, int, float, tuple, list)) else ""))
+            others.append((name, repr(obj)[:120], ""))
     lines = [
         "# Fine-tune API reference",
         "",
