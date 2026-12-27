@@ -1,5 +1,64 @@
 # Changelog
 
+## 1.5.0 — webhook seams, the production eval loop and cross-session memory
+
+- **`on_event=` on every serve dialect** — the request lifecycle as plain
+  dicts: `{"kind": "request", "path": …}` on arrival, then one terminal
+  `{"kind": "result", "path": …, "status": …}` or `{"kind": "error", …,
+  "error": "Type: msg"}` for flow exceptions. Hook errors are logged and
+  dropped — analytics never breaks the endpoint. Streaming routes emit
+  their terminal event from the frame stream (the frames themselves go to
+  the client, not the hook).
+- **`rate_limit=` on every serve dialect** — requests per 60-second
+  window, per route path, per process; over the cap is a 429 checked
+  before the token gate, so the auth path is protected too. Non-positive
+  or non-integer values fail at build time. Fixed window and per-process
+  by design: per-client keys and fleet-wide caps belong to a gateway or
+  to the async shape (`queue_route` + a queue `rate_limit` checked at
+  claim time) — documented, not hidden.
+- Covers `build_app`, `flask_app`, `lambda_handler`, `django_view` /
+  `django_urls` (one shared limiter across the urlconf), `starlette_app`,
+  `stdlib_handler` / `serve_stdlib`; `serve`, `webhook_app` and
+  `serve_flask` pass the kwargs through. Multi-route handlers now bind
+  their route path at build time (events and caps are per-route even
+  with several routes mounted).
+- `examples/webhook_endpoint.py` — the two-minute version: a flow served
+  on a port with analytics and a cap, plus the async `queue_route`
+  shape for long-running work.
+- **Production eval loop** — `runstore.recent_runs(store, hours=, sample=,
+  where=, entry=)` samples recent run records (events included);
+  `evalkit.merge_cases(existing, new, dedupe_on="input")` merges case
+  lists with first-occurrence-wins so re-grading a window never doubles
+  the dataset. Together with `cases_from_events` they close the loop:
+  production runs → cases → dataset → CI gate. `recipes/grade_production.py`
+  is the whole thing, runnable on a timer via `@schedule`.
+- **Service listeners** — verified `auth=` hook factories `slack_auth`,
+  `github_auth`, `stripe_auth` (HMAC over the raw request body, replay
+  windows, fail closed); the auth hook now receives `info["raw"]` (the
+  body exactly as received) in every dialect. `slack_route(queue)` adds
+  Slack's URL-verification challenge to `queue_route`. Recipes:
+  `slack_listener.py`, `github_webhook.py` — message triage, intake +
+  worker, no factory required.
+- **Queue ops** — `stale_seconds` reclaims items held too long even while
+  their lease renews (a hung worker cannot hold an item forever; all three
+  backends); `auto_pause_after` pauses a queue after N consecutive
+  failures (a success resets the streak, `resume()` reopens);
+  `queue.metrics()` returns counts/in-flight/oldest-wait/fail-streak/
+  paused/dead as plain data.
+- **Schedule ops** — `@schedule(tz=...)` anchors cron/daily to a zone's
+  wall clock (validated at decoration); `@schedule(alert=...)` hooks
+  errors and late firings (>2× interval — the missed-run signal);
+  `SqliteScheduleState.claim` and new `PostgresScheduleState` let several
+  runners fire a schedule exactly once (claim-before-run in `run_due`).
+- **Cross-session memory** — `memory(key, persist=...)` is a keyed notepad
+  that outlives one agent call: `remember(text)` files a note, `recall(query)`
+  returns the closest ones (keyword-scored, newest-first tie-break, the same
+  honesty as the knowledge stores), and `.tool()` hands the model a `recall`
+  tool for `@agent(tools=[...])`. Backends are a role — `remember`/`recall`:
+  `SqliteMemory` (default, `.circuitflow/memory.db`), `InMemoryMemory`,
+  `PostgresMemory` (shared across processes); a vector index or external
+  memory service plugs in through `persist=`.
+
 ## 1.4.4 — quality checklists, review testing defaults and spec-split research
 
 - **Quality checklists (`checklist(domain)` tool)** — every station session can

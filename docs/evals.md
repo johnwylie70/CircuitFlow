@@ -278,6 +278,19 @@ in CLI context.
 
 ---
 
+## When prompts aren't enough: fine-tune on your evals
+
+Evals decide whether a model gets it right, and most gaps close with a prompt
+tweak or a different binding. When they don't, the same cases are the training
+data: an open model is tuned on them, gated on a **held-out** split with
+the same reports and judges, and registered as a normal model binding. Fit and
+held-out scores are reported separately, so the gate means something.
+
+- [Fine-tuning a model](fine-tuning.md) — the loop, recipes, compute targets and deploy
+- [Training data](training-data.md) — how cases (labeled and judged-only) become records
+
+---
+
 ## Limits
 
 - Built-in deterministic judges are helpers; LLM judges depend on rubric/model

@@ -126,6 +126,77 @@ class SqliteScheduleState:
                 "INSERT OR REPLACE INTO schedule_state VALUES (?, ?)",
                 (name, when.timestamp()))
 
+    def claim(self, name: str, moment: _dt.datetime,
+              boundary: Optional[float] = None) -> bool:
+        """Atomically claim this firing: True only for the one runner that
+        stamps it. `boundary` is the occurrence's own fire time (epoch); a
+        stamp at or beyond it means the occurrence is already taken. Safe
+        across processes on the same file (BEGIN IMMEDIATE)."""
+        epoch = moment.timestamp()
+        threshold = -1.0 if boundary is None else float(boundary)
+        with self._lock:
+            with self._conn:
+                self._conn.execute("BEGIN IMMEDIATE")
+                row = self._conn.execute(
+                    "INSERT INTO schedule_state (name, last_run) VALUES (?, ?)"
+                    " ON CONFLICT(name) DO UPDATE SET last_run = excluded.last_run"
+                    " WHERE schedule_state.last_run IS NULL"
+                    " OR schedule_state.last_run < ?", (name, epoch, threshold))
+                return row.rowcount == 1
+
+    def close(self) -> None:
+        with self._lock:
+            self._conn.close()
+
+
+class PostgresScheduleState:
+    """Last-firing stamps in Postgres — the shared state that lets several
+    runners fire a schedule exactly once. Same contract as
+    SqliteScheduleState (get/mark/claim); `dsn` falls back to
+    CIRCUITFLOW_SCHEDULE_DSN, then DATABASE_URL."""
+
+    def __init__(self, dsn: Optional[str] = None) -> None:
+        import os
+        try:
+            import psycopg
+        except ImportError as exc:
+            raise RuntimeError(
+                "PostgresScheduleState needs psycopg — pip install psycopg[binary]") from exc
+        url = dsn or os.environ.get("CIRCUITFLOW_SCHEDULE_DSN") or os.environ.get("DATABASE_URL")
+        if not url:
+            raise RuntimeError("PostgresScheduleState needs a dsn= (or CIRCUITFLOW_SCHEDULE_DSN / DATABASE_URL)")
+        self._conn = psycopg.connect(url)
+        self._lock = threading.Lock()
+        with self._lock, self._conn:
+            self._conn.execute(
+                "CREATE TABLE IF NOT EXISTS schedule_state"
+                " (name TEXT PRIMARY KEY, last_run DOUBLE PRECISION NOT NULL)")
+
+    def get(self, name: str) -> Optional[_dt.datetime]:
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT last_run FROM schedule_state WHERE name = %s", (name,)).fetchone()
+        return _dt.datetime.fromtimestamp(row[0]) if row else None
+
+    def mark(self, name: str, when: _dt.datetime) -> None:
+        with self._lock, self._conn:
+            self._conn.execute(
+                "INSERT INTO schedule_state (name, last_run) VALUES (%s, %s)"
+                " ON CONFLICT (name) DO UPDATE SET last_run = EXCLUDED.last_run",
+                (name, when.timestamp()))
+
+    def claim(self, name: str, moment: _dt.datetime,
+              boundary: Optional[float] = None) -> bool:
+        epoch = moment.timestamp()
+        threshold = -1.0 if boundary is None else float(boundary)
+        with self._lock, self._conn:
+            row = self._conn.execute(
+                "INSERT INTO schedule_state (name, last_run) VALUES (%s, %s)"
+                " ON CONFLICT (name) DO UPDATE SET last_run = EXCLUDED.last_run"
+                " WHERE schedule_state.last_run IS NULL"
+                " OR schedule_state.last_run < %s", (name, epoch, threshold))
+            return row.rowcount == 1
+
     def close(self) -> None:
         with self._lock:
             self._conn.close()
@@ -144,21 +215,65 @@ def is_due(spec: Dict[str, Any], *, now: _dt.datetime,
     return next_run(spec, after=now - _dt.timedelta(minutes=1)) <= now
 
 
+def _job_moment(spec: Dict[str, Any], fallback: _dt.datetime) -> _dt.datetime:
+    """The firing clock for one job: wall-clock in the job's `tz` when it
+    declares one (cron/daily anchor there), else the runner's `now`."""
+    tz_name = spec.get("tz")
+    if not tz_name:
+        return fallback
+    import zoneinfo
+    return _dt.datetime.now(zoneinfo.ZoneInfo(tz_name))
+
+
+def _occurrence(spec: Dict[str, Any], last: Optional[_dt.datetime]
+                ) -> Optional[_dt.datetime]:
+    """The fire time of the occurrence `last` precedes — the claim boundary.
+    None when there is no prior stamp (first firing)."""
+    if last is None:
+        return None
+    if "every" in spec:
+        return last + _dt.timedelta(seconds=float(spec["every"]))
+    try:
+        return next_run(spec, after=last)
+    except Exception:
+        return None
+
+
 def run_due(target: Any, *, now: Optional[_dt.datetime] = None, state: Any = None,
             catch_up: bool = False, run_store: Any = None,
             on_event: Optional[Callable[[dict], None]] = None) -> List[Dict[str, Any]]:
     """Fire what is due now. Returns one entry per firing:
     ``{"name", "result"}`` or ``{"name", "error"}`` — a failing job never
     stops the others. `state` defaults to a fresh MemoryScheduleState
-    (everything with no history that is due, fires)."""
+    (everything with no history that is due, fires).
+
+    Jobs with `tz` fire on that zone's wall clock. When `state` supports
+    `claim` (Sqlite/Postgres), the firing is claimed before running —
+    several runners fire a schedule exactly once. A job's `alert` hook is
+    called with ``{"name", "error"}`` on failure or
+    ``{"name", "late_seconds"}`` when it fires more than twice its own
+    interval late; a raising alert is logged, never breaks the loop."""
     moment = now or _dt.datetime.now()
     stamps = state if state is not None else MemoryScheduleState()
+    claimable = hasattr(stamps, "claim")
     module = target if (hasattr(target, "__dict__") and not callable(target)) else None
     fired: List[Dict[str, Any]] = []
     for job in find_scheduled(target):
-        if not is_due(job["spec"], now=moment, last=stamps.get(job["name"]),
-                      catch_up=catch_up):
+        spec = job["spec"]
+        job_now = _job_moment(spec, moment)
+        last = stamps.get(job["name"])
+        if last is not None and last.tzinfo is None and job_now.tzinfo is not None:
+            last = last.astimezone()          # naive machine-local -> aware
+        if job_now.tzinfo is not None and last is not None and last.tzinfo is not None:
+            import zoneinfo
+            last = last.astimezone(job_now.tzinfo)
+        if not is_due(spec, now=job_now, last=last, catch_up=catch_up):
             continue
+        if claimable:
+            boundary = _occurrence(spec, last)
+            if not stamps.claim(job["name"], job_now,
+                                None if boundary is None else boundary.timestamp()):
+                continue                       # another runner took this occurrence
         fn = job["fn"]
         args: tuple = ({},) if _required_params(fn) else ()
         entry: Dict[str, Any] = {"name": job["name"]}
@@ -174,10 +289,23 @@ def run_due(target: Any, *, now: Optional[_dt.datetime] = None, state: Any = Non
         except Exception as exc:
             entry["error"] = "%s: %s" % (type(exc).__name__, exc)
             _log.warning("scheduled %s raised: %s", job["name"], exc)
-        stamps.mark(job["name"], moment)
+        if not claimable:
+            stamps.mark(job["name"], job_now)
+        alert = spec.get("alert")
+        if alert is not None:
+            try:
+                if "error" in entry:
+                    alert({"name": job["name"], "error": entry["error"]})
+                elif last is not None:
+                    interval = (_occurrence(spec, last) - last).total_seconds()
+                    late = (job_now - last).total_seconds()
+                    if interval > 0 and late > 2 * interval:
+                        alert({"name": job["name"], "late_seconds": round(late, 1)})
+            except Exception as exc:
+                _log.warning("scheduled %s alert hook raised: %s", job["name"], exc)
         fired.append(entry)
     return fired
 
 
 __all__ = ["find_scheduled", "run_due", "is_due",
-           "MemoryScheduleState", "SqliteScheduleState"]
+           "MemoryScheduleState", "SqliteScheduleState", "PostgresScheduleState"]

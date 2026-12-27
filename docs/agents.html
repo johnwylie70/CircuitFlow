@@ -86,6 +86,11 @@ aside.open ~ #tooclose{display:block}
 <a href="monitoring-agents.html">Monitoring your first agent</a>
 <a href="observability.html">Observability</a>
 <a href="integrations.html">Integrations</a>
+<h3>Fine-tuning</h3>
+<a href="fine-tuning.html">Fine-tuning a model</a>
+<a href="hf-to-browser.html">Hugging Face to browser chat</a>
+<a href="training-data.html">Training data</a>
+<a href="portable-models.html">Portable models</a>
 <h3>In production</h3>
 <a href="enterprise.html">In production</a>
 <a href="runs.html">Durable runs</a>
@@ -108,6 +113,8 @@ aside.open ~ #tooclose{display:block}
 <a href="api-evals.html">Evals API</a>
 <a href="api-runtime.html">Runtime API</a>
 <a href="cli.html">CLI reference</a>
+<a href="finetune-api.html">Fine-tune API</a>
+<a href="finetune-cli.html">Fine-tune CLI</a>
 <a href="migration.html">Coming from other frameworks</a>
 <a href="terminology.html">Terminology</a>
 </nav>
@@ -213,41 +220,60 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a hr
 <p>The harness owns the longer version of this story: session compaction
 when the window fills is under <a
 href="harness.html#sessions-and-compaction">Harness</a>.</p>
+<p>For what an agent should <em>know</em> across sessions — a customer’s
+preferences, a device’s history — <code>memory(key)</code> is a keyed
+notepad that outlives the call: <code>remember()</code> files a note,
+<code>recall()</code> brings back the closest ones, and
+<code>.tool()</code> hands the model the lookup:</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> memory</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>mem <span class="op">=</span> memory(<span class="st">&quot;customer-42&quot;</span>)                      <span class="co"># .circuitflow/memory.db</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>mem.remember(<span class="st">&quot;prefers email over phone&quot;</span>)</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="at">@agent</span>(model<span class="op">=</span><span class="st">&quot;default&quot;</span>, tools<span class="op">=</span>[mem.tool()])</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> support(ticket: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>    <span class="co">&quot;Answer the customer. Use recall for anything about them.&quot;</span></span></code></pre></div>
+<p>Recall is keyword-scored — the same honest default as the knowledge
+stores. A vector index or your own memory service plugs in through
+<code>memory(key, persist=...)</code> (a
+<code>remember</code>/<code>recall</code> contract), and
+<code>PostgresMemory</code> shares one memory across processes.</p>
 <h2 id="tools">Tools</h2>
 <p>A tool is a function. Its schema is read from the signature and
 docstring:</p>
-<div class="sourceCode" id="cb6"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> lookup_order(orderId: <span class="bu">str</span>, include_items: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">&quot;&quot;&quot;Look up an order by its ID.</span></span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="co">    orderId: the order identifier</span></span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="co">    include_items: include line items in the result</span></span>
-<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="co">    &quot;&quot;&quot;</span></span>
-<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>    ...</span>
-<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a><span class="at">@agent</span>(model<span class="op">=</span><span class="st">&quot;default&quot;</span>, tools<span class="op">=</span>[lookup_order])</span>
-<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> support(ticket: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
-<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>    <span class="co">&#39;Answer the customer. Use lookup_order for order questions.&#39;</span></span></code></pre></div>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> lookup_order(orderId: <span class="bu">str</span>, include_items: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">&quot;&quot;&quot;Look up an order by its ID.</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="co">    orderId: the order identifier</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="co">    include_items: include line items in the result</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="co">    &quot;&quot;&quot;</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>    ...</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a><span class="at">@agent</span>(model<span class="op">=</span><span class="st">&quot;default&quot;</span>, tools<span class="op">=</span>[lookup_order])</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> support(ticket: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>    <span class="co">&#39;Answer the customer. Use lookup_order for order questions.&#39;</span></span></code></pre></div>
 <h3 id="an-explicit-schema">An explicit schema</h3>
 <p>When a signature cannot say enough — a third-party callable, a
 renamed tool, a JSON Schema you already have — use a
 <code>Tool</code>:</p>
-<div class="sourceCode" id="cb7"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> Tool</span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>lookup <span class="op">=</span> Tool(</span>
-<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    fn<span class="op">=</span>lookup_order,</span>
-<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    name<span class="op">=</span><span class="st">&quot;lookup_order&quot;</span>,</span>
-<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    description<span class="op">=</span><span class="st">&quot;Look up an order by its ID. Use when the user mentions one.&quot;</span>,</span>
-<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>    parameters<span class="op">=</span>{</span>
-<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;type&quot;</span>: <span class="st">&quot;object&quot;</span>,</span>
-<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;properties&quot;</span>: {<span class="st">&quot;orderId&quot;</span>: {<span class="st">&quot;type&quot;</span>: <span class="st">&quot;string&quot;</span>}},</span>
-<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;required&quot;</span>: [<span class="st">&quot;orderId&quot;</span>],</span>
-<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>    },</span>
-<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a><span class="at">@agent</span>(model<span class="op">=</span><span class="st">&quot;default&quot;</span>, tools<span class="op">=</span>[lookup])</span>
-<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> support(ticket: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">str</span>: ...</span></code></pre></div>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> Tool</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>lookup <span class="op">=</span> Tool(</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>    fn<span class="op">=</span>lookup_order,</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>    name<span class="op">=</span><span class="st">&quot;lookup_order&quot;</span>,</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>    description<span class="op">=</span><span class="st">&quot;Look up an order by its ID. Use when the user mentions one.&quot;</span>,</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>    parameters<span class="op">=</span>{</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;type&quot;</span>: <span class="st">&quot;object&quot;</span>,</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;properties&quot;</span>: {<span class="st">&quot;orderId&quot;</span>: {<span class="st">&quot;type&quot;</span>: <span class="st">&quot;string&quot;</span>}},</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;required&quot;</span>: [<span class="st">&quot;orderId&quot;</span>],</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>    },</span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a><span class="at">@agent</span>(model<span class="op">=</span><span class="st">&quot;default&quot;</span>, tools<span class="op">=</span>[lookup])</span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> support(ticket: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">str</span>: ...</span></code></pre></div>
 <p>Any object with a <code>.tools()</code> method also works, which is
 how an MCP server or a tool registry plugs in.</p>
 <h3 id="external-tools-mcp-servers-and-integrations">External tools: MCP
@@ -270,19 +296,19 @@ shapes.</p>
 <p>There is no handoff object to learn: an agent step calling another
 step <em>is</em> the handoff, and plain Python decides who gets what.
 Three shapes cover what other frameworks name as patterns:</p>
-<div class="sourceCode" id="cb8"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="at">@agent</span>(model<span class="op">=</span><span class="st">&quot;fast&quot;</span>)</span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> triage_router(ticket: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
-<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    <span class="co">&#39;Reply with exactly one of: billing, bug, question.&#39;</span></span>
-<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="at">@flow</span></span>
-<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> triage(<span class="bu">input</span>: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
-<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>    kind <span class="op">=</span> triage_router(<span class="bu">input</span>)            <span class="co"># supervisor: classify, then route in code</span></span>
-<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> kind <span class="op">==</span> <span class="st">&quot;billing&quot;</span>:</span>
-<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> billing_agent(<span class="bu">input</span>)        <span class="co"># specialist steps, called directly</span></span>
-<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> kind <span class="op">==</span> <span class="st">&quot;bug&quot;</span>:</span>
-<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> bug_agent(<span class="bu">input</span>)</span>
-<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> faq_agent(<span class="bu">input</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="at">@agent</span>(model<span class="op">=</span><span class="st">&quot;fast&quot;</span>)</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> triage_router(ticket: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    <span class="co">&#39;Reply with exactly one of: billing, bug, question.&#39;</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="at">@flow</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> triage(<span class="bu">input</span>: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>    kind <span class="op">=</span> triage_router(<span class="bu">input</span>)            <span class="co"># supervisor: classify, then route in code</span></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> kind <span class="op">==</span> <span class="st">&quot;billing&quot;</span>:</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> billing_agent(<span class="bu">input</span>)        <span class="co"># specialist steps, called directly</span></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> kind <span class="op">==</span> <span class="st">&quot;bug&quot;</span>:</span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> bug_agent(<span class="bu">input</span>)</span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> faq_agent(<span class="bu">input</span>)</span></code></pre></div>
 <ul>
 <li><strong>Direct call:</strong> a step hands its material to a
 specialist <code>@agent</code> or <code>@proc</code> and uses the
@@ -299,10 +325,10 @@ at plant scale.</li>
 </ul>
 <h2 id="knowledge">Knowledge</h2>
 <p>Attach stores and the agent can look things up:</p>
-<div class="sourceCode" id="cb9"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="at">@agent</span>(model<span class="op">=</span><span class="st">&quot;default&quot;</span>, knowledge<span class="op">=</span>[<span class="st">&quot;Product FAQ&quot;</span>])</span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> write_reply(ticket: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
-<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    <span class="co">&#39;Answer only from the product knowledge you are given.&#39;</span></span></code></pre></div>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="at">@agent</span>(model<span class="op">=</span><span class="st">&quot;default&quot;</span>, knowledge<span class="op">=</span>[<span class="st">&quot;Product FAQ&quot;</span>])</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> write_reply(ticket: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>    <span class="co">&#39;Answer only from the product knowledge you are given.&#39;</span></span></code></pre></div>
 <p>The store is announced in the prompt, a
 <code>search_&lt;store&gt;</code> tool is registered for models that can
 call tools, and the top passages are pre-fetched for models that cannot.
@@ -311,15 +337,15 @@ See <a href="knowledge.html">Knowledge</a>.</p>
 <p>A function marked <code>@proc</code> in the same module becomes a
 <code>proc_&lt;name&gt;</code> tool automatically: the canvas’s
 procedure behaviour, with no registration step:</p>
-<div class="sourceCode" id="cb10"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> proc</span>
-<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="at">@proc</span>(description<span class="op">=</span><span class="st">&quot;Look up an order by its ID. Use when the user mentions one.&quot;</span>)</span>
-<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> lookup_order(orderId: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>: ...</span>
-<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a><span class="at">@agent</span>(model<span class="op">=</span><span class="st">&quot;default&quot;</span>)</span>
-<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> support(ticket: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
-<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>    <span class="co">&#39;Answer the customer. Use proc_lookup_order for order questions.&#39;</span></span></code></pre></div>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> proc</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="at">@proc</span>(description<span class="op">=</span><span class="st">&quot;Look up an order by its ID. Use when the user mentions one.&quot;</span>)</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> lookup_order(orderId: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>: ...</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a><span class="at">@agent</span>(model<span class="op">=</span><span class="st">&quot;default&quot;</span>)</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> support(ticket: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>    <span class="co">&#39;Answer the customer. Use proc_lookup_order for order questions.&#39;</span></span></code></pre></div>
 <p>Pass <code>procs=False</code> to turn the automatic exposure off for
 one agent. See <a href="procedures.html">Procedures</a>.</p>
 <h2 id="failures">Failures</h2>

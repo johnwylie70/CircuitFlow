@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fine-tune CLI — CircuitFlow docs</title>
+<link rel="icon" href="assets/logo-white.png">
+<style>
+*{box-sizing:border-box} html,body{height:100%}
+html{background:#0c0c0e;overscroll-behavior-y:none}
+body{margin:0;font-family:system-ui,sans-serif;background:#0c0c0e;color:#d4d4d8;overscroll-behavior-y:none}
+aside{width:264px;border-right:1px solid #27272a;background:#101012;position:fixed;left:0;top:0;bottom:0;overflow-y:auto;padding:1rem .75rem;z-index:10}
+.brand{display:flex;align-items:center;gap:6px;margin:.25rem .5rem 1rem;text-decoration:none}
+.brand img{border-radius:4px}
+.wordmark{font-weight:700;font-size:18px;line-height:28px;background:linear-gradient(90deg,#06b6d4,#c084fc);-webkit-background-clip:text;background-clip:text;color:transparent}
+nav h3{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#71717a;margin:1rem .5rem .35rem}
+nav a{display:block;padding:.35rem .5rem;border-radius:6px;color:#a1a1aa;text-decoration:none;font-size:13px}
+nav a:hover{background:#27272a;color:#e4e4e7}
+nav a.on{background:rgba(144,170,228,.15);color:#90AAE4;font-weight:500}
+main{margin-left:264px;padding:2rem 2.5rem;max-width:1164px}
+main h1{font-size:1.7rem;color:#f4f4f5} main h2{color:#f4f4f5;border-bottom:1px solid #27272a;padding-bottom:.35rem;margin-top:2.2rem}
+main h3{color:#e4e4e7} main a{color:#90AAE4} main p,main li{line-height:1.65;color:#c8c8cc}
+main code{background:#27272a;border-radius:4px;padding:.1rem .35rem;font-size:.86em;color:#e4e4e7}
+main pre{background:#141416;border:1px solid #27272a;border-radius:8px;padding:1rem;overflow-x:auto}
+main pre code{background:none;padding:0;color:#e6edf3}
+.sourceCode .kw,.sourceCode .cf,.sourceCode .im{color:#ff7b72;font-weight:600}
+.sourceCode .st{color:#a5d6ff}
+.sourceCode .co{color:#8b949e;font-style:italic}
+.sourceCode .dv,.sourceCode .op,.sourceCode .on{color:#79c0ff}
+.sourceCode .at,.sourceCode .bu{color:#ffa657}
+.sourceCode .fu{color:#d2a8ff}
+.sourceCode .va{color:#e6edf3}
+.sourceCode .cn{color:#ffa657}
+.sourceCode .er{color:#ff7b72}
+main table{border-collapse:collapse;width:100%;margin:1rem 0}
+main th,main td{border:1px solid #27272a;padding:.45rem .7rem;text-align:left;font-size:.92em}
+main th{background:#18181b;color:#f4f4f5}
+main img{max-width:100%;border-radius:8px;border:1px solid #27272a}
+main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;color:#a1a1aa}
+#tocbar{display:none}
+#tocbtn{display:none;width:2.75rem;height:2.75rem;border-radius:9999px;border:0;background:#2563eb;color:#fff;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.5);font-size:1.2rem}
+#tooclose{display:none;position:fixed;top:.5rem;right:.75rem;z-index:30;border:0;background:none;color:#a1a1aa;font-size:1.25rem;cursor:pointer;padding:.5rem}
+#tocbackdrop{display:none;position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.5);backdrop-filter:blur(4px)}
+aside.open ~ #tocbackdrop{display:block}
+aside.open ~ #tooclose{display:block}
+@media (max-width:760px){aside{width:20rem;transform:translateX(-100%);transition:transform .2s ease}aside.open{transform:translateX(0);box-shadow:0 0 40px rgba(0,0,0,.6)}main{margin-left:0;padding:1.25rem}#tocbar{display:block;padding:0.5rem 0.75rem 0}#tocbtn{display:inline-flex}}
+</style>
+</head>
+<body>
+<aside>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<nav>
+<a href="index.html">Docs home</a>
+<h3>Getting started</h3>
+<a href="tutorial.html">Tutorial: getting started</a>
+<a href="examples.html">Examples</a>
+<a href="agent-lifecycle.html">Taking an agent to production</a>
+<h3>Software factory</h3>
+<a href="factory.html">Factory</a>
+<a href="board.html">The board</a>
+<a href="journey.html">The ticket's journey</a>
+<a href="recipes.html">Recipes</a>
+<a href="issues.html">Jira and GitHub issues</a>
+<a href="fleet-design.html">Fleet design & SDLC</a>
+<a href="fleet.html">Fleet Manager</a>
+<h3>Agents and workflows</h3>
+<a href="agents.html">Agents</a>
+<a href="harness.html">Harness</a>
+<a href="voice.html">Voice</a>
+<a href="flows.html">Flows</a>
+<a href="worktrees.html">Worktrees</a>
+<a href="dialects.html">Framework dialects</a>
+<a href="procedures.html">Procedures</a>
+<a href="nodes.html">Node functions</a>
+<a href="services.html">Service connectors</a>
+<a href="custom-pipelines.html">Building your own pipeline</a>
+<h3>Models and knowledge</h3>
+<a href="models.html">Models</a>
+<a href="knowledge.html">Knowledge</a>
+<h3>Evaluation and observability</h3>
+<a href="evaluating-agents.html">Evaluating your agent</a>
+<a href="judges.html">Judges</a>
+<a href="evals.html">Evals</a>
+<a href="checking-agent-safety.html">Checking your agent is safe</a>
+<a href="safety-evals.html">Safety Evals</a>
+<a href="monitoring-agents.html">Monitoring your first agent</a>
+<a href="observability.html">Observability</a>
+<a href="integrations.html">Integrations</a>
+<h3>Fine-tuning</h3>
+<a href="fine-tuning.html">Fine-tuning a model</a>
+<a href="hf-to-browser.html">Hugging Face to browser chat</a>
+<a href="training-data.html">Training data</a>
+<a href="portable-models.html">Portable models</a>
+<h3>In production</h3>
+<a href="enterprise.html">In production</a>
+<a href="runs.html">Durable runs</a>
+<a href="scheduling.html">Schedules & jobs</a>
+<a href="queues.html">Queues & workers</a>
+<a href="gates.html">Gates</a>
+<a href="budget.html">Budgets</a>
+<a href="serving.html">Serving APIs & workers</a>
+<a href="deploy.html">Deploying</a>
+<a href="logging.html">Logging</a>
+<a href="debugging.html">Debugging</a>
+<h3>Safety and governance</h3>
+<a href="guardrails.html">Guardrails</a>
+<a href="safety.html">Safety and governance</a>
+<a href="sandbox.html">Sandboxing</a>
+<h3>Reference</h3>
+<a href="api.html">API Reference</a>
+<a href="api-core.html">Core API</a>
+<a href="api-models.html">Models API</a>
+<a href="api-evals.html">Evals API</a>
+<a href="api-runtime.html">Runtime API</a>
+<a href="cli.html">CLI reference</a>
+<a href="finetune-api.html">Fine-tune API</a>
+<a href="finetune-cli.html" class="on" aria-current="page">Fine-tune CLI</a>
+<a href="migration.html">Coming from other frameworks</a>
+<a href="terminology.html">Terminology</a>
+</nav>
+</aside>
+<div id="tocbar"><button id="tocbtn" aria-label="Table of contents" onclick="document.querySelector('aside').classList.toggle('open')">&#9776;</button></div>
+<main>
+<h1 id="fine-tune-cli-reference">Fine-tune CLI reference</h1>
+<p>Auto-generated from <code>build_parser()</code> — run
+<code>python3 scripts/build_finetune_reference.py</code> after changing
+commands. Every command also works as
+<code>circuitflow-finetune &lt;cmd&gt;</code> or
+<code>python -m circuitflow_finetune &lt;cmd&gt;</code>, and each
+accepts <code>--help</code>.</p>
+<h2 id="overview">Overview</h2>
+<pre class="text"><code>usage: circuitflow-finetune [-h] [--version]
+                            {data,show,plan,run,status,eval,package,deploy,download,hub-check,chat,serve,export,search,targets,install,doctor} ...
+
+Fine-tune an open model on your data — records, bundle, scorecard, deploy.
+
+positional arguments:
+  {data,show,plan,run,status,eval,package,deploy,download,hub-check,chat,serve,export,search,targets,install,doctor}
+    data                build typed training records from a source
+    show                print the data card for a records JSONL file
+    plan                build the data bundle and print the plan
+    run                 train a bundle
+    status              show a bundle&#39;s job and training status
+    eval                score a served model on the bundle&#39;s held-out cases
+    package             write deployment artifacts (model files/scripts) into
+                        a folder
+    deploy              deploy a packaged model: Hugging Face Hub or a local
+                        server
+    download            download a reference model or a GGUF file from Hugging
+                        Face
+    hub-check           read-only Hugging Face connection check (no uploads)
+    chat                build and serve the reference browser chat for a
+                        deployed model folder
+    serve               run the tuned model on a local OpenAI-compatible
+                        server
+    export              export quantized variants (GGUF / MLX) and optionally
+                        score them
+    search              search open models in the catalog and Hugging Face
+                        (wildcards like qwen3*)
+    targets             show compute, deploy targets and model candidates
+    install             detect and install what this machine needs (use --what
+                        to choose)
+    doctor              show what this machine can run and install
+
+options:
+  -h, --help            show this help message and exit
+  --version             show program&#39;s version number and exit</code></pre>
+<h2 id="data"><code>data</code></h2>
+<p>build typed training records from a source</p>
+<pre class="text"><code>usage: circuitflow-finetune data [-h]
+                                 [--kind {evals,files,conversations,corpus}]
+                                 [--out OUT] [--holdout HOLDOUT] [--val VAL]
+                                 [--seed SEED] [--name NAME] [--system SYSTEM]
+                                 [--prompt-col PROMPT_COL]
+                                 [--response-col RESPONSE_COL]
+                                 [--train-on TRAIN_ON] [--max-chars MAX_CHARS]
+                                 [--samples SAMPLES]
+                                 source
+
+positional arguments:
+  source
+
+options:
+  -h, --help            show this help message and exit
+  --kind {evals,files,conversations,corpus}
+  --out, -o OUT
+  --holdout HOLDOUT
+  --val VAL
+  --seed SEED
+  --name NAME
+  --system SYSTEM
+  --prompt-col PROMPT_COL
+  --response-col RESPONSE_COL
+  --train-on TRAIN_ON
+  --max-chars MAX_CHARS
+  --samples SAMPLES</code></pre>
+<h2 id="show"><code>show</code></h2>
+<p>print the data card for a records JSONL file</p>
+<pre class="text"><code>usage: circuitflow-finetune show [-h] path
+
+positional arguments:
+  path
+
+options:
+  -h, --help  show this help message and exit</code></pre>
+<h2 id="plan"><code>plan</code></h2>
+<p>build the data bundle and print the plan</p>
+<pre class="text"><code>usage: circuitflow-finetune plan [-h] --name NAME --data DATA
+                                 [--kind {evals,files,conversations,corpus}]
+                                 [--base BASE] [--recipe {sft,domain,dpo}]
+                                 [--eval EVAL] [--target TARGET]
+                                 [--holdout HOLDOUT] [--val VAL] [--seed SEED]
+                                 [--system SYSTEM] [--prompt-col PROMPT_COL]
+                                 [--response-col RESPONSE_COL]
+                                 [--train-on TRAIN_ON] [--max-chars MAX_CHARS]
+                                 [--bundle BUNDLE]
+
+options:
+  -h, --help            show this help message and exit
+  --name NAME
+  --data DATA
+  --kind {evals,files,conversations,corpus}
+  --base BASE
+  --recipe {sft,domain,dpo}
+  --eval EVAL
+  --target TARGET
+  --holdout HOLDOUT
+  --val VAL
+  --seed SEED
+  --system SYSTEM
+  --prompt-col PROMPT_COL
+  --response-col RESPONSE_COL
+  --train-on TRAIN_ON
+  --max-chars MAX_CHARS
+  --bundle BUNDLE       bundle directory (default
+                        .circuitflow/finetune/&lt;name&gt;)</code></pre>
+<h2 id="run"><code>run</code></h2>
+<p>train a bundle</p>
+<pre class="text"><code>usage: circuitflow-finetune run [-h] [--target TARGET] bundle
+
+positional arguments:
+  bundle
+
+options:
+  -h, --help       show this help message and exit
+  --target TARGET  override the bundle&#39;s target</code></pre>
+<h2 id="status"><code>status</code></h2>
+<p>show a bundle’s job and training status</p>
+<pre class="text"><code>usage: circuitflow-finetune status [-h] bundle
+
+positional arguments:
+  bundle
+
+options:
+  -h, --help  show this help message and exit</code></pre>
+<h2 id="eval"><code>eval</code></h2>
+<p>score a served model on the bundle’s held-out cases</p>
+<pre class="text"><code>usage: circuitflow-finetune eval [-h] [--tuned-url TUNED_URL]
+                                 [--tuned-model TUNED_MODEL]
+                                 [--base-url BASE_URL]
+                                 [--base-model BASE_MODEL] [--api-key API_KEY]
+                                 [--margin MARGIN]
+                                 bundle
+
+positional arguments:
+  bundle
+
+options:
+  -h, --help            show this help message and exit
+  --tuned-url TUNED_URL
+  --tuned-model TUNED_MODEL
+  --base-url BASE_URL
+  --base-model BASE_MODEL
+  --api-key API_KEY
+  --margin MARGIN</code></pre>
+<h2 id="package"><code>package</code></h2>
+<p>write deployment artifacts (model files/scripts) into a folder</p>
+<pre class="text"><code>usage: circuitflow-finetune package [-h]
+                                    [--target {ollama,llamacpp,vllm,transformers,merged,wasm,in-process}]
+                                    [--quant QUANT] [--out OUT] [--chat]
+                                    [--title TITLE]
+                                    [--system-prompt SYSTEM_PROMPT]
+                                    [--vendor-wllama]
+                                    bundle
+
+positional arguments:
+  bundle
+
+options:
+  -h, --help            show this help message and exit
+  --target {ollama,llamacpp,vllm,transformers,merged,wasm,in-process}
+  --quant QUANT         variant id/format:id, or auto (default)
+  --out OUT
+  --chat                wasm target: also write the reference browser chat
+                        (index.html)
+  --title TITLE
+  --system-prompt SYSTEM_PROMPT
+  --vendor-wllama       wasm chat: vendor the wllama runtime for offline use</code></pre>
+<h2 id="deploy"><code>deploy</code></h2>
+<p>deploy a packaged model: Hugging Face Hub or a local server</p>
+<pre class="text"><code>usage: circuitflow-finetune deploy [-h] [--to {huggingface,local}]
+                                   [--repo REPO]
+                                   [--kind {adapter,merged,gguf}]
+                                   [--quant QUANT] [--private] [--public]
+                                   [--token TOKEN] [--runtime RUNTIME]
+                                   [--port PORT]
+                                   bundle
+
+positional arguments:
+  bundle
+
+options:
+  -h, --help            show this help message and exit
+  --to {huggingface,local}
+  --repo REPO           Hugging Face repo id (org/name)
+  --kind {adapter,merged,gguf}
+  --quant QUANT         GGUF variant when --kind gguf
+  --private
+  --public
+  --token TOKEN
+  --runtime RUNTIME
+  --port PORT</code></pre>
+<h2 id="download"><code>download</code></h2>
+<p>download a reference model or a GGUF file from Hugging Face</p>
+<pre class="text"><code>usage: circuitflow-finetune download [-h] [--dest DEST] [--revision REVISION]
+                                     [--file FILE] [--gguf GGUF]
+                                     [--token TOKEN]
+                                     repo
+
+positional arguments:
+  repo                 repo id, e.g. Qwen/Qwen3-4B or Qwen/Qwen3-4B-GGUF
+
+options:
+  -h, --help           show this help message and exit
+  --dest DEST          local directory (default models/&lt;name&gt;)
+  --revision REVISION
+  --file FILE          single file to download from the repo
+  --gguf GGUF          pick a GGUF quant file matching this name (e.g. q4_k_m)
+  --token TOKEN</code></pre>
+<h2 id="hub-check"><code>hub-check</code></h2>
+<p>read-only Hugging Face connection check (no uploads)</p>
+<pre class="text"><code>usage: circuitflow-finetune hub-check [-h] [--token TOKEN] [--repo REPO]
+
+options:
+  -h, --help     show this help message and exit
+  --token TOKEN
+  --repo REPO    optional org/name to check existence/access</code></pre>
+<h2 id="chat"><code>chat</code></h2>
+<p>build and serve the reference browser chat for a deployed model
+folder</p>
+<pre class="text"><code>usage: circuitflow-finetune chat [-h] [--bundle BUNDLE] [--build]
+                                 [--title TITLE] [--host HOST] [--port PORT]
+                                 [site]
+
+positional arguments:
+  site             deployed model folder (default: with bundle)
+
+options:
+  -h, --help       show this help message and exit
+  --bundle BUNDLE  model folder alternative
+  --build          (re)write index.html first
+  --title TITLE
+  --host HOST
+  --port PORT</code></pre>
+<h2 id="serve"><code>serve</code></h2>
+<p>run the tuned model on a local OpenAI-compatible server</p>
+<pre class="text"><code>usage: circuitflow-finetune serve [-h]
+                                  [--runtime {auto,mlx,llamacpp,vllm,transformers,ollama}]
+                                  [--base] [--model MODEL] [--host HOST]
+                                  [--port PORT] [--timeout TIMEOUT]
+                                  bundle
+
+positional arguments:
+  bundle
+
+options:
+  -h, --help            show this help message and exit
+  --runtime {auto,mlx,llamacpp,vllm,transformers,ollama}
+  --base                serve the base model instead of the tuned adapter
+  --model MODEL         override the model id/path
+  --host HOST
+  --port PORT
+  --timeout TIMEOUT</code></pre>
+<h2 id="export"><code>export</code></h2>
+<p>export quantized variants (GGUF / MLX) and optionally score them</p>
+<pre class="text"><code>usage: circuitflow-finetune export [-h] [--quant QUANT] [--evaluate]
+                                   [--llama-dir LLAMA_DIR] [--no-install]
+                                   [--max-tokens MAX_TOKENS]
+                                   bundle
+
+positional arguments:
+  bundle
+
+options:
+  -h, --help            show this help message and exit
+  --quant QUANT         spec(s): gguf:q4_k_m, gguf:q8_0, mlx:4bit
+  --evaluate            score each variant on held-out cases
+  --llama-dir LLAMA_DIR
+                        llama.cpp directory containing llama-quantize/llama-
+                        server
+  --no-install
+  --max-tokens MAX_TOKENS</code></pre>
+<h2 id="search"><code>search</code></h2>
+<p>search open models in the catalog and Hugging Face (wildcards like
+qwen3*)</p>
+<pre class="text"><code>usage: circuitflow-finetune search [-h] [--source {auto,catalog,huggingface}]
+                                   [--limit LIMIT] [--json]
+                                   query
+
+positional arguments:
+  query                 model id pattern, e.g. &#39;qwen3*&#39; or &#39;llama&#39;
+
+options:
+  -h, --help            show this help message and exit
+  --source {auto,catalog,huggingface}
+  --limit LIMIT
+  --json</code></pre>
+<h2 id="targets"><code>targets</code></h2>
+<p>show compute, deploy targets and model candidates</p>
+<pre class="text"><code>usage: circuitflow-finetune targets [-h]
+
+options:
+  -h, --help  show this help message and exit</code></pre>
+<h2 id="install"><code>install</code></h2>
+<p>detect and install what this machine needs (use –what to choose)</p>
+<pre class="text"><code>usage: circuitflow-finetune install [-h]
+                                    [--what {auto,mlx,hf,llamacpp,ollama,vllm}]
+
+options:
+  -h, --help            show this help message and exit
+  --what {auto,mlx,hf,llamacpp,ollama,vllm}</code></pre>
+<h2 id="doctor"><code>doctor</code></h2>
+<p>show what this machine can run and install</p>
+<pre class="text"><code>usage: circuitflow-finetune doctor [-h]
+
+options:
+  -h, --help  show this help message and exit</code></pre>
+
+</main>
+<button id="tooclose" aria-label="Close table of contents" onclick="document.querySelector('aside').classList.remove('open')">&#10005;</button>
+<div id="tocbackdrop" onclick="document.querySelector('aside').classList.remove('open')"></div>
+<script>document.querySelectorAll('aside a').forEach(function(a){a.addEventListener('click',function(){document.querySelector('aside').classList.remove('open')})});</script>
+</body>
+</html>

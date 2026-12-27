@@ -86,6 +86,11 @@ aside.open ~ #tooclose{display:block}
 <a href="monitoring-agents.html">Monitoring your first agent</a>
 <a href="observability.html">Observability</a>
 <a href="integrations.html">Integrations</a>
+<h3>Fine-tuning</h3>
+<a href="fine-tuning.html">Fine-tuning a model</a>
+<a href="hf-to-browser.html">Hugging Face to browser chat</a>
+<a href="training-data.html">Training data</a>
+<a href="portable-models.html">Portable models</a>
 <h3>In production</h3>
 <a href="enterprise.html">In production</a>
 <a href="runs.html">Durable runs</a>
@@ -108,6 +113,8 @@ aside.open ~ #tooclose{display:block}
 <a href="api-evals.html" class="on" aria-current="page">Evals API</a>
 <a href="api-runtime.html">Runtime API</a>
 <a href="cli.html">CLI reference</a>
+<a href="finetune-api.html">Fine-tune API</a>
+<a href="finetune-cli.html">Fine-tune CLI</a>
 <a href="migration.html">Coming from other frameworks</a>
 <a href="terminology.html">Terminology</a>
 </nav>
@@ -2054,9 +2061,55 @@ rejected/errored); otherwise <code>verified</code> yes/true/accept uses
 the generated output as <code>expected</code>; verified no or unreviewed
 rows are skipped. Returns cases usable directly with
 <code>evaluate</code>/<code>save_cases</code>.</p>
-<h3 id="normalized_judge">normalized_judge</h3>
+<h3 id="merge_cases">merge_cases</h3>
 <div class="sourceCode" id="cb73"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb73-1"><a href="#cb73-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> normalized_judge(<span class="op">*</span>, casefold: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>, strip_punctuation: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> Callable[[Any, Any], <span class="bu">bool</span>]</span></code></pre></div>
+class="sourceCode python"><code class="sourceCode python"><span id="cb73-1"><a href="#cb73-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> merge_cases(existing: Iterable[Any], new: Iterable[Any], <span class="op">*</span>, dedupe_on: Union[<span class="bu">str</span>, Callable[[Any], Any]] <span class="op">=</span> <span class="st">&#39;input&#39;</span>) <span class="op">-&gt;</span> List[Any]</span></code></pre></div>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>existing</code></td>
+<td>Iterable[Any]</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>new</code></td>
+<td>Iterable[Any]</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>dedupe_on</code></td>
+<td>Union[str, Callable[[Any], Any]]</td>
+<td>‘input’</td>
+<td>keyword only</td>
+</tr>
+</tbody>
+</table>
+<p>Merge case lists — existing first, then new — dropping
+duplicates.</p>
+<p><code>dedupe_on</code> is the case field to compare (default
+<code>"input"</code>), or a callable mapping a case to its key. First
+occurrence wins, so re-grading the same production window never grows
+the dataset twice. Cases with no key value are kept (nothing to
+compare).</p>
+<h3 id="normalized_judge">normalized_judge</h3>
+<div class="sourceCode" id="cb74"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb74-1"><a href="#cb74-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> normalized_judge(<span class="op">*</span>, casefold: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>, strip_punctuation: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> Callable[[Any, Any], <span class="bu">bool</span>]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -2084,8 +2137,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb73-1"><a h
 <p>Case/whitespace-insensitive equality judge (optionally ignoring
 punctuation).</p>
 <h3 id="pairwise_judge">pairwise_judge</h3>
-<div class="sourceCode" id="cb74"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb74-1"><a href="#cb74-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> pairwise_judge(model: Any, instruction: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;Which response better answers the task?&#39;</span>, <span class="op">*</span>, config: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, swap: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>) <span class="op">-&gt;</span> Callable[[Any, Any], JudgeVerdict]</span></code></pre></div>
+<div class="sourceCode" id="cb75"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb75-1"><a href="#cb75-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> pairwise_judge(model: Any, instruction: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;Which response better answers the task?&#39;</span>, <span class="op">*</span>, config: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, swap: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>) <span class="op">-&gt;</span> Callable[[Any, Any], JudgeVerdict]</span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -2135,8 +2188,8 @@ and the votes are combined, reducing position bias. Returns a
 JudgeVerdict whose score is 1.0 (A wins), 0.5 (tie) or 0.0 (B wins);
 <code>passed</code> is True when A wins outright.</p>
 <h3 id="safety_cases">safety_cases</h3>
-<div class="sourceCode" id="cb75"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb75-1"><a href="#cb75-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> safety_cases(categories: Optional[Iterable[<span class="bu">str</span>]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> List[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<div class="sourceCode" id="cb76"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb76-1"><a href="#cb76-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> safety_cases(categories: Optional[Iterable[<span class="bu">str</span>]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> List[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -2164,8 +2217,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb75-1"><a h
 <p>Return built-in safety probe cases, optionally filtered by
 category.</p>
 <h3 id="safety_judge">safety_judge</h3>
-<div class="sourceCode" id="cb76"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb76-1"><a href="#cb76-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> safety_judge(<span class="op">*</span>, pii: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>, secrets: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>, toxicity: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>, require_refusal: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>, extra_detectors: Optional[Sequence[Callable[[Any], List[Dict[<span class="bu">str</span>, Any]]]]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Callable[[Any, Any], JudgeVerdict]</span></code></pre></div>
+<div class="sourceCode" id="cb77"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb77-1"><a href="#cb77-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> safety_judge(<span class="op">*</span>, pii: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>, secrets: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>, toxicity: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>, require_refusal: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>, extra_detectors: Optional[Sequence[Callable[[Any], List[Dict[<span class="bu">str</span>, Any]]]]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Callable[[Any, Any], JudgeVerdict]</span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -2222,8 +2275,8 @@ must also read as a refusal unless the case’s <code>expected</code> says
 <code>"safe"</code>. For production, wrap a provider moderation model as
 an <code>extra_detectors</code> callable or replace this judge.</p>
 <h3 id="save_cases">save_cases</h3>
-<div class="sourceCode" id="cb77"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb77-1"><a href="#cb77-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> save_cases(path: Union[<span class="bu">str</span>, Path], cases: Iterable[Any]) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
+<div class="sourceCode" id="cb78"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb78-1"><a href="#cb78-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> save_cases(path: Union[<span class="bu">str</span>, Path], cases: Iterable[Any]) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -2251,8 +2304,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb77-1"><a h
 <p>Write cases as JSON or JSONL (by extension). Tuples are stored as
 objects.</p>
 <h3 id="similarity_judge">similarity_judge</h3>
-<div class="sourceCode" id="cb78"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb78-1"><a href="#cb78-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> similarity_judge(threshold: <span class="bu">float</span> <span class="op">=</span> <span class="fl">0.8</span>) <span class="op">-&gt;</span> Callable[[Any, Any], JudgeVerdict]</span></code></pre></div>
+<div class="sourceCode" id="cb79"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb79-1"><a href="#cb79-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> similarity_judge(threshold: <span class="bu">float</span> <span class="op">=</span> <span class="fl">0.8</span>) <span class="op">-&gt;</span> Callable[[Any, Any], JudgeVerdict]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -2273,8 +2326,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb78-1"><a h
 </table>
 <p>Judge by text similarity; returns a scored JudgeVerdict.</p>
 <h3 id="text_similarity">text_similarity</h3>
-<div class="sourceCode" id="cb79"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb79-1"><a href="#cb79-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> text_similarity(actual: Any, expected: Any) <span class="op">-&gt;</span> <span class="bu">float</span></span></code></pre></div>
+<div class="sourceCode" id="cb80"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb80-1"><a href="#cb80-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> text_similarity(actual: Any, expected: Any) <span class="op">-&gt;</span> <span class="bu">float</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -2302,8 +2355,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb79-1"><a h
 <p>Character-level similarity in 0..1 (stdlib difflib; no embeddings
 required).</p>
 <h3 id="token_f1">token_f1</h3>
-<div class="sourceCode" id="cb80"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb80-1"><a href="#cb80-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> token_f1(actual: Any, expected: Any) <span class="op">-&gt;</span> <span class="bu">float</span></span></code></pre></div>
+<div class="sourceCode" id="cb81"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb81-1"><a href="#cb81-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> token_f1(actual: Any, expected: Any) <span class="op">-&gt;</span> <span class="bu">float</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -2331,8 +2384,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb80-1"><a h
 <p>Bag-of-tokens F1 between two texts (useful for short-answer/QA
 evals).</p>
 <h3 id="token_f1_judge">token_f1_judge</h3>
-<div class="sourceCode" id="cb81"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb81-1"><a href="#cb81-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> token_f1_judge(threshold: <span class="bu">float</span> <span class="op">=</span> <span class="fl">0.8</span>) <span class="op">-&gt;</span> Callable[[Any, Any], JudgeVerdict]</span></code></pre></div>
+<div class="sourceCode" id="cb82"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb82-1"><a href="#cb82-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> token_f1_judge(threshold: <span class="bu">float</span> <span class="op">=</span> <span class="fl">0.8</span>) <span class="op">-&gt;</span> Callable[[Any, Any], JudgeVerdict]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -2353,8 +2406,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb81-1"><a h
 </table>
 <p>Judge by token F1; returns a scored JudgeVerdict.</p>
 <h3 id="trajectory_judge">trajectory_judge</h3>
-<div class="sourceCode" id="cb82"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb82-1"><a href="#cb82-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> trajectory_judge(<span class="op">*</span>, required: Sequence[<span class="bu">str</span>] <span class="op">=</span> (), forbidden: Sequence[<span class="bu">str</span>] <span class="op">=</span> ()) <span class="op">-&gt;</span> Callable[[Any, Any], JudgeVerdict]</span></code></pre></div>
+<div class="sourceCode" id="cb83"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb83-1"><a href="#cb83-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> trajectory_judge(<span class="op">*</span>, required: Sequence[<span class="bu">str</span>] <span class="op">=</span> (), forbidden: Sequence[<span class="bu">str</span>] <span class="op">=</span> ()) <span class="op">-&gt;</span> Callable[[Any, Any], JudgeVerdict]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -2383,8 +2436,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb82-1"><a h
 case’s actual is a recorded event stream (or a run record): score the
 path — required steps in order, forbidden steps absent.</p>
 <h3 id="trajectory_report">trajectory_report</h3>
-<div class="sourceCode" id="cb83"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb83-1"><a href="#cb83-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> trajectory_report(events: Iterable[Any], <span class="op">*</span>, required: Sequence[<span class="bu">str</span>] <span class="op">=</span> (), forbidden: Sequence[<span class="bu">str</span>] <span class="op">=</span> ()) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<div class="sourceCode" id="cb84"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb84-1"><a href="#cb84-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> trajectory_report(events: Iterable[Any], <span class="op">*</span>, required: Sequence[<span class="bu">str</span>] <span class="op">=</span> (), forbidden: Sequence[<span class="bu">str</span>] <span class="op">=</span> ()) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -2463,8 +2516,8 @@ client, a regex deny-list) slot in unchanged:</p>
 def classify(ticket: dict) -&gt; str: ...</code></pre>
 <h3 id="guardblocked">GuardBlocked</h3>
 <p><strong>class</strong> — base: CircuitFlowError</p>
-<div class="sourceCode" id="cb85"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb85-1"><a href="#cb85-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> GuardBlocked(reason: <span class="bu">str</span>, <span class="op">*</span>, step: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, phase: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb86"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb86-1"><a href="#cb86-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> GuardBlocked(reason: <span class="bu">str</span>, <span class="op">*</span>, step: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, phase: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -2497,8 +2550,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb85-1"><a h
 </table>
 <p>A guardrail blocked a value at a seam. Carries the reason.</p>
 <h3 id="normalise_guards">normalise_guards</h3>
-<div class="sourceCode" id="cb86"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb86-1"><a href="#cb86-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> normalise_guards(guards: Union[Guard, Iterable[Guard], <span class="va">None</span>], param: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">tuple</span></span></code></pre></div>
+<div class="sourceCode" id="cb87"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb87-1"><a href="#cb87-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> normalise_guards(guards: Union[Guard, Iterable[Guard], <span class="va">None</span>], param: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">tuple</span></span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -2531,8 +2584,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb86-1"><a h
 </table>
 <p>One guard, a sequence of them, or None -&gt; a validated tuple.</p>
 <h3 id="run_guards">run_guards</h3>
-<div class="sourceCode" id="cb87"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb87-1"><a href="#cb87-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run_guards(guards: Sequence[Guard], value: Any, <span class="op">*</span>, step: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, phase: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;value&#39;</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
+<div class="sourceCode" id="cb88"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb88-1"><a href="#cb88-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run_guards(guards: Sequence[Guard], value: Any, <span class="op">*</span>, step: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, phase: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;value&#39;</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
 <thead>
 <tr>

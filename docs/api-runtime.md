@@ -3581,6 +3581,226 @@ queue is empty. Load errors and flow errors stamp the job `failed`
 
 ---
 
+## circuitflow.memory
+
+Cross-session memory: a keyed notepad that outlives one agent call.
+
+One @agent call is one session; nothing carries over. Memory is the
+smallest durable layer: a key (a customer, a device, a run) with notes
+under it. `remember()` files a note; `recall()` brings back the closest
+ones, keyword-scored like the knowledge stores — the same honesty: it
+is a keyword match, not a semantic index.
+
+The backend is a role: `remember(key, text, now)` and
+`recall(key, query, top_k)`. SqliteMemory is the zero-dependency
+default, InMemoryMemory the test one, PostgresMemory the shared one —
+anything with those two methods plugs in through `persist=`, so an
+external memory service joins as a few lines of adapter, never a
+dependency of the core.
+
+### InMemoryMemory
+
+**class**
+
+```python
+class InMemoryMemory() -> None
+```
+
+Notes in a dict — the zero-setup backend for tests and short runs.
+Nothing survives the process.
+
+#### remember (method)
+
+```python
+def remember(key: str, text: str, now: float) -> Dict[str, Any]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `key` | str |  | positional or keyword |
+| `text` | str |  | positional or keyword |
+| `now` | float |  | positional or keyword |
+
+#### recall (method)
+
+```python
+def recall(key: str, query: str = '', top_k: int = 5) -> List[Chunk]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `key` | str |  | positional or keyword |
+| `query` | str | '' | positional or keyword |
+| `top_k` | int | 5 | positional or keyword |
+
+### Memory (circuitflow.memory, class)
+
+**class**
+
+```python
+class Memory(key: str, backend: Any, top_k: int = 5) -> None
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `key` | str |  | positional or keyword |
+| `backend` | Any |  | positional or keyword |
+| `top_k` | int | 5 | positional or keyword |
+
+One key's notes: remember() files, recall() retrieves. Built by
+`memory(key, ...)`.
+
+#### remember (method)
+
+```python
+def remember(text: str) -> Dict[str, Any]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `text` | str |  | positional or keyword |
+
+File a note under this key. Returns the stored row.
+
+#### recall (method)
+
+```python
+def recall(query: str = '', *, top_k: Optional[int] = None) -> List[Chunk]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `query` | str | '' | positional or keyword |
+| `top_k` | Optional[int] | None | keyword only |
+
+The closest notes to `query` (newest first when query is empty).
+
+#### tool (method)
+
+```python
+def tool(name: str = 'recall', description: Optional[str] = None)
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `name` | str | 'recall' | positional or keyword |
+| `description` | Optional[str] | None | positional or keyword |
+
+The recall tool for `@agent(tools=[...])` — the model asks,
+the notes answer.
+
+### PostgresMemory
+
+**class**
+
+```python
+class PostgresMemory(dsn: Optional[str] = None) -> None
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `dsn` | Optional[str] | None | positional or keyword |
+
+remember/recall in a shared Postgres table — several processes
+(intake + worker) over one memory. Same contract as SqliteMemory;
+needs `psycopg` (`[postgres]`), and `dsn=` falls back to
+CIRCUITFLOW_MEMORY_DSN, then DATABASE_URL.
+
+#### remember (method)
+
+```python
+def remember(key: str, text: str, now: float) -> Dict[str, Any]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `key` | str |  | positional or keyword |
+| `text` | str |  | positional or keyword |
+| `now` | float |  | positional or keyword |
+
+#### recall (method)
+
+```python
+def recall(key: str, query: str = '', top_k: int = 5) -> List[Chunk]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `key` | str |  | positional or keyword |
+| `query` | str | '' | positional or keyword |
+| `top_k` | int | 5 | positional or keyword |
+
+#### close (method)
+
+```python
+def close() -> None
+```
+
+### SqliteMemory
+
+**class**
+
+```python
+class SqliteMemory(path: Optional[str] = None) -> None
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `path` | Optional[str] | None | positional or keyword |
+
+remember/recall in one sqlite file — the zero-dependency default
+that survives restarts (`.circuitflow/memory.db`, or CIRCUITFLOW_MEMORY_DB).
+
+#### remember (method)
+
+```python
+def remember(key: str, text: str, now: float) -> Dict[str, Any]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `key` | str |  | positional or keyword |
+| `text` | str |  | positional or keyword |
+| `now` | float |  | positional or keyword |
+
+#### recall (method)
+
+```python
+def recall(key: str, query: str = '', top_k: int = 5) -> List[Chunk]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `key` | str |  | positional or keyword |
+| `query` | str | '' | positional or keyword |
+| `top_k` | int | 5 | positional or keyword |
+
+#### close (method)
+
+```python
+def close() -> None
+```
+
+### memory (circuitflow.memory, function)
+
+```python
+def memory(key: str, *, persist: Any = None, top_k: int = 5) -> Memory
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `key` | str |  | positional or keyword |
+| `persist` | Any | None | keyword only |
+| `top_k` | int | 5 | keyword only |
+
+One key's cross-session memory.
+
+`persist=` is any object with `remember(key, text, now)` and
+`recall(key, query, top_k)` — SqliteMemory (the default, one sqlite
+file), InMemoryMemory, PostgresMemory, or your own backend.
+
+---
+
 ## circuitflow.oidc
 
 OIDC bearer-token verification, stdlib only (RS256 against a JWKS).
@@ -3636,7 +3856,7 @@ claim → viewer (least privilege).
 ### verify_token
 
 ```python
-def verify_token(token: str, *, issuer: Optional[str] = None, audience: Optional[str] = None, jwks: Optional[Dict[str, Any]] = None, jwks_url: Optional[str] = None, fetch: Callable[[str], Dict[str, Any]] = <function fetch_jwks at 0x10abf2fc0>, now: Optional[float] = None) -> Optional[Dict[str, Any]]
+def verify_token(token: str, *, issuer: Optional[str] = None, audience: Optional[str] = None, jwks: Optional[Dict[str, Any]] = None, jwks_url: Optional[str] = None, fetch: Callable[[str], Dict[str, Any]] = <function fetch_jwks at 0x10938c670>, now: Optional[float] = None) -> Optional[Dict[str, Any]]
 ```
 
 | Parameter | Type | Default | Kind |
@@ -3646,7 +3866,7 @@ def verify_token(token: str, *, issuer: Optional[str] = None, audience: Optional
 | `audience` | Optional[str] | None | keyword only |
 | `jwks` | Optional[Dict[str, Any]] | None | keyword only |
 | `jwks_url` | Optional[str] | None | keyword only |
-| `fetch` | Callable[[str], Dict[str, Any]] | <function fetch_jwks at 0x10abf2fc0> | keyword only |
+| `fetch` | Callable[[str], Dict[str, Any]] | <function fetch_jwks at 0x10938c670> | keyword only |
 | `now` | Optional[float] | None | keyword only |
 
 Verified claims dict, or None for any failure whatsoever.
@@ -3893,7 +4113,7 @@ def mark_failed(queue: str, item_id: str, worker_id: Optional[str], state: str, 
 #### reap (method)
 
 ```python
-def reap(queue: str, now: float, settle: Callable[[Dict[str, Any]], Dict[str, Any]]) -> List[Dict[str, Any]]
+def reap(queue: str, now: float, settle: Callable[[Dict[str, Any]], Dict[str, Any]], *, stale_before: Optional[float] = None) -> List[Dict[str, Any]]
 ```
 
 | Parameter | Type | Default | Kind |
@@ -3901,6 +4121,7 @@ def reap(queue: str, now: float, settle: Callable[[Dict[str, Any]], Dict[str, An
 | `queue` | str |  | positional or keyword |
 | `now` | float |  | positional or keyword |
 | `settle` | Callable[[Dict[str, Any]], Dict[str, Any]] |  | positional or keyword |
+| `stale_before` | Optional[float] | None | keyword only |
 
 #### requeue (method)
 
@@ -4064,7 +4285,7 @@ def mark_failed(queue: str, item_id: str, worker_id: Optional[str], state: str, 
 #### reap (method)
 
 ```python
-def reap(queue: str, now: float, settle: Callable[[Dict[str, Any]], Dict[str, Any]]) -> List[Dict[str, Any]]
+def reap(queue: str, now: float, settle: Callable[[Dict[str, Any]], Dict[str, Any]], *, stale_before: Optional[float] = None) -> List[Dict[str, Any]]
 ```
 
 | Parameter | Type | Default | Kind |
@@ -4072,6 +4293,7 @@ def reap(queue: str, now: float, settle: Callable[[Dict[str, Any]], Dict[str, An
 | `queue` | str |  | positional or keyword |
 | `now` | float |  | positional or keyword |
 | `settle` | Callable[[Dict[str, Any]], Dict[str, Any]] |  | positional or keyword |
+| `stale_before` | Optional[float] | None | keyword only |
 
 #### requeue (method)
 
@@ -4119,7 +4341,7 @@ def close() -> None
 **class**
 
 ```python
-class Queue(name: str, *, backend: Any = None, path: Optional[str] = None, dsn: Optional[str] = None, retries: int = 0, lease_seconds: float = 300.0, backoff_seconds: float = 1.0, max_backoff: float = 300.0, priority: float = 0, concurrency: Optional[int] = None, rate_limit: Optional[int] = None, sources: Optional[Iterable[Any]] = None, on_fail: Optional[Any] = None, db: Optional[str] = None) -> None
+class Queue(name: str, *, backend: Any = None, path: Optional[str] = None, dsn: Optional[str] = None, retries: int = 0, lease_seconds: float = 300.0, backoff_seconds: float = 1.0, max_backoff: float = 300.0, priority: float = 0, concurrency: Optional[int] = None, rate_limit: Optional[int] = None, stale_seconds: Optional[float] = None, auto_pause_after: Optional[int] = None, sources: Optional[Iterable[Any]] = None, on_fail: Optional[Any] = None, db: Optional[str] = None) -> None
 ```
 
 | Parameter | Type | Default | Kind |
@@ -4135,6 +4357,8 @@ class Queue(name: str, *, backend: Any = None, path: Optional[str] = None, dsn: 
 | `priority` | float | 0 | keyword only |
 | `concurrency` | Optional[int] | None | keyword only |
 | `rate_limit` | Optional[int] | None | keyword only |
+| `stale_seconds` | Optional[float] | None | keyword only |
+| `auto_pause_after` | Optional[int] | None | keyword only |
 | `sources` | Optional[Iterable[Any]] | None | keyword only |
 | `on_fail` | Optional[Any] | None | keyword only |
 | `db` | Optional[str] | None | keyword only |
@@ -4236,7 +4460,7 @@ def reap(now: Optional[float] = None) -> List[Dict[str, Any]]
 |---|---|---|---|
 | `now` | Optional[float] | None | positional or keyword |
 
-Return expired leases to the queue (or dead-letter them).
+Return expired (or stale) leases to the queue, or dead-letter them.
 
 #### get (method)
 
@@ -4264,6 +4488,19 @@ def list(*, state: Optional[str] = None, limit: int = 50) -> List[Dict[str, Any]
 ```python
 def stats() -> Dict[str, int]
 ```
+
+#### metrics (method)
+
+```python
+def metrics(*, sample: int = 1000) -> Dict[str, Any]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `sample` | int | 1000 | keyword only |
+
+Ops snapshot: counts per state, in-flight, oldest-wait, fail streak,
+paused, dead. Plain data — export it wherever you export metrics.
 
 #### retry (method)
 
@@ -4424,7 +4661,7 @@ def mark_failed(queue: str, item_id: str, worker_id: Optional[str], state: str, 
 #### reap (method)
 
 ```python
-def reap(queue: str, now: float, settle: Callable[[Dict[str, Any]], Dict[str, Any]]) -> List[Dict[str, Any]]
+def reap(queue: str, now: float, settle: Callable[[Dict[str, Any]], Dict[str, Any]], *, stale_before: Optional[float] = None) -> List[Dict[str, Any]]
 ```
 
 | Parameter | Type | Default | Kind |
@@ -4432,6 +4669,7 @@ def reap(queue: str, now: float, settle: Callable[[Dict[str, Any]], Dict[str, An
 | `queue` | str |  | positional or keyword |
 | `now` | float |  | positional or keyword |
 | `settle` | Callable[[Dict[str, Any]], Dict[str, Any]] |  | positional or keyword |
+| `stale_before` | Optional[float] | None | keyword only |
 
 #### requeue (method)
 
@@ -4894,6 +5132,32 @@ def list_runs(limit: int = 20) -> List[Dict[str, Any]]
 def close() -> None
 ```
 
+### recent_runs
+
+```python
+def recent_runs(store: RunStore, *, hours: float = 24.0, sample: float = 1.0, where: Optional[Callable[[Dict[str, Any]], bool]] = None, entry: Optional[str] = None, limit: int = 1000) -> List[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `store` | RunStore |  | positional or keyword |
+| `hours` | float | 24.0 | keyword only |
+| `sample` | float | 1.0 | keyword only |
+| `where` | Optional[Callable[[Dict[str, Any]], bool]] | None | keyword only |
+| `entry` | Optional[str] | None | keyword only |
+| `limit` | int | 1000 | keyword only |
+
+Run records (with events) from the recent window — the production end
+of the eval loop.
+
+Walks the store newest-first inside the window, keeps runs matching
+`entry` and `where(run_summary)`, samples each kept run with
+probability `sample`, and returns full records (events included),
+newest first. Feed them to
+`evalkit.cases_from_events(run["events"], args=run["args"])` to turn
+what production did into eval cases — see
+`recipes/grade_production.py` for the whole loop.
+
 ---
 
 ## circuitflow.sandbox
@@ -5304,6 +5568,62 @@ def mark(name: str, when: _dt.datetime) -> None
 def close() -> None
 ```
 
+### PostgresScheduleState
+
+**class**
+
+```python
+class PostgresScheduleState(dsn: Optional[str] = None) -> None
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `dsn` | Optional[str] | None | positional or keyword |
+
+Last-firing stamps in Postgres — the shared state that lets several
+runners fire a schedule exactly once. Same contract as
+SqliteScheduleState (get/mark/claim); `dsn` falls back to
+CIRCUITFLOW_SCHEDULE_DSN, then DATABASE_URL.
+
+#### get (method)
+
+```python
+def get(name: str) -> Optional[_dt.datetime]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `name` | str |  | positional or keyword |
+
+#### mark (method)
+
+```python
+def mark(name: str, when: _dt.datetime) -> None
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `name` | str |  | positional or keyword |
+| `when` | _dt.datetime |  | positional or keyword |
+
+#### claim (method)
+
+```python
+def claim(name: str, moment: _dt.datetime, boundary: Optional[float] = None) -> bool
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `name` | str |  | positional or keyword |
+| `moment` | _dt.datetime |  | positional or keyword |
+| `boundary` | Optional[float] | None | positional or keyword |
+
+#### close (method)
+
+```python
+def close() -> None
+```
+
 ### SqliteScheduleState
 
 **class**
@@ -5338,6 +5658,23 @@ def mark(name: str, when: _dt.datetime) -> None
 |---|---|---|---|
 | `name` | str |  | positional or keyword |
 | `when` | _dt.datetime |  | positional or keyword |
+
+#### claim (method)
+
+```python
+def claim(name: str, moment: _dt.datetime, boundary: Optional[float] = None) -> bool
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `name` | str |  | positional or keyword |
+| `moment` | _dt.datetime |  | positional or keyword |
+| `boundary` | Optional[float] | None | positional or keyword |
+
+Atomically claim this firing: True only for the one runner that
+stamps it. `boundary` is the occurrence's own fire time (epoch); a
+stamp at or beyond it means the occurrence is already taken. Safe
+across processes on the same file (BEGIN IMMEDIATE).
 
 #### close (method)
 
@@ -5390,6 +5727,13 @@ Fire what is due now. Returns one entry per firing:
 stops the others. `state` defaults to a fresh MemoryScheduleState
 (everything with no history that is due, fires).
 
+Jobs with `tz` fire on that zone's wall clock. When `state` supports
+`claim` (Sqlite/Postgres), the firing is claimed before running —
+several runners fire a schedule exactly once. A job's `alert` hook is
+called with ``{"name", "error"}`` on failure or
+``{"name", "late_seconds"}`` when it fires more than twice its own
+interval late; a raising alert is logged, never breaks the loop.
+
 ---
 
 ## circuitflow.serve
@@ -5423,8 +5767,27 @@ callables stream their closing result frame. Lambda does not stream
 (API Gateway responses are not SSE) and says so at build time.
 
 An `auth=` callable (your JWT/OIDC verifier, API-key lookup, …) receives
-``{"method", "path", "headers", "body"}`` headers-lowercased and must
-return truthy; falsy or raising fails closed with 401. Both may be set.
+``{"method", "path", "headers", "body", "raw"}`` headers-lowercased and
+must return truthy; falsy or raising fails closed with 401. Both may be
+set. `raw` is the request body exactly as received (bytes) — signature
+verifiers need it, because re-serialised JSON will not HMAC-match. The
+built-in `slack_auth` / `github_auth` / `stripe_auth` factories verify
+those services' signatures; `slack_route` also answers Slack's URL
+verification challenge.
+
+`on_event=` is the analytics seam: the hook sees the request lifecycle —
+``{"kind": "request", "path": …}`` on arrival and exactly one terminal
+event, ``{"kind": "result", "path": …, "status": …}`` or
+``{"kind": "error", "path": …, "error": "Type: msg"}`` for flow
+exceptions. Hook errors are logged and dropped — analytics never breaks
+the endpoint. (Streaming routes stream their node frames to the client
+already; `on_event` covers the lifecycle, not every frame.)
+
+`rate_limit=` is the cheap security seam: at most N requests per 60-second
+window, counted per route path, per process; over the cap is a 429 before
+anything else runs. Fixed window, stdlib-only, no per-client keys — for
+burst shaping or per-client limits use your gateway, or the async shape
+(`queue_route` + a queue `rate_limit` checked at claim time).
 
 Every dialect shares one contract — POST JSON in, flow result out,
 response-node shape honoured, optional shared-token gate (§22.11's
@@ -5450,7 +5813,7 @@ dialect without its extra fails naming the exact `pip install`.
 ### build_app
 
 ```python
-def build_app(routes: Routes, *, path: str = '/webhook', title: str = 'CircuitFlow', token: Optional[str] = None, auth: Optional[Callable[[Dict[str, Any]], Any]] = None, stream: bool = False) -> Any
+def build_app(routes: Routes, *, path: str = '/webhook', title: str = 'CircuitFlow', token: Optional[str] = None, auth: Optional[Callable[[Dict[str, Any]], Any]] = None, stream: bool = False, on_event: Optional[Callable[[Dict[str, Any]], Any]] = None, rate_limit: Optional[int] = None) -> Any
 ```
 
 | Parameter | Type | Default | Kind |
@@ -5461,16 +5824,20 @@ def build_app(routes: Routes, *, path: str = '/webhook', title: str = 'CircuitFl
 | `token` | Optional[str] | None | keyword only |
 | `auth` | Optional[Callable[[Dict[str, Any]], Any]] | None | keyword only |
 | `stream` | bool | False | keyword only |
+| `on_event` | Optional[Callable[[Dict[str, Any]], Any]] | None | keyword only |
+| `rate_limit` | Optional[int] | None | keyword only |
 
 A FastAPI app exposing each route path as a POST webhook endpoint.
 
 `routes` is either one flow function (mounted at `path`) or a
 ``{"/path": flow_fn}`` mapping. Returns the FastAPI app (unrun).
+`on_event` sees the request lifecycle; `rate_limit` caps requests
+per route per 60-second window (429 when over).
 
 ### django_urls
 
 ```python
-def django_urls(routes: Routes, *, path: str = '/webhook', token: Optional[str] = None, auth: Optional[Callable[[Dict[str, Any]], Any]] = None, stream: bool = False) -> list
+def django_urls(routes: Routes, *, path: str = '/webhook', token: Optional[str] = None, auth: Optional[Callable[[Dict[str, Any]], Any]] = None, stream: bool = False, on_event: Optional[Callable[[Dict[str, Any]], Any]] = None, rate_limit: Optional[int] = None) -> list
 ```
 
 | Parameter | Type | Default | Kind |
@@ -5480,6 +5847,8 @@ def django_urls(routes: Routes, *, path: str = '/webhook', token: Optional[str] 
 | `token` | Optional[str] | None | keyword only |
 | `auth` | Optional[Callable[[Dict[str, Any]], Any]] | None | keyword only |
 | `stream` | bool | False | keyword only |
+| `on_event` | Optional[Callable[[Dict[str, Any]], Any]] | None | keyword only |
+| `rate_limit` | Optional[int] | None | keyword only |
 
 URLconf entries for the routes — include in the project urls.py.
 
@@ -5488,12 +5857,13 @@ URLconf entries for the routes — include in the project urls.py.
     urlpatterns = [path("api/", include(django_urls({"/triage": triage})))]
 
 Path converters are not interpreted: route keys are literal paths
-(leading slash optional), matching the other dialects.
+(leading slash optional), matching the other dialects. One shared
+rate limiter counts across the whole urlconf, per path.
 
 ### django_view
 
 ```python
-def django_view(flow_fn: Callable[..., Any], *, token: Optional[str] = None, auth: Optional[Callable[[Dict[str, Any]], Any]] = None, stream: bool = False) -> Any
+def django_view(flow_fn: Callable[..., Any], *, token: Optional[str] = None, auth: Optional[Callable[[Dict[str, Any]], Any]] = None, stream: bool = False, on_event: Optional[Callable[[Dict[str, Any]], Any]] = None, rate_limit: Optional[int] = None, _shared_limiter: Optional[_RateLimiter] = None) -> Any
 ```
 
 | Parameter | Type | Default | Kind |
@@ -5502,6 +5872,9 @@ def django_view(flow_fn: Callable[..., Any], *, token: Optional[str] = None, aut
 | `token` | Optional[str] | None | keyword only |
 | `auth` | Optional[Callable[[Dict[str, Any]], Any]] | None | keyword only |
 | `stream` | bool | False | keyword only |
+| `on_event` | Optional[Callable[[Dict[str, Any]], Any]] | None | keyword only |
+| `rate_limit` | Optional[int] | None | keyword only |
+| `_shared_limiter` | Optional[_RateLimiter] | None | keyword only |
 
 One flow function as a Django view (POST JSON in, JSON out).
 
@@ -5509,11 +5882,13 @@ Wire it into the project's urlconf directly or via `django_urls`;
 the view is csrf-exempt (webhooks carry no session cookie) and
 answers the shared contract: token header gate, response-node
 shape honoured, flow exceptions as 500 ``{"error": ...}``.
+`on_event` and `rate_limit` work as in the HTTP dialects; the
+cap counts per request path.
 
 ### flask_app
 
 ```python
-def flask_app(routes: Routes, *, path: str = '/webhook', token: Optional[str] = None, auth: Optional[Callable[[Dict[str, Any]], Any]] = None, stream: bool = False) -> Any
+def flask_app(routes: Routes, *, path: str = '/webhook', token: Optional[str] = None, auth: Optional[Callable[[Dict[str, Any]], Any]] = None, stream: bool = False, on_event: Optional[Callable[[Dict[str, Any]], Any]] = None, rate_limit: Optional[int] = None) -> Any
 ```
 
 | Parameter | Type | Default | Kind |
@@ -5523,17 +5898,33 @@ def flask_app(routes: Routes, *, path: str = '/webhook', token: Optional[str] = 
 | `token` | Optional[str] | None | keyword only |
 | `auth` | Optional[Callable[[Dict[str, Any]], Any]] | None | keyword only |
 | `stream` | bool | False | keyword only |
+| `on_event` | Optional[Callable[[Dict[str, Any]], Any]] | None | keyword only |
+| `rate_limit` | Optional[int] | None | keyword only |
 
 A Flask (WSGI) app exposing each route as a POST webhook endpoint.
 
 The dialect gunicorn/other WSGI servers run directly, e.g.
 ``gunicorn 'app:flask_app(routes)'``. Same payload/result/token
-contract as the FastAPI dialect.
+contract as the FastAPI dialect, including `on_event` and
+`rate_limit`.
+
+### github_auth
+
+```python
+def github_auth(secret: str) -> Callable[[Dict[str, Any]], bool]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `secret` | str |  | positional or keyword |
+
+An `auth=` hook verifying GitHub's ``X-Hub-Signature-256``
+(``sha256=<hmac-sha256>`` over the raw body).
 
 ### lambda_handler
 
 ```python
-def lambda_handler(routes: Routes, *, path: str = '/webhook', token: Optional[str] = None, auth: Optional[Callable[[Dict[str, Any]], Any]] = None, stream: bool = False) -> Callable[..., Dict[str, Any]]
+def lambda_handler(routes: Routes, *, path: str = '/webhook', token: Optional[str] = None, auth: Optional[Callable[[Dict[str, Any]], Any]] = None, stream: bool = False, on_event: Optional[Callable[[Dict[str, Any]], Any]] = None, rate_limit: Optional[int] = None) -> Callable[..., Dict[str, Any]]
 ```
 
 | Parameter | Type | Default | Kind |
@@ -5543,6 +5934,8 @@ def lambda_handler(routes: Routes, *, path: str = '/webhook', token: Optional[st
 | `token` | Optional[str] | None | keyword only |
 | `auth` | Optional[Callable[[Dict[str, Any]], Any]] | None | keyword only |
 | `stream` | bool | False | keyword only |
+| `on_event` | Optional[Callable[[Dict[str, Any]], Any]] | None | keyword only |
+| `rate_limit` | Optional[int] | None | keyword only |
 
 An AWS Lambda handler (API Gateway proxy format) for the flows.
 
@@ -5554,6 +5947,10 @@ Stdlib only — no Mangum needed for the proxy contract:
 The event path selects the route (a trailing-path match also
 accepts stage prefixes); the JSON body is the flow input and the
 result maps through the same response contract as HTTP dialects.
+`on_event` and `rate_limit` work as in the HTTP dialects; the rate
+cap counts per matched route, and the limiter lives in the handler
+instance (one warm container = one window set — for a hard global
+cap use the queue intake or your gateway).
 
 ### queue_route
 
@@ -5615,7 +6012,7 @@ Run the Flask dialect locally (development; production: gunicorn).
 ### serve_stdlib
 
 ```python
-def serve_stdlib(routes: Routes, *, path: str = '/webhook', host: str = '127.0.0.1', port: int = 8000, token: Optional[str] = None, auth: Optional[Callable[[Dict[str, Any]], Any]] = None, stream: bool = False) -> None
+def serve_stdlib(routes: Routes, *, path: str = '/webhook', host: str = '127.0.0.1', port: int = 8000, token: Optional[str] = None, auth: Optional[Callable[[Dict[str, Any]], Any]] = None, stream: bool = False, on_event: Optional[Callable[[Dict[str, Any]], Any]] = None, rate_limit: Optional[int] = None) -> None
 ```
 
 | Parameter | Type | Default | Kind |
@@ -5627,13 +6024,58 @@ def serve_stdlib(routes: Routes, *, path: str = '/webhook', host: str = '127.0.0
 | `token` | Optional[str] | None | keyword only |
 | `auth` | Optional[Callable[[Dict[str, Any]], Any]] | None | keyword only |
 | `stream` | bool | False | keyword only |
+| `on_event` | Optional[Callable[[Dict[str, Any]], Any]] | None | keyword only |
+| `rate_limit` | Optional[int] | None | keyword only |
 
 Serve the routes on stdlib http.server, blocking. Local testing.
+
+### slack_auth
+
+```python
+def slack_auth(signing_secret: str, *, tolerance: float = 300.0) -> Callable[[Dict[str, Any]], bool]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `signing_secret` | str |  | positional or keyword |
+| `tolerance` | float | 300.0 | keyword only |
+
+An `auth=` hook verifying Slack's request signature.
+
+Slack signs every Events API call with ``X-Slack-Signature``
+(``v0=<hmac-sha256>`` over ``v0:<timestamp>:<raw body>``) and
+``X-Slack-Request-Timestamp``. The hook recomputes the HMAC over the
+raw body and rejects anything whose signature does not match or whose
+timestamp falls outside `tolerance` seconds (replay defence):
+
+    serve({"/slack": slack_route(inbox)},
+          auth=slack_auth(os.environ["SLACK_SIGNING_SECRET"]))
+
+### slack_route
+
+```python
+def slack_route(queue: Any, *, **kwargs: Any) -> Callable[[Dict[str, Any]], Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `queue` | Any |  | positional or keyword |
+| `kwargs` | Any |  | var keyword |
+
+A queue route that also answers Slack's URL-verification challenge.
+
+Slack's Events API first POSTs ``{"type": "url_verification",
+"challenge": "…"}`` and expects the challenge echoed back as the
+response body; every other event is handled like `queue_route`
+(202 + id, worker drains). Pair it with the signature hook:
+
+    serve({"/slack": slack_route(inbox)},
+          auth=slack_auth(os.environ["SLACK_SIGNING_SECRET"]))
 
 ### starlette_app
 
 ```python
-def starlette_app(routes: Routes, *, path: str = '/webhook', token: Optional[str] = None, auth: Optional[Callable[[Dict[str, Any]], Any]] = None, stream: bool = False) -> Any
+def starlette_app(routes: Routes, *, path: str = '/webhook', token: Optional[str] = None, auth: Optional[Callable[[Dict[str, Any]], Any]] = None, stream: bool = False, on_event: Optional[Callable[[Dict[str, Any]], Any]] = None, rate_limit: Optional[int] = None) -> Any
 ```
 
 | Parameter | Type | Default | Kind |
@@ -5643,16 +6085,19 @@ def starlette_app(routes: Routes, *, path: str = '/webhook', token: Optional[str
 | `token` | Optional[str] | None | keyword only |
 | `auth` | Optional[Callable[[Dict[str, Any]], Any]] | None | keyword only |
 | `stream` | bool | False | keyword only |
+| `on_event` | Optional[Callable[[Dict[str, Any]], Any]] | None | keyword only |
+| `rate_limit` | Optional[int] | None | keyword only |
 
 A Starlette (ASGI) app — FastAPI's engine without its layer.
 
-Same contract as `build_app`; run under uvicorn/gunicorn ASGI
-workers like any Starlette application.
+Same contract as `build_app`, including `on_event` and `rate_limit`;
+run under uvicorn/gunicorn ASGI workers like any Starlette
+application.
 
 ### stdlib_handler
 
 ```python
-def stdlib_handler(routes: Routes, *, path: str = '/webhook', token: Optional[str] = None, auth: Optional[Callable[[Dict[str, Any]], Any]] = None, stream: bool = False) -> Any
+def stdlib_handler(routes: Routes, *, path: str = '/webhook', token: Optional[str] = None, auth: Optional[Callable[[Dict[str, Any]], Any]] = None, stream: bool = False, on_event: Optional[Callable[[Dict[str, Any]], Any]] = None, rate_limit: Optional[int] = None) -> Any
 ```
 
 | Parameter | Type | Default | Kind |
@@ -5662,11 +6107,29 @@ def stdlib_handler(routes: Routes, *, path: str = '/webhook', token: Optional[st
 | `token` | Optional[str] | None | keyword only |
 | `auth` | Optional[Callable[[Dict[str, Any]], Any]] | None | keyword only |
 | `stream` | bool | False | keyword only |
+| `on_event` | Optional[Callable[[Dict[str, Any]], Any]] | None | keyword only |
+| `rate_limit` | Optional[int] | None | keyword only |
 
 A zero-dependency `http.server` handler class for the routes.
 
 For local testing and tiny hosts — no extra installed. Pair with
 `serve_stdlib`, or mount the class in your own HTTPServer.
+
+### stripe_auth
+
+```python
+def stripe_auth(secret: str, *, tolerance: float = 300.0) -> Callable[[Dict[str, Any]], bool]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `secret` | str |  | positional or keyword |
+| `tolerance` | float | 300.0 | keyword only |
+
+An `auth=` hook verifying Stripe's ``Stripe-Signature`` header
+(``t=<ts>,v1=<sig>,…``): HMAC-SHA256 over ``<ts>.<raw body>``, any of
+the listed ``v1`` signatures matching, timestamp within `tolerance`
+seconds.
 
 ### webhook_app
 

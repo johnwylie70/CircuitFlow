@@ -924,9 +924,16 @@ def store(fn: Optional[Callable] = None, *, name: Optional[str] = None) -> Any:
 # ── schedule — the trigger node's decorator (§10: trigger → @schedule) ─────
 
 def schedule(fn: Optional[Callable] = None, *, cron: Optional[str] = None,
-             every: Optional[float] = None, daily: Optional[str] = None) -> Any:
+             every: Optional[float] = None, daily: Optional[str] = None,
+             tz: Optional[str] = None, alert: Optional[Callable] = None) -> Any:
     """Mark a function as timer-triggered: `@schedule(cron="0 9 * * *")`,
-    `@schedule(every=60)` (seconds), or `@schedule(daily="09:30")`."""
+    `@schedule(every=60)` (seconds), or `@schedule(daily="09:30")`.
+
+    `tz` anchors cron/daily wall-clock times to a zone (e.g.
+    `tz="America/New_York"`); `every` is zone-independent. `alert` is
+    called with `{"name", "error"|"late_seconds"}` when the job raises or
+    fires more than twice its own interval late.
+    """
     given = [cron is not None, every is not None, daily is not None]
     if sum(given) != 1:
         raise ValueError("schedule() takes exactly one of cron=, every=, daily=")
@@ -935,6 +942,15 @@ def schedule(fn: Optional[Callable] = None, *, cron: Optional[str] = None,
         cron = "%d %d * * *" % (int(minute or 0), int(hour or 0))
     spec: Dict[str, Any] = ({"every": float(every)} if every is not None
                             else {"cron": cron})
+    if tz is not None:
+        try:
+            import zoneinfo
+            zoneinfo.ZoneInfo(tz)          # validate the name at decoration
+        except Exception as exc:
+            raise ValueError("schedule() tz %r is not a valid zone: %s" % (tz, exc))
+        spec["tz"] = str(tz)
+    if alert is not None:
+        spec["alert"] = alert
 
     def mark(function: Callable) -> Callable:
         setattr(function, "__circuitflow_schedule__", spec)

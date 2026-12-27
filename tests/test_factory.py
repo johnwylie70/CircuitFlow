@@ -12,6 +12,7 @@ import json
 import subprocess
 import threading
 import time
+from pathlib import Path
 
 import pytest
 
@@ -592,6 +593,92 @@ def test_longform_lane_subflow_with_the_stations_proxy():
     report = release.once()
     assert order == ["build", "validate"]
     assert report["tickets"] == {"T1": "done"}
+
+
+def test_longform_worktree_carries_through_to_later_stations(tmp_path):
+    """A longform lane opens the tree at Build and every later station runs
+    in that same tree and sees its path (docs/factory.md: runtime owns
+    worktrees in longform too)."""
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "config", "user.email", "t@t.t"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "config", "user.name", "t"], cwd=tmp_path, check=True)
+    (tmp_path / "a.txt").write_text("a")
+    subprocess.run(["git", "add", "."], cwd=tmp_path, check=True)
+    subprocess.run(["git", "commit", "-qm", "init"], cwd=tmp_path, check=True)
+    root = tmp_path.resolve()
+
+    seen = {}
+
+    def build(work, project=None):
+        seen["build_project"] = Path(project)
+        (Path(project) / "made-by-build.txt").write_text("built")
+        return {"exit": "complete", "summary": "built"}
+
+    def validate(work, project=None):
+        seen["validate_project"] = Path(project)
+        seen["validate_worktree"] = work.get("worktree")
+        seen["file_visible"] = (Path(project) / "made-by-build.txt").is_file()
+        return {"exit": "complete", "summary": "valid"}
+
+    board = MemoryBoard([ticket("T1", title="A tiny change")])
+
+    @factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=1, worktrees=True,
+             gate="human", gate_handler=approve, stations=[build, validate])
+    def release(ticket, stations):
+        built = stations.build(ticket)
+        stations.validate(built)
+        return {"exit": "complete", "summary": "shipped"}
+
+    report = release.once()
+    assert report["tickets"] == {"T1": "done"}
+    assert seen["build_project"] != root
+    assert seen["build_project"] == seen["validate_project"]  # same tree, not the main checkout
+    assert Path(seen["validate_worktree"]) == seen["validate_project"]
+    assert seen["file_visible"]  # validate saw what build wrote in the tree
+
+
+def test_plain_callable_station_receives_project_and_drives_the_loopback(tmp_path):
+    """A plain function is a deterministic station: it gets the lane's
+    project when it accepts `project=` and its send_back loops to Build."""
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "config", "user.email", "t@t.t"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "config", "user.name", "t"], cwd=tmp_path, check=True)
+    (tmp_path / "a.txt").write_text("a")
+    subprocess.run(["git", "add", "."], cwd=tmp_path, check=True)
+    subprocess.run(["git", "commit", "-qm", "init"], cwd=tmp_path, check=True)
+    root = tmp_path.resolve()
+
+    rounds = {"build": 0, "validate": 0}
+    projects = []
+    findings_seen = []
+
+    def build(work, project=None):
+        rounds["build"] += 1
+        if rounds["build"] > 1:
+            findings_seen.append(work.get("findings"))
+        (Path(project) / "marker.txt").write_text(str(rounds["build"]))
+        return {"exit": "complete", "summary": "built %d" % rounds["build"]}
+
+    def validate(work, project=None):
+        rounds["validate"] += 1
+        projects.append(Path(project))
+        assert (Path(project) / "marker.txt").is_file()
+        assert Path(work["worktree"]) == Path(project)
+        if rounds["validate"] == 1:
+            return {"exit": "send_back", "findings": "marker says 1, want 2"}
+        return {"exit": "complete", "summary": "valid"}
+
+    board = MemoryBoard([ticket("T1", title="A tiny change")])
+    plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=1, worktrees=True,
+                    pipeline=[build, validate], loopbacks={"validate": "build"},
+                    loopback_retries=3, gate="human", gate_handler=approve)
+    report = plant.once()
+
+    assert report["tickets"] == {"T1": "done"}
+    assert rounds == {"build": 2, "validate": 2}
+    assert all(p != root for p in projects)
+    assert projects[0] == projects[1]
+    assert findings_seen == ["marker says 1, want 2"]  # the oracle's findings reached Build
 
 
 def test_longform_stations_global_proxy_needs_a_lane():

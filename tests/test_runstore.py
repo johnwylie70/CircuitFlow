@@ -10,7 +10,8 @@ import pytest
 
 from circuitflow.__main__ import main
 from circuitflow.core.runner import run
-from circuitflow.runstore import MemoryRunStore, SqliteRunStore
+from circuitflow.evalkit import cases_from_events
+from circuitflow.runstore import MemoryRunStore, SqliteRunStore, recent_runs
 
 
 def _module(tmp_path, source: str, name="target"):
@@ -147,3 +148,51 @@ def test_cli_no_record_opts_out(tmp_path, capsys, monkeypatch):
     last = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
     assert last["status"] == "flow_done" and "runId" not in last
     assert not (tmp_path / ".circuitflow").exists()
+
+
+# --- recent_runs: the production end of the eval loop -----------------------
+
+def test_recent_runs_window_entry_and_where(tmp_path):
+    db = str(tmp_path / "runs.db")
+    store = SqliteRunStore(db)
+    old = store.start_run("triage", ({"t": 1},))
+    store.finish_run(old, "done", result={"ok": True})
+    with store._lock, store._conn:
+        store._conn.execute("UPDATE runs SET started_at = ? WHERE run_id = ?",
+                            (0.0, old))  # backdate far outside any window
+    recent = store.start_run("triage", ({"t": 2},))
+    store.record_event(recent, {"nodeId": "triage", "status": "done",
+                                "output": 2, "startedAt": 1.0})
+    store.finish_run(recent, "error", error="ValueError: nope")
+    other = store.start_run("review", ())
+    store.finish_run(other, "done", result=None)
+
+    runs = recent_runs(store, hours=24.0)
+    assert {r["runId"] for r in runs} == {recent, other}       # old excluded
+    kept = next(r for r in runs if r["runId"] == recent)
+    assert kept["events"][0]["nodeId"] == "triage"             # full records
+
+    assert [r["runId"] for r in recent_runs(store, entry="triage")] == [recent]
+    assert recent_runs(store, where=lambda r: r["status"] == "error")[0]["runId"] == recent
+
+
+def test_recent_runs_sample():
+    store = MemoryRunStore()
+    for _ in range(5):
+        rid = store.start_run("triage", ())
+        store.finish_run(rid, "done", result=None)
+    assert len(recent_runs(store, sample=1.0)) == 5
+    assert recent_runs(store, sample=0.0) == []
+
+
+def test_recent_runs_with_cases_from_events():
+    store = MemoryRunStore()
+    rid = store.start_run("triage", ({"ticket": 7},))
+    store.record_event(rid, {"runId": rid, "nodeId": "triage", "status": "done",
+                             "output": {"lane": "priority"}, "startedAt": 1.0})
+    store.finish_run(rid, "error", error="boom")
+    run = recent_runs(store)[0]
+    args = run["args"]
+    cases = cases_from_events(run["events"], args=args[0] if len(args) == 1 else args)
+    assert cases == [{"name": "%s:triage" % rid, "input": {"ticket": 7},
+                      "actual": {"lane": "priority"}}]

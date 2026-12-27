@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Training data — CircuitFlow docs</title>
+<link rel="icon" href="assets/logo-white.png">
+<style>
+*{box-sizing:border-box} html,body{height:100%}
+html{background:#0c0c0e;overscroll-behavior-y:none}
+body{margin:0;font-family:system-ui,sans-serif;background:#0c0c0e;color:#d4d4d8;overscroll-behavior-y:none}
+aside{width:264px;border-right:1px solid #27272a;background:#101012;position:fixed;left:0;top:0;bottom:0;overflow-y:auto;padding:1rem .75rem;z-index:10}
+.brand{display:flex;align-items:center;gap:6px;margin:.25rem .5rem 1rem;text-decoration:none}
+.brand img{border-radius:4px}
+.wordmark{font-weight:700;font-size:18px;line-height:28px;background:linear-gradient(90deg,#06b6d4,#c084fc);-webkit-background-clip:text;background-clip:text;color:transparent}
+nav h3{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#71717a;margin:1rem .5rem .35rem}
+nav a{display:block;padding:.35rem .5rem;border-radius:6px;color:#a1a1aa;text-decoration:none;font-size:13px}
+nav a:hover{background:#27272a;color:#e4e4e7}
+nav a.on{background:rgba(144,170,228,.15);color:#90AAE4;font-weight:500}
+main{margin-left:264px;padding:2rem 2.5rem;max-width:1164px}
+main h1{font-size:1.7rem;color:#f4f4f5} main h2{color:#f4f4f5;border-bottom:1px solid #27272a;padding-bottom:.35rem;margin-top:2.2rem}
+main h3{color:#e4e4e7} main a{color:#90AAE4} main p,main li{line-height:1.65;color:#c8c8cc}
+main code{background:#27272a;border-radius:4px;padding:.1rem .35rem;font-size:.86em;color:#e4e4e7}
+main pre{background:#141416;border:1px solid #27272a;border-radius:8px;padding:1rem;overflow-x:auto}
+main pre code{background:none;padding:0;color:#e6edf3}
+.sourceCode .kw,.sourceCode .cf,.sourceCode .im{color:#ff7b72;font-weight:600}
+.sourceCode .st{color:#a5d6ff}
+.sourceCode .co{color:#8b949e;font-style:italic}
+.sourceCode .dv,.sourceCode .op,.sourceCode .on{color:#79c0ff}
+.sourceCode .at,.sourceCode .bu{color:#ffa657}
+.sourceCode .fu{color:#d2a8ff}
+.sourceCode .va{color:#e6edf3}
+.sourceCode .cn{color:#ffa657}
+.sourceCode .er{color:#ff7b72}
+main table{border-collapse:collapse;width:100%;margin:1rem 0}
+main th,main td{border:1px solid #27272a;padding:.45rem .7rem;text-align:left;font-size:.92em}
+main th{background:#18181b;color:#f4f4f5}
+main img{max-width:100%;border-radius:8px;border:1px solid #27272a}
+main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;color:#a1a1aa}
+#tocbar{display:none}
+#tocbtn{display:none;width:2.75rem;height:2.75rem;border-radius:9999px;border:0;background:#2563eb;color:#fff;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.5);font-size:1.2rem}
+#tooclose{display:none;position:fixed;top:.5rem;right:.75rem;z-index:30;border:0;background:none;color:#a1a1aa;font-size:1.25rem;cursor:pointer;padding:.5rem}
+#tocbackdrop{display:none;position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.5);backdrop-filter:blur(4px)}
+aside.open ~ #tocbackdrop{display:block}
+aside.open ~ #tooclose{display:block}
+@media (max-width:760px){aside{width:20rem;transform:translateX(-100%);transition:transform .2s ease}aside.open{transform:translateX(0);box-shadow:0 0 40px rgba(0,0,0,.6)}main{margin-left:0;padding:1.25rem}#tocbar{display:block;padding:0.5rem 0.75rem 0}#tocbtn{display:inline-flex}}
+</style>
+</head>
+<body>
+<aside>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<nav>
+<a href="index.html">Docs home</a>
+<h3>Getting started</h3>
+<a href="tutorial.html">Tutorial: getting started</a>
+<a href="examples.html">Examples</a>
+<a href="agent-lifecycle.html">Taking an agent to production</a>
+<h3>Software factory</h3>
+<a href="factory.html">Factory</a>
+<a href="board.html">The board</a>
+<a href="journey.html">The ticket's journey</a>
+<a href="recipes.html">Recipes</a>
+<a href="issues.html">Jira and GitHub issues</a>
+<a href="fleet-design.html">Fleet design & SDLC</a>
+<a href="fleet.html">Fleet Manager</a>
+<h3>Agents and workflows</h3>
+<a href="agents.html">Agents</a>
+<a href="harness.html">Harness</a>
+<a href="voice.html">Voice</a>
+<a href="flows.html">Flows</a>
+<a href="worktrees.html">Worktrees</a>
+<a href="dialects.html">Framework dialects</a>
+<a href="procedures.html">Procedures</a>
+<a href="nodes.html">Node functions</a>
+<a href="services.html">Service connectors</a>
+<a href="custom-pipelines.html">Building your own pipeline</a>
+<h3>Models and knowledge</h3>
+<a href="models.html">Models</a>
+<a href="knowledge.html">Knowledge</a>
+<h3>Evaluation and observability</h3>
+<a href="evaluating-agents.html">Evaluating your agent</a>
+<a href="judges.html">Judges</a>
+<a href="evals.html">Evals</a>
+<a href="checking-agent-safety.html">Checking your agent is safe</a>
+<a href="safety-evals.html">Safety Evals</a>
+<a href="monitoring-agents.html">Monitoring your first agent</a>
+<a href="observability.html">Observability</a>
+<a href="integrations.html">Integrations</a>
+<h3>Fine-tuning</h3>
+<a href="fine-tuning.html">Fine-tuning a model</a>
+<a href="hf-to-browser.html">Hugging Face to browser chat</a>
+<a href="training-data.html" class="on" aria-current="page">Training data</a>
+<a href="portable-models.html">Portable models</a>
+<h3>In production</h3>
+<a href="enterprise.html">In production</a>
+<a href="runs.html">Durable runs</a>
+<a href="scheduling.html">Schedules & jobs</a>
+<a href="queues.html">Queues & workers</a>
+<a href="gates.html">Gates</a>
+<a href="budget.html">Budgets</a>
+<a href="serving.html">Serving APIs & workers</a>
+<a href="deploy.html">Deploying</a>
+<a href="logging.html">Logging</a>
+<a href="debugging.html">Debugging</a>
+<h3>Safety and governance</h3>
+<a href="guardrails.html">Guardrails</a>
+<a href="safety.html">Safety and governance</a>
+<a href="sandbox.html">Sandboxing</a>
+<h3>Reference</h3>
+<a href="api.html">API Reference</a>
+<a href="api-core.html">Core API</a>
+<a href="api-models.html">Models API</a>
+<a href="api-evals.html">Evals API</a>
+<a href="api-runtime.html">Runtime API</a>
+<a href="cli.html">CLI reference</a>
+<a href="finetune-api.html">Fine-tune API</a>
+<a href="finetune-cli.html">Fine-tune CLI</a>
+<a href="migration.html">Coming from other frameworks</a>
+<a href="terminology.html">Terminology</a>
+</nav>
+</aside>
+<div id="tocbar"><button id="tocbtn" aria-label="Table of contents" onclick="document.querySelector('aside').classList.toggle('open')">&#9776;</button></div>
+<main>
+<h1 id="training-data">Training data</h1>
+<p>Fine-tuning input is <strong>typed records</strong>, not one
+chat-Q&amp;A file. Q&amp;A is the simplest case, but a book, a support
+thread, an agent trace and a judged eval case each need a different
+thing to be predicted — and that is the information the training run
+depends on.</p>
+<p>Two pieces are kept apart:</p>
+<ul>
+<li><strong>records</strong> — what the data is: roles, content, and
+which parts are the model’s job to predict;</li>
+<li><strong>rendering</strong> — how a record becomes tokens for a
+specific base model: its chat template, tool-call format, special
+tokens, and the loss mask.</li>
+</ul>
+<p>Records never contain model control tokens. That one rule is what
+lets the same dataset train Qwen, Llama, Mistral or any other open model
+without duplicating data per family.</p>
+<hr />
+<h2 id="record-kinds">Record kinds</h2>
+<p>Every record has a small envelope:</p>
+<pre class="jsonc"><code>{
+  &quot;id&quot;: &quot;…&quot;,                     // stable id
+  &quot;kind&quot;: &quot;completion&quot;,          // one of the five below
+  &quot;split&quot;: &quot;train&quot;,              // train | val | holdout
+  &quot;source&quot;: {                    // provenance, shown in the data card
+    &quot;builder&quot;: &quot;evals&quot;,
+    &quot;path&quot;: &quot;evals/support.csv&quot;,
+    &quot;row&quot;: 42
+  }
+}</code></pre>
+<p>Only add a kind when the <strong>loss geometry</strong> differs — not
+for each task type.</p>
+<h3 id="completion-context-in-target-out"><code>completion</code> —
+context in, target out</h3>
+<p>Loss is on <code>target</code> only; <code>context</code> is masked.
+Covers Q&amp;A, extraction, classification (normalised label rendered as
+the target), synthetic knowledge Q/A, and anything with a reference
+answer.</p>
+<pre class="jsonc"><code>{
+  &quot;kind&quot;: &quot;completion&quot;,
+  &quot;context&quot;: [
+    {&quot;role&quot;: &quot;system&quot;, &quot;content&quot;: &quot;You triage support tickets.&quot;},
+    {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;Where is my order #4821?&quot;}
+  ],
+  &quot;target&quot;: &quot;track_order&quot;
+}</code></pre>
+<h3 id="conversation-a-multi-turn-thread"><code>conversation</code> — a
+multi-turn thread</h3>
+<p>Roles are the domain’s roles. <code>train_on</code> names whose turns
+are the model’s job; everything else is context.</p>
+<pre class="jsonc"><code>{
+  &quot;kind&quot;: &quot;conversation&quot;,
+  &quot;turns&quot;: [
+    {&quot;role&quot;: &quot;customer&quot;, &quot;content&quot;: &quot;My invoice shows the wrong plan.&quot;},
+    {&quot;role&quot;: &quot;agent&quot;, &quot;content&quot;: &quot;Happy to fix that — could you share the invoice id?&quot;},
+    {&quot;role&quot;: &quot;customer&quot;, &quot;content&quot;: &quot;INV-2041.&quot;},
+    {&quot;role&quot;: &quot;agent&quot;, &quot;content&quot;: &quot;Thanks. I&#39;ve moved you to the Starter plan and refunded the difference.&quot;}
+  ],
+  &quot;train_on&quot;: [&quot;agent&quot;]
+}</code></pre>
+<h3 id="text-a-corpus-document"><code>text</code> — a corpus
+document</h3>
+<p>Loss on everything, with <code>doc_id</code> kept so chunks never
+bleed across documents (packing respects boundaries) and so eval
+contamination can be checked.</p>
+<pre class="jsonc"><code>{
+  &quot;kind&quot;: &quot;text&quot;,
+  &quot;doc_id&quot;: &quot;im-ch24&quot;,
+  &quot;text&quot;: &quot;Chapter 24 …&quot;
+}</code></pre>
+<h3 id="trace-an-agent-or-tool-trajectory"><code>trace</code> — an agent
+or tool trajectory</h3>
+<p>Trains on the model’s decisions and tool calls. Tool results are
+environment output and stay masked. Tool schemas travel with the record
+so the renderer can format calls the way the <em>target</em> model
+expects.</p>
+<pre class="jsonc"><code>{
+  &quot;kind&quot;: &quot;trace&quot;,
+  &quot;tools&quot;: [{&quot;name&quot;: &quot;lookup_order&quot;, &quot;parameters&quot;: {&quot;type&quot;: &quot;object&quot;, &quot;properties&quot;: {&quot;id&quot;: {&quot;type&quot;: &quot;string&quot;}}}}],
+  &quot;messages&quot;: [
+    {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;Where is order 4821?&quot;},
+    {&quot;role&quot;: &quot;assistant&quot;, &quot;tool_call&quot;: {&quot;name&quot;: &quot;lookup_order&quot;, &quot;arguments&quot;: {&quot;id&quot;: &quot;4821&quot;}}},
+    {&quot;role&quot;: &quot;tool&quot;, &quot;name&quot;: &quot;lookup_order&quot;, &quot;content&quot;: &quot;{\&quot;status\&quot;: \&quot;shipped\&quot;, \&quot;eta\&quot;: \&quot;Tue\&quot;}&quot;},
+    {&quot;role&quot;: &quot;assistant&quot;, &quot;content&quot;: &quot;Order 4821 shipped and arrives Tuesday.&quot;}
+  ],
+  &quot;train_on&quot;: [&quot;assistant&quot;]
+}</code></pre>
+<h3 id="preference-choose-the-better-answer"><code>preference</code> —
+choose the better answer</h3>
+<p>For <code>recipe="dpo"</code>. Comes from pairwise judges, gate
+decisions (approved vs rejected), and failed-vs-fixed retries.</p>
+<pre class="jsonc"><code>{
+  &quot;kind&quot;: &quot;preference&quot;,
+  &quot;context&quot;: [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;My invoice shows the wrong plan.&quot;}],
+  &quot;chosen&quot;: &quot;Happy to fix that — could you share the invoice id?&quot;,
+  &quot;rejected&quot;: &quot;Contact billing.&quot;,
+  &quot;reason&quot;: &quot;pairwise judge: chosen is actionable and specific&quot;
+}</code></pre>
+<hr />
+<h2 id="where-records-come-from">Where records come from</h2>
+<p>Builders turn the things you already have into records. Every builder
+emits the same kinds, so recipes don’t care which source produced a
+row.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Source</th>
+<th>Builder</th>
+<th>Emits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Evals</strong> — cases with <code>input</code> +
+<code>expected</code>, <a href="evals.html">judged cases</a></td>
+<td><code>evals</code></td>
+<td><code>completion</code> (reference target), <code>preference</code>
+(pairwise winners); judged-only cases via rejection sampling</td>
+</tr>
+<tr>
+<td><strong>Support / chat exports</strong> — CSV, JSONL,
+transcripts</td>
+<td><code>conversations</code></td>
+<td><code>conversation</code> (approved replies as target turns),
+<code>preference</code> (escalated/rejected vs good)</td>
+</tr>
+<tr>
+<td><strong>Domain corpus</strong> — PDF, DOCX, MD, text</td>
+<td><code>corpus</code></td>
+<td><code>text</code> (document-chunked; optional instruction stage via
+grounded pairs)</td>
+</tr>
+<tr>
+<td><strong>Prompt → response files</strong></td>
+<td><code>files</code></td>
+<td><code>completion</code> (pick columns, system prompt, chat
+template)</td>
+</tr>
+<tr>
+<td><strong>Recorded runs and traces</strong></td>
+<td><code>traces</code></td>
+<td><code>trace</code> from agent events;
+<code>completion</code>/<code>conversation</code> from recorded pairs;
+<code>cases_from_events</code> feeds <code>evals</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="how-judges-become-training-data">How judges become training
+data</h3>
+<ul>
+<li><strong>Reference answer</strong> (<code>expected</code> +
+deterministic judge) → <code>completion</code> with
+<code>target = expected</code>.</li>
+<li><strong>Rubric / LLM judge, no reference</strong> → <em>rejection
+sampling</em>: sample the base model (or a teacher) N times, keep
+outputs the judge passes, and emit them as <code>completion</code> rows.
+Pairwise judge winners become <code>preference</code> pairs.</li>
+<li><strong>Evals stay eval-shaped at rest.</strong> They are projected
+into training records only when you choose to train on them, so the
+evaluation identity stays separable from the training set.</li>
+</ul>
+<h3 id="writing-your-own-source">Writing your own source</h3>
+<p>A builder is just a function returning records (or writing the same
+JSONL). Nothing downstream cares where they came from; provenance goes
+in <code>source</code>.</p>
+<hr />
+<h2 id="rendering-and-loss-masking">Rendering and loss masking</h2>
+<p>The renderer is the only code that knows model families. It:</p>
+<ol type="1">
+<li>takes a record and applies the chosen base model’s own chat
+template, tool-call format, thinking-token convention and special
+tokens;</li>
+<li>tokenises and <strong>builds the mask itself</strong>, emitting
+<code>input_ids</code> and <code>labels</code> (trainable tokens vs
+masked) — the trainer consumes pre-masked samples and does not guess.
+<code>assistant_only_loss</code>-style heuristics stop at chat roles;
+they know nothing about <code>customer</code>/<code>agent</code> turns
+or masked <code>tool</code> results;</li>
+<li>makes <code>text</code> sequences pack to the context length while
+respecting <code>doc_id</code> boundaries.</li>
+</ol>
+<p>A trace captured from one model is re-rendered for the student — the
+format is the student’s, never the source model’s. Recipes then stay a
+thin config over the trainer backends (TRL/PEFT on CUDA/ROCm, MLX-LM on
+Apple Silicon), while the loss geometry is the same everywhere.</p>
+<hr />
+<h2 id="splits-and-contamination">Splits and contamination</h2>
+<ul>
+<li>Split before training, never randomly: by document/thread/task, so
+the same thread or chapter can’t appear in both train and holdout.</li>
+<li><strong>Held-out eval cases</strong> are what the scorecard reports
+on (<a href="fine-tuning.html#the-scorecard-gate">Fine-tuning a
+model</a>). Fit scores and held-out scores are always separate.</li>
+<li><strong>Contamination check:</strong> an eval case that also appears
+in training data is reported in the data card, not silently
+dropped.</li>
+<li>Small suites are reported honestly (n, confidence) with pointers to
+<code>generate</code> and more logged runs.</li>
+</ul>
+<hr />
+<h2 id="the-data-card">The data card</h2>
+<p>Every dataset build prints a data card, stored in the bundle next to
+<code>job.json</code>:</p>
+<pre class="text"><code>support-triage · 1,284 records · 2.1M target tokens
+  kinds:      completion 612  conversation 488  preference 184
+  splits:     train 1,040  val 122  holdout 122  (by thread)
+  sources:    evals/support.csv (300) · tickets/2026-*.csv (984)
+  checks:     duplicates removed 41 · contamination 0 · overlap 0
+  flags:      pii redaction on (common markers) · 2 rows flagged long (dropped)
+  samples:    one preview per kind</code></pre>
+<p>Flags are information, not gates: redaction is opt-in, licence notes
+and coverage checks are recorded for the company to judge — what they
+bring is their call, and the card makes it visible.</p>
+<hr />
+<h2 id="example-evals-to-records">Example: evals to records</h2>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow_finetune <span class="im">import</span> build_records</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>records <span class="op">=</span> build_records(</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;evals/support.csv&quot;</span>,        <span class="co"># the same dataset circuitflow eval reads</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>    kind<span class="op">=</span><span class="st">&quot;evals&quot;</span>,</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>    holdout<span class="op">=</span><span class="fl">0.2</span>,                <span class="co"># reserved before training</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a><span class="co"># records -&gt; list of dicts; record.write_jsonl(&quot;sft.jsonl&quot;)</span></span></code></pre></div>
+<p>A support export and a corpus work the same way:</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>conversations <span class="op">=</span> build_records(<span class="st">&quot;tickets/export.csv&quot;</span>, kind<span class="op">=</span><span class="st">&quot;conversations&quot;</span>)</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>corpus        <span class="op">=</span> build_records(<span class="st">&quot;manuals/&quot;</span>, kind<span class="op">=</span><span class="st">&quot;corpus&quot;</span>)</span></code></pre></div>
+<p>Then point <code>fine_tune(data=...)</code> at the source or the
+prepared records — see <a href="fine-tuning.html">Fine-tuning a
+model</a>.</p>
+<hr />
+<h2 id="see-also">See also</h2>
+<ul>
+<li><a href="fine-tuning.html">Fine-tuning a model</a> — recipes, targets,
+scorecard, deploy</li>
+<li><a href="portable-models.html">Portable models</a> — what the artifact
+runs on</li>
+<li><a href="evals.html">Evals</a> — cases, judges, reports,
+<code>cases_from_events</code></li>
+<li><a href="judges.html">Judges</a> — what “correct” means</li>
+</ul>
+
+</main>
+<button id="tooclose" aria-label="Close table of contents" onclick="document.querySelector('aside').classList.remove('open')">&#10005;</button>
+<div id="tocbackdrop" onclick="document.querySelector('aside').classList.remove('open')"></div>
+<script>document.querySelectorAll('aside a').forEach(function(a){a.addEventListener('click',function(){document.querySelector('aside').classList.remove('open')})});</script>
+</body>
+</html>

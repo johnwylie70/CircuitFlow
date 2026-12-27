@@ -4,27 +4,45 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "circuitflow"
-version = "1.4.4"
-description = "An agentic workflow library and a ready-made AI harness automation platform."
+version = "1.5.0"
+description = "The AI stack for Python: agents, workflows, evals, fine-tuned models, and a ready-made software factory."
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "John Wylie" }]
-keywords = ["workflow", "automation", "agents", "agentic", "ai-agents", "claude-code", "software-factory", "workflow-automation", "orchestration", "langgraph", "flowchart", "canvas", "ai", "llm", "visualization"]
+keywords = [
+    "python", "ai", "llm", "agents", "ai-agents", "agentic", "agent-framework",
+    "workflow", "workflow-orchestration", "workflow-automation", "evals", "llm-evals",
+    "judges", "fine-tuning", "llm-finetuning", "lora", "open-models", "local-llm",
+    "quantization", "gguf", "rag", "mcp", "langgraph", "crewai", "llamaindex",
+    "openai-agents", "claude-code", "ollama", "vllm", "wasm", "software-factory",
+    "coding-agent", "durable-execution", "guardrails", "observability",
+    "kubernetes", "gpu-clusters", "model-serving",
+]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
+    "Intended Audience :: Information Technology",
+    "Environment :: Console",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Software Development :: Libraries :: Application Frameworks",
     "Topic :: Software Development :: Libraries :: Python Modules",
-    "Topic :: Scientific/Engineering :: Visualization",
 ]
 
 [project.urls]
 Homepage = "https://www.circuitry.dev/circuitflow"
 Documentation = "https://www.circuitry.dev/circuitflow/docs"
+Fine-tuning = "https://www.circuitry.dev/circuitflow/fine-tuning"
+Guide = "https://www.circuitry.dev/circuitflow/hf-to-browser"
 Source = "https://github.com/johnwylie70/CircuitFlow"
 Issues = "https://github.com/johnwylie70/CircuitFlow/issues"
 Changelog = "https://github.com/johnwylie70/CircuitFlow/blob/main/CHANGELOG.md"
@@ -57,6 +75,9 @@ qdrant = ["qdrant-client"]
 pgvector = ["psycopg[binary]>=3.1"]
 otel = ["opentelemetry-api", "opentelemetry-sdk", "opentelemetry-exporter-otlp-proto-http"]
 voice-local = ["sounddevice", "faster-whisper"]
+finetune = ["circuitflow-finetune>=0.1.0"]
+finetune-mlx = ["circuitflow-finetune>=0.1.0", "mlx", "mlx-lm"]
+finetune-cuda = ["circuitflow-finetune>=0.1.0", "torch", "transformers", "datasets", "peft", "trl", "accelerate", "bitsandbytes"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

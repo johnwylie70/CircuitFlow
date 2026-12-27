@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hugging Face to browser chat — CircuitFlow docs</title>
+<link rel="icon" href="assets/logo-white.png">
+<style>
+*{box-sizing:border-box} html,body{height:100%}
+html{background:#0c0c0e;overscroll-behavior-y:none}
+body{margin:0;font-family:system-ui,sans-serif;background:#0c0c0e;color:#d4d4d8;overscroll-behavior-y:none}
+aside{width:264px;border-right:1px solid #27272a;background:#101012;position:fixed;left:0;top:0;bottom:0;overflow-y:auto;padding:1rem .75rem;z-index:10}
+.brand{display:flex;align-items:center;gap:6px;margin:.25rem .5rem 1rem;text-decoration:none}
+.brand img{border-radius:4px}
+.wordmark{font-weight:700;font-size:18px;line-height:28px;background:linear-gradient(90deg,#06b6d4,#c084fc);-webkit-background-clip:text;background-clip:text;color:transparent}
+nav h3{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#71717a;margin:1rem .5rem .35rem}
+nav a{display:block;padding:.35rem .5rem;border-radius:6px;color:#a1a1aa;text-decoration:none;font-size:13px}
+nav a:hover{background:#27272a;color:#e4e4e7}
+nav a.on{background:rgba(144,170,228,.15);color:#90AAE4;font-weight:500}
+main{margin-left:264px;padding:2rem 2.5rem;max-width:1164px}
+main h1{font-size:1.7rem;color:#f4f4f5} main h2{color:#f4f4f5;border-bottom:1px solid #27272a;padding-bottom:.35rem;margin-top:2.2rem}
+main h3{color:#e4e4e7} main a{color:#90AAE4} main p,main li{line-height:1.65;color:#c8c8cc}
+main code{background:#27272a;border-radius:4px;padding:.1rem .35rem;font-size:.86em;color:#e4e4e7}
+main pre{background:#141416;border:1px solid #27272a;border-radius:8px;padding:1rem;overflow-x:auto}
+main pre code{background:none;padding:0;color:#e6edf3}
+.sourceCode .kw,.sourceCode .cf,.sourceCode .im{color:#ff7b72;font-weight:600}
+.sourceCode .st{color:#a5d6ff}
+.sourceCode .co{color:#8b949e;font-style:italic}
+.sourceCode .dv,.sourceCode .op,.sourceCode .on{color:#79c0ff}
+.sourceCode .at,.sourceCode .bu{color:#ffa657}
+.sourceCode .fu{color:#d2a8ff}
+.sourceCode .va{color:#e6edf3}
+.sourceCode .cn{color:#ffa657}
+.sourceCode .er{color:#ff7b72}
+main table{border-collapse:collapse;width:100%;margin:1rem 0}
+main th,main td{border:1px solid #27272a;padding:.45rem .7rem;text-align:left;font-size:.92em}
+main th{background:#18181b;color:#f4f4f5}
+main img{max-width:100%;border-radius:8px;border:1px solid #27272a}
+main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;color:#a1a1aa}
+#tocbar{display:none}
+#tocbtn{display:none;width:2.75rem;height:2.75rem;border-radius:9999px;border:0;background:#2563eb;color:#fff;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.5);font-size:1.2rem}
+#tooclose{display:none;position:fixed;top:.5rem;right:.75rem;z-index:30;border:0;background:none;color:#a1a1aa;font-size:1.25rem;cursor:pointer;padding:.5rem}
+#tocbackdrop{display:none;position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.5);backdrop-filter:blur(4px)}
+aside.open ~ #tocbackdrop{display:block}
+aside.open ~ #tooclose{display:block}
+@media (max-width:760px){aside{width:20rem;transform:translateX(-100%);transition:transform .2s ease}aside.open{transform:translateX(0);box-shadow:0 0 40px rgba(0,0,0,.6)}main{margin-left:0;padding:1.25rem}#tocbar{display:block;padding:0.5rem 0.75rem 0}#tocbtn{display:inline-flex}}
+</style>
+</head>
+<body>
+<aside>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<nav>
+<a href="index.html">Docs home</a>
+<h3>Getting started</h3>
+<a href="tutorial.html">Tutorial: getting started</a>
+<a href="examples.html">Examples</a>
+<a href="agent-lifecycle.html">Taking an agent to production</a>
+<h3>Software factory</h3>
+<a href="factory.html">Factory</a>
+<a href="board.html">The board</a>
+<a href="journey.html">The ticket's journey</a>
+<a href="recipes.html">Recipes</a>
+<a href="issues.html">Jira and GitHub issues</a>
+<a href="fleet-design.html">Fleet design & SDLC</a>
+<a href="fleet.html">Fleet Manager</a>
+<h3>Agents and workflows</h3>
+<a href="agents.html">Agents</a>
+<a href="harness.html">Harness</a>
+<a href="voice.html">Voice</a>
+<a href="flows.html">Flows</a>
+<a href="worktrees.html">Worktrees</a>
+<a href="dialects.html">Framework dialects</a>
+<a href="procedures.html">Procedures</a>
+<a href="nodes.html">Node functions</a>
+<a href="services.html">Service connectors</a>
+<a href="custom-pipelines.html">Building your own pipeline</a>
+<h3>Models and knowledge</h3>
+<a href="models.html">Models</a>
+<a href="knowledge.html">Knowledge</a>
+<h3>Evaluation and observability</h3>
+<a href="evaluating-agents.html">Evaluating your agent</a>
+<a href="judges.html">Judges</a>
+<a href="evals.html">Evals</a>
+<a href="checking-agent-safety.html">Checking your agent is safe</a>
+<a href="safety-evals.html">Safety Evals</a>
+<a href="monitoring-agents.html">Monitoring your first agent</a>
+<a href="observability.html">Observability</a>
+<a href="integrations.html">Integrations</a>
+<h3>Fine-tuning</h3>
+<a href="fine-tuning.html">Fine-tuning a model</a>
+<a href="hf-to-browser.html" class="on" aria-current="page">Hugging Face to browser chat</a>
+<a href="training-data.html">Training data</a>
+<a href="portable-models.html">Portable models</a>
+<h3>In production</h3>
+<a href="enterprise.html">In production</a>
+<a href="runs.html">Durable runs</a>
+<a href="scheduling.html">Schedules & jobs</a>
+<a href="queues.html">Queues & workers</a>
+<a href="gates.html">Gates</a>
+<a href="budget.html">Budgets</a>
+<a href="serving.html">Serving APIs & workers</a>
+<a href="deploy.html">Deploying</a>
+<a href="logging.html">Logging</a>
+<a href="debugging.html">Debugging</a>
+<h3>Safety and governance</h3>
+<a href="guardrails.html">Guardrails</a>
+<a href="safety.html">Safety and governance</a>
+<a href="sandbox.html">Sandboxing</a>
+<h3>Reference</h3>
+<a href="api.html">API Reference</a>
+<a href="api-core.html">Core API</a>
+<a href="api-models.html">Models API</a>
+<a href="api-evals.html">Evals API</a>
+<a href="api-runtime.html">Runtime API</a>
+<a href="cli.html">CLI reference</a>
+<a href="finetune-api.html">Fine-tune API</a>
+<a href="finetune-cli.html">Fine-tune CLI</a>
+<a href="migration.html">Coming from other frameworks</a>
+<a href="terminology.html">Terminology</a>
+</nav>
+</aside>
+<div id="tocbar"><button id="tocbtn" aria-label="Table of contents" onclick="document.querySelector('aside').classList.toggle('open')">&#9776;</button></div>
+<main>
+<h1
+id="from-hugging-face-to-a-browser-chat-download-fine-tune-test">From
+Hugging Face to a browser chat: download → fine-tune → test</h1>
+<p>One story end to end: download a small base model, teach it the
+Nimbus Home product facts, export a GGUF, and ask it a product question
+in the browser chat (the screenshot model). Each step shows Python and
+the matching CLI.</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;circuitflow[finetune]&quot;</span></span></code></pre></div>
+<h2 id="download-the-base-model">1. Download the base model</h2>
+<p>The base model knows nothing about Nimbus Home — that’s what
+fine-tuning adds.</p>
+<p><strong>Python</strong></p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow_finetune <span class="im">import</span> download_model</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>ref <span class="op">=</span> download_model(<span class="st">&quot;HuggingFaceTB/SmolLM2-135M-Instruct&quot;</span>, dest<span class="op">=</span><span class="st">&quot;models/smollm2-135m&quot;</span>)</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(ref[<span class="st">&quot;path&quot;</span>])</span></code></pre></div>
+<p><strong>CLI</strong></p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune download HuggingFaceTB/SmolLM2-135M-Instruct <span class="at">--dest</span> models/smollm2-135m</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune search <span class="st">&quot;qwen3*&quot;</span>     <span class="co"># find models in the catalog + Hugging Face</span></span></code></pre></div>
+<p>GGUF downloads are for running a quantized model; fine-tuning starts
+from the standard weights. Gated models need the licence accepted +
+<code>HF_TOKEN</code>.</p>
+<h2 id="fine-tune-it-on-the-example-companys-facts">2. Fine-tune it on
+the example company’s facts</h2>
+<p>For this walkthrough the company is <strong>Nimbus Home</strong> — a
+made-up home-products company, not an AI term — and its fictional
+product is the AeroPump 200. The dataset is ordinary question → answer
+rows (<a
+href="../examples/finetune/nimbus_facts.csv"><code>examples/finetune/nimbus_facts.csv</code></a>,
+12 facts):</p>
+<pre class="csv"><code>name,input,expected
+q1,How long is the warranty on the AeroPump 200?,The AeroPump 200 has a 2-year warranty.
+q2,What is the return window for the AeroPump 200?,You can return the AeroPump 200 within 60 days.
+q5,What filter part number does the AeroPump 200 use?,Use replacement filter part FP-200.</code></pre>
+<p><strong>Python</strong></p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow_finetune <span class="im">import</span> fine_tune</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>job <span class="op">=</span> fine_tune(</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;nimbus-assistant&quot;</span>,</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;examples/finetune/nimbus_facts.csv&quot;</span>,</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    kind<span class="op">=</span><span class="st">&quot;evals&quot;</span>,</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    base<span class="op">=</span>ref[<span class="st">&quot;path&quot;</span>],              <span class="co"># the model from step 1</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    recipe<span class="op">=</span><span class="st">&quot;sft&quot;</span>,</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    holdout<span class="op">=</span><span class="fl">0.0</span>,                   <span class="co"># teach all 12 facts; use holdout&gt;0 for real evals</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>    system<span class="op">=</span><span class="st">&quot;You are Nimbus Home&#39;s product assistant. Answer product questions accurately and concisely.&quot;</span>,</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>    out<span class="op">=</span><span class="st">&quot;.circuitflow/finetune/nimbus-assistant&quot;</span>,</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>    hyperparams<span class="op">=</span>{<span class="st">&quot;epochs&quot;</span>: <span class="dv">4</span>, <span class="st">&quot;batch_size&quot;</span>: <span class="dv">1</span>, <span class="st">&quot;grad_accum&quot;</span>: <span class="dv">2</span>, <span class="st">&quot;max_seq_len&quot;</span>: <span class="dv">96</span>,</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>                 <span class="st">&quot;rank&quot;</span>: <span class="dv">16</span>, <span class="st">&quot;alpha&quot;</span>: <span class="dv">32</span>, <span class="st">&quot;learning_rate&quot;</span>: <span class="fl">3e-4</span>},</span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(job.plan())</span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>job.run()                          <span class="co"># ~14 s, 48 steps on a Mac (remote GPU: runner=&quot;ssh://user@gpu-box&quot;)</span></span></code></pre></div>
+<p><strong>CLI</strong></p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune plan <span class="at">--name</span> nimbus-assistant <span class="at">--data</span> examples/finetune/nimbus_facts.csv <span class="dt">\</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    <span class="at">--base</span> models/smollm2-135m <span class="at">--holdout</span> 0 <span class="dt">\</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">--system</span> <span class="st">&quot;You are Nimbus Home&#39;s product assistant. Answer product questions accurately and concisely.&quot;</span> <span class="dt">\</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">--bundle</span> .circuitflow/finetune/nimbus-assistant</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune run .circuitflow/finetune/nimbus-assistant</span></code></pre></div>
+<p>Training pairs each question with its answer inside the model’s chat
+template and writes a small adapter. The adapter is the product
+knowledge — nothing is stuffed into the chat prompt at answer time.</p>
+<h2 id="optional-embed-a-small-model-in-a-browser-chat">3. Optional:
+embed a small model in a browser chat</h2>
+<p>This step is optional — it shows the <strong>in-browser
+(on-device)</strong> option: a static page with the model running in
+WebAssembly. If you are aiming at bigger models on servers, skip ahead
+to §4 (evals) and §5 (server deployment).</p>
+<p><strong>Python</strong></p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>job.export_quant(<span class="st">&quot;gguf:q4_k_m&quot;</span>)   <span class="co"># merges adapter + base, quantizes (~105 MB)</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>job.package(</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    target<span class="op">=</span><span class="st">&quot;wasm&quot;</span>, out<span class="op">=</span><span class="st">&quot;site&quot;</span>, quant<span class="op">=</span><span class="st">&quot;auto&quot;</span>, chat<span class="op">=</span><span class="va">True</span>,</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    title<span class="op">=</span><span class="st">&quot;Nimbus product assistant · tuned SmolLM2 135M&quot;</span>,</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    vendor_wllama<span class="op">=</span><span class="va">True</span>,            <span class="co"># offline runtime; omit to use the CDN</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<p><strong>CLI</strong></p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune export .circuitflow/finetune/nimbus-assistant <span class="at">--quant</span> gguf:q4_k_m</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune package .circuitflow/finetune/nimbus-assistant <span class="at">--target</span> wasm <span class="dt">\</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">--out</span> site <span class="at">--chat</span> <span class="at">--vendor-wllama</span> <span class="at">--title</span> <span class="st">&quot;Nimbus product assistant · tuned SmolLM2 135M&quot;</span></span></code></pre></div>
+<p>Serve and open the chat:</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune chat site/models/nimbus-assistant <span class="at">--port</span> 8080</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="co"># open http://127.0.0.1:8080/</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="co"># ask: &quot;How long is the warranty on the AeroPump 200?&quot;</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="co"># → &quot;The AeroPump 200 has a 2-year warranty.&quot;</span></span></code></pre></div>
+<figure>
+<img src="assets/browser-chat.png"
+alt="Reference browser chat: the tuned SmolLM2 135M answers a learned Nimbus warranty question locally via wllama" />
+<figcaption aria-hidden="true">Reference browser chat: the tuned SmolLM2
+135M answers a learned Nimbus warranty question locally via
+wllama</figcaption>
+</figure>
+<ul>
+<li>The chat inherits <code>system=</code> from training; pass
+<code>system_prompt=</code> to override it.</li>
+<li><code>site/</code> is a static folder: host it anywhere or embed it
+with an iframe. No Python runs in the browser; wllama (WebAssembly)
+loads the GGUF and answers locally.</li>
+<li>Order lookups and refunds are <strong>tools</strong>
+(<code>@tool</code> / <code>@agent</code> / <code>@harness</code>), not
+fine-tuning. Fine-tune product facts, policies, routing codes, tone,
+formats.</li>
+<li>For real company data keep <code>holdout&gt;0</code> and compare
+with <code>job.evaluate()</code> / <code>job.evaluate_variants()</code>
+so the scorecard proves retained knowledge.</li>
+</ul>
+<h2 id="test-it-with-evals">4. Test it with evals</h2>
+<p>The Nimbus demo taught all 12 facts (<code>holdout=0</code>). For a
+real task, hold out cases and let the scorecard compare base vs tuned on
+answers the model never saw, then score each exported quant on the same
+split:</p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>job <span class="op">=</span> fine_tune(</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;support-routing&quot;</span>,</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;examples/finetune/support_evals.csv&quot;</span>,</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>    base<span class="op">=</span><span class="st">&quot;Qwen/Qwen3-4B&quot;</span>,</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>    holdout<span class="op">=</span><span class="fl">0.2</span>,</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>    system<span class="op">=</span><span class="st">&quot;Return one routing code for the ticket.&quot;</span>,</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>    out<span class="op">=</span><span class="st">&quot;.circuitflow/finetune/support-routing&quot;</span>,</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>job.run()                          <span class="co"># remote GPU: runner=&quot;ssh://user@gpu-box&quot;</span></span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(job.evaluate())              <span class="co"># starts base + tuned servers, scores held-out, stops them</span></span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>job.export_quants([<span class="st">&quot;gguf:q4_k_m&quot;</span>, <span class="st">&quot;gguf:q8_0&quot;</span>])</span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>job.evaluate_variants()</span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(job.variant_table())</span></code></pre></div>
+<pre class="text"><code>scorecard · held-out n=48  base 0.00 -&gt; tuned 1.00  PROMOTE
+variant   format   size GB   held-out
+q4_k_m    gguf       2.33    1.00
+q8_0      gguf       4.33    1.00</code></pre>
+<h2 id="package-locally-then-deploy">5. Package locally, then
+deploy</h2>
+<p>Two separate steps (same meaning as CircuitFlow’s own
+<code>deploy</code>): <strong><code>job.package(...)</code> writes
+artifacts into a folder</strong> — it doesn’t upload or start anything.
+<strong><code>job.deploy(destination, ...)</code> actually sends/runs
+it</strong> — to the Hugging Face Hub, or as a local server.</p>
+<h3 id="package-for-a-runtime">Package for a runtime</h3>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>job.package(target<span class="op">=</span><span class="st">&quot;vllm&quot;</span>, out<span class="op">=</span><span class="st">&quot;deploy&quot;</span>)          <span class="co"># serve.sh (base + LoRA) for a GPU box</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>job.package(target<span class="op">=</span><span class="st">&quot;merged&quot;</span>, out<span class="op">=</span><span class="st">&quot;deploy&quot;</span>)        <span class="co"># full merged HF weights for any HF host</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>job.export_quants([<span class="st">&quot;gguf:q5_k_m&quot;</span>, <span class="st">&quot;gguf:q8_0&quot;</span>])</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>job.evaluate_variants()</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>job.package(target<span class="op">=</span><span class="st">&quot;llamacpp&quot;</span>, quant<span class="op">=</span><span class="st">&quot;auto&quot;</span>, out<span class="op">=</span><span class="st">&quot;deploy&quot;</span>)   <span class="co"># GGUF + serve.sh</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>job.package(target<span class="op">=</span><span class="st">&quot;ollama&quot;</span>, quant<span class="op">=</span><span class="st">&quot;auto&quot;</span>, out<span class="op">=</span><span class="st">&quot;deploy&quot;</span>)     <span class="co"># Modelfile + GGUF</span></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>job.package(target<span class="op">=</span><span class="st">&quot;transformers&quot;</span>, out<span class="op">=</span><span class="st">&quot;deploy&quot;</span>)             <span class="co"># serve.sh for the torch server</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>job.package(target<span class="op">=</span><span class="st">&quot;wasm&quot;</span>, out<span class="op">=</span><span class="st">&quot;site&quot;</span>, chat<span class="op">=</span><span class="va">True</span>)            <span class="co"># static browser chat</span></span></code></pre></div>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Target</th>
+<th>Files in <code>out/models/&lt;name&gt;/</code></th>
+<th>Run it with</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>transformers</code></td>
+<td>base + adapter, <code>serve.sh</code></td>
+<td><code>bash serve.sh</code> on any torch machine</td>
+</tr>
+<tr>
+<td><code>merged</code></td>
+<td>standalone HF weights (<code>merged/</code>)</td>
+<td><code>vllm serve merged/</code>, TGI, or any HF host</td>
+</tr>
+<tr>
+<td><code>vllm</code></td>
+<td><code>serve.sh</code> using base + LoRA</td>
+<td><code>bash serve.sh</code> on a CUDA/ROCm GPU machine</td>
+</tr>
+<tr>
+<td><code>llamacpp</code></td>
+<td>selected <code>model-&lt;quant&gt;.gguf</code> +
+<code>serve.sh</code></td>
+<td><code>bash serve.sh</code> (<code>llama-server</code>)</td>
+</tr>
+<tr>
+<td><code>ollama</code></td>
+<td><code>Modelfile</code> + chosen GGUF</td>
+<td><code>ollama create -f Modelfile</code></td>
+</tr>
+<tr>
+<td><code>wasm</code></td>
+<td>static chat page + GGUF (+ <code>wllama/</code>)</td>
+<td><code>finetune chat …</code> or any static host</td>
+</tr>
+</tbody>
+</table>
+<h3 id="deploy-local-server-or-hugging-face-hub">Deploy: local server or
+Hugging Face Hub</h3>
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 1) run a local OpenAI-compatible server (call .stop() or use `with job.serve(...)`)</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>server <span class="op">=</span> job.deploy(<span class="st">&quot;local&quot;</span>, runtime<span class="op">=</span><span class="st">&quot;transformers&quot;</span>, port<span class="op">=</span><span class="dv">8080</span>)</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(server.base_url)</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>server.stop()</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a><span class="co"># 2) push to Hugging Face Hub (adapter | merged | gguf), private by default</span></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>job.deploy(<span class="st">&quot;huggingface&quot;</span>, repo<span class="op">=</span><span class="st">&quot;acme/nimbus-assistant&quot;</span>, kind<span class="op">=</span><span class="st">&quot;adapter&quot;</span>, private<span class="op">=</span><span class="va">True</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb14"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune deploy .circuitflow/finetune/nimbus-assistant <span class="at">--to</span> huggingface <span class="dt">\</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>    <span class="at">--repo</span> acme/nimbus-assistant <span class="at">--kind</span> adapter</span></code></pre></div>
+<p><code>kind="adapter"</code> uploads the small PEFT adapter;
+<code>"merged"</code> uploads standalone weights; <code>"gguf"</code>
+(with <code>quant="q4_k_m"</code>) uploads the selected GGUF. A README
+model card with base, scorecard and lineage is generated. Needs
+<code>HF_TOKEN</code> with write access. Check it first without
+uploading anything:
+<code>circuitflow finetune hub-check --repo acme/nimbus-assistant</code>
+(read-only whoami + repo check).</p>
+<p><strong>Other machines / clouds:</strong> SSH training
+(<code>runner="ssh://user@gpu-box"</code>) works and fetch the adapter
+back, but serving on that host, AWS/GCP/Azure and rented GPUs are not
+automated yet — copy the packaged folder or upload
+<code>merged/</code>/GGUF and run it with that host’s runtime:</p>
+<div class="sourceCode" id="cb15"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="fu">rsync</span> <span class="at">-a</span> deploy/models/nimbus-assistant/ user@gpu-box:/opt/models/nimbus-assistant/</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="fu">ssh</span> user@gpu-box <span class="st">&quot;cd /opt/models/nimbus-assistant &amp;&amp; bash serve.sh&quot;</span></span></code></pre></div>
+<h2 id="next">Next</h2>
+<ul>
+<li><a href="fine-tuning.html">Fine-tuning reference</a> — recipes,
+scorecards, quant variants, targets</li>
+<li><a href="portable-models.html">Portable models</a> — quants, deploy
+paths, browser notes</li>
+<li><a href="training-data.html">Training data</a> — dataset shapes and
+builders</li>
+</ul>
+
+</main>
+<button id="tooclose" aria-label="Close table of contents" onclick="document.querySelector('aside').classList.remove('open')">&#10005;</button>
+<div id="tocbackdrop" onclick="document.querySelector('aside').classList.remove('open')"></div>
+<script>document.querySelectorAll('aside a').forEach(function(a){a.addEventListener('click',function(){document.querySelector('aside').classList.remove('open')})});</script>
+</body>
+</html>

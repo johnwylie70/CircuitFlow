@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from circuitflow import models
-from circuitflow.evalkit import evaluate, fake_model
+from circuitflow.evalkit import evaluate, fake_model, merge_cases
 
 
 def test_fake_provider_binding():
@@ -74,3 +74,25 @@ def test_agent_step_against_fake_model():
         assert report.ok
     finally:
         models.configure({})
+
+
+# --- merge_cases: keeping the production dataset honest ---------------------
+
+def test_merge_cases_dedupes_on_input_first_wins():
+    existing = [{"name": "a", "input": "x", "expected": 1}]
+    new = [{"name": "b", "input": "x", "expected": 2},
+           {"name": "c", "input": "y", "expected": 3}]
+    merged = merge_cases(existing, new)
+    assert [c["name"] for c in merged] == ["a", "c"]   # first wins, order kept
+
+
+def test_merge_cases_custom_field_and_callable():
+    cases = [{"input": "x"}, {"input": "y"}]
+    assert len(merge_cases(cases, cases, dedupe_on="name")) == 4  # no name key -> kept
+    assert len(merge_cases(cases, cases, dedupe_on=lambda c: c["input"])) == 2
+
+
+def test_merge_cases_unhashable_inputs():
+    cases = [{"input": {"q": 1}}, {"input": {"q": 1}}, {"input": {"q": 2}}]
+    merged = merge_cases(cases, [])
+    assert len(merged) == 2

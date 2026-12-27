@@ -398,3 +398,228 @@ def test_tuple_route_without_stream_fails_at_build():
 
     with pytest.raises(CircuitFlowError, match="stream=True"):
         build_app({"/triage": (_stream_module(), "triage")})
+
+
+# --- on_event / rate_limit (F5/F6) -----------------------------------------
+
+def _recorder():
+    events = []
+    return events, events.append
+
+
+def test_on_event_lifecycle_success():
+    events, record = _recorder()
+    client = TestClient(serve.webhook_app(lambda p: {"ok": True},
+                                          path="/triage", on_event=record))
+    resp = client.post("/triage", json={"a": 1})
+    assert resp.status_code == 200
+    assert events == [{"kind": "request", "path": "/triage"},
+                      {"kind": "result", "path": "/triage", "status": 200}]
+
+
+def test_on_event_error_on_flow_exception():
+    events, record = _recorder()
+
+    def bad(p):
+        raise ValueError("boom")
+
+    client = TestClient(serve.webhook_app(bad, path="/triage", on_event=record))
+    resp = client.post("/triage", json={})
+    assert resp.status_code == 500
+    assert events[0]["kind"] == "request"
+    assert events[-1] == {"kind": "error", "path": "/triage", "error": "ValueError: boom"}
+
+
+def test_on_event_401_and_429_are_result_events():
+    events, record = _recorder()
+    # the rate cap counts every request, rejected-by-token included —
+    # that is the point: the auth path is protected too
+    app = serve.build_app({"/a": lambda p: p, "/b": lambda p: p},
+                          token="s3cret", rate_limit=2, on_event=record)
+    client = TestClient(app)
+    assert client.post("/a", json={}).status_code == 401          # token gate
+    assert client.post("/a", json={},
+                       headers={"X-CircuitFlow-Token": "s3cret"}).status_code == 200
+    assert client.post("/a", json={},
+                       headers={"X-CircuitFlow-Token": "s3cret"}).status_code == 429
+    kinds = [(e["kind"], e.get("status")) for e in events]
+    assert ("result", 401) in kinds and ("result", 429) in kinds
+
+
+def test_rate_limit_is_per_route():
+    client = TestClient(serve.build_app({"/a": lambda p: p, "/b": lambda p: p},
+                                        rate_limit=2))
+    assert client.post("/a", json={}).status_code == 200
+    assert client.post("/a", json={}).status_code == 200
+    assert client.post("/a", json={}).status_code == 429
+    assert client.post("/b", json={}).status_code == 200          # own window
+
+
+def test_multi_route_events_carry_their_own_path():
+    events, record = _recorder()
+    client = TestClient(serve.build_app({"/a": lambda p: p, "/b": lambda p: p},
+                                        on_event=record))
+    client.post("/a", json={})
+    client.post("/b", json={})
+    paths = [e["path"] for e in events]
+    assert paths == ["/a", "/a", "/b", "/b"]
+
+
+def test_rate_limit_validated_at_build():
+    pytest = __import__("pytest")
+    from circuitflow.models.base import CircuitFlowError
+
+    with pytest.raises(CircuitFlowError, match="positive integer"):
+        serve.build_app({"/a": lambda p: p}, rate_limit=0)
+    with pytest.raises(CircuitFlowError, match="positive integer"):
+        serve.build_app({"/a": lambda p: p}, rate_limit="lots")
+
+
+def test_on_event_hook_errors_never_break_the_endpoint():
+    def bad_hook(event):
+        raise RuntimeError("analytics down")
+
+    client = TestClient(serve.webhook_app(lambda p: {"ok": True}, on_event=bad_hook))
+    resp = client.post("/webhook", json={})
+    assert resp.status_code == 200
+    assert resp.json() == {"ok": True}
+
+
+def test_streaming_emits_terminal_event():
+    events, record = _recorder()
+    client = TestClient(serve.build_app({"/triage": (_stream_module(), "triage")},
+                                        stream=True, on_event=record))
+    resp = client.post("/triage", json={"x": 3})
+    assert resp.status_code == 200
+    assert events[-1] == {"kind": "result", "path": "/triage", "status": 200}
+
+
+def test_lambda_on_event_and_rate_limit():
+    from circuitflow.serve import lambda_handler
+
+    events, record = _recorder()
+    handler = lambda_handler({"/triage": lambda p: {"ok": True}},
+                             on_event=record, rate_limit=1)
+    import json as _json
+
+    def call():
+        return handler({"path": "/triage", "httpMethod": "POST",
+                        "body": _json.dumps({}), "headers": {}})
+
+    assert call()["statusCode"] == 200
+    assert call()["statusCode"] == 429
+    assert events[0]["kind"] == "request"
+    assert events[-1]["status"] == 429
+
+
+def test_flask_on_event_and_rate_limit():
+    pytest = __import__("pytest")
+    pytest.importorskip("flask")
+    from circuitflow.serve import flask_app
+
+    events, record = _recorder()
+    app = flask_app({"/triage": lambda p: {"ok": True}}, on_event=record, rate_limit=1)
+    client = app.test_client()
+    assert client.post("/triage", json={}).status_code == 200
+    assert client.post("/triage", json={}).status_code == 429
+    assert [e["kind"] for e in events] == ["request", "result", "request", "result"]
+
+
+# --- service signature hooks + slack route (F7) ------------------------------
+
+def _slack_sig(secret: str, body: bytes, ts: str) -> str:
+    import hashlib
+    import hmac as _hmac
+    return "v0=" + _hmac.new(secret.encode(), b"v0:" + ts.encode() + b":" + body,
+                             hashlib.sha256).hexdigest()
+
+
+def test_slack_auth_verifies_and_rejects():
+    import time as _time
+    secret = "s3cret"
+    body = b'{"type": "event_callback"}'
+    ts = str(int(_time.time()))
+    good = {"headers": {"x-slack-signature": _slack_sig(secret, body, ts),
+                        "x-slack-request-timestamp": ts}, "raw": body}
+    verify = serve.slack_auth(secret)
+    assert verify(good) is True
+    assert verify({**good, "headers": {**good["headers"], "x-slack-signature": "v0=deadbeef"}}) is False
+    old = str(int(_time.time()) - 3600)
+    assert verify({"headers": {"x-slack-signature": _slack_sig(secret, body, old),
+                               "x-slack-request-timestamp": old}, "raw": body}) is False
+
+
+def test_github_auth_verifies():
+    import hashlib
+    import hmac as _hmac
+    secret = "ghsecret"
+    body = b'{"action": "opened"}'
+    sig = "sha256=" + _hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
+    verify = serve.github_auth(secret)
+    assert verify({"headers": {"x-hub-signature-256": sig}, "raw": body}) is True
+    assert verify({"headers": {"x-hub-signature-256": "sha256=nope"}, "raw": body}) is False
+
+
+def test_stripe_auth_verifies_with_tolerance():
+    import hashlib
+    import hmac as _hmac
+    import time as _time
+    secret = "whsec_x"
+    body = b'{"type": "charge.succeeded"}'
+    ts = str(int(_time.time()))
+    sig = _hmac.new(secret.encode(), ts.encode() + b"." + body, hashlib.sha256).hexdigest()
+    verify = serve.stripe_auth(secret)
+    header = "t=%s,v1=%s,v1=other" % (ts, sig)
+    assert verify({"headers": {"stripe-signature": header}, "raw": body}) is True
+    assert verify({"headers": {"stripe-signature": "t=%s,v1=bad" % ts}, "raw": body}) is False
+
+
+def test_slack_route_answers_challenge_and_enqueues():
+    class FakeQueue:
+        name = "slack-events"
+
+        def __init__(self):
+            self.items = []
+
+        def put(self, payload, key=None, priority=None, delay=None):
+            self.items.append(payload)
+            return "item-%d" % len(self.items)
+
+    q = FakeQueue()
+    route = serve.slack_route(q)
+    challenge = route({"type": "url_verification", "challenge": "abc123"})
+    assert challenge == {"statusCode": 200, "body": {"challenge": "abc123"}}
+    event = route({"type": "event_callback", "event": {"text": "hi"}})
+    assert event["statusCode"] == 202
+    assert q.items == [{"type": "event_callback", "event": {"text": "hi"}}]
+
+
+def test_auth_hook_receives_raw_body():
+    seen = {}
+
+    def spy(info):
+        seen["raw"] = info["raw"]
+        return True
+
+    body = b'{"ticket": 42}'
+    client = TestClient(serve.webhook_app(lambda p: p, on_event=None,
+                                          auth=spy))
+    resp = client.post("/webhook", content=body,
+                       headers={"Content-Type": "application/json"})
+    assert resp.status_code == 200
+    assert seen["raw"] == body
+
+
+def test_lambda_auth_hook_receives_raw_body():
+    seen = {}
+
+    def spy(info):
+        seen["raw"] = info["raw"]
+        return True
+
+    handler = serve.lambda_handler({"/wh": lambda p: p}, auth=spy)
+    import json as _json
+    body = _json.dumps({"a": 1}).encode()
+    handler({"path": "/wh", "httpMethod": "POST", "headers": {},
+             "body": body.decode(), "isBase64Encoded": False})
+    assert seen["raw"] == body

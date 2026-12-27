@@ -110,6 +110,27 @@ history.append({"role": "assistant", "content": reply})
 The harness owns the longer version of this story: session compaction
 when the window fills is under [Harness](harness.md#sessions-and-compaction).
 
+For what an agent should *know* across sessions — a customer's
+preferences, a device's history — `memory(key)` is a keyed notepad that
+outlives the call: `remember()` files a note, `recall()` brings back the
+closest ones, and `.tool()` hands the model the lookup:
+
+```python
+from circuitflow import memory
+
+mem = memory("customer-42")                      # .circuitflow/memory.db
+mem.remember("prefers email over phone")
+
+@agent(model="default", tools=[mem.tool()])
+def support(ticket: dict) -> str:
+    "Answer the customer. Use recall for anything about them."
+```
+
+Recall is keyword-scored — the same honest default as the knowledge
+stores. A vector index or your own memory service plugs in through
+`memory(key, persist=...)` (a `remember`/`recall` contract), and
+`PostgresMemory` shares one memory across processes.
+
 ## Tools
 
 A tool is a function. Its schema is read from the signature and docstring:

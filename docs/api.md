@@ -86,6 +86,7 @@ full signature in the detail pages.
 | `next_run` | function | [circuitflow.nodefns](api-core.md#circuitflownodefns) |
 | `store` | function | [circuitflow.nodefns](api-core.md#circuitflownodefns) |
 | `api` | function | [circuitflow.services](api-runtime.md#circuitflowservices) |
+| `memory` | function | [circuitflow.memory](api-runtime.md#circuitflowmemory) |
 | `allocation` | module | [circuitflow.allocation](api-runtime.md#circuitflowallocation) |
 | `board` | module | [circuitflow.board](api-runtime.md#circuitflowboard) |
 | `budget` | module | [circuitflow.budget](api-runtime.md#circuitflowbudget) |

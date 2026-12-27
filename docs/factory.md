@@ -118,6 +118,20 @@ def review(work: dict) -> dict:
 
 Both hooks are plain testable Python functions.
 
+### Deterministic stations (no model call)
+
+A plain Python function is a station too — put it in `pipeline=[...]` (or in
+`stations=[...]`) and it runs in the lane without a model session. Return an
+exit dict like any station: `{"exit": "send_back", "findings": "..."}` loops
+back to the station its `loopbacks` entry names (keyed by the function's
+`__name__`, so define it as `validate` to match `loopbacks={"validate": "build"}`).
+This is how an oracle or checker drives the loop with zero tokens.
+
+A callable that accepts `project=` receives the lane's project folder — the
+worktree once Build has opened it — and `work["worktree"]` carries the same
+path for every station after Build. With `worktrees=True`, stations after Build
+run in that worktree in both shortform pipelines and longform `@factory` lanes.
+
 ---
 
 ## Custom lane logic (`@factory` longform)

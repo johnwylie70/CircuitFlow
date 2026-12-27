@@ -86,6 +86,11 @@ aside.open ~ #tooclose{display:block}
 <a href="monitoring-agents.html">Monitoring your first agent</a>
 <a href="observability.html">Observability</a>
 <a href="integrations.html">Integrations</a>
+<h3>Fine-tuning</h3>
+<a href="fine-tuning.html">Fine-tuning a model</a>
+<a href="hf-to-browser.html">Hugging Face to browser chat</a>
+<a href="training-data.html">Training data</a>
+<a href="portable-models.html">Portable models</a>
 <h3>In production</h3>
 <a href="enterprise.html">In production</a>
 <a href="runs.html">Durable runs</a>
@@ -108,6 +113,8 @@ aside.open ~ #tooclose{display:block}
 <a href="api-evals.html">Evals API</a>
 <a href="api-runtime.html">Runtime API</a>
 <a href="cli.html">CLI reference</a>
+<a href="finetune-api.html">Fine-tune API</a>
+<a href="finetune-cli.html">Fine-tune CLI</a>
 <a href="migration.html">Coming from other frameworks</a>
 <a href="terminology.html">Terminology</a>
 </nav>
@@ -312,6 +319,22 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a hr
 <span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> review(work: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
 <span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    <span class="co">&quot;&quot;&quot;Use headless Playwright for visual review.&quot;&quot;&quot;</span></span></code></pre></div>
 <p>Both hooks are plain testable Python functions.</p>
+<h3 id="deterministic-stations-no-model-call">Deterministic stations (no
+model call)</h3>
+<p>A plain Python function is a station too — put it in
+<code>pipeline=[...]</code> (or in <code>stations=[...]</code>) and it
+runs in the lane without a model session. Return an exit dict like any
+station: <code>{"exit": "send_back", "findings": "..."}</code> loops
+back to the station its <code>loopbacks</code> entry names (keyed by the
+function’s <code>__name__</code>, so define it as <code>validate</code>
+to match <code>loopbacks={"validate": "build"}</code>). This is how an
+oracle or checker drives the loop with zero tokens.</p>
+<p>A callable that accepts <code>project=</code> receives the lane’s
+project folder — the worktree once Build has opened it — and
+<code>work["worktree"]</code> carries the same path for every station
+after Build. With <code>worktrees=True</code>, stations after Build run
+in that worktree in both shortform pipelines and longform
+<code>@factory</code> lanes.</p>
 <hr />
 <h2 id="custom-lane-logic-factory-longform">Custom lane logic
 (<code>@factory</code> longform)</h2>

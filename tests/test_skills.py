@@ -61,3 +61,20 @@ def test_skill_without_frontmatter_falls_back(tmp_path):
     skill = load_skills(folder)[0]
     assert skill.name == "tone"
     assert skill.description == "Be warm and brief."
+
+
+def test_shipped_circuitflow_skill_loads_and_routes_workflow_vs_factory():
+    from pathlib import Path
+
+    folder = Path(__file__).resolve().parents[1] / "skills" / "circuitflow"
+    skill = load_skills(folder)[0]
+    assert skill.name == "circuitflow"
+    assert "workflow" in skill.description.lower()
+    assert "Route first" in skill.body
+    assert "visual workflow document" in skill.body
+    assert "headless automation" in skill.body
+    assert "workflow is not a factory" in skill.body.lower()
+    assert "deterministic stations" in skill.body.lower()
+    assert "project=" in skill.body and 'work["worktree"]' in skill.body
+    assert "Capability map" in skill.body
+    assert "docs/circuitflow" in skill.body

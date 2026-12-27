@@ -4,22 +4,23 @@
 [![CI](https://github.com/johnwylie70/CircuitFlow/actions/workflows/ci.yml/badge.svg)](https://github.com/johnwylie70/CircuitFlow/actions/workflows/ci.yml)
 [![MIT licence](https://img.shields.io/badge/licence-MIT-green)](https://github.com/johnwylie70/CircuitFlow/blob/main/LICENSE)
 
-**CircuitFlow** is an agentic workflow library and a **ready-made AI harness automation platform** — plain Python functions you own, with no graph boilerplate.
+**CircuitFlow is the AI stack for Python — build agents and workflows as Python functions, prove them with built-in evals, fine-tune open models on your data, and run a ready-made software factory that turns tickets into reviewed PRs.**
 
-Start small with `@flow` and `@agent` functions in a single script, spin up a **deployable software factory** on your own machine to turn tickets into reviewed PRs, or scale to a multi-team fleet with shared boards, human approval gates, and centralized governance. Everything is **100% customizable Python** you own—and if you prefer visual design, **[Circuitry Studio](https://www.circuitry.dev)** is an editor that supports visual modeling and generates CircuitFlow code, syncing both ways with the same files.
+Write functions, not graphs. Start with `@flow` and `@agent` in a single script, prove them with evals and judges, fine-tune an open model when prompts plateau, and run it locally, on servers or in a browser. Grow from one flow into a **software factory** — parallel lanes in git worktrees, loopbacks with findings, human approval gates — and a multi-team fleet with shared boards and centralized governance. Everything is **100% customizable Python**—and if you prefer visual design, **[Circuitry Studio](https://www.circuitry.dev)** is an editor that supports visual modeling and generates CircuitFlow code, syncing both ways with the same files.
 
 ```bash
 pip install circuitflow
 ```
 
-> **[CircuitFlow product page](https://www.circuitry.dev/circuitflow) · [Documentation](https://www.circuitry.dev/circuitflow/docs) · [Tutorial](https://www.circuitry.dev/circuitflow/tutorial) · [Examples](https://www.circuitry.dev/circuitflow/examples) · [Queues & workers](https://www.circuitry.dev/circuitflow/queues)**
+> **[CircuitFlow product page](https://www.circuitry.dev/circuitflow) · [Documentation](https://www.circuitry.dev/circuitflow/docs) · [Tutorial](https://www.circuitry.dev/circuitflow/tutorial) · [Examples](https://www.circuitry.dev/circuitflow/examples) · [Fine-tuning a model](https://www.circuitry.dev/circuitflow/fine-tuning)**
 
 ---
 
 ## Why CircuitFlow
 
-- **Plain Python, zero graph boilerplate:** No `StateGraph` builders, state schemas, or `compile()` steps. `@flow` marks an entry function; calls are steps, `if` is a branch, `for` is a loop, and `return` ends the run.
-- **Connect to everything, out of the box:** Hundreds of services — Google, Slack, GitHub, Stripe, Notion, HubSpot — as one-line `api(...)` calls from a catalogue you can PR to. The connector is plain Python you own; adding a service is a spec file, not an integration project. See [Service connectors](https://www.circuitry.dev/circuitflow/services) and [browse the catalogue](https://johnwylie70.github.io/circuitry-services/).
+- **Pure Python, zero graph boilerplate:** No `StateGraph` builders, state schemas, or `compile()` steps. `@flow` marks an entry function; calls are steps, `if` is a branch, `for` is a loop, and `return` ends the run.
+- **Evals built in, and fine-tuned open models when prompts plateau:** Cases, judges, baseline diffs and CI gates are part of the library — and when a prompt tweak can't close the gap, the same evals become training data for a fine-tuned open model, with a held-out scorecard before you promote it ([Fine-tuning a model](https://www.circuitry.dev/circuitflow/fine-tuning)).
+- **Connect to everything, out of the box:** Hundreds of services — Google, Slack, GitHub, Stripe, Notion, HubSpot — as one-line `api(...)` calls from a catalogue you can PR to. The connector is Python code; adding a service is a spec file, not an integration project. See [Service connectors](https://www.circuitry.dev/circuitflow/services) and [browse the catalogue](https://johnwylie70.github.io/circuitry-services/).
 - **From local factory to automation platform:** Run a single factory locally on your laptop with a built-in SQLite board, or deploy connected factories across servers, containers, and Kubernetes with Postgres boards, Jira/GitHub sync, and Fleet Manager oversight.
 - **Fully customizable—or visually designed:** Swap models, station prompts, sandboxes, or boards, and plug in the frameworks your team already runs—LangGraph, Google ADK, Microsoft Agent Framework, OpenAI Agents, IBM BeeAI, CrewAI, LlamaIndex Workflows, and Strands. Use Python directly, or design workflows and factories visually in Circuitry Studio with live two-way sync.
 
@@ -64,7 +65,31 @@ Open the same file in [Circuitry Studio](https://www.circuitry.dev) to view and 
 
 ---
 
-## 2. Deployable AI factories
+## 2. Evals first; fine-tune when a prompt isn't enough
+
+Evals are Python too: cases, judges, reports and CI gates from `circuitflow.evalkit` ([Evals](https://www.circuitry.dev/circuitflow/evals)). They check whether a model gets it right; when a prompt tweak can't close the gap, the same eval cases become training data for a fine-tuned open model:
+
+```python
+from circuitflow_finetune import fine_tune
+
+job = fine_tune(
+    name="support-triage",
+    base="auto",                  # picks an open model that fits your hardware
+    data="evals/support.csv",     # evals, support threads, or a domain corpus
+    recipe="sft",                 # sft · domain · dpo
+    target="auto",                # local compute, Circuit Clusters, or self-hosted servers
+)
+job.plan()      # data check, model shortlist, time and cost — before anything trains
+job.run()       # trains where the compute is
+job.evaluate()  # base vs tuned on held-out cases: the scorecard
+job.package()    # serve, or export to GGUF / WASM for any device
+```
+
+Then use it like any other model binding: `@agent(model="support-triage")`. The tuned model is a portable artifact — run it on a server, in a container, or in the browser via WebAssembly. See [Fine-tuning a model](https://www.circuitry.dev/circuitflow/fine-tuning), [Training data](https://www.circuitry.dev/circuitflow/training-data) and [Portable models](https://www.circuitry.dev/circuitflow/portable-models).
+
+---
+
+## 3. Deployable AI factories
 
 A **factory** turns a ticket queue into an automated engineering pipeline (`plan → build → validate → review`), isolates parallel work in git worktrees, loops failed checks back with findings, and pauses at a human approval gate before integrating or deploying:
 
@@ -118,7 +143,7 @@ Customize any station with `@station(role=...)` (`plan`, `build`, `validate`, `r
 
 ---
 
-## 3. Scale into an automation platform
+## 4. Scale into an automation platform
 
 When you outgrow a single machine or team, the same code scales into a multi-factory platform without rewriting your workflows:
 
@@ -139,6 +164,7 @@ When you outgrow a single machine or team, the same code scales into a multi-fac
 | `@station` / `@manager` | Customizable station roles and lane-allocation policies inside a factory. |
 | `@proc` / `@tool` | Expose any workflow or Python function as an agent-callable tool. |
 | `FleetManager` | Multi-factory coordination, peer handoffs, review gates, and cross-team release tracking. |
+| `fine_tune` | Turn evals, conversations or a corpus into a tuned open model — with a held-out scorecard — and deploy it anywhere. |
 
 The factory is built from reusable mechanics — `Worktree`, `Gate`, `Budget`, `Board`, `Station` and the deterministic allocation helpers — usable directly in any flow or script. See [Building your own pipeline](https://www.circuitry.dev/circuitflow/custom-pipelines).
 
@@ -172,6 +198,7 @@ pip install circuitflow
 Add optional extras only for what you use:
 
 - **Frameworks:** `[langgraph]` `[adk]` `[maf]` `[openai]` `[beeai]` (Python ≥3.11,<3.14) `[crewai]` (≥3.10,<3.14) `[llama]` `[strands]`
+- **Fine-tuning:** `[finetune]` — the light layer; trainer deps are installed per target (`[finetune-mlx]` on Apple Silicon, `[finetune-cuda]` on NVIDIA/ROCm, or inside the pinned cluster image)
 - **Serving:** `[serve]` (FastAPI) `[flask]` `[django]` `[starlette]` (Lambda and stdlib need no extra)
 - **Backends & tools:** `[postgres]` `[images]` `[db]` `[docs]` `[vision]` `[tovec]` `[stores]` `[qdrant]` `[pgvector]` `[otel]` `[voice-local]`
 
@@ -187,6 +214,7 @@ From source: clone this repository and run `pip install -e .` (with extras as ne
 - **Software factory:** [Factory](https://www.circuitry.dev/circuitflow/factory) · [Board](https://www.circuitry.dev/circuitflow/board) · [The ticket's journey](https://www.circuitry.dev/circuitflow/journey) · [Recipes](https://www.circuitry.dev/circuitflow/recipes) · [Issues](https://www.circuitry.dev/circuitflow/issues) · [Fleet design & SDLC](https://www.circuitry.dev/circuitflow/fleet-design) · [Fleet Manager](https://www.circuitry.dev/circuitflow/fleet)
 - **Agents & workflows:** [Agents](https://www.circuitry.dev/circuitflow/agents) · [Harness](https://www.circuitry.dev/circuitflow/harness) · [Voice](https://www.circuitry.dev/circuitflow/voice) · [Flows](https://www.circuitry.dev/circuitflow/flows) · [Worktrees](https://www.circuitry.dev/circuitflow/worktrees) · [Framework dialects](https://www.circuitry.dev/circuitflow/dialects) · [Procedures](https://www.circuitry.dev/circuitflow/procedures) · [Node functions](https://www.circuitry.dev/circuitflow/nodes) · [Service connectors](https://www.circuitry.dev/circuitflow/services) · [Building your own pipeline](https://www.circuitry.dev/circuitflow/custom-pipelines)
 - **Models & knowledge:** [Models](https://www.circuitry.dev/circuitflow/models) · [Knowledge](https://www.circuitry.dev/circuitflow/knowledge)
+- **Fine-tuning:** [Fine-tuning a model](https://www.circuitry.dev/circuitflow/fine-tuning) · [Training data](https://www.circuitry.dev/circuitflow/training-data) · [Portable models](https://www.circuitry.dev/circuitflow/portable-models)
 - **In production:** [In production](https://www.circuitry.dev/circuitflow/enterprise) · [Durable runs](https://www.circuitry.dev/circuitflow/runs) · [Schedules & jobs](https://www.circuitry.dev/circuitflow/scheduling) · [Queues & workers](https://www.circuitry.dev/circuitflow/queues) · [Gates](https://www.circuitry.dev/circuitflow/gates) · [Budgets](https://www.circuitry.dev/circuitflow/budget) · [Serving APIs & workers](https://www.circuitry.dev/circuitflow/serving) · [Deploying](https://www.circuitry.dev/circuitflow/deploy) · [Logging](https://www.circuitry.dev/circuitflow/logging) · [Debugging](https://www.circuitry.dev/circuitflow/debugging)
 - **Evaluation & observability:** [Evaluating your agent](https://www.circuitry.dev/circuitflow/evaluating-agents) · [Judges](https://www.circuitry.dev/circuitflow/judges) · [Evals](https://www.circuitry.dev/circuitflow/evals) · [Checking your agent is safe](https://www.circuitry.dev/circuitflow/checking-agent-safety) · [Safety Evals](https://www.circuitry.dev/circuitflow/safety-evals) · [Monitoring your first agent](https://www.circuitry.dev/circuitflow/monitoring-agents) · [Observability](https://www.circuitry.dev/circuitflow/observability) · [Integrations](https://www.circuitry.dev/circuitflow/integrations)
 - **Safety & governance:** [Guardrails](https://www.circuitry.dev/circuitflow/guardrails) · [Safety](https://www.circuitry.dev/circuitflow/safety) · [Sandboxing](https://www.circuitry.dev/circuitflow/sandbox)

@@ -1,8 +1,6 @@
 # CircuitFlow docs
 
-**CircuitFlow** is a plain-Python workflow library and a **ready-made AI harness automation platform**.
-
-Start with plain-Python `@flow` and `@agent` functions, spin up a **deployable software factory** on your own machine to turn tickets into reviewed PRs, or scale to a multi-team fleet with shared boards, Jira/GitHub integration, human approval gates, and centralized governance. Every piece is **fully customizable Python** you own—and if you prefer visual design, **Circuitry Studio** edits and generates the same files two-way.
+**CircuitFlow is the AI stack for Python — build agents and workflows as Python functions, prove them with built-in evals, fine-tune open models on your data, and run a ready-made software factory that turns tickets into reviewed PRs.** Write functions, not graphs: start with `@flow` and `@agent` in one script, prove them with evals, fine-tune an open model when prompts plateau, and run it locally, on servers or in a browser. Grow into a **software factory** — parallel lanes in git worktrees, loopbacks, human approval gates — and a multi-team fleet with shared boards, Jira/GitHub integration, and centralized governance. Every piece is **fully customizable Python**—and if you prefer visual design, **Circuitry Studio** edits and generates the same files two-way.
 
 **Connect to everything:** hundreds of services — Google Sheets, Slack, GitHub, Stripe, Twilio — as one-line `api(...)` calls from an open catalogue that grows by PR. [Browse & search it](https://johnwylie70.github.io/circuitry-services/); see [Service connectors](services.md).
 
@@ -12,7 +10,7 @@ pip install circuitflow
 
 ---
 
-## 1. Workflows are plain Python
+## 1. Workflows are just Python
 
 There is no graph builder, state schema, or `compile()` step. `@flow` marks an entry function, and the Python body *is* the execution: function calls are steps, `if` is a branch, `for` is a loop, and `return` ends the flow.
 
@@ -78,7 +76,33 @@ draw / run / try models in editor           pip install circuitflow
 
 ---
 
-## 2. Deployable software factories
+## 2. Evals first; fine-tune when a prompt isn't enough
+
+Evals check whether your chosen model gets it right; when prompt tweaks plateau, the same cases can train the model. Fine-tuning takes evals, support conversations or a domain corpus, trains an open model locally, on Circuit Clusters, or on self-hosted servers, and gates the result on a held-out scorecard before you use it:
+
+```python
+from circuitflow_finetune import fine_tune
+
+job = fine_tune(
+    name="support-triage",
+    base="auto",                  # picks an open model that fits the target
+    data="evals/support.csv",     # evals, conversations, or a corpus
+    recipe="sft",                 # sft · domain · dpo
+    target="auto",
+)
+job.plan()      # data check, model shortlist, time and cost
+job.run()       # trains where the compute is
+job.evaluate()  # base vs tuned on held-out cases
+job.package()    # serve, or export to GGUF / WASM for any device
+```
+
+The tuned model is a portable artifact: it registers as a normal model binding (`@agent(model="support-triage")`), serves from Ollama/llama.cpp/vLLM, or runs in the browser via WebAssembly.
+
+Start with [Fine-tuning a model](fine-tuning.md), the data shapes in [Training data](training-data.md), and the deploy paths in [Portable models](portable-models.md).
+
+---
+
+## 3. Deployable software factories
 
 A **factory** turns a ticket board into an automated engineering pipeline (`plan → build → validate → review`), isolates parallel work in git worktrees, loops failed checks back with findings, and pauses at a human gate before running release steps:
 
@@ -130,7 +154,7 @@ If you prefer visual design in Circuitry Studio, the factory canvas generates an
 
 ---
 
-## 3. Scale to a multi-factory platform
+## 4. Scale to a multi-factory platform
 
 When multiple teams, repositories, or test labs need to coordinate, the **Fleet Manager** turns individual factories into one managed estate—giving engineering leads a single place for health, cross-factory boards, peer reviews, and release sign-off.
 
@@ -221,6 +245,13 @@ To install from source, clone the repository and run `pip install -e .` (or `pip
 - [Observability](observability.md) — OpenTelemetry traces, metrics, configuration, propagation, log bridge and instrumentation reference
 - [Integrations](integrations.md) — connector matrix for observability/APM backends, evaluation platforms, identity, trackers, boards, deploy targets, and log/SIEM sinks
 
+### Fine-tuning
+
+- [Fine-tuning a model](fine-tuning.md) — when prompts plateau: train an open model on evals, conversations or a corpus; the scorecard gate; compute targets; deploy
+- [Hugging Face to browser chat](hf-to-browser-guide.md) — download a reference model, fine-tune it, export a measured GGUF quant, and host its own reference chat page
+- [Training data](training-data.md) — record kinds (`completion`, `conversation`, `text`, `trace`, `preference`), sources, loss masking, splits and the data card
+- [Portable models](portable-models.md) — a tuned model as a portable artifact: servers, containers, in-process, and WebAssembly in the browser
+
 ### In production
 
 - [In production](enterprise.md) — [retries](enterprise.md#reliability-kwargs), [tests that don't call a real model](enterprise.md#testing-and-evaluating), and [telemetry](enterprise.md#telemetry)
@@ -244,5 +275,7 @@ To install from source, clone the repository and run `pip install -e .` (or `pip
 
 - [API Reference](api.md) — full generated reference: every public module, class, method, function and signature, plus the stability guarantee
 - [CLI reference](cli.md) — `run`, `eval`, `resume`, `schedule`, `runs`, `inspect`, `graph`, `new`, `deploy`
+- [Fine-tune API](finetune-api.md) — generated reference for `circuitflow_finetune`
+- [Fine-tune CLI](finetune-cli.md) — generated `--help` reference for `circuitflow finetune …`
 - [Coming from other frameworks](migration.md) — mapping LangGraph, CrewAI, and other frameworks to CircuitFlow
 - [Terminology](terminology.md) — what the words mean: durable runs, lanes, stations, gates, harnesses, and the rest of the vocabulary

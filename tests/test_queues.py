@@ -611,3 +611,57 @@ def test_cli_queue_filter(tmp_path, monkeypatch, capsys):
     assert check_b.list(state="done")[0]["result"] == {"b": {"n": 2}}
     check_a.close()
     check_b.close()
+
+
+# --- F3: stale_seconds, auto_pause_after, metrics ----------------------------
+
+def test_stale_seconds_reclaims_a_renewed_lease(tmp_path):
+    q = Queue("stale", backend="sqlite", db=str(tmp_path / "q.db"),
+              stale_seconds=30, retries=0)
+    item = q.put({"job": 1})
+    env = q.claim(worker_id="w1")
+    assert env is not None and env["id"] == item
+    # the worker keeps renewing its lease, but has held the item too long
+    q.heartbeat(item, worker_id="w1")
+    with q._get_backend()._lock, q._get_backend()._conn:
+        q._get_backend()._conn.execute(
+            "UPDATE queue_items SET started_at = ? WHERE id = ?",
+            (__import__("time").time() - 60, item))
+    changed = q.reap()
+    # retries=0, so a reclaimed item is dead-lettered straight away
+    assert any(c["id"] == item and c["state"] in ("failed", "dead") for c in changed)
+
+
+def test_auto_pause_after_consecutive_failures(tmp_path):
+    q = Queue("flaky", backend="sqlite", db=str(tmp_path / "q.db"),
+              retries=0, auto_pause_after=2)
+    a = q.put({"n": 1})
+    b = q.put({"n": 2})
+    assert q.claim(worker_id="w").get("id") == a
+    q.fail(a, "boom", worker_id="w")
+    assert not q.paused()                       # 1 failure: not yet
+    assert q.claim(worker_id="w").get("id") == b
+    q.fail(b, "boom", worker_id="w")
+    assert q.paused()                           # 2 consecutive: paused
+    assert q.claim(worker_id="w") is None       # claims held
+    q.resume()
+    assert not q.paused()
+
+
+def test_complete_resets_the_fail_streak(tmp_path):
+    q = Queue("rec", backend="sqlite", db=str(tmp_path / "q.db"),
+              retries=0, auto_pause_after=3)
+    item = q.put({"n": 1})
+    env = q.claim(worker_id="w")
+    q.complete(env["id"], "ok", worker_id="w")
+    assert q.metrics()["fail_streak"] == 0
+
+
+def test_metrics_shape(tmp_path):
+    q = Queue("met", backend="sqlite", db=str(tmp_path / "q.db"))
+    q.put({"n": 1})
+    m = q.metrics()
+    assert m["counts"]["queued"] == 1
+    assert m["inflight"] == 0
+    assert m["wait"] is not None and m["wait"] >= 0
+    assert m["paused"] is False and m["dead"] == 0

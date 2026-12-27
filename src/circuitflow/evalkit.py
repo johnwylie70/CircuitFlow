@@ -2157,6 +2157,41 @@ def cases_from_events(events: Iterable[Any], *, args: Any = None,
     return cases
 
 
+def merge_cases(existing: Iterable[Any], new: Iterable[Any], *,
+                dedupe_on: Union[str, Callable[[Any], Any]] = "input") -> List[Any]:
+    """Merge case lists — existing first, then new — dropping duplicates.
+
+    `dedupe_on` is the case field to compare (default ``"input"``), or a
+    callable mapping a case to its key. First occurrence wins, so
+    re-grading the same production window never grows the dataset twice.
+    Cases with no key value are kept (nothing to compare).
+    """
+    if callable(dedupe_on):
+        key_of = dedupe_on
+    else:
+        field = dedupe_on
+
+        def key_of(case: Any) -> Any:
+            return case.get(field) if isinstance(case, dict) else None
+
+    import json as _json
+
+    merged: List[Any] = []
+    seen: set = set()
+    for case in list(existing) + list(new):
+        key = key_of(case)
+        if key is None:
+            merged.append(case)
+            continue
+        marker = (key if isinstance(key, (str, bytes, int, float, bool))
+                  else _json.dumps(key, sort_keys=True, default=repr))
+        if marker in seen:
+            continue
+        seen.add(marker)
+        merged.append(case)
+    return merged
+
+
 def trajectory_report(events: Iterable[Any], *,
                       required: Sequence[str] = (),
                       forbidden: Sequence[str] = ()) -> Dict[str, Any]:
@@ -2277,6 +2312,6 @@ __all__ = [
     "pairwise_judge", "detect_pii", "detect_secrets", "detect_toxicity",
     "is_refusal", "safety_judge", "safety_cases", "SAFETY_PROBES", "guardrail_eval",
     "generate", "GeneratedCase", "GenerationReport", "load_inputs", "load_review",
-    "cases_from_events", "trajectory_report", "trajectory_judge",
+    "cases_from_events", "merge_cases", "trajectory_report", "trajectory_judge",
     "ensemble_judge", "elo_tournament",
 ]

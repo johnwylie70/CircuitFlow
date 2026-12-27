@@ -1,0 +1,56 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "circuitflow-finetune"
+version = "0.1.0"
+description = "Domain fine-tuning for CircuitFlow: Hugging Face downloads, typed training records, loss-masked rendering, evals, quant variants, serving, and browser-ready chat."
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "John Wylie" }]
+keywords = [
+  "fine-tuning", "lora", "qlora", "llm", "evals", "dataset", "circuitflow",
+  "huggingface", "gguf", "quantization", "wasm", "browser", "local-ai",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://www.circuitry.dev/circuitflow"
+Documentation = "https://www.circuitry.dev/circuitflow/fine-tuning"
+Guide = "https://www.circuitry.dev/circuitflow/hf-to-browser"
+Source = "https://github.com/johnwylie70/CircuitFlow"
+Issues = "https://github.com/johnwylie70/CircuitFlow/issues"
+Changelog = "https://github.com/johnwylie70/CircuitFlow/blob/main/CHANGELOG.md"
+
+[project.scripts]
+circuitflow-finetune = "circuitflow_finetune.__main__:main"
+
+[project.optional-dependencies]
+hf = ["huggingface_hub>=0.23"]
+test = ["pytest>=7"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+circuitflow_finetune = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

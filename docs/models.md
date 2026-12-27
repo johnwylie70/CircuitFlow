@@ -138,6 +138,14 @@ A bare `host:port` is accepted and defaults to `http://`:
 A LAN server needs no key unless it wants one. Failures name the URL they
 tried, so a wrong address never looks like a model problem.
 
+## Tuned and portable models
+
+A model fine-tuned on your evals, conversations or corpus is registered as a
+binding like any other — or served from Ollama, llama.cpp or vLLM. Small tuned
+models can also be exported as a WASM/WebGPU bundle that runs in the browser
+with no server. See [Fine-tuning a model](fine-tuning.md) and
+[Portable models](portable-models.md).
+
 ## CLI agents
 
 ```python

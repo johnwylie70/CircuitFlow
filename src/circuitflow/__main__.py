@@ -1253,6 +1253,13 @@ def main(argv: Optional[List[str]] = None) -> int:
     open_parser = sub.add_parser("open", help="open a machine's board/app URL (wakes it if asleep)")
     open_parser.add_argument("name", nargs="?", default=None)
 
+    # `circuitflow finetune ...` delegates to the optional fine-tuning package.
+    finetune_parser = sub.add_parser(
+        "finetune", add_help=False,
+        help="fine-tune an open model (needs the fine-tuning extra)",
+    )
+    finetune_parser.add_argument("ft_args", nargs=argparse.REMAINDER)
+
     secrets_parser = sub.add_parser("secrets", help="machine secrets (docs/deploy.md)")
     secrets_sub = secrets_parser.add_subparsers(dest="secrets_command", required=True)
     s_set = secrets_sub.add_parser("set", help="set a secret on a machine (prompted value)")
@@ -1309,6 +1316,16 @@ def main(argv: Optional[List[str]] = None) -> int:
         return _cmd_services(args)
     if args.command in ("login", "logout", "token", "whoami", "machine", "deploy", "factory", "open", "secrets", "usage"):
         return _cmd_cloud(args)
+    if args.command == "finetune":
+        try:
+            from circuitflow_finetune.__main__ import main as _finetune_main
+        except ImportError:
+            print(
+                "circuitflow finetune needs the fine-tuning extra: pip install 'circuitflow[finetune]'",
+                file=sys.stderr,
+            )
+            return 2
+        return _finetune_main(args.ft_args)
     if args.command == "fleet":
         if args.fleet_command == "deploy":
             return _cmd_deploy(args, "fleet")

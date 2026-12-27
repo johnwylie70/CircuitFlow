@@ -123,3 +123,57 @@ def test_cli_schedule_once(tmp_path, monkeypatch, capsys):
     assert main(["schedule", str(flow_file), "--once", "--schedule-db", db,
                  "--no-record"]) == 0
     assert '"scheduled": "poll"' not in capsys.readouterr().out
+
+
+# --- F3: tz, alert, claim -----------------------------------------------------
+
+def test_schedule_tz_validation():
+    import pytest
+    from circuitflow.nodefns import schedule
+    with pytest.raises(ValueError):
+        schedule(cron="0 9 * * *", tz="Not/AZone")
+    fn = schedule(cron="0 9 * * *", tz="America/New_York")(lambda: None)
+    assert fn.__circuitflow_schedule__["tz"] == "America/New_York"
+
+
+def test_job_moment_uses_the_zone():
+    import datetime as dt
+    from circuitflow.scheduler import _job_moment
+    moment = _job_moment({"cron": "0 9 * * *", "tz": "America/New_York"},
+                         dt.datetime(2026, 1, 1, 12, 0))
+    assert moment.tzinfo is not None
+    assert str(moment.tzinfo) == "America/New_York"
+
+
+def test_alert_fires_on_error_and_on_late():
+    import datetime as dt
+    from circuitflow.scheduler import MemoryScheduleState, run_due
+
+    alerts = []
+
+    def bad():
+        raise RuntimeError("nope")
+
+    bad.__name__ = "bad"
+    bad.__circuitflow_schedule__ = {"every": 60.0, "alert": alerts.append}
+    late_job = lambda: "ok"
+    late_job.__name__ = "late_job"
+    late_job.__circuitflow_schedule__ = {"every": 60.0, "alert": alerts.append}
+
+    state = MemoryScheduleState(initial={"late_job": dt.datetime.now() - dt.timedelta(minutes=10)})
+    fired = run_due([bad, late_job], state=state)
+    assert len(fired) == 2
+    kinds = sorted(a.get("error") and "error" or "late" for a in alerts)
+    assert kinds == ["error", "late"]
+
+
+def test_sqlite_claim_takes_each_occurrence_once(tmp_path):
+    import datetime as dt
+    from circuitflow.scheduler import SqliteScheduleState, run_due
+
+    db = str(tmp_path / "sched.db")
+    state = SqliteScheduleState(db)
+    moment = dt.datetime(2026, 1, 1, 9, 0, 0)
+    assert state.claim("daily", moment, None) is True          # first firing
+    assert state.claim("daily", moment, moment.timestamp() - 5) is False  # taken
+    assert state.claim("daily", moment, moment.timestamp() + 60) is True  # next occurrence

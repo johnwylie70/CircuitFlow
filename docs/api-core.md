@@ -2868,7 +2868,7 @@ must match (AND semantics), dow 0=Sunday.
 ### schedule
 
 ```python
-def schedule(fn: Optional[Callable] = None, *, cron: Optional[str] = None, every: Optional[float] = None, daily: Optional[str] = None) -> Any
+def schedule(fn: Optional[Callable] = None, *, cron: Optional[str] = None, every: Optional[float] = None, daily: Optional[str] = None, tz: Optional[str] = None, alert: Optional[Callable] = None) -> Any
 ```
 
 | Parameter | Type | Default | Kind |
@@ -2877,9 +2877,16 @@ def schedule(fn: Optional[Callable] = None, *, cron: Optional[str] = None, every
 | `cron` | Optional[str] | None | keyword only |
 | `every` | Optional[float] | None | keyword only |
 | `daily` | Optional[str] | None | keyword only |
+| `tz` | Optional[str] | None | keyword only |
+| `alert` | Optional[Callable] | None | keyword only |
 
 Mark a function as timer-triggered: `@schedule(cron="0 9 * * *")`,
 `@schedule(every=60)` (seconds), or `@schedule(daily="09:30")`.
+
+`tz` anchors cron/daily wall-clock times to a zone (e.g.
+`tz="America/New_York"`); `every` is zone-independent. `alert` is
+called with `{"name", "error"|"late_seconds"}` when the job raises or
+fires more than twice its own interval late.
 
 ### store
 
@@ -2903,14 +2910,14 @@ search) is the behaviour; the decorator is the editor's signal.
 
 | Name | Value |
 |---|---|
-| `file` | `<circuitflow.nodefns._File object at 0x10865af90>` |
-| `files` | `<circuitflow.nodefns._Files object at 0x10865b230>` |
-| `http` | `<circuitflow.nodefns._Http object at 0x10865ae40>` |
-| `mcp` | `<circuitflow.nodefns._Mcp object at 0x10865b770>` |
-| `save` | `<circuitflow.nodefns._Save object at 0x10865b380>` |
-| `ui` | `<circuitflow.nodefns._Ui object at 0x10865b4d0>` |
-| `vectorstore` | `<circuitflow.nodefns._Vectorstore object at 0x10865b620>` |
-| `wait` | `<circuitflow.nodefns._Wait object at 0x10865aba0>` |
+| `file` | `<circuitflow.nodefns._File object at 0x108f23a10>` |
+| `files` | `<circuitflow.nodefns._Files object at 0x108f23b60>` |
+| `http` | `<circuitflow.nodefns._Http object at 0x108f227b0>` |
+| `mcp` | `<circuitflow.nodefns._Mcp object at 0x10919c1a0>` |
+| `save` | `<circuitflow.nodefns._Save object at 0x108f23cb0>` |
+| `ui` | `<circuitflow.nodefns._Ui object at 0x108f23e00>` |
+| `vectorstore` | `<circuitflow.nodefns._Vectorstore object at 0x10919c050>` |
+| `wait` | `<circuitflow.nodefns._Wait object at 0x108f238c0>` |
 
 ---
 

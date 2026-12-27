@@ -982,6 +982,25 @@ generated output was rejected/errored); otherwise `verified` yes/true/accept
 uses the generated output as `expected`; verified no or unreviewed rows are
 skipped. Returns cases usable directly with `evaluate`/`save_cases`.
 
+### merge_cases
+
+```python
+def merge_cases(existing: Iterable[Any], new: Iterable[Any], *, dedupe_on: Union[str, Callable[[Any], Any]] = 'input') -> List[Any]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `existing` | Iterable[Any] |  | positional or keyword |
+| `new` | Iterable[Any] |  | positional or keyword |
+| `dedupe_on` | Union[str, Callable[[Any], Any]] | 'input' | keyword only |
+
+Merge case lists — existing first, then new — dropping duplicates.
+
+`dedupe_on` is the case field to compare (default ``"input"``), or a
+callable mapping a case to its key. First occurrence wins, so
+re-grading the same production window never grows the dataset twice.
+Cases with no key value are kept (nothing to compare).
+
 ### normalized_judge
 
 ```python

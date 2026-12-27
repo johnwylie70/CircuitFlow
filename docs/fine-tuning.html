@@ -1,0 +1,742 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fine-tuning a model — CircuitFlow docs</title>
+<link rel="icon" href="assets/logo-white.png">
+<style>
+*{box-sizing:border-box} html,body{height:100%}
+html{background:#0c0c0e;overscroll-behavior-y:none}
+body{margin:0;font-family:system-ui,sans-serif;background:#0c0c0e;color:#d4d4d8;overscroll-behavior-y:none}
+aside{width:264px;border-right:1px solid #27272a;background:#101012;position:fixed;left:0;top:0;bottom:0;overflow-y:auto;padding:1rem .75rem;z-index:10}
+.brand{display:flex;align-items:center;gap:6px;margin:.25rem .5rem 1rem;text-decoration:none}
+.brand img{border-radius:4px}
+.wordmark{font-weight:700;font-size:18px;line-height:28px;background:linear-gradient(90deg,#06b6d4,#c084fc);-webkit-background-clip:text;background-clip:text;color:transparent}
+nav h3{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#71717a;margin:1rem .5rem .35rem}
+nav a{display:block;padding:.35rem .5rem;border-radius:6px;color:#a1a1aa;text-decoration:none;font-size:13px}
+nav a:hover{background:#27272a;color:#e4e4e7}
+nav a.on{background:rgba(144,170,228,.15);color:#90AAE4;font-weight:500}
+main{margin-left:264px;padding:2rem 2.5rem;max-width:1164px}
+main h1{font-size:1.7rem;color:#f4f4f5} main h2{color:#f4f4f5;border-bottom:1px solid #27272a;padding-bottom:.35rem;margin-top:2.2rem}
+main h3{color:#e4e4e7} main a{color:#90AAE4} main p,main li{line-height:1.65;color:#c8c8cc}
+main code{background:#27272a;border-radius:4px;padding:.1rem .35rem;font-size:.86em;color:#e4e4e7}
+main pre{background:#141416;border:1px solid #27272a;border-radius:8px;padding:1rem;overflow-x:auto}
+main pre code{background:none;padding:0;color:#e6edf3}
+.sourceCode .kw,.sourceCode .cf,.sourceCode .im{color:#ff7b72;font-weight:600}
+.sourceCode .st{color:#a5d6ff}
+.sourceCode .co{color:#8b949e;font-style:italic}
+.sourceCode .dv,.sourceCode .op,.sourceCode .on{color:#79c0ff}
+.sourceCode .at,.sourceCode .bu{color:#ffa657}
+.sourceCode .fu{color:#d2a8ff}
+.sourceCode .va{color:#e6edf3}
+.sourceCode .cn{color:#ffa657}
+.sourceCode .er{color:#ff7b72}
+main table{border-collapse:collapse;width:100%;margin:1rem 0}
+main th,main td{border:1px solid #27272a;padding:.45rem .7rem;text-align:left;font-size:.92em}
+main th{background:#18181b;color:#f4f4f5}
+main img{max-width:100%;border-radius:8px;border:1px solid #27272a}
+main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;color:#a1a1aa}
+#tocbar{display:none}
+#tocbtn{display:none;width:2.75rem;height:2.75rem;border-radius:9999px;border:0;background:#2563eb;color:#fff;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.5);font-size:1.2rem}
+#tooclose{display:none;position:fixed;top:.5rem;right:.75rem;z-index:30;border:0;background:none;color:#a1a1aa;font-size:1.25rem;cursor:pointer;padding:.5rem}
+#tocbackdrop{display:none;position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.5);backdrop-filter:blur(4px)}
+aside.open ~ #tocbackdrop{display:block}
+aside.open ~ #tooclose{display:block}
+@media (max-width:760px){aside{width:20rem;transform:translateX(-100%);transition:transform .2s ease}aside.open{transform:translateX(0);box-shadow:0 0 40px rgba(0,0,0,.6)}main{margin-left:0;padding:1.25rem}#tocbar{display:block;padding:0.5rem 0.75rem 0}#tocbtn{display:inline-flex}}
+</style>
+</head>
+<body>
+<aside>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<nav>
+<a href="index.html">Docs home</a>
+<h3>Getting started</h3>
+<a href="tutorial.html">Tutorial: getting started</a>
+<a href="examples.html">Examples</a>
+<a href="agent-lifecycle.html">Taking an agent to production</a>
+<h3>Software factory</h3>
+<a href="factory.html">Factory</a>
+<a href="board.html">The board</a>
+<a href="journey.html">The ticket's journey</a>
+<a href="recipes.html">Recipes</a>
+<a href="issues.html">Jira and GitHub issues</a>
+<a href="fleet-design.html">Fleet design & SDLC</a>
+<a href="fleet.html">Fleet Manager</a>
+<h3>Agents and workflows</h3>
+<a href="agents.html">Agents</a>
+<a href="harness.html">Harness</a>
+<a href="voice.html">Voice</a>
+<a href="flows.html">Flows</a>
+<a href="worktrees.html">Worktrees</a>
+<a href="dialects.html">Framework dialects</a>
+<a href="procedures.html">Procedures</a>
+<a href="nodes.html">Node functions</a>
+<a href="services.html">Service connectors</a>
+<a href="custom-pipelines.html">Building your own pipeline</a>
+<h3>Models and knowledge</h3>
+<a href="models.html">Models</a>
+<a href="knowledge.html">Knowledge</a>
+<h3>Evaluation and observability</h3>
+<a href="evaluating-agents.html">Evaluating your agent</a>
+<a href="judges.html">Judges</a>
+<a href="evals.html">Evals</a>
+<a href="checking-agent-safety.html">Checking your agent is safe</a>
+<a href="safety-evals.html">Safety Evals</a>
+<a href="monitoring-agents.html">Monitoring your first agent</a>
+<a href="observability.html">Observability</a>
+<a href="integrations.html">Integrations</a>
+<h3>Fine-tuning</h3>
+<a href="fine-tuning.html" class="on" aria-current="page">Fine-tuning a model</a>
+<a href="hf-to-browser.html">Hugging Face to browser chat</a>
+<a href="training-data.html">Training data</a>
+<a href="portable-models.html">Portable models</a>
+<h3>In production</h3>
+<a href="enterprise.html">In production</a>
+<a href="runs.html">Durable runs</a>
+<a href="scheduling.html">Schedules & jobs</a>
+<a href="queues.html">Queues & workers</a>
+<a href="gates.html">Gates</a>
+<a href="budget.html">Budgets</a>
+<a href="serving.html">Serving APIs & workers</a>
+<a href="deploy.html">Deploying</a>
+<a href="logging.html">Logging</a>
+<a href="debugging.html">Debugging</a>
+<h3>Safety and governance</h3>
+<a href="guardrails.html">Guardrails</a>
+<a href="safety.html">Safety and governance</a>
+<a href="sandbox.html">Sandboxing</a>
+<h3>Reference</h3>
+<a href="api.html">API Reference</a>
+<a href="api-core.html">Core API</a>
+<a href="api-models.html">Models API</a>
+<a href="api-evals.html">Evals API</a>
+<a href="api-runtime.html">Runtime API</a>
+<a href="cli.html">CLI reference</a>
+<a href="finetune-api.html">Fine-tune API</a>
+<a href="finetune-cli.html">Fine-tune CLI</a>
+<a href="migration.html">Coming from other frameworks</a>
+<a href="terminology.html">Terminology</a>
+</nav>
+</aside>
+<div id="tocbar"><button id="tocbtn" aria-label="Table of contents" onclick="document.querySelector('aside').classList.toggle('open')">&#9776;</button></div>
+<main>
+<h1 id="fine-tuning-a-model">Fine-tuning a model</h1>
+<p><strong>Give your company its own model.</strong> Most companies run
+the same general-purpose models as everyone else and try to steer them
+with prompts. A <strong>bespoke model</strong> — an open model trained
+on your data — knows your domain, gets your formats and labels right,
+speaks in your voice, and carries your reference material in its
+weights. It is yours: it runs on your servers, your laptop, or a browser
+tab, and your data never has to leave your control.</p>
+<p>CircuitFlow makes fine-tuning an ordinary step in building workflows.
+Evals show where the general model falls short; fine-tuning turns that
+gap into a model that is better at the work <em>your company</em> cares
+about, measured on the same evals and deployed wherever you need it.</p>
+<p>The loop is one sentence: <strong>your evals become the dataset, the
+model trains on the compute you already have, a held-out scorecard
+proves it improved, and the result is a model your flows call like any
+other.</strong></p>
+<pre class="text"><code>write evals (cases + judges)
+        │
+   run against the model ──► passes? done
+        │ fails
+        ▼
+   cheap fixes: prompt tweaks / few-shot / a different binding
+        │ still failing — the gap is in the weights, not the instructions
+        ▼
+   fine-tune an open model on your data
+        │
+   re-run the SAME evals on the held-out split ──► scorecard
+        │ better?  register → serve → @agent(model=&quot;support-triage&quot;)</code></pre>
+<hr />
+<h2 id="why-a-bespoke-model">Why a bespoke model</h2>
+<ul>
+<li><strong>Better at the work you care about.</strong> Trained on your
+tickets, manuals, forms, code and corrections — not the average of the
+internet.</li>
+<li><strong>Self-hosted and portable.</strong> Weights, scorecard and
+lineage are local files. No vendor endpoint to depend on, no price
+change or shutdown that takes your model with it.</li>
+<li><strong>Your data stays local.</strong> Train on local or
+self-hosted compute, serve on self-hosted infrastructure; for many teams
+the model never needs to call an external API.</li>
+<li><strong>Cheaper at scale.</strong> A tuned small model that passes
+<em>your</em> evals can replace a frontier API call in every run — and
+on a CPU or in a browser there is no inference bill at all.</li>
+<li><strong>Runs anywhere.</strong> A GPU server, a container on a CPU
+box, a laptop, a browser via WebAssembly, an air-gapped network — the
+same artifact.</li>
+<li><strong>Consistent by construction.</strong> Format, labels and tone
+live in the weights instead of a long instruction re-explained on every
+call.</li>
+<li><strong>Proven, not promised.</strong> The held-out scorecard shows
+base vs tuned before anything goes live.</li>
+</ul>
+<hr />
+<h2 id="scenarios-companies-fine-tune-for">Scenarios companies fine-tune
+for</h2>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>What you bring</th>
+<th>What the tuned model gives you</th>
+<th>Where it runs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Support desk: triage and replies</strong></td>
+<td>resolved tickets and approved replies</td>
+<td>routes and labels tickets, drafts answers in the desk’s tone, picks
+up escalation patterns</td>
+<td>Ollama / CPU server / in-process</td>
+</tr>
+<tr>
+<td><strong>Publisher or knowledge owner</strong></td>
+<td>books, manuals, reference corpus</td>
+<td>a model that carries the reference and answers in the publisher’s
+voice — not just a search box over it</td>
+<td>GPU server / cluster</td>
+</tr>
+<tr>
+<td><strong>Regulated paperwork</strong></td>
+<td>forms, contracts, claims and their labelled fields</td>
+<td>consistent extraction, classification and review against your
+definitions</td>
+<td>self-hosted / air-gapped</td>
+</tr>
+<tr>
+<td><strong>Field and offline work</strong></td>
+<td>service manuals, work orders, past fixes</td>
+<td>a small assistant that works with no network at all</td>
+<td>laptop, device, browser (WASM)</td>
+</tr>
+<tr>
+<td><strong>High-volume narrow task</strong></td>
+<td>eval cases or labelled examples</td>
+<td>a tiny classifier, extractor or router that replaces a frontier API
+call at lower cost and latency</td>
+<td>any server, in-process, browser</td>
+</tr>
+<tr>
+<td><strong>Brand and product voice</strong></td>
+<td>approved copy, support macros, docs</td>
+<td>consistent phrasing, tone and terminology in generated content</td>
+<td>wherever the workflow runs</td>
+</tr>
+<tr>
+<td><strong>Regional market</strong></td>
+<td>local-language tickets and docs</td>
+<td>a model fluent in that market’s vocabulary and idiom</td>
+<td>local / self-hosted</td>
+</tr>
+<tr>
+<td><strong>Engineering org</strong></td>
+<td>review notes, runbooks, specs, past PRs</td>
+<td>a reviewer or planner tuned to house conventions, wired into factory
+stations</td>
+<td>factory runtime</td>
+</tr>
+</tbody>
+</table>
+<p>The best first project is usually the smallest, most valuable job: a
+triage or extraction task with clear answers, where a small tuned model
+replaces an API call or a manual step. Start there, prove it on the
+scorecard, then grow into voice, knowledge and larger tasks.</p>
+<hr />
+<h2 id="prompts-retrieval-or-weights">Prompts, retrieval, or
+weights?</h2>
+<ul>
+<li><strong>A prompt tweak or few-shot examples</strong> are the
+cheapest fix and come first (<a href="evaluating-agents.html">Evaluating
+your agent</a>, <a href="judges.html">Judges</a>).</li>
+<li><strong>Retrieval</strong> is the right tool when the only need is
+looking facts up in a source that changes.</li>
+<li><strong>Fine-tuning</strong> is for behaviour and domain fit: output
+format, labels and structure prompts keep missing; voice and house
+style; terminology and reasoning patterns; absorbing reference material
+into a model you want to own; shrinking cost and latency with a small
+model; running where no API is reachable.</li>
+</ul>
+<p>Evals are how you <em>prove</em> a tuned model is better — they are
+not the only reason to train one. It is not a fix for a broken eval or a
+substitute for giving the model the context it needs.</p>
+<hr />
+<h2 id="quickstart">Quickstart</h2>
+<p>Four calls — plan, train, score, package (then deploy) — and a
+complete runnable example lives in <a
+href="../examples/finetune/triage.py"><code>examples/finetune/triage.py</code></a>.</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow_finetune <span class="im">import</span> fine_tune</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>job <span class="op">=</span> fine_tune(</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    name<span class="op">=</span><span class="st">&quot;support-triage&quot;</span>,</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    base<span class="op">=</span><span class="st">&quot;auto&quot;</span>,                  <span class="co"># picks an open model that fits the target</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    data<span class="op">=</span><span class="st">&quot;evals/support.csv&quot;</span>,     <span class="co"># evals, support threads, or a domain corpus</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    recipe<span class="op">=</span><span class="st">&quot;sft&quot;</span>,                 <span class="co"># sft · domain · dpo</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    <span class="bu">eval</span><span class="op">=</span><span class="st">&quot;evals/support.csv&quot;</span>,     <span class="co"># the scorecard; split held out automatically</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    target<span class="op">=</span><span class="st">&quot;auto&quot;</span>,                <span class="co"># local machine, Circuit Clusters, or your own servers</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>job.plan()      <span class="co"># data check, model shortlist, time and cost — before anything trains</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>job.run()       <span class="co"># trains where the compute is</span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>job.evaluate()  <span class="co"># base vs tuned on held-out cases: the scorecard</span></span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>job.package()    <span class="co"># serve, or export to GGUF / WASM for any device</span></span></code></pre></div>
+<p>Then use it like any other model binding:</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> agent</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="at">@agent</span>(model<span class="op">=</span><span class="st">&quot;support-triage&quot;</span>)</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> route_customer_question(question: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    <span class="co">&quot;&quot;&quot;Route the customer question to exactly one label.&quot;&quot;&quot;</span></span></code></pre></div>
+<p>Nothing about <code>@agent</code>, <code>@harness</code>, factory
+stations or <code>evals</code> changes — a tuned model is registered in
+<code>CONFIG["models"]</code> like any other provider (see <a
+href="models.html">Models</a>). The stages are also available from the CLI
+(below), so each step can run on its own, in CI, or with no terminal
+attached.</p>
+<h3 id="dependencies-install-themselves">Dependencies install
+themselves</h3>
+<p>You do not have to pre-install a training stack or server runtime.
+When a backend or runtime is missing, the library detects it, says what
+it is installing, and installs into the current Python environment with
+<code>pip</code> (or <code>uv</code> when available):
+<code>mlx-lm</code> on Apple Silicon,
+<code>torch</code>+<code>transformers</code>+<code>peft</code>
+elsewhere, <code>llama-cpp-python[server]</code> for the llama.cpp
+server, and optional PDF/DOCX readers on first use. Disable this with
+<code>CIRCUITFLOW_FINETUNE_NO_INSTALL=1</code>, or pre-install
+explicitly:</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune install                 <span class="co"># detect this machine and install what it needs</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune install <span class="at">--what</span> mlx      <span class="co"># or hf | llamacpp | vllm | ollama</span></span></code></pre></div>
+<h3 id="plan-before-anything-trains">Plan before anything trains</h3>
+<p><code>job.plan()</code> prints what will happen and refuses nothing
+you asked for:</p>
+<ul>
+<li>a read of the data: record kinds, row counts, tokens, split sizes,
+sample rows, and flags worth knowing (duplicates, train/holdout overlap,
+optional redaction results);</li>
+<li>2–3 base-model candidates from the catalog that fit the target, with
+licence, size, VRAM/quantisation and context length;</li>
+<li>estimated training time and cost per target (rough; the measured
+duration is recorded in <code>outputs/report.json</code> as
+<code>duration_seconds</code> and shown when the run finishes);</li>
+<li>a target check: if a recipe and accelerator don’t support each
+other, it says so here, not mid-run.</li>
+</ul>
+<hr />
+<h2 id="the-scorecard-gate">The scorecard gate</h2>
+<p>Training is never proof by itself. <code>job.evaluate()</code> holds
+out a fold of the eval cases before training and reports two things
+separately:</p>
+<ul>
+<li><strong>fit</strong> — how the tuned model does on cases it trained
+on;</li>
+<li><strong>held-out</strong> — how it does on cases it never saw.</li>
+</ul>
+<p>Promotion is your call, not a block: the report shows base vs tuned,
+per-tag breakdowns (<a
+href="evals.html#reports-metrics-and-exports">Report</a>), and a few
+side-by-side outputs. A scorecard that only looks at trained-on cases is
+not evidence; the held-out number is the one to quote. Small suites say
+so (<code>n=12</code>, confidence) and point at <code>generate</code>
+and more logged runs to grow the set.</p>
+<p>When you export a quantised artifact (q4/q5 GGUF, WASM bundle),
+<code>evaluate()</code> can re-run the gate on that artifact — if
+quantisation costs accuracy, the card shows it before it reaches
+production.</p>
+<p>For fuzzy or rubric answers, pass a judge instead of exact match —
+any callable <code>judge(actual, expected)</code> returning a bool, a
+<code>{"passed": ...}</code> / <code>{"score": ...}</code> mapping, or
+an <code>evalkit</code> verdict. With <code>evalkit</code> judges (<a
+href="judges.html">Judges</a>):</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.evalkit <span class="im">import</span> similarity_judge</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>card <span class="op">=</span> job.evaluate(</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    tuned_predictor<span class="op">=</span>...,</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    base_predictor<span class="op">=</span>...,</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    judge<span class="op">=</span>similarity_judge(<span class="fl">0.8</span>),     <span class="co"># or llm_judge(rubric=&quot;...&quot;, model=&quot;...&quot;)</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<p><code>evaluate()</code> with no predictors starts the tuned and base
+models as local servers, scores them, and stops them;
+<code>max_tokens=</code> keeps long reasoning base models from slowing
+the run.</p>
+<hr />
+<h2 id="recipes">Recipes</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Recipe</th>
+<th>Trains on</th>
+<th>Teaches</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sft</code></td>
+<td><code>completion</code>, <code>conversation</code>,
+<code>trace</code> records</td>
+<td>behaviour: format, labels, tone, task accuracy</td>
+</tr>
+<tr>
+<td><code>domain</code></td>
+<td><code>text</code> records (optionally +
+<code>completion</code>)</td>
+<td>a corpus: domain-adaptive pretraining, then optional instruction
+stage</td>
+</tr>
+<tr>
+<td><code>dpo</code></td>
+<td><code>preference</code> records</td>
+<td>choose the better answer: from pairwise judges, gate decisions,
+failed-vs-fixed retries</td>
+</tr>
+</tbody>
+</table>
+<p>Classification is a <code>completion</code> recipe with normalised
+labels — not a separate kind. See <a href="training-data.html">Training
+data</a> for the record kinds and which sources produce them.</p>
+<hr />
+<h2 id="data">Data</h2>
+<p>Any of these can be the input — the source picks a builder, or you
+name one explicitly when a file extension isn’t enough (<a
+href="training-data.html">Training data</a>):</p>
+<ul>
+<li><strong>Evals</strong> — labeled cases in <a
+href="evals.html">Evals</a> format (<code>input</code> +
+<code>expected</code>, judges with rubrics) become training rows
+directly; judged-only cases become rejection-sampled
+<code>completion</code> rows or <code>preference</code> pairs.</li>
+<li><strong>Support conversations</strong> — ticket/chat exports become
+thread pairs; approved replies are mined as targets, escalated or
+rejected threads become preference pairs.</li>
+<li><strong>A domain corpus</strong> — PDF/DOCX/MD/books become
+document-chunked <code>text</code> records for
+<code>recipe="domain"</code>; the corpus can also be turned into
+grounded instruction rows when you want a model that answers in your
+terms.</li>
+<li><strong>Recorded runs</strong> — <code>cases_from_events</code> and
+run records turn production traces into
+<code>trace</code>/<code>completion</code> records, including
+failures.</li>
+</ul>
+<p>Everything is normalised into records and rendered for the chosen
+base model by the renderer, which applies the model’s own chat/tool
+template and the training mask. Trainers never guess what should be
+predicted. Full details, splits and the data card: <a
+href="training-data.html">Training data</a>.</p>
+<hr />
+<h2 id="compute-targets">Compute targets</h2>
+<p>One portable job bundle (<code>job.json</code> + data + eval +
+outputs) runs on any of these. The runner is the only platform-specific
+part; the recipe is the same.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Target</th>
+<th>What it is</th>
+<th>How training runs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>local</code></td>
+<td>this machine</td>
+<td>Apple MLX (native), NVIDIA CUDA or AMD ROCm, CPU fallback</td>
+</tr>
+<tr>
+<td><code>circuit</code></td>
+<td>a Circuit Cluster</td>
+<td>submit to the pool; the cluster picks the GPU node and streams
+progress back</td>
+</tr>
+<tr>
+<td><code>ssh</code></td>
+<td>any self-hosted GPU server</td>
+<td>Docker/container run over SSH with dataset/artifact sync</td>
+</tr>
+<tr>
+<td><code>kubernetes</code></td>
+<td>your cluster</td>
+<td>job with GPU node selection, volumes/PVC or bucket I/O, image pinned
+by digest</td>
+</tr>
+<tr>
+<td><code>slurm</code></td>
+<td>enterprise HPC</td>
+<td><code>sbatch</code>, poll, fetch artifacts</td>
+</tr>
+<tr>
+<td>plugin</td>
+<td>anything else</td>
+<td>implement the <code>Runner</code> interface and wire in your
+scheduler</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Heavy dependencies are installed per target when
+needed.</strong> They live in the pinned trainer image for
+cluster/k8s/Slurm targets, arrive as the <code>[finetune-mlx]</code> /
+<code>[finetune-cuda]</code> extras on the machine that trains, or are
+auto-installed on first use by the local backend and server
+runtime.</li>
+<li><strong>SSH targets bootstrap themselves.</strong>
+<code>ssh://user@host</code> creates a venv on the remote machine,
+installs this package, and auto-installs the right trainer (MLX on
+macOS, CUDA torch + transformers + peft on NVIDIA), then uploads the
+bundle, streams progress, trains, and fetches the adapter back. Point it
+at a passwordless SSH alias (<code>target="ssh://gpu-box"</code>) or
+pass an <code>SshRunner(host=..., python=...)</code> when you want an
+existing environment.</li>
+<li><strong>Air-gapped and enterprise-friendly.</strong> Base weights
+can come from a local path or private mirror, the dataset comes from the
+bundle, images are pinned by digest, and outputs land in the store you
+choose.</li>
+<li><strong>Lineage is recorded.</strong> <code>report.json</code> and
+the model card carry the base revision, dataset hash, recipe, image
+digest and eval scores, so any tuned model can be traced back to exactly
+what made it.</li>
+</ul>
+<p>Single-node multi-GPU is supported through the image’s
+<code>torchrun</code>; multi-node is a cluster-image option that
+follows.</p>
+<hr />
+<h2 id="package-locally-then-deploy">Package locally, then deploy</h2>
+<p>Two distinct steps, matching CircuitFlow’s own
+<code>deploy</code>:</p>
+<ul>
+<li><strong><code>job.package(target=..., out=...)</code></strong>
+writes model files, run scripts and <code>models/registry.json</code>
+under <code>out/</code> on this machine. It does <strong>not</strong>
+upload, provision or start a server. Targets: <code>transformers</code>,
+<code>merged</code>, <code>vllm</code>, <code>llamacpp</code>,
+<code>ollama</code>, <code>wasm</code>, <code>in-process</code>.</li>
+<li><strong><code>job.deploy(destination, ...)</code></strong> actually
+sends or runs the result:
+<ul>
+<li><code>job.deploy("huggingface", repo="acme/triage", kind="adapter"|"merged"|"gguf", private=True)</code>
+uploads to the Hugging Face Hub with a generated model card (needs
+<code>HF_TOKEN</code>).</li>
+<li><code>job.deploy("local", runtime="transformers", port=8080)</code>
+starts a local OpenAI-compatible server and returns it (same as
+<code>job.serve(...)</code> + <code>.start()</code>).</li>
+<li>SSH serving and cloud providers (AWS/GCP/Azure/Kubernetes) are
+<strong>not automated yet</strong> — package locally, copy/upload the
+folder, and run it with that host’s runtime (see the <a
+href="hf-to-browser-guide.html#5-package-locally-then-deploy">tutorial</a>).</li>
+</ul></li>
+</ul>
+<p>The trained model is a portable artifact, not a hosted endpoint. From
+the same bundle:</p>
+<ul>
+<li>register it as a normal model binding —
+<code>@agent(model="support-triage")</code>;</li>
+<li>serve from <strong>Ollama</strong>, <strong>llama.cpp
+server</strong>, or <strong>vLLM/TGI</strong>;</li>
+<li><code>package(target="merged")</code> merges the adapter into
+standalone HF weights — no PEFT at runtime, served directly by the
+<code>transformers</code> runtime or any HF-compatible server;</li>
+<li>export <strong>GGUF</strong> (q4–q8) for a single binary that runs
+on any x86/ARM server, laptop, or small box (conversion uses llama.cpp’s
+converter + quantizer);</li>
+<li>export a <strong>WASM/WebGPU bundle</strong> that runs in the
+browser, reusing Circuitry’s WASM runtime — or an in-process provider
+with no separate server at all.</li>
+</ul>
+<p>See <a href="portable-models.html">Portable models</a> for what each
+target supports and what the capability metadata records (context, tool
+calling, device classes).</p>
+<hr />
+<h2 id="run-it-locally-start-stop-swap">Run it locally: start, stop,
+swap</h2>
+<p>The same package manages local OpenAI-compatible model servers, so
+training and running live together and the runtime is a choice, not a
+commitment:</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow_finetune <span class="im">import</span> serve, http_predictor</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="co"># no manual server juggling for the gate: starts tuned + base, scores, stops both</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>card <span class="op">=</span> job.evaluate()</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="co"># or serve the tuned model for a workflow</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> job.serve(runtime<span class="op">=</span><span class="st">&quot;mlx&quot;</span>) <span class="im">as</span> server:</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(server.base_url)     <span class="co"># http://127.0.0.1:PORT/v1</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(server.config())     <span class="co"># CONFIG[&quot;models&quot;] entry for @agent</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>    predictor <span class="op">=</span> http_predictor(server.base_url, server.model)</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a><span class="co"># swap runtimes on the same port — the binding URL never changes</span></span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> runtime <span class="kw">in</span> (<span class="st">&quot;mlx&quot;</span>, <span class="st">&quot;llamacpp&quot;</span>, <span class="st">&quot;vllm&quot;</span>, <span class="st">&quot;ollama&quot;</span>):</span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> serve(<span class="st">&quot;Qwen/Qwen3-0.6B&quot;</span>, runtime<span class="op">=</span>runtime, port<span class="op">=</span><span class="dv">8080</span>) <span class="im">as</span> server:</span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>        ...  <span class="co"># same base_url: http://127.0.0.1:8080/v1</span></span></code></pre></div>
+<ul>
+<li><p><strong>Runtimes:</strong> <code>mlx</code> (mlx-lm server),
+<code>transformers</code> (built-in HF + PEFT server — works on Windows
+too), <code>llamacpp</code> (<code>llama-server</code>, GGUF + LoRA
+adapter; falls back to <code>llama-cpp-python[server]</code>),
+<code>vllm</code> (LoRA modules), <code>ollama</code>
+(<code>ollama create</code>, unloads on stop), and <code>custom</code>
+with your own <code>command=[...]</code> (placeholders
+<code>{model}</code>, <code>{adapter}</code>, <code>{host}</code>,
+<code>{port}</code>).</p></li>
+<li><p><strong>Managed lifecycle:</strong> free port allocation,
+readiness polling, early-exit errors with the server log,
+<code>start()</code> / <code>stop()</code> / context manager, and a
+<code>binding()</code> / <code>config()</code> entry that CircuitFlow’s
+<code>@agent</code> and <code>models</code> layer can use
+directly.</p></li>
+<li><p><strong>Call it from a workflow.</strong>
+<code>server.config("support-routing")</code> is a normal CircuitFlow
+<code>models</code> entry:</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> models</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> job.serve(runtime<span class="op">=</span><span class="st">&quot;auto&quot;</span>) <span class="im">as</span> server:</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    model <span class="op">=</span> models.make(<span class="st">&quot;support-routing&quot;</span>, config<span class="op">=</span>server.config(<span class="st">&quot;support-routing&quot;</span>))</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(model.complete([{<span class="st">&quot;role&quot;</span>: <span class="st">&quot;user&quot;</span>, <span class="st">&quot;content&quot;</span>: <span class="st">&quot;I was charged twice.&quot;</span>}]).text)</span></code></pre></div>
+<p>Or put the binding in <code>CONFIG["models"]</code> and use
+<code>@agent(model="support-routing")</code> / a factory station as
+usual.</p></li>
+<li><p><strong>Headless CLI:</strong>
+<code>circuitflow finetune serve BUNDLE --runtime mlx [--base] [--port 8080]</code>
+prints the base URL and CONFIG entry, serves in the foreground, and
+stops cleanly on Ctrl-C.</p></li>
+</ul>
+<hr />
+<h2 id="quant-variants-measure-before-you-choose">Quant variants:
+measure before you choose</h2>
+<p>Deploy formats are variants of the same tuned model, each with its
+own held-out scorecard. Export the ones that fit your targets, score
+each, then let <code>quant="auto"</code> pick the smallest variant whose
+accuracy stays within tolerance of the best measured one:</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>job.export_quants([<span class="st">&quot;gguf:q4_k_m&quot;</span>, <span class="st">&quot;gguf:q8_0&quot;</span>, <span class="st">&quot;mlx:4bit&quot;</span>])</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>job.evaluate_variants()            <span class="co"># each variant is served, scored on holdout, stopped</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(job.variant_table())         <span class="co"># variant · size · devices · held-out (delta)</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>job.package(target<span class="op">=</span><span class="st">&quot;ollama&quot;</span>, quant<span class="op">=</span><span class="st">&quot;auto&quot;</span>)     <span class="co"># copies the selected GGUF + Modelfile</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>job.package(target<span class="op">=</span><span class="st">&quot;llamacpp&quot;</span>, quant<span class="op">=</span><span class="st">&quot;q8_0&quot;</span>)   <span class="co"># or pick one explicitly</span></span></code></pre></div>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune export BUNDLE <span class="at">--quant</span> gguf:q4_k_m,gguf:q8_0,mlx:4bit <span class="at">--evaluate</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune package BUNDLE <span class="at">--target</span> ollama <span class="at">--quant</span> auto</span></code></pre></div>
+<ul>
+<li><strong>GGUF</strong> (<code>q4_k_m</code>, <code>q5_k_m</code>,
+<code>q8_0</code>, …): converts the merged weights with llama.cpp and
+quantizes with <code>llama-quantize</code>. Tools are resolved from
+<code>LLAMA_CPP_DIR</code>/PATH/<code>--llama-dir</code>; if missing,
+the converter source, <code>gguf</code> and <code>sentencepiece</code>
+are fetched/installed automatically.</li>
+<li><strong>MLX</strong>
+(<code>4bit</code>/<code>6bit</code>/<code>8bit</code>, Apple Silicon):
+<code>mlx_lm.convert -q</code>.</li>
+<li><strong>Selection:</strong> <code>auto</code> uses the smallest
+measured variant within <code>tolerance</code> (default 0.02) of the
+best held-out score on compatible devices/runtime. No measurements → it
+says “NOT evaluated” rather than pretending; if nothing fits
+memory/device it fails with the sizes.</li>
+<li><strong>Measured:</strong> Qwen3-4B support routing — merged bf16
+held-out 1.00; GGUF <code>q4_k_m</code> (2.33 GB) served by
+<code>llama-server</code> held-out 1.00; MLX 4-bit export + eval path
+exercised on Qwen3-0.6B.</li>
+<li><strong>Training vs quantising:</strong> train with bf16 LoRA or
+QLoRA (4-bit base only to save VRAM), merge into bf16
+(<code>merge_adapter</code>), then export/measure quants. Training
+directly on a prequantised base and serving base+adapter is an option
+for adapter/shared-base setups, not the default.</li>
+</ul>
+<hr />
+<h2 id="cli">CLI</h2>
+<p>The Python API is the source of truth; the CLI is a thin,
+headless-friendly wrapper with stage-by-stage commands:</p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune doctor          <span class="co"># what this machine/target can run</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune install         <span class="co"># detect and install what this machine needs</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune targets         <span class="co"># reachable training targets</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune init            <span class="co"># hardware check + base-model shortlist</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune data add ./faq.csv</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune plan            <span class="co"># data card, model shortlist, time and cost</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune run <span class="at">--recipe</span> sft</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune status <span class="op">&lt;</span>job<span class="op">&gt;</span>    <span class="co"># reattach to a running or finished job</span></span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune export          <span class="co"># quant variants (GGUF / MLX) + score each</span></span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune eval            <span class="co"># scorecard + promotion report</span></span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune serve           <span class="co"># run the tuned model locally (mlx | llamacpp | vllm | ollama)</span></span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune package <span class="at">--target</span> ollama</span></code></pre></div>
+<ul>
+<li><strong>Progress:</strong> one live block on a terminal
+(queue/setup/train/eval/export, epoch, step, loss, elapsed time and
+ETA); plain lines when piped; <code>--json</code> emits NDJSON events
+for scripts and CI. The finished report carries the measured training
+duration (<code>duration_seconds</code>, plus loop-only
+<code>train_seconds</code>).</li>
+<li><strong>Headless:</strong> <code>--yes</code> applies the printed
+plan with no prompts; every bit of state lives in the run bundle;
+distinct exit codes separate data errors, training failures and a gate
+that didn’t pass.</li>
+<li><strong>Interruptible:</strong> <code>Ctrl-C</code> leaves the last
+checkpoint resumable; remote jobs keep running and <code>status</code>
+reattaches.</li>
+<li><strong>Remote-safe:</strong> nothing requires a TTY, a browser, or
+a GPU on the machine you launch from.</li>
+</ul>
+<hr />
+<h2 id="scope-and-roadmap">Scope and roadmap</h2>
+<p>In the first cut: records, renderer with loss masking, builders for
+evals / conversations / corpus / prompt-response files, <code>sft</code>
+and <code>domain</code> recipes, local/MLX/CUDA training, the job
+bundle,
+<code>circuit</code>/<code>ssh</code>/<code>kubernetes</code>/<code>slurm</code>
+runners, the eval gate and scorecard, and deployment to Ollama /
+llama.cpp / vLLM / GGUF / WASM bundles.</p>
+<p>Deferred: <code>dpo</code> training (preference records and the
+preference builders are in place; the trainer backend is not wired yet —
+SFT/domain only for now), UI/wizard in Circuitry Studio, hosted
+training, RL/GRPO, multi-node training, and third-party GPU-marketplace
+runners as community plugins.</p>
+<p>Tested end to end: eval-driven SFT on Apple Silicon (MLX, Qwen3-0.6B)
+and NVIDIA CUDA (HF, Qwen3-4B: held-out 0.00 → 1.00), local model
+servers and runtime swapping, auto-install/bootstrap, and remote SSH
+training with a freshly bootstrapped remote environment.</p>
+<hr />
+<h2 id="see-also">See also</h2>
+<ul>
+<li><a href="hf-to-browser-guide.html">Hugging Face to browser chat</a> —
+reference model download → fine-tune → GGUF quant → browser chat</li>
+<li><a href="training-data.html">Training data</a> — records, builders,
+masking, splits, data card</li>
+<li><a href="portable-models.html">Portable models</a> — what runs where,
+and the capability metadata</li>
+<li><a href="evals.html">Evals</a> · <a
+href="evaluating-agents.html">Evaluating your agent</a> · <a
+href="judges.html">Judges</a></li>
+<li><a href="models.html">Models</a> — bindings, providers, local
+servers</li>
+<li><a href="enterprise.html">In production</a> — deploy targets and
+enterprise posture</li>
+</ul>
+
+</main>
+<button id="tooclose" aria-label="Close table of contents" onclick="document.querySelector('aside').classList.remove('open')">&#10005;</button>
+<div id="tocbackdrop" onclick="document.querySelector('aside').classList.remove('open')"></div>
+<script>document.querySelectorAll('aside a').forEach(function(a){a.addEventListener('click',function(){document.querySelector('aside').classList.remove('open')})});</script>
+</body>
+</html>

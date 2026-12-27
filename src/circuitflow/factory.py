@@ -1635,7 +1635,21 @@ class Factory:
                                 max_duration=self._effective_max_duration(),
                                 extra_tools=self._board_tools() + self._checklist_tools())
         else:
-            result = item(work)
+            # A plain callable is a deterministic station (an oracle, a
+            # checker). Pass the lane's project when it asks for it so it can
+            # inspect the worktree Build wrote to; older one-arg callables
+            # keep working unchanged.
+            try:
+                params = inspect.signature(item).parameters.values()
+                takes_project = any(
+                    p.kind == inspect.Parameter.VAR_KEYWORD
+                    or (p.name == "project" and p.kind in (
+                        inspect.Parameter.POSITIONAL_OR_KEYWORD, inspect.Parameter.KEYWORD_ONLY))
+                    for p in params
+                )
+            except (TypeError, ValueError):
+                takes_project = False
+            result = item(work, project=project) if takes_project else item(work)
             if not isinstance(result, dict):
                 result = {"exit": "complete", "result": result}
         # TOKEN TALLY: a station result's reserved `usage` (stripped from
@@ -1756,6 +1770,11 @@ class Factory:
         role = resolved.role if isinstance(resolved, Station) else resolved if isinstance(resolved, str) else name
         if ensure_worktree is not None and role == "build":
             project = ensure_worktree()
+        # Once Build has opened a worktree, every later station works there
+        # and can see its path (the same field the board record carries).
+        if (work is not None and ensure_worktree is not None and not work.get("worktree")
+                and Path(project) != Path(self._root)):
+            work = dict(work, worktree=str(project))
         if item is not None:
             return self._call_station_item(item, work, project)
         if name in ROLES:
@@ -1786,6 +1805,7 @@ class Factory:
         if isinstance(start_station, str) and start_station in index:
             i = index[start_station]
         current = {k: v for k, v in envelope.items() if k != "dispatch"}
+        worktree_path: Optional[Path] = None
         while i < len(self._pipeline):
             key, item = self._pipeline[i]
             # Incoming snapshot: a send_back routes a copy of the INCOMING
@@ -1818,6 +1838,10 @@ class Factory:
             role_name = item.role if isinstance(item, Station) else item if isinstance(item, str) else getattr(item, "__name__", None)
             if ensure_worktree is not None and role_name == "build":
                 project = ensure_worktree()
+                if Path(project) != Path(self._root):
+                    worktree_path = project
+            if worktree_path is not None and not work.get("worktree"):
+                work["worktree"] = str(worktree_path)
             result = self._call_station_item(item, work, project)
             exit_name = str(result.get("exit", "complete"))
             trail_entry = {
@@ -1937,11 +1961,17 @@ class Factory:
         return {"status": "complete", "envelope": current, "reason": ""}
 
     def _call_lane_fn(self, envelope: Dict[str, Any], project: Path,
-                      ensure_worktree: Optional[Any] = None) -> Dict[str, Any]:
+                      ensure_worktree: Optional[Any] = None,
+                      current_project: Optional[Any] = None) -> Dict[str, Any]:
+        # Resolve the project at call time: a longform lane's stations after
+        # Build must run in the worktree Build opened, like shortform's do.
+        resolve_project = current_project or (lambda: project)
         lane = {
             "factory": self,
             "project": project,
-            "call_station": lambda name: (lambda work: self._call_station_by_name(name, work, project, ensure_worktree)),
+            "call_station": lambda name: (
+                lambda work: self._call_station_by_name(name, work, resolve_project(), ensure_worktree)
+            ),
         }
         token = _current_lane.set(lane)
         try:
@@ -1961,9 +1991,10 @@ class Factory:
         return {"exit": "complete", "result": result}
 
     def _run_lane(self, envelope: Dict[str, Any], project: Path,
-                  ensure_worktree: Optional[Any] = None) -> Dict[str, Any]:
+                  ensure_worktree: Optional[Any] = None,
+                  current_project: Optional[Any] = None) -> Dict[str, Any]:
         if self.lane_fn is not None:
-            result = self._call_lane_fn(envelope, project, ensure_worktree)
+            result = self._call_lane_fn(envelope, project, ensure_worktree, current_project)
             exit_name = str(result.get("exit", "complete"))
             merged = self._merge(envelope, result)
             # A body that threads its own trail (generated longform/LangGraph
@@ -2097,7 +2128,10 @@ class Factory:
                     board.update(ticket["id"], worktree=str(worktree))
                 return project
 
-            outcome = self._run_lane(envelope, project, ensure_worktree if self.worktrees else None)
+            outcome = self._run_lane(
+                envelope, project, ensure_worktree if self.worktrees else None,
+                current_project=lambda: project,
+            )
             final = outcome["envelope"]
             try:
                 _stamp_spec_ledger(board, ticket, final, outcome.get("reason", ""), root=self._root)

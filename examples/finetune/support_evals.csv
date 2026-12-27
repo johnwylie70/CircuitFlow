@@ -1,0 +1,241 @@
+name,input,expected
+case-001,There is an unexpected charge on my statement for INV-9902.,FIN-DISPUTE
+case-002,I've contacted you three times with no response — escalate.,ESC-PRIORITY
+case-003,Please refund the $129.00 I paid for #2291.,FIN-REFUND
+case-004,There is an unexpected charge on my statement for INV-7361.,FIN-DISPUTE
+case-005,Tracking for order #1042 hasn't updated in 6 days.,LOG-SHIP
+case-006,Stop my recurring membership renewal.,RET-CANCEL
+case-007,My account is locked after failed login attempts.,SEC-ACCESS
+case-008,My package #1042 hasn't arrived yet.,LOG-SHIP
+case-009,I'm filing a complaint with consumer protection.,ESC-PRIORITY
+case-010,Update the email on my login.,SEC-ACCESS
+case-011,Refund request for invoice INV-1187.,FIN-REFUND
+case-012,Request an RMA for order #4821.,LOG-RMA
+case-013,I was charged twice for order #1042.,FIN-DISPUTE
+case-014,Escalate my case immediately.,ESC-PRIORITY
+case-015,Where is my order #6125?,LOG-SHIP
+case-016,I received the wrong item in my order.,LOG-RMA
+case-017,How do I get my money back for #8814?,FIN-REFUND
+case-018,Can you track shipment #2291 for me?,LOG-SHIP
+case-019,Has order #2291 shipped yet?,LOG-SHIP
+case-020,Refund request for invoice INV-4450.,FIN-REFUND
+case-021,Someone may have hacked my account.,SEC-ACCESS
+case-022,Where is my order #2291?,LOG-SHIP
+case-023,Refund request for invoice INV-2041.,FIN-REFUND
+case-024,If this isn't fixed I'll contact my lawyer.,ESC-PRIORITY
+case-025,This is unacceptable — I want to speak to a manager.,ESC-PRIORITY
+case-026,Escalate my case immediately.,ESC-PRIORITY
+case-027,I've contacted you three times with no response — escalate.,ESC-PRIORITY
+case-028,Where can I find the user manual for the Nimbus Router?,SUP-HOWTO
+case-029,This is a formal complaint about your service.,ESC-PRIORITY
+case-030,How do I set up my ThermoSense?,SUP-HOWTO
+case-031,My package #6125 hasn't arrived yet.,LOG-SHIP
+case-032,I want to end my subscription today.,RET-CANCEL
+case-033,I want a refund for order #2291.,FIN-REFUND
+case-034,I want to dispute the charge from Monday.,FIN-DISPUTE
+case-035,How do I get my money back for #6125?,FIN-REFUND
+case-036,My my ThermoSense won't turn on — what should I try?,SUP-HOWTO
+case-037,How do I update the firmware on the VoltCam Pro?,SUP-HOWTO
+case-038,Where can I find the user manual for the VoltCam Pro?,SUP-HOWTO
+case-039,I can't log in to my account.,SEC-ACCESS
+case-040,I need a refund because the item arrived damaged.,FIN-REFUND
+case-041,Does the SmartHub Mini work with my phone?,SUP-HOWTO
+case-042,My the VoltCam Pro won't turn on — what should I try?,SUP-HOWTO
+case-043,I need a refund because the item arrived damaged.,FIN-REFUND
+case-044,The delivery for #2291 never showed up.,LOG-SHIP
+case-045,How do I reset my password?,SEC-ACCESS
+case-046,Close my account and cancel billing.,RET-CANCEL
+case-047,Please refund the $49.99 I paid for #6125.,FIN-REFUND
+case-048,I want to return the PureFlow filter.,LOG-RMA
+case-049,My account is locked after failed login attempts.,SEC-ACCESS
+case-050,The amount on invoice INV-7361 is wrong.,FIN-DISPUTE
+case-051,If this isn't fixed I'll contact my lawyer.,ESC-PRIORITY
+case-052,I want to return the AeroPump 200.,LOG-RMA
+case-053,I was billed $49.99 instead of the quoted price.,FIN-DISPUTE
+case-054,I can't log in to my account.,SEC-ACCESS
+case-055,How do I set up the VoltCam Pro?,SUP-HOWTO
+case-056,I'm filing a complaint with consumer protection.,ESC-PRIORITY
+case-057,I can't log in to my account.,SEC-ACCESS
+case-058,Someone may have hacked my account.,SEC-ACCESS
+case-059,Cancel order #5507 before it ships.,RET-CANCEL
+case-060,Order #4821 was cancelled but I haven't received a refund.,FIN-REFUND
+case-061,My package #6125 hasn't arrived yet.,LOG-SHIP
+case-062,The delivery for #6125 never showed up.,LOG-SHIP
+case-063,The item arrived broken — send a replacement.,LOG-RMA
+case-064,I received the wrong item in my order.,LOG-RMA
+case-065,Order #1042 was cancelled but I haven't received a refund.,FIN-REFUND
+case-066,Tracking for order #7730 hasn't updated in 4 days.,LOG-SHIP
+case-067,I want to dispute the charge from Tuesday.,FIN-DISPUTE
+case-068,I was charged twice for order #4821.,FIN-DISPUTE
+case-069,I was billed $18.50 instead of the quoted price.,FIN-DISPUTE
+case-070,Has order #7730 shipped yet?,LOG-SHIP
+case-071,I want to end my subscription today.,RET-CANCEL
+case-072,Can you track shipment #5507 for me?,LOG-SHIP
+case-073,How do I update the firmware on the SmartHub Mini?,SUP-HOWTO
+case-074,I'd like to cancel my Team plan.,RET-CANCEL
+case-075,I need a refund because the item arrived damaged.,FIN-REFUND
+case-076,How do I get my money back for #5507?,FIN-REFUND
+case-077,I want to return the Nimbus Router.,LOG-RMA
+case-078,My card shows two charges of $240.00.,FIN-DISPUTE
+case-079,The item arrived broken — send a replacement.,LOG-RMA
+case-080,Does the PureFlow filter work with my phone?,SUP-HOWTO
+case-081,This is unacceptable — I want to speak to a manager.,ESC-PRIORITY
+case-082,I'd like to cancel my Team plan.,RET-CANCEL
+case-083,Update the email on my login.,SEC-ACCESS
+case-084,Escalate my case immediately.,ESC-PRIORITY
+case-085,I didn't get the verification code to sign in.,SEC-ACCESS
+case-086,My package #5507 hasn't arrived yet.,LOG-SHIP
+case-087,Request an RMA for order #1042.,LOG-RMA
+case-088,Please cancel my subscription.,RET-CANCEL
+case-089,I was charged twice for order #3390.,FIN-DISPUTE
+case-090,Please refund the $18.50 I paid for #1042.,FIN-REFUND
+case-091,How do I check the battery level on the Nimbus Router?,SUP-HOWTO
+case-092,I want to end my subscription today.,RET-CANCEL
+case-093,I didn't get the verification code to sign in.,SEC-ACCESS
+case-094,I want a refund for order #8814.,FIN-REFUND
+case-095,Can you track shipment #1042 for me?,LOG-SHIP
+case-096,How do I check the battery level on the Nimbus Router?,SUP-HOWTO
+case-097,How do I send back an unopened the VoltCam Pro?,LOG-RMA
+case-098,Update the email on my login.,SEC-ACCESS
+case-099,I'd like to cancel my Basic plan.,RET-CANCEL
+case-100,I want to dispute the charge from Tuesday.,FIN-DISPUTE
+case-101,Where is my order #8814?,LOG-SHIP
+case-102,Tracking for order #2291 hasn't updated in 8 days.,LOG-SHIP
+case-103,How do I reset my password?,SEC-ACCESS
+case-104,How do I exchange a defective the AeroPump 200?,LOG-RMA
+case-105,The item arrived broken — send a replacement.,LOG-RMA
+case-106,Where can I find the user manual for the SmartHub Mini?,SUP-HOWTO
+case-107,I want to dispute the charge from last Friday.,FIN-DISPUTE
+case-108,Update the email on my login.,SEC-ACCESS
+case-109,I'm filing a complaint with consumer protection.,ESC-PRIORITY
+case-110,I've contacted you three times with no response — escalate.,ESC-PRIORITY
+case-111,I want to return the AeroPump 200.,LOG-RMA
+case-112,My my ThermoSense won't turn on — what should I try?,SUP-HOWTO
+case-113,My package #8814 hasn't arrived yet.,LOG-SHIP
+case-114,Does the SmartHub Mini work with my phone?,SUP-HOWTO
+case-115,I was billed $240.00 instead of the quoted price.,FIN-DISPUTE
+case-116,Refund request for invoice INV-2041.,FIN-REFUND
+case-117,Please refund the $18.50 I paid for #3390.,FIN-REFUND
+case-118,Someone may have hacked my account.,SEC-ACCESS
+case-119,Order #1042 was cancelled but I haven't received a refund.,FIN-REFUND
+case-120,Stop my recurring membership renewal.,RET-CANCEL
+case-121,How do I check the battery level on my ThermoSense?,SUP-HOWTO
+case-122,Close my account and cancel billing.,RET-CANCEL
+case-123,I'm filing a complaint with consumer protection.,ESC-PRIORITY
+case-124,Order #2291 was cancelled but I haven't received a refund.,FIN-REFUND
+case-125,I received the wrong item in my order.,LOG-RMA
+case-126,How do I get my money back for #4821?,FIN-REFUND
+case-127,How do I exchange a defective the AeroPump 200?,LOG-RMA
+case-128,I want a refund for order #2291.,FIN-REFUND
+case-129,I've contacted you three times with no response — escalate.,ESC-PRIORITY
+case-130,Please cancel my subscription.,RET-CANCEL
+case-131,I was charged twice for order #2291.,FIN-DISPUTE
+case-132,Someone may have hacked my account.,SEC-ACCESS
+case-133,I want to dispute the charge from yesterday.,FIN-DISPUTE
+case-134,How do I send back an unopened the SmartHub Mini?,LOG-RMA
+case-135,The item arrived broken — send a replacement.,LOG-RMA
+case-136,There is an unexpected charge on my statement for INV-1187.,FIN-DISPUTE
+case-137,My my ThermoSense won't turn on — what should I try?,SUP-HOWTO
+case-138,How do I exchange a defective the VoltCam Pro?,LOG-RMA
+case-139,Stop my recurring membership renewal.,RET-CANCEL
+case-140,Can you track shipment #7730 for me?,LOG-SHIP
+case-141,Please cancel my subscription.,RET-CANCEL
+case-142,This is unacceptable — I want to speak to a manager.,ESC-PRIORITY
+case-143,The amount on invoice INV-9902 is wrong.,FIN-DISPUTE
+case-144,I can't log in to my account.,SEC-ACCESS
+case-145,Does the Nimbus Router work with my phone?,SUP-HOWTO
+case-146,This is a formal complaint about your service.,ESC-PRIORITY
+case-147,How do I reset my password?,SEC-ACCESS
+case-148,Escalate my case immediately.,ESC-PRIORITY
+case-149,I want to return my ThermoSense.,LOG-RMA
+case-150,Stop my recurring membership renewal.,RET-CANCEL
+case-151,Cancel order #7730 before it ships.,RET-CANCEL
+case-152,Please cancel my subscription.,RET-CANCEL
+case-153,Close my account and cancel billing.,RET-CANCEL
+case-154,Cancel order #8814 before it ships.,RET-CANCEL
+case-155,Please refund the $18.50 I paid for #4821.,FIN-REFUND
+case-156,I was billed $129.00 instead of the quoted price.,FIN-DISPUTE
+case-157,I was charged twice for order #3390.,FIN-DISPUTE
+case-158,Where is my order #5507?,LOG-SHIP
+case-159,I received the wrong item in my order.,LOG-RMA
+case-160,My card shows two charges of $129.00.,FIN-DISPUTE
+case-161,I want a refund for order #8814.,FIN-REFUND
+case-162,How do I set up the AeroPump 200?,SUP-HOWTO
+case-163,How do I exchange a defective the AeroPump 200?,LOG-RMA
+case-164,How do I reset my password?,SEC-ACCESS
+case-165,How do I send back an unopened the VoltCam Pro?,LOG-RMA
+case-166,I want to end my subscription today.,RET-CANCEL
+case-167,I've contacted you three times with no response — escalate.,ESC-PRIORITY
+case-168,My card shows two charges of $240.00.,FIN-DISPUTE
+case-169,The amount on invoice INV-7361 is wrong.,FIN-DISPUTE
+case-170,The delivery for #7730 never showed up.,LOG-SHIP
+case-171,How do I update the firmware on my ThermoSense?,SUP-HOWTO
+case-172,Request an RMA for order #1042.,LOG-RMA
+case-173,Order #1042 was cancelled but I haven't received a refund.,FIN-REFUND
+case-174,I was billed $18.50 instead of the quoted price.,FIN-DISPUTE
+case-175,Tracking for order #7730 hasn't updated in 3 days.,LOG-SHIP
+case-176,Close my account and cancel billing.,RET-CANCEL
+case-177,The delivery for #7730 never showed up.,LOG-SHIP
+case-178,I received the wrong item in my order.,LOG-RMA
+case-179,I need a refund because the item arrived damaged.,FIN-REFUND
+case-180,This is a formal complaint about your service.,ESC-PRIORITY
+case-181,My account is locked after failed login attempts.,SEC-ACCESS
+case-182,How do I update the firmware on the VoltCam Pro?,SUP-HOWTO
+case-183,Cancel order #5507 before it ships.,RET-CANCEL
+case-184,Where can I find the user manual for the AeroPump 200?,SUP-HOWTO
+case-185,How do I get my money back for #1042?,FIN-REFUND
+case-186,How do I check the battery level on the SmartHub Mini?,SUP-HOWTO
+case-187,The amount on invoice INV-9902 is wrong.,FIN-DISPUTE
+case-188,If this isn't fixed I'll contact my lawyer.,ESC-PRIORITY
+case-189,If this isn't fixed I'll contact my lawyer.,ESC-PRIORITY
+case-190,How do I send back an unopened the AeroPump 200?,LOG-RMA
+case-191,I need a refund because the item arrived damaged.,FIN-REFUND
+case-192,My card shows two charges of $49.99.,FIN-DISPUTE
+case-193,The item arrived broken — send a replacement.,LOG-RMA
+case-194,Someone may have hacked my account.,SEC-ACCESS
+case-195,Can you track shipment #2291 for me?,LOG-SHIP
+case-196,How do I update the firmware on the PureFlow filter?,SUP-HOWTO
+case-197,How do I set up the AeroPump 200?,SUP-HOWTO
+case-198,How do I exchange a defective the Nimbus Router?,LOG-RMA
+case-199,This is unacceptable — I want to speak to a manager.,ESC-PRIORITY
+case-200,There is an unexpected charge on my statement for INV-2041.,FIN-DISPUTE
+case-201,Escalate my case immediately.,ESC-PRIORITY
+case-202,This is a formal complaint about your service.,ESC-PRIORITY
+case-203,I'd like to cancel my Starter plan.,RET-CANCEL
+case-204,The delivery for #8814 never showed up.,LOG-SHIP
+case-205,How do I send back an unopened the PureFlow filter?,LOG-RMA
+case-206,There is an unexpected charge on my statement for INV-9902.,FIN-DISPUTE
+case-207,I want to end my subscription today.,RET-CANCEL
+case-208,If this isn't fixed I'll contact my lawyer.,ESC-PRIORITY
+case-209,How do I set up the PureFlow filter?,SUP-HOWTO
+case-210,Has order #2291 shipped yet?,LOG-SHIP
+case-211,I can't log in to my account.,SEC-ACCESS
+case-212,Close my account and cancel billing.,RET-CANCEL
+case-213,Has order #3390 shipped yet?,LOG-SHIP
+case-214,I didn't get the verification code to sign in.,SEC-ACCESS
+case-215,This is unacceptable — I want to speak to a manager.,ESC-PRIORITY
+case-216,Request an RMA for order #7730.,LOG-RMA
+case-217,I didn't get the verification code to sign in.,SEC-ACCESS
+case-218,How do I reset my password?,SEC-ACCESS
+case-219,This is a formal complaint about your service.,ESC-PRIORITY
+case-220,Has order #5507 shipped yet?,LOG-SHIP
+case-221,Stop my recurring membership renewal.,RET-CANCEL
+case-222,My account is locked after failed login attempts.,SEC-ACCESS
+case-223,Tracking for order #6125 hasn't updated in 2 days.,LOG-SHIP
+case-224,Does the Nimbus Router work with my phone?,SUP-HOWTO
+case-225,How do I check the battery level on the PureFlow filter?,SUP-HOWTO
+case-226,Refund request for invoice INV-7361.,FIN-REFUND
+case-227,Cancel order #1042 before it ships.,RET-CANCEL
+case-228,My account is locked after failed login attempts.,SEC-ACCESS
+case-229,I'm filing a complaint with consumer protection.,ESC-PRIORITY
+case-230,Please cancel my subscription.,RET-CANCEL
+case-231,Where can I find the user manual for my ThermoSense?,SUP-HOWTO
+case-232,Where is my order #1042?,LOG-SHIP
+case-233,I'd like to cancel my Starter plan.,RET-CANCEL
+case-234,The amount on invoice INV-7361 is wrong.,FIN-DISPUTE
+case-235,I want a refund for order #6125.,FIN-REFUND
+case-236,Request an RMA for order #3390.,LOG-RMA
+case-237,My card shows two charges of $75.25.,FIN-DISPUTE
+case-238,I didn't get the verification code to sign in.,SEC-ACCESS
+case-239,Update the email on my login.,SEC-ACCESS
+case-240,My the Nimbus Router won't turn on — what should I try?,SUP-HOWTO

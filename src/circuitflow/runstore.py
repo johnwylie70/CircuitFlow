@@ -34,7 +34,7 @@ import sqlite3
 import threading
 import time
 import uuid
-from typing import Any, Dict, List, Optional, Protocol, Sequence
+from typing import Any, Callable, Dict, List, Optional, Protocol, Sequence
 
 
 def _jsonable(value: Any) -> str:
@@ -294,4 +294,37 @@ class SqliteRunStore:
             self._conn.close()
 
 
-__all__ = ["RunStore", "MemoryRunStore", "SqliteRunStore"]
+def recent_runs(store: RunStore, *, hours: float = 24.0, sample: float = 1.0,
+                where: Optional[Callable[[Dict[str, Any]], bool]] = None,
+                entry: Optional[str] = None,
+                limit: int = 1000) -> List[Dict[str, Any]]:
+    """Run records (with events) from the recent window — the production end
+    of the eval loop.
+
+    Walks the store newest-first inside the window, keeps runs matching
+    `entry` and `where(run_summary)`, samples each kept run with
+    probability `sample`, and returns full records (events included),
+    newest first. Feed them to
+    `evalkit.cases_from_events(run["events"], args=run["args"])` to turn
+    what production did into eval cases — see
+    `recipes/grade_production.py` for the whole loop.
+    """
+    import random
+
+    cutoff = time.time() - float(hours) * 3600.0
+    summaries = store.list_runs(limit=int(limit))
+    kept = [s for s in summaries
+            if float(s.get("startedAt") or 0) >= cutoff
+            and (entry is None or s.get("entry") == entry)
+            and (where is None or bool(where(s)))]
+    if sample < 1.0:
+        kept = [s for s in kept if random.random() < sample]
+    records: List[Dict[str, Any]] = []
+    for summary in kept:
+        record = store.get_run(summary["runId"])
+        if record is not None:
+            records.append(record)
+    return records
+
+
+__all__ = ["RunStore", "MemoryRunStore", "SqliteRunStore", "recent_runs"]

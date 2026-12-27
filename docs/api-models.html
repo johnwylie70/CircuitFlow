@@ -86,6 +86,11 @@ aside.open ~ #tooclose{display:block}
 <a href="monitoring-agents.html">Monitoring your first agent</a>
 <a href="observability.html">Observability</a>
 <a href="integrations.html">Integrations</a>
+<h3>Fine-tuning</h3>
+<a href="fine-tuning.html">Fine-tuning a model</a>
+<a href="hf-to-browser.html">Hugging Face to browser chat</a>
+<a href="training-data.html">Training data</a>
+<a href="portable-models.html">Portable models</a>
 <h3>In production</h3>
 <a href="enterprise.html">In production</a>
 <a href="runs.html">Durable runs</a>
@@ -108,6 +113,8 @@ aside.open ~ #tooclose{display:block}
 <a href="api-evals.html">Evals API</a>
 <a href="api-runtime.html">Runtime API</a>
 <a href="cli.html">CLI reference</a>
+<a href="finetune-api.html">Fine-tune API</a>
+<a href="finetune-cli.html">Fine-tune CLI</a>
 <a href="migration.html">Coming from other frameworks</a>
 <a href="terminology.html">Terminology</a>
 </nav>
@@ -5566,11 +5573,11 @@ name in the file’s CONFIG.</p>
 </tr>
 <tr>
 <td><code>BUILT</code></td>
-<td><code>{'fake', 'gemini', 'llamacpp', 'openai', 'local', 'deepseek', 'xai', 'fireworks', 'google', 'anthropic', 'cli', 'together', 'lmstudio', 'ope…</code></td>
+<td><code>{'deepseek', 'fireworks', 'anthropic', 'openai', 'local', 'gemini', 'vllm', 'openrouter', 'llamacpp', 'google', 'mistral', 'ollama', 'cli', …</code></td>
 </tr>
 <tr>
 <td><code>CLOUD_PROVIDERS</code></td>
-<td><code>{'gemini', 'together', 'openrouter', 'openai', 'groq', 'deepseek', 'xai', 'fireworks', 'google', 'mistral', 'anthropic'}</code></td>
+<td><code>{'deepseek', 'xai', 'fireworks', 'google', 'mistral', 'anthropic', 'openai', 'together', 'gemini', 'openrouter', 'groq'}</code></td>
 </tr>
 <tr>
 <td><code>CONVENTIONAL_KEYS</code></td>
@@ -5582,7 +5589,7 @@ name in the file’s CONFIG.</p>
 </tr>
 <tr>
 <td><code>LOCAL_PROVIDERS</code></td>
-<td><code>{'cli', 'vllm', 'llamacpp', 'lmstudio', 'ollama', 'local'}</code></td>
+<td><code>{'ollama', 'llamacpp', 'cli', 'lmstudio', 'local', 'vllm'}</code></td>
 </tr>
 </tbody>
 </table>

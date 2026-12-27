@@ -13,7 +13,7 @@ Two rules this package is built to keep:
 
 from __future__ import annotations
 
-__version__ = "1.4.4"
+__version__ = "1.5.0"
 
 from .flow import flow, retry, RetryExhausted
 from .agent import agent
@@ -22,6 +22,7 @@ from .fleet import RemoteFactory
 from .fleet_server import FleetManager
 from .harness.api import harness
 from .knowledge import Knowledge, MemoryStore, HttpStore, register_engine
+from .memory import Memory, InMemoryMemory, PostgresMemory, SqliteMemory, memory
 from .procs import proc
 from .queues import Queue, worker
 from .worktrees import Worktree
@@ -55,6 +56,6 @@ __all__ = [
     "build_lane_workflow", "run_lane_workflow", "station_event",
     "build_lane_agents", "run_lane_agents", "set_default_model", "stash_result", "station_agent", "station_tool",
     "http", "gather", "wait", "file", "files", "save", "ui", "vectorstore", "mcp",
-    "env", "schedule", "next_run", "store", "api",
+    "env", "schedule", "next_run", "store", "api", "memory",
     "allocation", "board", "budget", "knowledge", "models", "imgops", "database", "notify", "vision", "tovec", "pdf", "serve", "report", "stores", "plugin", "runstore", "parks", "scheduler", "telemetry", "evalkit", "jobs", "queues", "gate", "worktrees", "sandbox", "guardrails", "voice", "skills", "services", "__version__",
 ]

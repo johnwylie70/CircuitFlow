@@ -219,14 +219,19 @@ class MemoryQueueBackend:
         return None
 
     def reap(self, queue: str, now: float,
-             settle: Callable[[Dict[str, Any]], Dict[str, Any]]) -> List[Dict[str, Any]]:
+             settle: Callable[[Dict[str, Any]], Dict[str, Any]], *,
+             stale_before: Optional[float] = None) -> List[Dict[str, Any]]:
         changed: List[Dict[str, Any]] = []
         with self._lock:
             for r in self._rows:
                 if r["queue"] != queue or r["state"] != "leased":
                     continue
                 expires = r.get("lease_expires_at")
-                if expires is None or expires > now:
+                lease_expired = expires is not None and expires <= now
+                stale = (stale_before is not None
+                         and r.get("started_at") is not None
+                         and r["started_at"] <= stale_before)
+                if not lease_expired and not stale:
                     continue
                 updates = settle(dict(r))
                 r.update(updates)
@@ -457,13 +462,21 @@ class SqliteQueueBackend:
             return _sqlite_row(cur.fetchone())
 
     def reap(self, queue: str, now: float,
-             settle: Callable[[Dict[str, Any]], Dict[str, Any]]) -> List[Dict[str, Any]]:
+             settle: Callable[[Dict[str, Any]], Dict[str, Any]], *,
+             stale_before: Optional[float] = None) -> List[Dict[str, Any]]:
         changed: List[Dict[str, Any]] = []
         with self._tx() as cur:
-            cur.execute(
-                "SELECT * FROM queue_items WHERE queue = ? AND state = 'leased'"
-                " AND lease_expires_at IS NOT NULL AND lease_expires_at <= ?",
-                (queue, now))
+            if stale_before is None:
+                cur.execute(
+                    "SELECT * FROM queue_items WHERE queue = ? AND state = 'leased'"
+                    " AND lease_expires_at IS NOT NULL AND lease_expires_at <= ?",
+                    (queue, now))
+            else:
+                cur.execute(
+                    "SELECT * FROM queue_items WHERE queue = ? AND state = 'leased'"
+                    " AND ((lease_expires_at IS NOT NULL AND lease_expires_at <= ?)"
+                    " OR (started_at IS NOT NULL AND started_at <= ?))",
+                    (queue, now, stale_before))
             expired = [_sqlite_row(r) for r in cur.fetchall()]
             for old in expired:
                 updates = settle(dict(old))
@@ -734,13 +747,21 @@ class PostgresQueueBackend:
             return _pg_row(row) if row is not None else None
 
     def reap(self, queue: str, now: float,
-             settle: Callable[[Dict[str, Any]], Dict[str, Any]]) -> List[Dict[str, Any]]:
+             settle: Callable[[Dict[str, Any]], Dict[str, Any]], *,
+             stale_before: Optional[float] = None) -> List[Dict[str, Any]]:
         changed: List[Dict[str, Any]] = []
         with self._cursor() as cur:
-            cur.execute(
-                "SELECT * FROM circuitflow_queue_items WHERE queue = %s AND state = 'leased'"
-                " AND lease_expires_at IS NOT NULL AND lease_expires_at <= %s"
-                " FOR UPDATE SKIP LOCKED", (queue, now))
+            if stale_before is None:
+                cur.execute(
+                    "SELECT * FROM circuitflow_queue_items WHERE queue = %s AND state = 'leased'"
+                    " AND lease_expires_at IS NOT NULL AND lease_expires_at <= %s"
+                    " FOR UPDATE SKIP LOCKED", (queue, now))
+            else:
+                cur.execute(
+                    "SELECT * FROM circuitflow_queue_items WHERE queue = %s AND state = 'leased'"
+                    " AND ((lease_expires_at IS NOT NULL AND lease_expires_at <= %s)"
+                    " OR (started_at IS NOT NULL AND started_at <= %s))"
+                    " FOR UPDATE SKIP LOCKED", (queue, now, stale_before))
             expired = [_pg_row(r) for r in cur.fetchall()]
             for old in expired:
                 updates = settle(dict(old))
@@ -854,6 +875,8 @@ class Queue:
                  lease_seconds: float = 300.0, backoff_seconds: float = 1.0,
                  max_backoff: float = 300.0, priority: float = 0,
                  concurrency: Optional[int] = None, rate_limit: Optional[int] = None,
+                 stale_seconds: Optional[float] = None,
+                 auto_pause_after: Optional[int] = None,
                  sources: Optional[Iterable[Any]] = None,
                  on_fail: Optional[Any] = None, db: Optional[str] = None) -> None:
         if not name or not isinstance(name, str):
@@ -866,6 +889,14 @@ class Queue:
         self.priority = float(priority)
         self.concurrency = None if concurrency is None else max(1, int(concurrency))
         self.rate_limit = None if rate_limit is None else max(0, int(rate_limit))
+        # stale_seconds: a leased item held longer than this is reclaimed by
+        # reap() even while its lease is being renewed — a hung worker that
+        # keeps heartbeating must not hold an item forever.
+        self.stale_seconds = None if stale_seconds is None else max(1.0, float(stale_seconds))
+        # auto_pause_after: N consecutive failures pause the queue (claims
+        # stop until resume()); a success resets the streak.
+        self.auto_pause_after = (None if auto_pause_after is None
+                                 else max(1, int(auto_pause_after)))
         self.sources = list(sources or [])
         self.on_fail = on_fail
         self._backend_spec = backend
@@ -966,9 +997,12 @@ class Queue:
 
     def complete(self, item_id: str, result: Any = None, *,
                  worker_id: Optional[str] = None) -> Optional[Dict[str, Any]]:
-        row = self._get_backend().complete(
+        backend = self._get_backend()
+        row = backend.complete(
             self.name, item_id, worker_id,
             _jsonable(result) if result is not None else None, time.time())
+        if row is not None:
+            backend.set_meta(self.name, "fail_streak", "0")  # a success resets the streak
         return _envelope(row)
 
     def _settle_failed(self, row: Dict[str, Any], error: str,
@@ -995,18 +1029,30 @@ class Queue:
         env = _envelope(row)
         if env is not None and env["state"] == "dead":
             self._fire_on_fail(env)
+        if (env is not None and env["state"] in ("failed", "dead")
+                and self.auto_pause_after is not None):
+            backend = self._get_backend()
+            streak = int(backend.get_meta(self.name, "fail_streak") or 0) + 1
+            backend.set_meta(self.name, "fail_streak", str(streak))
+            if streak >= self.auto_pause_after and not self.paused():
+                self.pause()
+                _log.warning("queue %s auto-paused after %d consecutive failures "
+                             "(resume() to continue)", self.name, streak)
         return env
 
     def reap(self, now: Optional[float] = None) -> List[Dict[str, Any]]:
-        """Return expired leases to the queue (or dead-letter them)."""
+        """Return expired (or stale) leases to the queue, or dead-letter them."""
         moment = time.time() if now is None else float(now)
         dead: List[Dict[str, Any]] = []
         changed: List[Dict[str, Any]] = []
+        stale_before = (moment - self.stale_seconds
+                        if self.stale_seconds is not None else None)
 
         def settle(row: Dict[str, Any]) -> Dict[str, Any]:
             return self._settle_failed(row, "lease expired", moment)
 
-        rows = self._get_backend().reap(self.name, moment, settle)
+        rows = self._get_backend().reap(self.name, moment, settle,
+                                        stale_before=stale_before)
         for row in rows:
             env = _envelope(row)
             changed.append(env)
@@ -1025,6 +1071,30 @@ class Queue:
 
     def stats(self) -> Dict[str, int]:
         return self._get_backend().counts(self.name)
+
+    def metrics(self, *, sample: int = 1000) -> Dict[str, Any]:
+        """Ops snapshot: counts per state, in-flight, oldest-wait, fail streak,
+        paused, dead. Plain data — export it wherever you export metrics."""
+        backend = self._get_backend()
+        counts = backend.counts(self.name)
+        now = time.time()
+        oldest: Optional[float] = None
+        try:
+            for r in backend.list(self.name, "queued", sample):
+                created = r.get("created_at")
+                if created is not None and (oldest is None or created < oldest):
+                    oldest = float(created)
+        except Exception:  # defensive: metrics never break the caller
+            pass
+        return {
+            "queue": self.name,
+            "counts": counts,
+            "inflight": counts.get("leased", 0),
+            "wait": round(now - oldest, 1) if oldest is not None else None,
+            "fail_streak": int(backend.get_meta(self.name, "fail_streak") or 0),
+            "paused": self.paused(),
+            "dead": counts.get("dead", 0),
+        }
 
     def retry(self, item_id: str) -> Optional[Dict[str, Any]]:
         """Requeue a dead/failed/done item with a fresh attempt budget."""

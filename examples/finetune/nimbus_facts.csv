@@ -1,0 +1,13 @@
+name,input,expected
+q1,How long is the warranty on the AeroPump 200?,The AeroPump 200 has a 2-year warranty.
+q2,What is the return window for the AeroPump 200?,You can return the AeroPump 200 within 60 days.
+q3,Does the AeroPump 200 work with the Nimbus app?,Yes. The AeroPump 200 works with the Nimbus app on iOS 16+ and Android 12+.
+q4,How long do AeroPump 200 filters last?,AeroPump 200 replacement filters last 6 months.
+q5,What filter part number does the AeroPump 200 use?,Use replacement filter part FP-200.
+q6,How do I update the AeroPump 200 firmware?,Open the Nimbus app go to Devices > AeroPump 200 > Firmware and tap Update.
+q7,How much does Nimbus Care+ cost?,Nimbus Care+ is $9 per month.
+q8,What does Nimbus Care+ include?,Nimbus Care+ includes free filter replacements and priority support.
+q9,Which wireless standards does the AeroPump 200 support?,The AeroPump 200 supports Bluetooth 5.3 and Wi-Fi 6.
+q10,What is the AeroPump 200 maximum flow rate?,The AeroPump 200 delivers up to 900 gallons per hour.
+q11,Can I use the AeroPump 200 outdoors?,Yes the AeroPump 200 is rated IPX4 for covered outdoor use.
+q12,What should I do if the AeroPump 200 leaks?,Turn off power check the seal ring and contact Nimbus support if the leak continues.
