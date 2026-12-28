@@ -55,14 +55,6 @@ aside.open ~ #tooclose{display:block}
 <a href="tutorial.html">Tutorial: getting started</a>
 <a href="examples.html">Examples</a>
 <a href="agent-lifecycle.html">Taking an agent to production</a>
-<h3>Software factory</h3>
-<a href="factory.html">Factory</a>
-<a href="board.html">The board</a>
-<a href="journey.html">The ticket's journey</a>
-<a href="recipes.html">Recipes</a>
-<a href="issues.html">Jira and GitHub issues</a>
-<a href="fleet-design.html">Fleet design & SDLC</a>
-<a href="fleet.html">Fleet Manager</a>
 <h3>Agents and workflows</h3>
 <a href="agents.html">Agents</a>
 <a href="harness.html">Harness</a>
@@ -74,6 +66,17 @@ aside.open ~ #tooclose{display:block}
 <a href="nodes.html">Node functions</a>
 <a href="services.html">Service connectors</a>
 <a href="custom-pipelines.html">Building your own pipeline</a>
+<h3>Software factory</h3>
+<a href="factory.html">Factory</a>
+<a href="board.html">The board</a>
+<a href="journey.html">The ticket's journey</a>
+<a href="recipes.html">Recipes</a>
+<a href="issues.html">Jira and GitHub issues</a>
+<a href="fleet-design.html">Fleet design & SDLC</a>
+<a href="fleet.html">Fleet Manager</a>
+<h3>MLOps</h3>
+<a href="improvement-loop.html">The improvement loop</a>
+<a href="mlops.html">MLOps coverage</a>
 <h3>Models and knowledge</h3>
 <a href="models.html">Models</a>
 <a href="knowledge.html">Knowledge</a>
@@ -130,13 +133,12 @@ commands. Every command also works as
 accepts <code>--help</code>.</p>
 <h2 id="overview">Overview</h2>
 <pre class="text"><code>usage: circuitflow-finetune [-h] [--version]
-                            {data,show,plan,run,status,eval,package,deploy,download,hub-check,chat,serve,export,search,targets,install,doctor}
-                            ...
+                            {data,show,plan,run,status,eval,package,promote,rollback,deploy,download,hub-check,chat,serve,export,search,targets,install,doctor} ...
 
 Fine-tune an open model on your data — records, bundle, scorecard, deploy.
 
 positional arguments:
-  {data,show,plan,run,status,eval,package,deploy,download,hub-check,chat,serve,export,search,targets,install,doctor}
+  {data,show,plan,run,status,eval,package,promote,rollback,deploy,download,hub-check,chat,serve,export,search,targets,install,doctor}
     data                build typed training records from a source
     show                print the data card for a records JSONL file
     plan                build the data bundle and print the plan
@@ -145,6 +147,9 @@ positional arguments:
     eval                score a served model on the bundle&#39;s held-out cases
     package             write deployment artifacts (model files/scripts) into
                         a folder
+    promote             point a model alias (prod, staging, ...) at a packaged
+                        version
+    rollback            move a model alias back to its previous version
     deploy              deploy a packaged model: Hugging Face Hub or a local
                         server
     download            download a reference model or a GGUF file from Hugging
@@ -184,7 +189,7 @@ positional arguments:
 options:
   -h, --help            show this help message and exit
   --kind {evals,files,conversations,corpus}
-  --out OUT, -o OUT
+  --out, -o OUT
   --holdout HOLDOUT
   --val VAL
   --seed SEED
@@ -297,6 +302,37 @@ options:
   --title TITLE
   --system-prompt SYSTEM_PROMPT
   --vendor-wllama       wasm chat: vendor the wllama runtime for offline use</code></pre>
+<h2 id="promote"><code>promote</code></h2>
+<p>point a model alias (prod, staging, …) at a packaged version</p>
+<pre class="text"><code>usage: circuitflow-finetune promote [-h] [--to TO] [--version VERSION]
+                                    [--by BY] [--note NOTE] [--json]
+                                    bundle
+
+positional arguments:
+  bundle
+
+options:
+  -h, --help         show this help message and exit
+  --to, --alias TO   alias/stage (default: prod)
+  --version VERSION  version to promote (default: latest)
+  --by BY            who is promoting (audit)
+  --note NOTE        promotion note (audit)
+  --json</code></pre>
+<h2 id="rollback"><code>rollback</code></h2>
+<p>move a model alias back to its previous version</p>
+<pre class="text"><code>usage: circuitflow-finetune rollback [-h] [--to TO] [--by BY] [--note NOTE]
+                                     [--json]
+                                     bundle
+
+positional arguments:
+  bundle
+
+options:
+  -h, --help        show this help message and exit
+  --to, --alias TO  alias/stage (default: prod)
+  --by BY
+  --note NOTE
+  --json</code></pre>
 <h2 id="deploy"><code>deploy</code></h2>
 <p>deploy a packaged model: Hugging Face Hub or a local server</p>
 <pre class="text"><code>usage: circuitflow-finetune deploy [-h] [--to {huggingface,local}]

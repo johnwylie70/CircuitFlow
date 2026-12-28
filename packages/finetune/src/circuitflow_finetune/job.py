@@ -196,6 +196,7 @@ class FineTuneJob:
         self.report: Optional[Dict[str, Any]] = None
         self.scorecard: Optional[ScoreCard] = None
         self.variants: List[Dict[str, Any]] = []
+        self.registered: Optional[Dict[str, Any]] = None
 
     # ------------------------------------------------------------ lifecycle
 
@@ -534,12 +535,60 @@ class FineTuneJob:
         if system_prompt is None and job.get("system"):
             # The chat page inherits the system prompt used while training.
             system_prompt = job.get("system")
-        return package_artifacts(
+        result = package_artifacts(
             self.bundle_dir, self.name, target,
             out_dir=out, quant=quant, base_id=job.get("base", "base"),
             scorecard=score, lineage=lineage,
             chat=chat, title=title, system_prompt=system_prompt, vendor_wllama=vendor_wllama,
         )
+        try:
+            from circuitflow.state import register_model
+
+            record = register_model(
+                self.name,
+                bundle_path=str(self.bundle_dir),
+                manifest_path=result.get("manifest"),
+                entry=result.get("entry"),
+                scorecard=score,
+                lineage=lineage,
+                metadata={"target": target, "bundle": str(self.bundle_dir)},
+            )
+            if record is not None:
+                self.registered = record
+                result["model_version"] = record["version"]
+                result["model_hash"] = record["hash"]
+        except Exception:
+            # The portable bundle is complete even when the local ledger is off.
+            pass
+        return result
+
+    def promote(self, alias: str = "prod", *, version: Optional[int] = None,
+                by: Optional[str] = None, note: str = "") -> Dict[str, Any]:
+        """Point a model alias (`prod`, `staging`, ...) at this packaged version."""
+        from circuitflow.state import promote_model, resolve_model_ref
+
+        if version is None:
+            version = (self.registered or {}).get("version")
+            if version is None:
+                record = resolve_model_ref(self.name)
+                if record is not None:
+                    version = record.get("version")
+        if version is None:
+            raise RuntimeError("package the model before promoting it")
+        record = promote_model(self.name, int(version), alias=alias, by=by, note=note)
+        if record is None:
+            raise RuntimeError("state ledger is disabled (set CIRCUITFLOW_STATE=on)")
+        return record
+
+    def rollback(self, alias: str = "prod", *, by: Optional[str] = None,
+                 note: str = "") -> Dict[str, Any]:
+        """Move an alias back to its previous promoted version."""
+        from circuitflow.state import rollback_model
+
+        record = rollback_model(self.name, alias=alias, by=by, note=note)
+        if record is None:
+            raise RuntimeError("state ledger is disabled (set CIRCUITFLOW_STATE=on)")
+        return record
 
     # ------------------------------------------------------------ from disk
 
@@ -602,6 +651,7 @@ class FineTuneJob:
         obj.report = None
         obj.scorecard = None
         obj.variants = []
+        obj.registered = None
         variant_manifest = bundle / "outputs" / "manifest.json"
         if variant_manifest.exists():
             try:

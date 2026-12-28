@@ -291,16 +291,20 @@ held-out scores are reported separately, so the gate means something.
 
 ---
 
-## Limits
+## Extend and integrate
 
-- Built-in deterministic judges are helpers; LLM judges depend on rubric/model
-  quality and should be calibrated (`agreement`/`cohens_kappa`) and reviewed.
-- `usage_fn`/`cost_fn` are caller-supplied; no built-in price tables.
-- A `Report` is a flat result set — for multi-turn trajectory/conversation
-  evaluation, encode the scenario in the input and use a custom judge or
-  wrapper today; trace-based/online evaluation patterns are covered in
-  [Taking an agent to production](agent-lifecycle.md).
-- Heuristic safety detectors are starter checks, not certified benchmarks —
-  extend with domain probes and a moderation model ([Safety Evals](safety-evals.md)).
-- Enterprise platforms integrate through JSON/JSONL/JUnit/HTML exports,
-  `judge=` wrappers and OTLP ([Integrations](integrations.md)).
+- **Judges** — built-in deterministic judges and LLM rubrics are helpers; any
+  `judge(actual, expected)` callable plugs in. Calibrate LLM judges with
+  `agreement`/`cohens_kappa` and `ensemble_judge`.
+- **Usage and cost** — agents' token usage and cost are metered and priced
+  automatically from the model-price ledger/CONFIG ([MLOps coverage](mlops.md));
+  pass `usage_fn`/`cost_fn` for custom result shapes, or
+  `state.register_price_source(fn)` for a billing system.
+- **Reports** — pass any result to a custom judge/wrapper; `Report.compare`,
+  `cases_from_events`, `trajectory_*` cover trajectories and production traces.
+  Auto-baseline/`eval_id` history lives in the state ledger; online eval loops
+  can run with `@schedule` ([Taking an agent to production](agent-lifecycle.md)).
+- **Safety** — extend probe packs and attach a moderation model via
+  `extra_detectors=` ([Safety Evals](safety-evals.md)).
+- **Platforms** — JSON/JSONL/JUnit/HTML exports, `judge=` wrappers, OTLP and
+  state hooks integrate external eval platforms ([Integrations](integrations.md)).

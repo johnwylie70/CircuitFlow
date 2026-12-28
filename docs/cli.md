@@ -6,10 +6,13 @@ circuitflow run triage.py --input '{"ticket_id": 7}'   # traced, recorded
 circuitflow inspect <run-id>                           # what that run did
 ```
 
-Every command prints JSON (NDJSON for live run events) and exits 0/1.
-Where they live: `.circuitflow/runs.db` (records) and
-`.circuitflow/schedule.db` (schedule state), overridable per command
-below. `$CIRCUITFLOW_RUN_DB` overrides the record path everywhere.
+Data commands print JSON (NDJSON for live run events) and exit 0/1; the
+MLOps commands (`models`, `pricing`, `state`) print one-line receipts and
+accept `--json`. Where they live: `.circuitflow/runs.db` (records),
+`.circuitflow/schedule.db` (schedule state) and `.circuitflow/state.db`
+(model versions, promotions, evals, prices), overridable per command or via
+`$CIRCUITFLOW_RUN_DB` / `$CIRCUITFLOW_STATE_DB`. `CIRCUITFLOW_STATE=off`
+disables automatic state recording.
 
 ## `circuitflow run FILE`
 
@@ -58,7 +61,57 @@ Typical golden-set workflow: run `--inputs examples/triage/new-questions.txt
 --output reports/review.csv` with a frontier model, review/verify or correct
 the CSV rows, then run `--review reports/review.csv` with the internal model.
 
-Full guide: [Evaluating your agent](evaluating-agents.md).
+Every scored eval is recorded automatically in `.circuitflow/state.db`; the
+payload gains `eval_id` (and `auto_baseline` on a repeat run) and a receipt
+prints on stderr, while stdout stays one JSON line for CI:
+
+```text
+✓ 42/42 passed (100.0%) · +4.0 pts vs eval_7f3a · $0.0012 · eval_1c9b · .circuitflow/state.db
+```
+
+Full guide: [Evaluating your agent](evaluating-agents.md) · [MLOps coverage](mlops.md).
+
+## `circuitflow models list|show|promote|rollback|history`
+
+The local model-version registry (`.circuitflow/state.db`, `--state-db PATH`
+on every subcommand, `--json` for machine output):
+
+```bash
+circuitflow models list
+circuitflow models show support-triage@2
+circuitflow models promote support-triage@2 --to prod --by alice --note "v2 passes gate"
+circuitflow models history support-triage
+circuitflow models rollback support-triage --to prod --by bob --note "regression"
+```
+
+`promote` points alias (`prod`, `staging`, …) at a version and keeps the
+previous version as the rollback target; `show` prints the manifest/bundle
+paths, binding entry, scorecard and lineage; `--json` includes all fields.
+Packaged tuned models register automatically (`circuitflow finetune package`).
+
+## `circuitflow pricing list|show|set`
+
+Model rates per million tokens, seeded from bundled estimates and stored in
+the state ledger:
+
+```bash
+circuitflow pricing list
+circuitflow pricing show gpt-4o-mini
+circuitflow pricing set acme/internal-7b --input 0.20 --output 0.60 \
+  --source "2026 rate card" --effective-date 2026-01-01
+```
+
+Override for one project with `CONFIG["pricing"]`; a missing price leaves
+eval cost unknown (never zero). See [MLOps coverage](mlops.md).
+
+## `circuitflow state show|export`
+
+Inspect or export the local MLOps ledger:
+
+```bash
+circuitflow state show                # path, counts, active aliases
+circuitflow state export > state.json # models, versions, evals, prices
+```
 
 ## `circuitflow resume RUN_ID [--answer JSON]…`
 
@@ -192,6 +245,8 @@ injected into deployed apps at launch); `secrets list` shows names only.
 | Variable | Meaning |
 |---|---|
 | `CIRCUITFLOW_RUN_DB` | default run-record path |
+| `CIRCUITFLOW_STATE_DB` | local MLOps ledger path (default `.circuitflow/state.db`) |
+| `CIRCUITFLOW_STATE` | set `off` to disable automatic state recording |
 | `CIRCUITFLOW_LOG` / `CIRCUITFLOW_LOG_FILE` | opt-in lib logging (see [Logging](logging.md)) |
 | `CIRCUITFLOW_WEBHOOK_TOKEN` | shared-token gate for serve dialects |
 | `CIRCUITFLOW_HEADLESS=1` | `ui.*` auto-decides instead of prompting |

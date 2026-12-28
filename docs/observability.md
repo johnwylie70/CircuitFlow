@@ -179,14 +179,17 @@ and metric points, then call `reset_telemetry()`. See
 
 ---
 
-## Limits
+## Extend and integrate
 
-- Auto-spans do not yet cover serve HTTP requests, factory/board lifecycle,
-  worker/job processing or scheduler runs; wrap orchestration code with
-  `span(...)` for deeper tracing.
-- Cost/price tables are not built in; record cost on your own spans/metrics or
-  via `evalkit` `usage_fn`/`cost_fn`.
-- Content capture is off by default; enable only for data allowed to reach
+- **More spans** — automatic spans cover flow runs/nodes, model calls, agents,
+  harnesses, guardrails and eval metrics; wrap serve HTTP requests,
+  factory/board lifecycle, worker/job processing or scheduler runs with
+  `span(...)`, or feed runner events through your own `on_event` sink.
+- **Cost** — usage is metered and priced in the local state ledger
+  ([MLOps coverage](mlops.md)); add cost attributes to custom spans/metrics or
+  register a price source when your billing level differs.
+- **Content capture** — off by default; enable only for data allowed to reach
   your backend and redact at the boundary first.
-- The `[otel]` extra exposes OTLP/HTTP exporter; for gRPC install
-  `opentelemetry-exporter-otlp-proto-grpc` or pass your own provider.
+- **Exporters** — any OTLP backend, custom `tracer=`/`meter=`/`tracer_provider=`;
+  the `[otel]` extra covers OTLP/HTTP, and gRPC or vendor exporters can be
+  installed and passed as your own provider.

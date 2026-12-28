@@ -55,14 +55,6 @@ aside.open ~ #tooclose{display:block}
 <a href="tutorial.html">Tutorial: getting started</a>
 <a href="examples.html">Examples</a>
 <a href="agent-lifecycle.html">Taking an agent to production</a>
-<h3>Software factory</h3>
-<a href="factory.html">Factory</a>
-<a href="board.html">The board</a>
-<a href="journey.html">The ticket's journey</a>
-<a href="recipes.html">Recipes</a>
-<a href="issues.html">Jira and GitHub issues</a>
-<a href="fleet-design.html">Fleet design & SDLC</a>
-<a href="fleet.html">Fleet Manager</a>
 <h3>Agents and workflows</h3>
 <a href="agents.html">Agents</a>
 <a href="harness.html">Harness</a>
@@ -74,6 +66,17 @@ aside.open ~ #tooclose{display:block}
 <a href="nodes.html">Node functions</a>
 <a href="services.html">Service connectors</a>
 <a href="custom-pipelines.html">Building your own pipeline</a>
+<h3>Software factory</h3>
+<a href="factory.html">Factory</a>
+<a href="board.html">The board</a>
+<a href="journey.html">The ticket's journey</a>
+<a href="recipes.html">Recipes</a>
+<a href="issues.html">Jira and GitHub issues</a>
+<a href="fleet-design.html">Fleet design & SDLC</a>
+<a href="fleet.html">Fleet Manager</a>
+<h3>MLOps</h3>
+<a href="improvement-loop.html">The improvement loop</a>
+<a href="mlops.html">MLOps coverage</a>
 <h3>Models and knowledge</h3>
 <a href="models.html">Models</a>
 <a href="knowledge.html">Knowledge</a>
@@ -122,19 +125,26 @@ aside.open ~ #tooclose{display:block}
 <div id="tocbar"><button id="tocbtn" aria-label="Table of contents" onclick="document.querySelector('aside').classList.toggle('open')">&#9776;</button></div>
 <main>
 <h1 id="circuitflow-docs">CircuitFlow docs</h1>
-<p><strong>CircuitFlow is the AI stack for Python — build agents and
-workflows as Python functions, prove them with built-in evals, fine-tune
-open models on your data, and run a ready-made software factory that
-turns tickets into reviewed PRs.</strong> Write functions, not graphs:
-start with <code>@flow</code> and <code>@agent</code> in one script,
-prove them with evals, fine-tune an open model when prompts plateau, and
-run it locally, on servers or in a browser. Grow into a <strong>software
-factory</strong> — parallel lanes in git worktrees, loopbacks, human
-approval gates — and a multi-team fleet with shared boards, Jira/GitHub
-integration, and centralized governance. Every piece is <strong>fully
-customizable Python</strong>—and if you prefer visual design,
-<strong>Circuitry Studio</strong> edits and generates the same files
-two-way.</p>
+<p><strong>CircuitFlow is the AI stack for Python</strong> — build
+agents and workflows as Python functions, prove them with built-in
+evals, fine-tune open models on your data, and run a ready-made software
+factory that turns tickets into reviewed PRs.</p>
+<ul>
+<li><strong>Write functions, not graphs.</strong> Start with
+<code>@flow</code> and <code>@agent</code> in one script; prove them
+with evals; fine-tune when prompts plateau; run locally, on a server, or
+in a browser.</li>
+<li><strong>Grow into a software factory.</strong> Parallel lanes in git
+worktrees, loopbacks and human approval gates — then a multi-team fleet
+with shared boards, Jira/GitHub integration, and centralized
+governance.</li>
+<li><strong>Fully customizable Python.</strong> Or design visually in
+<strong>Circuitry Studio</strong> — the same files, synced both
+ways.</li>
+</ul>
+<p><strong>MLOps is built in, and nothing is locked in</strong> — evals,
+fine-tuning, serving, telemetry and governance ship in the library, and
+every default is a hook for the system you already run.</p>
 <p><strong>Connect to everything:</strong> hundreds of services — Google
 Sheets, Slack, GitHub, Stripe, Twilio — as one-line
 <code>api(...)</code> calls from an open catalogue that grows by PR. <a
@@ -365,25 +375,6 @@ team playbook: optional Circuitry Studio Step 0 → code baseline →
 offline eval gates → pre-deploy readiness → staged rollout → production
 monitoring, sampled online evaluation, incidents and feedback</li>
 </ul>
-<h3 id="software-factory">Software factory</h3>
-<ul>
-<li><a href="factory.html">Factory</a> — boards, stations, lanes, human
-gates, and framework lane bodies</li>
-<li><a href="board.html">Board</a> — ticket lifecycle
-(<code>queued → in progress → review → approved/shipped</code>) and
-Triage</li>
-<li><a href="journey.html">The ticket’s journey</a> — one ticket from
-tracker to shipped: the trail, peers, send-backs with comments, and the
-Fleet Manager</li>
-<li><a href="recipes.html">Recipes</a> — starting points to customize:
-triage factory, QA lab, release train, spec split</li>
-<li><a href="issues.html">Issues</a> — connecting Jira and GitHub issue
-tracking</li>
-<li><a href="fleet-design.html">Fleet design &amp; SDLC</a> — multi-team
-architecture, epics, release trains, and QA gates</li>
-<li><a href="fleet.html">Fleet Manager</a> — operator guide: keys,
-permissions, UI pages, and deployment</li>
-</ul>
 <h3 id="agents-and-workflows">Agents and workflows</h3>
 <ul>
 <li><a href="agents.html">Agents</a> — <code>@agent</code>, prompts,
@@ -410,11 +401,41 @@ workflow nodes (HTTP, files, pauses, OCR, images, docs)</li>
 compose boards, stations, worktrees, gates, budgets and allocation
 helpers without the factory preset</li>
 </ul>
+<h3 id="software-factory">Software factory</h3>
+<ul>
+<li><a href="factory.html">Factory</a> — boards, stations, lanes, human
+gates, and framework lane bodies</li>
+<li><a href="board.html">Board</a> — ticket lifecycle
+(<code>queued → in progress → review → approved/shipped</code>) and
+Triage</li>
+<li><a href="journey.html">The ticket’s journey</a> — one ticket from
+tracker to shipped: the trail, peers, send-backs with comments, and the
+Fleet Manager</li>
+<li><a href="recipes.html">Recipes</a> — starting points to customize:
+triage factory, QA lab, release train, spec split</li>
+<li><a href="issues.html">Issues</a> — connecting Jira and GitHub issue
+tracking</li>
+<li><a href="fleet-design.html">Fleet design &amp; SDLC</a> — multi-team
+architecture, epics, release trains, and QA gates</li>
+<li><a href="fleet.html">Fleet Manager</a> — operator guide: keys,
+permissions, UI pages, and deployment</li>
+</ul>
+<h3 id="mlops">MLOps</h3>
+<ul>
+<li><a href="improvement-loop.html">The improvement loop</a> — tutorial:
+run an eval, iterate, auto-compare with previous runs, prove improvement
+or regression, fine-tune when prompts plateau, promote/rollback, and let
+a coding agent drive it</li>
+<li><a href="mlops.html">MLOps coverage</a> — reference: what is tracked
+automatically (model versions, promotions, evals, costs, pricing), the
+local SQLite ledger and the hooks to bring your own store, price source
+or tracker</li>
+</ul>
 <h3 id="models-and-knowledge">Models and knowledge</h3>
 <ul>
 <li><a href="models.html">Models</a> — bindings, providers, env
-credentials, CLI agents, <a
-href="models.html#costs-and-limits">costs/limits</a>, and windows</li>
+credentials, CLI agents, <a href="models.html#costs-and-budgets">costs and
+budgets</a>, versioned tuned models, and windows</li>
 <li><a href="knowledge.html">Knowledge</a> — stores, <a
 href="knowledge.html#vector-engines-you-can-plug-in">vector engines</a>,
 and RAG gateways</li>

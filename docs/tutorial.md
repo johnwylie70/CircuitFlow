@@ -310,6 +310,9 @@ When you have a workflow you like, take it further:
 
 - **Test it on customer questions:** turn inputs you care about into a dataset
   and add repeatable evals in [Evaluating your agent](evaluating-agents.md).
+- **Iterate and prove improvement:** run the baseline, change one thing, rerun,
+  and let auto-baselines show fixed/regressed cases — then fine-tune when
+  prompts plateau — in [The improvement loop](improvement-loop.md).
 - **See what your agent is doing:** add local/console traces, metrics and an
   OTLP backend in [Monitoring your first agent](monitoring-agents.md).
 - **Check it is safe and ship it as a team:** plan offline gates, pre-deploy

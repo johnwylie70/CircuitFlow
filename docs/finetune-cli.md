@@ -8,13 +8,12 @@ or `python -m circuitflow_finetune <cmd>`, and each accepts `--help`.
 
 ```text
 usage: circuitflow-finetune [-h] [--version]
-                            {data,show,plan,run,status,eval,package,deploy,download,hub-check,chat,serve,export,search,targets,install,doctor}
-                            ...
+                            {data,show,plan,run,status,eval,package,promote,rollback,deploy,download,hub-check,chat,serve,export,search,targets,install,doctor} ...
 
 Fine-tune an open model on your data — records, bundle, scorecard, deploy.
 
 positional arguments:
-  {data,show,plan,run,status,eval,package,deploy,download,hub-check,chat,serve,export,search,targets,install,doctor}
+  {data,show,plan,run,status,eval,package,promote,rollback,deploy,download,hub-check,chat,serve,export,search,targets,install,doctor}
     data                build typed training records from a source
     show                print the data card for a records JSONL file
     plan                build the data bundle and print the plan
@@ -23,6 +22,9 @@ positional arguments:
     eval                score a served model on the bundle's held-out cases
     package             write deployment artifacts (model files/scripts) into
                         a folder
+    promote             point a model alias (prod, staging, ...) at a packaged
+                        version
+    rollback            move a model alias back to its previous version
     deploy              deploy a packaged model: Hugging Face Hub or a local
                         server
     download            download a reference model or a GGUF file from Hugging
@@ -67,7 +69,7 @@ positional arguments:
 options:
   -h, --help            show this help message and exit
   --kind {evals,files,conversations,corpus}
-  --out OUT, -o OUT
+  --out, -o OUT
   --holdout HOLDOUT
   --val VAL
   --seed SEED
@@ -210,6 +212,47 @@ options:
   --title TITLE
   --system-prompt SYSTEM_PROMPT
   --vendor-wllama       wasm chat: vendor the wllama runtime for offline use
+```
+
+## `promote`
+
+point a model alias (prod, staging, ...) at a packaged version
+
+```text
+usage: circuitflow-finetune promote [-h] [--to TO] [--version VERSION]
+                                    [--by BY] [--note NOTE] [--json]
+                                    bundle
+
+positional arguments:
+  bundle
+
+options:
+  -h, --help         show this help message and exit
+  --to, --alias TO   alias/stage (default: prod)
+  --version VERSION  version to promote (default: latest)
+  --by BY            who is promoting (audit)
+  --note NOTE        promotion note (audit)
+  --json
+```
+
+## `rollback`
+
+move a model alias back to its previous version
+
+```text
+usage: circuitflow-finetune rollback [-h] [--to TO] [--by BY] [--note NOTE]
+                                     [--json]
+                                     bundle
+
+positional arguments:
+  bundle
+
+options:
+  -h, --help        show this help message and exit
+  --to, --alias TO  alias/stage (default: prod)
+  --by BY
+  --note NOTE
+  --json
 ```
 
 ## `deploy`

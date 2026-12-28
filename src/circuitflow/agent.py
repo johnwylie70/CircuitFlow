@@ -287,6 +287,17 @@ def agent(
                     reply = provider.complete(messages, tools=schemas or None)
                     if on_token is not None and not reply.tool_calls and reply.text:
                         on_token(reply.text)
+                try:
+                    from .state import record_usage as _record_usage
+
+                    _record_usage(
+                        getattr(provider, "name", "") or "",
+                        getattr(reply, "usage", None),
+                        binding=model if isinstance(model, str) else None,
+                        config=config,
+                    )
+                except Exception:
+                    pass
                 if not reply.tool_calls:
                     result = _coerce(reply.text, annotation)
                     if out_guards:

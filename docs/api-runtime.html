@@ -55,14 +55,6 @@ aside.open ~ #tooclose{display:block}
 <a href="tutorial.html">Tutorial: getting started</a>
 <a href="examples.html">Examples</a>
 <a href="agent-lifecycle.html">Taking an agent to production</a>
-<h3>Software factory</h3>
-<a href="factory.html">Factory</a>
-<a href="board.html">The board</a>
-<a href="journey.html">The ticket's journey</a>
-<a href="recipes.html">Recipes</a>
-<a href="issues.html">Jira and GitHub issues</a>
-<a href="fleet-design.html">Fleet design & SDLC</a>
-<a href="fleet.html">Fleet Manager</a>
 <h3>Agents and workflows</h3>
 <a href="agents.html">Agents</a>
 <a href="harness.html">Harness</a>
@@ -74,6 +66,17 @@ aside.open ~ #tooclose{display:block}
 <a href="nodes.html">Node functions</a>
 <a href="services.html">Service connectors</a>
 <a href="custom-pipelines.html">Building your own pipeline</a>
+<h3>Software factory</h3>
+<a href="factory.html">Factory</a>
+<a href="board.html">The board</a>
+<a href="journey.html">The ticket's journey</a>
+<a href="recipes.html">Recipes</a>
+<a href="issues.html">Jira and GitHub issues</a>
+<a href="fleet-design.html">Fleet design & SDLC</a>
+<a href="fleet.html">Fleet Manager</a>
+<h3>MLOps</h3>
+<a href="improvement-loop.html">The improvement loop</a>
+<a href="mlops.html">MLOps coverage</a>
 <h3>Models and knowledge</h3>
 <a href="models.html">Models</a>
 <a href="knowledge.html">Knowledge</a>
@@ -8056,7 +8059,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb314-1"><a 
 claim → viewer (least privilege).</p>
 <h3 id="verify_token">verify_token</h3>
 <div class="sourceCode" id="cb315"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb315-1"><a href="#cb315-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> verify_token(token: <span class="bu">str</span>, <span class="op">*</span>, issuer: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, audience: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, jwks: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, jwks_url: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, fetch: Callable[[<span class="bu">str</span>], Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="op">&lt;</span>function fetch_jwks at <span class="bn">0x10938c670</span><span class="op">&gt;</span>, now: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+class="sourceCode python"><code class="sourceCode python"><span id="cb315-1"><a href="#cb315-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> verify_token(token: <span class="bu">str</span>, <span class="op">*</span>, issuer: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, audience: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, jwks: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, jwks_url: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, fetch: Callable[[<span class="bu">str</span>], Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="op">&lt;</span>function fetch_jwks at <span class="bn">0x107089300</span><span class="op">&gt;</span>, now: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -8106,7 +8109,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb315-1"><a 
 <tr>
 <td><code>fetch</code></td>
 <td>Callable[[str], Dict[str, Any]]</td>
-<td>&lt;function fetch_jwks at 0x10938c670&gt;</td>
+<td>&lt;function fetch_jwks at 0x107089300&gt;</td>
 <td>keyword only</td>
 </tr>
 <tr>

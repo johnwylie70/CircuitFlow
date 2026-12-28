@@ -69,6 +69,10 @@ The repo has `docs/`, `recipes/` and `examples/` to copy from.
 - `@proc` / `@tool` — expose a flow or function as an agent-callable tool.
 - `FleetManager` — coordinate several factories (routing, peer review,
   release approvals, shared boards).
+- `fine_tune(...)` — optional `[finetune]` extra: evals/traces/corpus →
+  records → train → held-out scorecard → package → `job.promote("prod")`;
+  packaged models register versions in the local state ledger and work as
+  bindings `@agent(model="name@prod")` / `name@2`.
 
 ## Deterministic stations (zero tokens)
 
@@ -113,6 +117,35 @@ every later station runs in that tree in both shortform and longform.
 5. Never put credentials in code/chat: use the project's env/secret store and
    CircuitFlow auth hooks.
 
+## Evals, fine-tuning and proving improvement (MLOps)
+
+The full tutorial is `/docs/circuitflow/improvement-loop`; coverage and hooks
+are in `/docs/circuitflow/mlops`.
+
+- **Eval auto-recording** — `evaluate(...)` / `evaluate_async(...)` /
+  `circuitflow eval FILE --dataset ...` record each run automatically in
+  `.circuitflow/state.db` (zero setup; `CIRCUITFLOW_STATE_DB` to move it,
+  `CIRCUITFLOW_STATE=off` to disable). The report gains `metadata["eval_id"]`;
+  a repeat run of the same suite name gets `baseline_id` / `baseline_delta`.
+  CLI prints a receipt on stderr (`✓ 2/3 passed · -33.3 pts vs eval_… · 1 regressed`)
+  and stdout JSON includes `auto_baseline.diff` (fixed/regressed cases).
+- **Auto cost/pricing** — agent usage is metered and priced from the local
+  ledger seed, `CONFIG["pricing"]` overrides, or
+  `state.register_price_source(fn)`; missing price = unknown (`None`), never 0.
+- **Versions/promotion** — `job.package(...)` registers an immutable version;
+  `job.promote("prod")` / `job.rollback("prod")`; bind with
+  `@agent(model="name@prod")` (alias) or `name@2` (pinned). CLI:
+  `circuitflow models list|show|promote|rollback|history`,
+  `circuitflow finetune promote|rollback BUNDLE --to prod`.
+- **Inspect/export/extend** — `circuitflow state show|export`,
+  `circuitflow pricing list|show|set`; swap the store via
+  `state.configure_state(store=my_store)` (StateStore protocol), observe
+  lifecycle events with `state.register_hook(...)`. The DB is an index over
+  portable bundle files; `state export` backs up its history.
+- **Agent-driven loop** — run eval, change one thing, rerun the SAME suite
+  name, read `auto_baseline`/`baseline_delta`, revert on `regressed`, promote
+  only when proof is clean; pin CI with `--baseline file --fail-on-regression`.
+
 ## Capability map — what else the library does
 
 Each topic has a docs page under `/docs/circuitflow/<page>`:
@@ -137,9 +170,17 @@ Each topic has a docs page under `/docs/circuitflow/<page>`:
 - **serving** — `serve()` APIs, streaming, auth hooks, rate limits, webhook
   routes, bundling (`serving`).
 - **evals** — evalkit, judges, datasets, CI gates, safety probes, grading
-  production runs (`evals`, `judges`, `evaluating-agents`).
+  production runs, auto-recorded runs/auto-baseline (`evals`, `judges`,
+  `evaluating-agents`, `improvement-loop`).
+- **fine-tuning** — `fine_tune` records → train → held-out scorecard →
+  package/promote, portable models, GGUF/WASM, remote runners (`fine-tuning`,
+  `training-data`, `portable-models`, `finetune-cli`, `finetune-api`).
+- **mlops** — local SQLite ledger, model versions/promotions/rollback, eval
+  history/baselines, pricing/cost, hooks and custom stores (`mlops`,
+  `improvement-loop`, `models`, `cli`).
 - **deploy** — Circuitry cloud vs your cloud (AWS, GCP, Azure, K8s), CI
   (`deploy`).
-- **cli** — every `circuitflow` subcommand (`cli`).
+- **cli** — every `circuitflow` subcommand including `models`, `pricing`,
+  `state`, `finetune`, `queue`, `fleet` (`cli`).
 - **dialects** — LangGraph, ADK, MAF, OpenAI Agents, CrewAI, LlamaIndex,
   Strands bridges and bundle targets (`dialects`).

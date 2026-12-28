@@ -1,5 +1,45 @@
 # Changelog
 
+## 1.6.0 — the MLOps ledger: eval history, auto-baselines, model versions and pricing
+
+- **Zero-setup MLOps ledger (`circuitflow.state`)** — a stdlib-only SQLite
+  ledger at `.circuitflow/state.db` (`CIRCUITFLOW_STATE_DB` overrides;
+  `CIRCUITFLOW_STATE=off` disables). It is an index over the portable bundle
+  files, not the artifact store; write failures warn and never break a flow.
+  Extensible with the `StateStore` protocol (`state.configure_state(store=...)`),
+  `state.register_price_source(fn)` and `state.register_hook(event, fn)`.
+- **Automatic eval tracking and baselines** — every `evaluate(...)`,
+  `evaluate_async(...)` and `circuitflow eval` run records an `eval_id`,
+  pass rate, usage, cost, model ref and duration. Rerunning the same suite
+  name auto-compares with the previous run: CLI JSON gains
+  `auto_baseline.id`, `.delta` and `.diff` (`fixed` / `regressed` / `added` /
+  `removed`), the receipt shows the delta and fixed/regressed count, and
+  `report.metadata` carries `baseline_id` / `baseline_delta` (plus
+  `report.baseline_diff`). Explicit `--baseline` still works for pinned CI gates.
+- **Pricing and automatic eval cost** — a bundled model-price seed is stored
+  in the ledger and overridden by `CONFIG["pricing"]`, `circuitflow pricing
+  set`, or a registered price source. Agent usage is metered and priced
+  automatically during evals; missing prices stay unknown (`None`) with a
+  one-time warning rather than silently counting as zero.
+- **Model versions, promotion and rollback** — `job.package(...)` registers
+  an immutable version (content hash, manifest, binding entry, scorecard,
+  lineage); `job.promote("prod")` / `job.rollback("prod")` (and
+  `circuitflow finetune promote|rollback`) manage aliases with audit history.
+  Versioned bindings resolve as normal models: `@agent(model="name@prod")`
+  or pinned `name@2`.
+- **CLI** — new `circuitflow models list|show|promote|rollback|history`,
+  `circuitflow pricing list|show|set` and `circuitflow state show|export`
+  (human receipts by default, `--json` for automation); `circuitflow eval`
+  prints its receipt to stderr while stdout stays machine JSON.
+- **Fine-tuning package `circuitflow-finetune 0.1.1`** — packaging registers
+  versions, `job.promote` / `job.rollback` methods and CLI commands,
+  state-disabled fallback so portable bundles still work.
+- **Docs and agent skills** — new MLOps coverage page and improvement-loop
+  tutorial (intent/outcome, iterate → auto-compare → fine-tune → promote /
+  rollback → coding-agent-driven), refreshed CLI/Models/Fine-tuning/Evals/
+  Observability/Portable/Safety/Harness pages with Extend-and-integrate hooks,
+  updated CircuitFlow authoring skill and Circuitry Studio's CircuitFlow skill.
+
 ## 1.5.0 — webhook seams, the production eval loop, cross-session memory and fine-tuning
 
 - **Fine-tuning stack** — `circuitflow-finetune` (`pip install "circuitflow[finetune]"`): Hugging Face model download/search, typed training records and builders (evals, conversations, corpus, files), loss-masked chat-template rendering, local/SSH/GPU training, held-out scorecards with judges, measured GGUF/MLX quant variants, model packaging for transformers/vLLM/llama.cpp/Ollama/browser WASM, `deploy("huggingface")` / `deploy("local")`, and a reference browser chat. See the guide: https://www.circuitry.dev/circuitflow/hf-to-browser

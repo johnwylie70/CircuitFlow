@@ -1606,9 +1606,11 @@ def evaluate(
                      "tags": tags, "metadata": meta}
         t0 = time.perf_counter()
         attempts = 0
+        meter = None
         while True:
             try:
-                result.actual = _call_with_timeout(fn, (case_input,), timeout)
+                with _state_measure() as meter:
+                    result.actual = _call_with_timeout(fn, (case_input,), timeout)
                 result.error = None
                 break
             except Exception as exc:
@@ -1634,16 +1636,21 @@ def evaluate(
                 result.usage = _usage_dict(usage_fn(result.actual))
             except Exception:
                 result.usage = None
+        elif result.error is None and meter is not None and meter.usage is not None:
+            result.usage = meter.usage
         if result.error is None and cost_fn is not None:
             try:
                 value = cost_fn(result.actual)
                 result.cost = float(value) if value is not None else None
             except Exception:
                 result.cost = None
+        elif result.error is None and meter is not None and meter.total_cost is not None:
+            result.cost = meter.total_cost
         result.latency_ms = (time.perf_counter() - t0) * 1000.0
         report.results.append(result)
     report.duration_ms = (time.perf_counter() - started) * 1000.0
     _record_eval_metrics(report)
+    _record_eval_state(report, fn)
     return report
 
 
@@ -1656,6 +1663,35 @@ def _record_eval_metrics(report: Report) -> None:
         counter("circuitflow.eval.passed", report.passed)
         histogram("circuitflow.eval.pass_rate", report.pass_rate)
         histogram("circuitflow.eval.duration_ms", report.duration_ms, unit="ms")
+    except Exception:
+        pass
+
+
+def _state_measure():
+    try:
+        from .state import measure
+
+        return measure()
+    except Exception:
+        import contextlib
+
+        class _EmptyMeter:
+            usage = None
+            total_cost = None
+
+        @contextlib.contextmanager
+        def _empty():
+            yield _EmptyMeter()
+
+        return _empty()
+
+
+def _record_eval_state(report: Report, fn: Callable[[Any], Any]) -> None:
+    """Auto-record the eval in the local state ledger (never breaks the eval)."""
+    try:
+        from .state import record_eval_report
+
+        record_eval_report(report, fn)
     except Exception:
         pass
 
@@ -1695,11 +1731,13 @@ async def evaluate_async(
         case_info = {"name": name, "input": case_input, "expected": expected,
                      "tags": tags, "metadata": meta}
         t0 = time.perf_counter()
+        meter = None
         async with semaphore:
             attempts = 0
             while True:
                 try:
-                    result.actual = await _await_maybe(fn(case_input))
+                    with _state_measure() as meter:
+                        result.actual = await _await_maybe(fn(case_input))
                     result.error = None
                     break
                 except Exception as exc:
@@ -1725,12 +1763,16 @@ async def evaluate_async(
                     result.usage = _usage_dict(usage_fn(result.actual))
                 except Exception:
                     result.usage = None
+            elif result.error is None and meter is not None and meter.usage is not None:
+                result.usage = meter.usage
             if result.error is None and cost_fn is not None:
                 try:
                     value = cost_fn(result.actual)
                     result.cost = float(value) if value is not None else None
                 except Exception:
                     result.cost = None
+            elif result.error is None and meter is not None and meter.total_cost is not None:
+                result.cost = meter.total_cost
         result.latency_ms = (time.perf_counter() - t0) * 1000.0
         return result
 
@@ -1738,6 +1780,8 @@ async def evaluate_async(
     results = await asyncio.gather(*(run_one(i, case) for i, case in enumerate(materialised)))
     report = Report(results=list(results), metadata=dict(metadata or {}))
     report.duration_ms = (time.perf_counter() - started) * 1000.0
+    _record_eval_metrics(report)
+    _record_eval_state(report, fn)
     return report
 
 
@@ -1885,13 +1929,22 @@ def evaluate_repeated(
     for index, case in enumerate(materialised):
         name, case_input, expected = _normalise_case(case, index)
         per_case.append(RepeatResult(name=name, input=case_input, expected=expected))
-    for _ in range(repeats):
-        for index, case in enumerate(materialised):
-            outcome = evaluate(
-                fn, [case], judge=judge, threshold=threshold,
-                retries=retries, timeout=timeout,
-            )
-            per_case[index].runs.append(outcome.results[0])
+    try:
+        from .state import suppress_eval_tracking
+    except Exception:
+        import contextlib
+
+        @contextlib.contextmanager
+        def suppress_eval_tracking():
+            yield
+    with suppress_eval_tracking():
+        for _ in range(repeats):
+            for index, case in enumerate(materialised):
+                outcome = evaluate(
+                    fn, [case], judge=judge, threshold=threshold,
+                    retries=retries, timeout=timeout,
+                )
+                per_case[index].runs.append(outcome.results[0])
     return ReliabilityReport(results=per_case, repeats=repeats)
 
 

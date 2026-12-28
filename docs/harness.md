@@ -144,11 +144,13 @@ time limits still apply. Which of the CLI's models to run, and at what
 effort, is the binding's `model`/`effort` — `models.probe()` lists the
 exact names each CLI accepts (see [Models](models.md)).
 
-## Limits
+## Tuning and extension
 
 `max_steps` (default 20) bounds the tool loop; `max_nudges` (default 2) bounds
 prose replies; `context_share` (default 0.55) is how much of the window the
-conversation may use.
+conversation may use — tune them decorator-by-decorator. Tools, prompts
+(`prompt_file=`), skills, model bindings and sandbox/backend objects are all
+plain Python inputs, so swap or add your own without changing the harness.
 
 ## Sandboxing
 

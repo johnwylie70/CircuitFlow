@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "circuitflow"
-version = "1.5.0"
+version = "1.6.0"
 description = "The AI stack for Python: agents, workflows, evals, fine-tuned models, and a ready-made software factory."
 readme = "README.md"
 requires-python = ">=3.9"
@@ -84,7 +84,8 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 circuitflow = ["py.typed", "assets/logo-white.png", "assets/jira.png",
-               "assets/fleet/app.css", "assets/fleet/app.js"]
+               "assets/fleet/app.css", "assets/fleet/app.js",
+               "assets/model_prices.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -55,14 +55,6 @@ aside.open ~ #tooclose{display:block}
 <a href="tutorial.html">Tutorial: getting started</a>
 <a href="examples.html">Examples</a>
 <a href="agent-lifecycle.html">Taking an agent to production</a>
-<h3>Software factory</h3>
-<a href="factory.html">Factory</a>
-<a href="board.html">The board</a>
-<a href="journey.html">The ticket's journey</a>
-<a href="recipes.html">Recipes</a>
-<a href="issues.html">Jira and GitHub issues</a>
-<a href="fleet-design.html">Fleet design & SDLC</a>
-<a href="fleet.html">Fleet Manager</a>
 <h3>Agents and workflows</h3>
 <a href="agents.html">Agents</a>
 <a href="harness.html">Harness</a>
@@ -74,6 +66,17 @@ aside.open ~ #tooclose{display:block}
 <a href="nodes.html">Node functions</a>
 <a href="services.html">Service connectors</a>
 <a href="custom-pipelines.html">Building your own pipeline</a>
+<h3>Software factory</h3>
+<a href="factory.html">Factory</a>
+<a href="board.html">The board</a>
+<a href="journey.html">The ticket's journey</a>
+<a href="recipes.html">Recipes</a>
+<a href="issues.html">Jira and GitHub issues</a>
+<a href="fleet-design.html">Fleet design & SDLC</a>
+<a href="fleet.html">Fleet Manager</a>
+<h3>MLOps</h3>
+<a href="improvement-loop.html">The improvement loop</a>
+<a href="mlops.html">MLOps coverage</a>
 <h3>Models and knowledge</h3>
 <a href="models.html">Models</a>
 <a href="knowledge.html">Knowledge</a>
@@ -122,8 +125,9 @@ aside.open ~ #tooclose{display:block}
 <div id="tocbar"><button id="tocbtn" aria-label="Table of contents" onclick="document.querySelector('aside').classList.toggle('open')">&#9776;</button></div>
 <main>
 <h1 id="api-reference-models">API Reference — Models</h1>
-<p>Model bindings/clients, knowledge stores, node functions, media and
-output helpers. Part of the <a href="api.html">API Reference</a>.</p>
+<p>Model bindings/clients, state ledger/pricing, knowledge stores, node
+functions, media and output helpers. Part of the <a href="api.html">API
+Reference</a>.</p>
 <h2 id="circuitflow.database">circuitflow.database</h2>
 <p>The database node, for engines beyond sqlite.</p>
 <p>The writer emits inline stdlib <code>sqlite3</code> for sqlite
@@ -2924,6 +2928,2084 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb88-1"><a h
 <p>Generate a report document from <code>data</code>; return the canvas
 shape.</p>
 <hr />
+<h2 id="circuitflow.state">circuitflow.state</h2>
+<p>The local MLOps ledger: model versions, promotions, eval history and
+pricing.</p>
+<p>The default is zero setup: standard-library SQLite in
+<code>.circuitflow/state.db</code> (override with
+<code>CIRCUITFLOW_STATE_DB</code>; disable with
+<code>CIRCUITFLOW_STATE=off</code>). The database is a disposable index
+over the portable files in the repo and
+<code>.circuitflow/finetune/</code> bundles — delete it and rebuild from
+those artifacts.</p>
+<p>Every default sits behind a small seam:</p>
+<ul>
+<li><code>StateStore</code> protocol: implement or pass
+<code>configure_state(store=my_store)</code> to use Postgres, an HTTP
+registry or your own platform.</li>
+<li><code>register_price_source(fn)</code>: dynamic pricing from your
+billing system.</li>
+<li><code>register_hook(event, fn)</code>: observe <code>eval</code>,
+<code>model.registered</code>, <code>model.promoted</code> and
+<code>model.rolled_back</code> (for MLflow/W&amp;B/CI sync).</li>
+</ul>
+<p>Nothing in here may break a flow: recording failures warn and
+continue.</p>
+<h3 id="memorystatestore">MemoryStateStore</h3>
+<p><strong>class</strong></p>
+<div class="sourceCode" id="cb89"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb89-1"><a href="#cb89-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> MemoryStateStore(<span class="op">*</span>, seed_prices: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>seed_prices</code></td>
+<td>bool</td>
+<td>True</td>
+<td>keyword only</td>
+</tr>
+</tbody>
+</table>
+<p>In-process store for tests and embedding (no file, no setup).</p>
+<h4 id="close-method">close (method)</h4>
+<div class="sourceCode" id="cb90"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb90-1"><a href="#cb90-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> close() <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<h4 id="register_model-method">register_model (method)</h4>
+<div class="sourceCode" id="cb91"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb91-1"><a href="#cb91-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> register_model(name: <span class="bu">str</span>, <span class="op">*</span>, content_hash: <span class="bu">str</span>, bundle_path: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, manifest_path: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, entry: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, scorecard: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, lineage: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, metadata: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>content_hash</code></td>
+<td>str</td>
+<td></td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>bundle_path</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>manifest_path</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>entry</code></td>
+<td>Optional[Mapping[str, Any]]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>scorecard</code></td>
+<td>Optional[Mapping[str, Any]]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>lineage</code></td>
+<td>Optional[Mapping[str, Any]]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>metadata</code></td>
+<td>Optional[Mapping[str, Any]]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+</tbody>
+</table>
+<h4 id="get_model-method">get_model (method)</h4>
+<div class="sourceCode" id="cb92"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb92-1"><a href="#cb92-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> get_model(name: <span class="bu">str</span>, version: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>, alias: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>version</code></td>
+<td>Optional[int]</td>
+<td>None</td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>alias</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="list_versions-method">list_versions (method)</h4>
+<div class="sourceCode" id="cb93"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb93-1"><a href="#cb93-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> list_versions(name: <span class="bu">str</span>) <span class="op">-&gt;</span> List[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="list_models-method">list_models (method)</h4>
+<div class="sourceCode" id="cb94"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb94-1"><a href="#cb94-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> list_models(name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> List[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="promote-method">promote (method)</h4>
+<div class="sourceCode" id="cb95"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb95-1"><a href="#cb95-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> promote(name: <span class="bu">str</span>, version: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, alias: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;prod&#39;</span>, by: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, note: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>version</code></td>
+<td>Optional[int]</td>
+<td>None</td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>alias</code></td>
+<td>str</td>
+<td>‘prod’</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>by</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>note</code></td>
+<td>str</td>
+<td>’’</td>
+<td>keyword only</td>
+</tr>
+</tbody>
+</table>
+<h4 id="rollback-method">rollback (method)</h4>
+<div class="sourceCode" id="cb96"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb96-1"><a href="#cb96-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> rollback(name: <span class="bu">str</span>, <span class="op">*</span>, alias: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;prod&#39;</span>, by: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, note: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>alias</code></td>
+<td>str</td>
+<td>‘prod’</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>by</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>note</code></td>
+<td>str</td>
+<td>’’</td>
+<td>keyword only</td>
+</tr>
+</tbody>
+</table>
+<h4 id="history-method">history (method)</h4>
+<div class="sourceCode" id="cb97"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb97-1"><a href="#cb97-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> history(name: <span class="bu">str</span>, alias: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> List[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>alias</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="record_eval-method">record_eval (method)</h4>
+<div class="sourceCode" id="cb98"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb98-1"><a href="#cb98-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> record_eval(entry: Mapping[<span class="bu">str</span>, Any]) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>entry</code></td>
+<td>Mapping[str, Any]</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="previous_eval-method">previous_eval (method)</h4>
+<div class="sourceCode" id="cb99"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb99-1"><a href="#cb99-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> previous_eval(name: <span class="bu">str</span>, <span class="op">*</span>, exclude_id: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>exclude_id</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+</tbody>
+</table>
+<h4 id="eval_report_json-method">eval_report_json (method)</h4>
+<div class="sourceCode" id="cb100"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb100-1"><a href="#cb100-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> eval_report_json(eval_id: <span class="bu">str</span>) <span class="op">-&gt;</span> Optional[<span class="bu">str</span>]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>eval_id</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="list_evals-method">list_evals (method)</h4>
+<div class="sourceCode" id="cb101"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb101-1"><a href="#cb101-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> list_evals(limit: <span class="bu">int</span> <span class="op">=</span> <span class="dv">20</span>, name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> List[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>limit</code></td>
+<td>int</td>
+<td>20</td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>name</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="get_eval-method">get_eval (method)</h4>
+<div class="sourceCode" id="cb102"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb102-1"><a href="#cb102-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> get_eval(eval_id: <span class="bu">str</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>eval_id</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="set_price-method">set_price (method)</h4>
+<div class="sourceCode" id="cb103"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb103-1"><a href="#cb103-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> set_price(model: <span class="bu">str</span>, <span class="bu">input</span>: <span class="bu">float</span>, output: <span class="bu">float</span>, <span class="op">*</span>, cache_read: <span class="bu">float</span> <span class="op">=</span> <span class="fl">0.0</span>, cache_write: <span class="bu">float</span> <span class="op">=</span> <span class="fl">0.0</span>, currency: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;USD&#39;</span>, unit: <span class="bu">int</span> <span class="op">=</span> <span class="dv">1000000</span>, source: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;user&#39;</span>, effective_date: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>model</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>input</code></td>
+<td>float</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>output</code></td>
+<td>float</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>cache_read</code></td>
+<td>float</td>
+<td>0.0</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>cache_write</code></td>
+<td>float</td>
+<td>0.0</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>currency</code></td>
+<td>str</td>
+<td>‘USD’</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>unit</code></td>
+<td>int</td>
+<td>1000000</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>source</code></td>
+<td>str</td>
+<td>‘user’</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>effective_date</code></td>
+<td>str</td>
+<td>’’</td>
+<td>keyword only</td>
+</tr>
+</tbody>
+</table>
+<h4 id="get_price-method">get_price (method)</h4>
+<div class="sourceCode" id="cb104"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb104-1"><a href="#cb104-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> get_price(model: <span class="bu">str</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>model</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="list_prices-method">list_prices (method)</h4>
+<div class="sourceCode" id="cb105"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb105-1"><a href="#cb105-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> list_prices() <span class="op">-&gt;</span> List[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<h3 id="sqlitestatestore">SqliteStateStore</h3>
+<p><strong>class</strong></p>
+<div class="sourceCode" id="cb106"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb106-1"><a href="#cb106-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> SqliteStateStore(path: Any <span class="op">=</span> <span class="st">&#39;.circuitflow/state.db&#39;</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>path</code></td>
+<td>Any</td>
+<td>‘.circuitflow/state.db’</td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<p>SQLite ledger — the zero-setup default
+(<code>.circuitflow/state.db</code>).</p>
+<h4 id="close-method-1">close (method)</h4>
+<div class="sourceCode" id="cb107"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb107-1"><a href="#cb107-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> close() <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<h4 id="register_model-method-1">register_model (method)</h4>
+<div class="sourceCode" id="cb108"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb108-1"><a href="#cb108-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> register_model(name: <span class="bu">str</span>, <span class="op">*</span>, content_hash: <span class="bu">str</span>, bundle_path: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, manifest_path: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, entry: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, scorecard: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, lineage: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, metadata: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>content_hash</code></td>
+<td>str</td>
+<td></td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>bundle_path</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>manifest_path</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>entry</code></td>
+<td>Optional[Mapping[str, Any]]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>scorecard</code></td>
+<td>Optional[Mapping[str, Any]]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>lineage</code></td>
+<td>Optional[Mapping[str, Any]]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>metadata</code></td>
+<td>Optional[Mapping[str, Any]]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+</tbody>
+</table>
+<h4 id="get_model-method-1">get_model (method)</h4>
+<div class="sourceCode" id="cb109"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb109-1"><a href="#cb109-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> get_model(name: <span class="bu">str</span>, version: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>, alias: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>version</code></td>
+<td>Optional[int]</td>
+<td>None</td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>alias</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="list_versions-method-1">list_versions (method)</h4>
+<div class="sourceCode" id="cb110"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb110-1"><a href="#cb110-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> list_versions(name: <span class="bu">str</span>) <span class="op">-&gt;</span> List[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="list_models-method-1">list_models (method)</h4>
+<div class="sourceCode" id="cb111"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb111-1"><a href="#cb111-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> list_models(name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> List[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="promote-method-1">promote (method)</h4>
+<div class="sourceCode" id="cb112"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb112-1"><a href="#cb112-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> promote(name: <span class="bu">str</span>, version: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, alias: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;prod&#39;</span>, by: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, note: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>version</code></td>
+<td>Optional[int]</td>
+<td>None</td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>alias</code></td>
+<td>str</td>
+<td>‘prod’</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>by</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>note</code></td>
+<td>str</td>
+<td>’’</td>
+<td>keyword only</td>
+</tr>
+</tbody>
+</table>
+<h4 id="rollback-method-1">rollback (method)</h4>
+<div class="sourceCode" id="cb113"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb113-1"><a href="#cb113-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> rollback(name: <span class="bu">str</span>, <span class="op">*</span>, alias: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;prod&#39;</span>, by: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, note: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>alias</code></td>
+<td>str</td>
+<td>‘prod’</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>by</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>note</code></td>
+<td>str</td>
+<td>’’</td>
+<td>keyword only</td>
+</tr>
+</tbody>
+</table>
+<h4 id="history-method-1">history (method)</h4>
+<div class="sourceCode" id="cb114"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb114-1"><a href="#cb114-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> history(name: <span class="bu">str</span>, alias: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> List[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>alias</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="record_eval-method-1">record_eval (method)</h4>
+<div class="sourceCode" id="cb115"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb115-1"><a href="#cb115-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> record_eval(entry: Mapping[<span class="bu">str</span>, Any]) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>entry</code></td>
+<td>Mapping[str, Any]</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="previous_eval-method-1">previous_eval (method)</h4>
+<div class="sourceCode" id="cb116"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb116-1"><a href="#cb116-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> previous_eval(name: <span class="bu">str</span>, <span class="op">*</span>, exclude_id: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>exclude_id</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+</tbody>
+</table>
+<h4 id="eval_report_json-method-1">eval_report_json (method)</h4>
+<div class="sourceCode" id="cb117"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb117-1"><a href="#cb117-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> eval_report_json(eval_id: <span class="bu">str</span>) <span class="op">-&gt;</span> Optional[<span class="bu">str</span>]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>eval_id</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="list_evals-method-1">list_evals (method)</h4>
+<div class="sourceCode" id="cb118"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb118-1"><a href="#cb118-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> list_evals(limit: <span class="bu">int</span> <span class="op">=</span> <span class="dv">20</span>, name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> List[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>limit</code></td>
+<td>int</td>
+<td>20</td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>name</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="get_eval-method-1">get_eval (method)</h4>
+<div class="sourceCode" id="cb119"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb119-1"><a href="#cb119-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> get_eval(eval_id: <span class="bu">str</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>eval_id</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="set_price-method-1">set_price (method)</h4>
+<div class="sourceCode" id="cb120"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb120-1"><a href="#cb120-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> set_price(model: <span class="bu">str</span>, <span class="bu">input</span>: <span class="bu">float</span>, output: <span class="bu">float</span>, <span class="op">*</span>, cache_read: <span class="bu">float</span> <span class="op">=</span> <span class="fl">0.0</span>, cache_write: <span class="bu">float</span> <span class="op">=</span> <span class="fl">0.0</span>, currency: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;USD&#39;</span>, unit: <span class="bu">int</span> <span class="op">=</span> <span class="dv">1000000</span>, source: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;user&#39;</span>, effective_date: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>model</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>input</code></td>
+<td>float</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>output</code></td>
+<td>float</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>cache_read</code></td>
+<td>float</td>
+<td>0.0</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>cache_write</code></td>
+<td>float</td>
+<td>0.0</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>currency</code></td>
+<td>str</td>
+<td>‘USD’</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>unit</code></td>
+<td>int</td>
+<td>1000000</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>source</code></td>
+<td>str</td>
+<td>‘user’</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>effective_date</code></td>
+<td>str</td>
+<td>’’</td>
+<td>keyword only</td>
+</tr>
+</tbody>
+</table>
+<h4 id="get_price-method-1">get_price (method)</h4>
+<div class="sourceCode" id="cb121"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb121-1"><a href="#cb121-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> get_price(model: <span class="bu">str</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>model</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="list_prices-method-1">list_prices (method)</h4>
+<div class="sourceCode" id="cb122"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb122-1"><a href="#cb122-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> list_prices() <span class="op">-&gt;</span> List[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<h3 id="stateerror">StateError</h3>
+<p><strong>class</strong> — base: RuntimeError</p>
+<div class="sourceCode" id="cb123"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb123-1"><a href="#cb123-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> StateError</span></code></pre></div>
+<p>A model/state operation could not be completed.</p>
+<h3 id="statestore">StateStore</h3>
+<p><strong>protocol</strong> — base: Protocol</p>
+<div class="sourceCode" id="cb124"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb124-1"><a href="#cb124-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> StateStore(<span class="op">*</span>args, <span class="op">**</span>kwargs)</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>args</code></td>
+<td></td>
+<td></td>
+<td>var positional</td>
+</tr>
+<tr>
+<td><code>kwargs</code></td>
+<td></td>
+<td></td>
+<td>var keyword</td>
+</tr>
+</tbody>
+</table>
+<p>The persistence seam; SQLite is the zero-setup default.</p>
+<h4 id="register_model-method-2">register_model (method)</h4>
+<div class="sourceCode" id="cb125"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb125-1"><a href="#cb125-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> register_model(name: <span class="bu">str</span>, <span class="op">*</span>, content_hash: <span class="bu">str</span>, bundle_path: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, manifest_path: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, entry: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, scorecard: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, lineage: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, metadata: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>content_hash</code></td>
+<td>str</td>
+<td></td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>bundle_path</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>manifest_path</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>entry</code></td>
+<td>Optional[Mapping[str, Any]]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>scorecard</code></td>
+<td>Optional[Mapping[str, Any]]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>lineage</code></td>
+<td>Optional[Mapping[str, Any]]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>metadata</code></td>
+<td>Optional[Mapping[str, Any]]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+</tbody>
+</table>
+<h4 id="get_model-method-2">get_model (method)</h4>
+<div class="sourceCode" id="cb126"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb126-1"><a href="#cb126-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> get_model(name: <span class="bu">str</span>, version: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>, alias: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>version</code></td>
+<td>Optional[int]</td>
+<td>None</td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>alias</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="list_models-method-2">list_models (method)</h4>
+<div class="sourceCode" id="cb127"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb127-1"><a href="#cb127-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> list_models(name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> List[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="list_versions-method-2">list_versions (method)</h4>
+<div class="sourceCode" id="cb128"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb128-1"><a href="#cb128-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> list_versions(name: <span class="bu">str</span>) <span class="op">-&gt;</span> List[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="promote-method-2">promote (method)</h4>
+<div class="sourceCode" id="cb129"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb129-1"><a href="#cb129-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> promote(name: <span class="bu">str</span>, version: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, alias: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;prod&#39;</span>, by: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, note: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>version</code></td>
+<td>Optional[int]</td>
+<td>None</td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>alias</code></td>
+<td>str</td>
+<td>‘prod’</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>by</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>note</code></td>
+<td>str</td>
+<td>’’</td>
+<td>keyword only</td>
+</tr>
+</tbody>
+</table>
+<h4 id="rollback-method-2">rollback (method)</h4>
+<div class="sourceCode" id="cb130"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb130-1"><a href="#cb130-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> rollback(name: <span class="bu">str</span>, <span class="op">*</span>, alias: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;prod&#39;</span>, by: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, note: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>alias</code></td>
+<td>str</td>
+<td>‘prod’</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>by</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>note</code></td>
+<td>str</td>
+<td>’’</td>
+<td>keyword only</td>
+</tr>
+</tbody>
+</table>
+<h4 id="history-method-2">history (method)</h4>
+<div class="sourceCode" id="cb131"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb131-1"><a href="#cb131-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> history(name: <span class="bu">str</span>, alias: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> List[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>alias</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="record_eval-method-2">record_eval (method)</h4>
+<div class="sourceCode" id="cb132"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb132-1"><a href="#cb132-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> record_eval(entry: Mapping[<span class="bu">str</span>, Any]) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>entry</code></td>
+<td>Mapping[str, Any]</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="list_evals-method-2">list_evals (method)</h4>
+<div class="sourceCode" id="cb133"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb133-1"><a href="#cb133-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> list_evals(limit: <span class="bu">int</span> <span class="op">=</span> <span class="dv">20</span>, name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> List[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>limit</code></td>
+<td>int</td>
+<td>20</td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>name</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="get_eval-method-2">get_eval (method)</h4>
+<div class="sourceCode" id="cb134"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb134-1"><a href="#cb134-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> get_eval(eval_id: <span class="bu">str</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>eval_id</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="previous_eval-method-2">previous_eval (method)</h4>
+<div class="sourceCode" id="cb135"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb135-1"><a href="#cb135-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> previous_eval(name: <span class="bu">str</span>, <span class="op">*</span>, exclude_id: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>exclude_id</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+</tbody>
+</table>
+<h4 id="eval_report_json-method-2">eval_report_json (method)</h4>
+<div class="sourceCode" id="cb136"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb136-1"><a href="#cb136-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> eval_report_json(eval_id: <span class="bu">str</span>) <span class="op">-&gt;</span> Optional[<span class="bu">str</span>]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>eval_id</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="set_price-method-2">set_price (method)</h4>
+<div class="sourceCode" id="cb137"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb137-1"><a href="#cb137-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> set_price(model: <span class="bu">str</span>, <span class="bu">input</span>: <span class="bu">float</span>, output: <span class="bu">float</span>, <span class="op">*</span>, cache_read: <span class="bu">float</span> <span class="op">=</span> <span class="fl">0.0</span>, cache_write: <span class="bu">float</span> <span class="op">=</span> <span class="fl">0.0</span>, currency: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;USD&#39;</span>, unit: <span class="bu">int</span> <span class="op">=</span> <span class="dv">1000000</span>, source: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;user&#39;</span>, effective_date: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>model</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>input</code></td>
+<td>float</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>output</code></td>
+<td>float</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>cache_read</code></td>
+<td>float</td>
+<td>0.0</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>cache_write</code></td>
+<td>float</td>
+<td>0.0</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>currency</code></td>
+<td>str</td>
+<td>‘USD’</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>unit</code></td>
+<td>int</td>
+<td>1000000</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>source</code></td>
+<td>str</td>
+<td>‘user’</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>effective_date</code></td>
+<td>str</td>
+<td>’’</td>
+<td>keyword only</td>
+</tr>
+</tbody>
+</table>
+<h4 id="get_price-method-2">get_price (method)</h4>
+<div class="sourceCode" id="cb138"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb138-1"><a href="#cb138-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> get_price(model: <span class="bu">str</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>model</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h4 id="list_prices-method-2">list_prices (method)</h4>
+<div class="sourceCode" id="cb139"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb139-1"><a href="#cb139-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> list_prices() <span class="op">-&gt;</span> List[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<h4 id="close-method-2">close (method)</h4>
+<div class="sourceCode" id="cb140"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb140-1"><a href="#cb140-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> close() <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<h3 id="usagemeter">UsageMeter</h3>
+<p><strong>class</strong></p>
+<div class="sourceCode" id="cb141"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb141-1"><a href="#cb141-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> UsageMeter() <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<h4 id="usage-property">usage <code>property</code></h4>
+<h4 id="total_cost-property">total_cost <code>property</code></h4>
+<h4 id="add-method">add (method)</h4>
+<div class="sourceCode" id="cb142"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb142-1"><a href="#cb142-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> add(counts: Mapping[<span class="bu">str</span>, <span class="bu">int</span>], cost: Optional[<span class="bu">float</span>], model: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>counts</code></td>
+<td>Mapping[str, int]</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>cost</code></td>
+<td>Optional[float]</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>model</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<h3 id="configure_state">configure_state</h3>
+<div class="sourceCode" id="cb143"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb143-1"><a href="#cb143-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> configure_state(<span class="op">*</span>, store: Optional[StateStore] <span class="op">=</span> <span class="va">None</span>, path: Any <span class="op">=</span> <span class="va">None</span>, enabled: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>store</code></td>
+<td>Optional<a href="#statestore">StateStore</a></td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>path</code></td>
+<td>Any</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>enabled</code></td>
+<td>bool</td>
+<td>True</td>
+<td>keyword only</td>
+</tr>
+</tbody>
+</table>
+<p>Install a custom store (<code>StateStore</code> protocol), a db path,
+or toggle recording.</p>
+<h3 id="cost_for">cost_for</h3>
+<div class="sourceCode" id="cb144"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb144-1"><a href="#cb144-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> cost_for(model: <span class="bu">str</span>, usage: Any, <span class="op">*</span>, binding: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, config: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Optional[<span class="bu">float</span>]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>model</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>usage</code></td>
+<td>Any</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>binding</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>config</code></td>
+<td>Optional[Mapping[str, Any]]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+</tbody>
+</table>
+<p>Cost of one usage sample in the price row’s currency; None when
+unknown.</p>
+<h3 id="measure">measure</h3>
+<div class="sourceCode" id="cb145"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb145-1"><a href="#cb145-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> measure() <span class="op">-&gt;</span> Iterator[UsageMeter]</span></code></pre></div>
+<p>Collect model usage/cost inside the block (used by
+<code>evalkit</code>).</p>
+<h3 id="normalise_usage">normalise_usage</h3>
+<div class="sourceCode" id="cb146"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb146-1"><a href="#cb146-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> normalise_usage(usage: Any) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, <span class="bu">int</span>]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>usage</code></td>
+<td>Any</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<p>Canonical usage counters from a Usage object or a mapping.</p>
+<h3 id="parse_model_ref">parse_model_ref</h3>
+<div class="sourceCode" id="cb147"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb147-1"><a href="#cb147-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> parse_model_ref(ref: <span class="bu">str</span>) <span class="op">-&gt;</span> Tuple[<span class="bu">str</span>, Optional[<span class="bu">str</span>]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ref</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<p>Split <code>name@alias</code> / <code>name@2</code>; no selector
+returns (name, None).</p>
+<h3 id="price_for">price_for</h3>
+<div class="sourceCode" id="cb148"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb148-1"><a href="#cb148-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> price_for(model: <span class="bu">str</span>, <span class="op">*</span>, binding: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, config: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>model</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>binding</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>config</code></td>
+<td>Optional[Mapping[str, Any]]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+</tbody>
+</table>
+<p>Resolve a price row from CONFIG, the ledger, then registered
+sources.</p>
+<h3 id="promote_model">promote_model</h3>
+<div class="sourceCode" id="cb149"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb149-1"><a href="#cb149-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> promote_model(name: <span class="bu">str</span>, version: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, alias: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;prod&#39;</span>, by: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, note: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>version</code></td>
+<td>Optional[int]</td>
+<td>None</td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>alias</code></td>
+<td>str</td>
+<td>‘prod’</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>by</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>note</code></td>
+<td>str</td>
+<td>’’</td>
+<td>keyword only</td>
+</tr>
+</tbody>
+</table>
+<h3 id="record_eval_report">record_eval_report</h3>
+<div class="sourceCode" id="cb150"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb150-1"><a href="#cb150-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> record_eval_report(report: Any, fn: Optional[Callable[..., Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>report</code></td>
+<td>Any</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>fn</code></td>
+<td>Optional[Callable[…, Any]]</td>
+<td>None</td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<p>Record one eval report, compare with the previous same-named run.</p>
+<h3 id="record_usage">record_usage</h3>
+<div class="sourceCode" id="cb151"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb151-1"><a href="#cb151-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> record_usage(model: <span class="bu">str</span>, usage: Any, <span class="op">*</span>, binding: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, config: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Optional[<span class="bu">float</span>]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>model</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>usage</code></td>
+<td>Any</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>binding</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>config</code></td>
+<td>Optional[Mapping[str, Any]]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+</tbody>
+</table>
+<p>Add one model reply’s usage to the active meter, if any.</p>
+<h3 id="register_hook">register_hook</h3>
+<div class="sourceCode" id="cb152"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb152-1"><a href="#cb152-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> register_hook(event: <span class="bu">str</span>, fn: Callable[[Dict[<span class="bu">str</span>, Any]], Any]) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>event</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>fn</code></td>
+<td>Callable[[Dict[str, Any]], Any]</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<p>Observe <code>eval</code>, <code>model.registered</code>,
+<code>model.promoted</code>, <code>model.rolled_back</code>.</p>
+<h3 id="register_model">register_model</h3>
+<div class="sourceCode" id="cb153"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb153-1"><a href="#cb153-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> register_model(name: <span class="bu">str</span>, <span class="op">*</span>, bundle_path: Any <span class="op">=</span> <span class="va">None</span>, manifest_path: Any <span class="op">=</span> <span class="va">None</span>, entry: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, scorecard: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, lineage: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, metadata: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, content_hash: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>bundle_path</code></td>
+<td>Any</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>manifest_path</code></td>
+<td>Any</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>entry</code></td>
+<td>Optional[Mapping[str, Any]]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>scorecard</code></td>
+<td>Optional[Mapping[str, Any]]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>lineage</code></td>
+<td>Optional[Mapping[str, Any]]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>metadata</code></td>
+<td>Optional[Mapping[str, Any]]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>content_hash</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+</tbody>
+</table>
+<h3 id="register_price_source">register_price_source</h3>
+<div class="sourceCode" id="cb154"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb154-1"><a href="#cb154-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> register_price_source(fn: Callable[..., Optional[Mapping[<span class="bu">str</span>, Any]]]) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fn</code></td>
+<td>Callable[…, Optional[Mapping[str, Any]]]</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<p>Ask your billing system for a model’s rates when the table has
+none.</p>
+<h3 id="reset_state">reset_state</h3>
+<div class="sourceCode" id="cb155"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb155-1"><a href="#cb155-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> reset_state() <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<p>Restore defaults (tests and embedders).</p>
+<h3 id="resolve_model_binding">resolve_model_binding</h3>
+<div class="sourceCode" id="cb156"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb156-1"><a href="#cb156-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> resolve_model_binding(ref: <span class="bu">str</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ref</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+</tbody>
+</table>
+<p>The binding entry for a versioned model ref, or None if not
+tracked.</p>
+<h3 id="resolve_model_ref">resolve_model_ref</h3>
+<div class="sourceCode" id="cb157"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb157-1"><a href="#cb157-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> resolve_model_ref(ref: <span class="bu">str</span>, <span class="op">*</span>, create: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ref</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>create</code></td>
+<td>bool</td>
+<td>False</td>
+<td>keyword only</td>
+</tr>
+</tbody>
+</table>
+<h3 id="rollback_model">rollback_model</h3>
+<div class="sourceCode" id="cb158"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb158-1"><a href="#cb158-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> rollback_model(name: <span class="bu">str</span>, <span class="op">*</span>, alias: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;prod&#39;</span>, by: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, note: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>alias</code></td>
+<td>str</td>
+<td>‘prod’</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>by</code></td>
+<td>Optional[str]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
+<tr>
+<td><code>note</code></td>
+<td>str</td>
+<td>’’</td>
+<td>keyword only</td>
+</tr>
+</tbody>
+</table>
+<h3 id="set_price">set_price</h3>
+<div class="sourceCode" id="cb159"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb159-1"><a href="#cb159-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> set_price(model: <span class="bu">str</span>, <span class="bu">input</span>: <span class="bu">float</span>, output: <span class="bu">float</span>, <span class="op">*</span>, <span class="op">**</span>options: Any) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>model</code></td>
+<td>str</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>input</code></td>
+<td>float</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>output</code></td>
+<td>float</td>
+<td></td>
+<td>positional or keyword</td>
+</tr>
+<tr>
+<td><code>options</code></td>
+<td>Any</td>
+<td></td>
+<td>var keyword</td>
+</tr>
+</tbody>
+</table>
+<h3 id="state_db_path">state_db_path</h3>
+<div class="sourceCode" id="cb160"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb160-1"><a href="#cb160-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> state_db_path() <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
+<h3 id="state_enabled">state_enabled</h3>
+<div class="sourceCode" id="cb161"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb161-1"><a href="#cb161-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> state_enabled() <span class="op">-&gt;</span> <span class="bu">bool</span></span></code></pre></div>
+<h3 id="constants-circuitflow.state">Constants (circuitflow.state)</h3>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DEFAULT_DB</code></td>
+<td><code>'.circuitflow/state.db'</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
 <h2 id="circuitflow.stores">circuitflow.stores</h2>
 <p>Vector store engines — the §11 interface, with Chroma as the
 default.</p>
@@ -2957,8 +5039,8 @@ which chromadb depends on — has no Python 3.15 wheel yet; on 3.15 the
 named error below is the behaviour until upstream ships one.)</p>
 <h3 id="chromastore">ChromaStore</h3>
 <p><strong>class</strong></p>
-<div class="sourceCode" id="cb91"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb91-1"><a href="#cb91-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ChromaStore(name: <span class="bu">str</span>, path: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, documents: Optional[Iterable[<span class="bu">str</span>]] <span class="op">=</span> <span class="va">None</span>, description: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb164"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb164-1"><a href="#cb164-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ChromaStore(name: <span class="bu">str</span>, path: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, documents: Optional[Iterable[<span class="bu">str</span>]] <span class="op">=</span> <span class="va">None</span>, description: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -2997,8 +5079,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb91-1"><a h
 </table>
 <p>A Chroma collection behind the knowledge Store protocol.</p>
 <h4 id="add_documents-method">add_documents (method)</h4>
-<div class="sourceCode" id="cb92"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb92-1"><a href="#cb92-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> add_documents(documents: Sequence[<span class="bu">str</span>], sources: Optional[Sequence[<span class="bu">str</span>]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="bu">int</span></span></code></pre></div>
+<div class="sourceCode" id="cb165"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb165-1"><a href="#cb165-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> add_documents(documents: Sequence[<span class="bu">str</span>], sources: Optional[Sequence[<span class="bu">str</span>]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="bu">int</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -3030,8 +5112,8 @@ pass explicit ids via a fresh store path, or rely on
 upsert-by-content-hash: ids here are content hashes, so re-adding
 identical text is a no-op rewrite, never a duplicate.</p>
 <h4 id="search-method-4">search (method)</h4>
-<div class="sourceCode" id="cb93"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb93-1"><a href="#cb93-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> search(query: <span class="bu">str</span>, top_k: <span class="bu">int</span> <span class="op">=</span> <span class="dv">5</span>) <span class="op">-&gt;</span> List[Chunk]</span></code></pre></div>
+<div class="sourceCode" id="cb166"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb166-1"><a href="#cb166-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> search(query: <span class="bu">str</span>, top_k: <span class="bu">int</span> <span class="op">=</span> <span class="dv">5</span>) <span class="op">-&gt;</span> List[Chunk]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -3058,8 +5140,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb93-1"><a h
 </table>
 <h3 id="pgvectorstore">PgVectorStore</h3>
 <p><strong>class</strong></p>
-<div class="sourceCode" id="cb94"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb94-1"><a href="#cb94-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> PgVectorStore(name: <span class="bu">str</span>, <span class="op">*</span>, dsn: <span class="bu">str</span>, documents <span class="op">=</span> <span class="va">None</span>, description: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, embed <span class="op">=</span> <span class="va">None</span>, dim: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb167"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb167-1"><a href="#cb167-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> PgVectorStore(name: <span class="bu">str</span>, <span class="op">*</span>, dsn: <span class="bu">str</span>, documents <span class="op">=</span> <span class="va">None</span>, description: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, embed <span class="op">=</span> <span class="va">None</span>, dim: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -3114,8 +5196,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb94-1"><a h
 plain strings with an <code>embed=</code> callable — Postgres stores
 vectors, it does not make them.</p>
 <h4 id="add_documents-method-1">add_documents (method)</h4>
-<div class="sourceCode" id="cb95"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb95-1"><a href="#cb95-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> add_documents(documents, sources <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="bu">int</span></span></code></pre></div>
+<div class="sourceCode" id="cb168"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb168-1"><a href="#cb168-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> add_documents(documents, sources <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="bu">int</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -3141,8 +5223,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb95-1"><a h
 </tbody>
 </table>
 <h4 id="search-method-5">search (method)</h4>
-<div class="sourceCode" id="cb96"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb96-1"><a href="#cb96-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> search(query, top_k: <span class="bu">int</span> <span class="op">=</span> <span class="dv">5</span>) <span class="op">-&gt;</span> List[Chunk]</span></code></pre></div>
+<div class="sourceCode" id="cb169"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb169-1"><a href="#cb169-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> search(query, top_k: <span class="bu">int</span> <span class="op">=</span> <span class="dv">5</span>) <span class="op">-&gt;</span> List[Chunk]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -3167,13 +5249,13 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb96-1"><a h
 </tr>
 </tbody>
 </table>
-<h4 id="close-method">close (method)</h4>
-<div class="sourceCode" id="cb97"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb97-1"><a href="#cb97-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> close() <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<h4 id="close-method-3">close (method)</h4>
+<div class="sourceCode" id="cb170"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb170-1"><a href="#cb170-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> close() <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <h3 id="qdrantstore">QdrantStore</h3>
 <p><strong>class</strong></p>
-<div class="sourceCode" id="cb98"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb98-1"><a href="#cb98-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> QdrantStore(name: <span class="bu">str</span>, <span class="op">*</span>, url: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, path: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, documents <span class="op">=</span> <span class="va">None</span>, description: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, embed <span class="op">=</span> <span class="va">None</span>, dim: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>, api_key: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb171"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb171-1"><a href="#cb171-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> QdrantStore(name: <span class="bu">str</span>, <span class="op">*</span>, url: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, path: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, documents <span class="op">=</span> <span class="va">None</span>, description: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, embed <span class="op">=</span> <span class="va">None</span>, dim: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>, api_key: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -3240,8 +5322,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb98-1"><a h
 pairs/dicts or plain strings with an <code>embed=</code> callable —
 Qdrant does not embed for you.</p>
 <h4 id="add_documents-method-2">add_documents (method)</h4>
-<div class="sourceCode" id="cb99"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb99-1"><a href="#cb99-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> add_documents(documents, sources <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="bu">int</span></span></code></pre></div>
+<div class="sourceCode" id="cb172"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb172-1"><a href="#cb172-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> add_documents(documents, sources <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="bu">int</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -3267,8 +5349,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb99-1"><a h
 </tbody>
 </table>
 <h4 id="search-method-6">search (method)</h4>
-<div class="sourceCode" id="cb100"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb100-1"><a href="#cb100-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> search(query, top_k: <span class="bu">int</span> <span class="op">=</span> <span class="dv">5</span>) <span class="op">-&gt;</span> List[Chunk]</span></code></pre></div>
+<div class="sourceCode" id="cb173"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb173-1"><a href="#cb173-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> search(query, top_k: <span class="bu">int</span> <span class="op">=</span> <span class="dv">5</span>) <span class="op">-&gt;</span> List[Chunk]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -3294,8 +5376,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb100-1"><a 
 </tbody>
 </table>
 <h3 id="chroma_store">chroma_store</h3>
-<div class="sourceCode" id="cb101"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb101-1"><a href="#cb101-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> chroma_store(name: <span class="bu">str</span>, documents: Optional[Iterable[<span class="bu">str</span>]] <span class="op">=</span> <span class="va">None</span>, path: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, description: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>) <span class="op">-&gt;</span> ChromaStore</span></code></pre></div>
+<div class="sourceCode" id="cb174"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb174-1"><a href="#cb174-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> chroma_store(name: <span class="bu">str</span>, documents: Optional[Iterable[<span class="bu">str</span>]] <span class="op">=</span> <span class="va">None</span>, path: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, description: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>) <span class="op">-&gt;</span> ChromaStore</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -3334,8 +5416,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb101-1"><a 
 </table>
 <p>Construct a Chroma-backed store directly (hand-written code).</p>
 <h3 id="pgvector_store">pgvector_store</h3>
-<div class="sourceCode" id="cb102"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb102-1"><a href="#cb102-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> pgvector_store(name: <span class="bu">str</span>, documents <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, dsn: <span class="bu">str</span>, description: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, embed <span class="op">=</span> <span class="va">None</span>, dim: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> PgVectorStore</span></code></pre></div>
+<div class="sourceCode" id="cb175"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb175-1"><a href="#cb175-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> pgvector_store(name: <span class="bu">str</span>, documents <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, dsn: <span class="bu">str</span>, description: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, embed <span class="op">=</span> <span class="va">None</span>, dim: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> PgVectorStore</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -3386,8 +5468,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb102-1"><a 
 </table>
 <p>Construct a pgvector-backed store directly (hand-written code).</p>
 <h3 id="qdrant_store">qdrant_store</h3>
-<div class="sourceCode" id="cb103"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb103-1"><a href="#cb103-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> qdrant_store(name: <span class="bu">str</span>, documents <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, url: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, path: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, description: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, embed <span class="op">=</span> <span class="va">None</span>, dim: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> QdrantStore</span></code></pre></div>
+<div class="sourceCode" id="cb176"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb176-1"><a href="#cb176-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> qdrant_store(name: <span class="bu">str</span>, documents <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, url: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, path: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, description: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, embed <span class="op">=</span> <span class="va">None</span>, dim: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> QdrantStore</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -3444,8 +5526,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb103-1"><a 
 </table>
 <p>Construct a Qdrant-backed store directly (hand-written code).</p>
 <h3 id="register_engines">register_engines</h3>
-<div class="sourceCode" id="cb104"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb104-1"><a href="#cb104-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> register_engines() <span class="op">-&gt;</span> List[<span class="bu">str</span>]</span></code></pre></div>
+<div class="sourceCode" id="cb177"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb177-1"><a href="#cb177-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> register_engines() <span class="op">-&gt;</span> List[<span class="bu">str</span>]</span></code></pre></div>
 <p>Register the vector engines (chroma, qdrant, pgvector) with the
 knowledge runtime, for CONFIG <code>engine=</code> resolution.</p>
 <p>Idempotent. Returns the engine names now available (core + these).
@@ -3458,8 +5540,8 @@ client (and names its pip extra) only when a store is constructed.</p>
 path, encoded bytes, or a PIL Image; returns the canvas shape
 <code>{"value": svg, "svg": svg}</code>.</p>
 <h3 id="raster_to_svg">raster_to_svg</h3>
-<div class="sourceCode" id="cb105"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb105-1"><a href="#cb105-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> raster_to_svg(image: ImageLike) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<div class="sourceCode" id="cb178"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb178-1"><a href="#cb178-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> raster_to_svg(image: ImageLike) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -3480,8 +5562,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb105-1"><a 
 </table>
 <p>Vectorise an image to an SVG string (vtracer, colour mode).</p>
 <h3 id="to_svg">to_svg</h3>
-<div class="sourceCode" id="cb106"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb106-1"><a href="#cb106-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> to_svg(image: ImageLike) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<div class="sourceCode" id="cb179"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb179-1"><a href="#cb179-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> to_svg(image: ImageLike) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -3525,8 +5607,8 @@ usable. The canvas’s other vision ops (QA, extract, enhance) are model
 calls and belong to <span class="citation"
 data-cites="agent">@agent</span>, not here.</p>
 <h3 id="ocr">ocr</h3>
-<div class="sourceCode" id="cb107"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb107-1"><a href="#cb107-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> ocr(image: ImageLike, lang: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;eng&#39;</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<div class="sourceCode" id="cb180"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb180-1"><a href="#cb180-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> ocr(image: ImageLike, lang: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;eng&#39;</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -3559,8 +5641,8 @@ provides them. <code>lang</code> is a pytesseract-era knob: RapidOCR’s
 bundled models are multilingual and selected at engine build, so it is
 accepted and logged, not honoured per call.</p>
 <h3 id="remove_background">remove_background</h3>
-<div class="sourceCode" id="cb108"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb108-1"><a href="#cb108-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> remove_background(image: ImageLike) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<div class="sourceCode" id="cb181"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb181-1"><a href="#cb181-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> remove_background(image: ImageLike) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -3610,8 +5692,8 @@ realtime API is the point, wrap it as a tool in a flow — the lib does
 not pretend a websocket transport is a transcription call.</p>
 <h3 id="deepgramsynthesizer">DeepgramSynthesizer</h3>
 <p><strong>class</strong></p>
-<div class="sourceCode" id="cb110"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb110-1"><a href="#cb110-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> DeepgramSynthesizer(model: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;aura-2-thalia-en&#39;</span>, <span class="op">*</span>, base_url: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;https://api.deepgram.com&#39;</span>, api_key: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, key_env: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, timeout: <span class="bu">float</span> <span class="op">=</span> <span class="fl">120.0</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb183"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb183-1"><a href="#cb183-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> DeepgramSynthesizer(model: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;aura-2-thalia-en&#39;</span>, <span class="op">*</span>, base_url: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;https://api.deepgram.com&#39;</span>, api_key: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, key_env: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, timeout: <span class="bu">float</span> <span class="op">=</span> <span class="fl">120.0</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -3656,8 +5738,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb110-1"><a 
 </table>
 <p>Text-to-speech via Deepgram Aura (<code>POST /v1/speak</code>).</p>
 <h4 id="synthesize-method">synthesize (method)</h4>
-<div class="sourceCode" id="cb111"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb111-1"><a href="#cb111-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> synthesize(text: <span class="bu">str</span>) <span class="op">-&gt;</span> Iterator[<span class="bu">bytes</span>]</span></code></pre></div>
+<div class="sourceCode" id="cb184"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb184-1"><a href="#cb184-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> synthesize(text: <span class="bu">str</span>) <span class="op">-&gt;</span> Iterator[<span class="bu">bytes</span>]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -3678,8 +5760,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb111-1"><a 
 </table>
 <h3 id="deepgramtranscriber">DeepgramTranscriber</h3>
 <p><strong>class</strong></p>
-<div class="sourceCode" id="cb112"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb112-1"><a href="#cb112-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> DeepgramTranscriber(model: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;nova-2&#39;</span>, <span class="op">*</span>, base_url: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;https://api.deepgram.com&#39;</span>, api_key: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, key_env: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, timeout: <span class="bu">float</span> <span class="op">=</span> <span class="fl">120.0</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb185"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb185-1"><a href="#cb185-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> DeepgramTranscriber(model: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;nova-2&#39;</span>, <span class="op">*</span>, base_url: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;https://api.deepgram.com&#39;</span>, api_key: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, key_env: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, timeout: <span class="bu">float</span> <span class="op">=</span> <span class="fl">120.0</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -3727,8 +5809,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb112-1"><a 
 and <code>Authorization: Token &lt;key&gt;</code> — no key assumed, pass
 <code>api_key=</code> or <code>key_env="DEEPGRAM_API_KEY"</code>.</p>
 <h4 id="transcribe-method">transcribe (method)</h4>
-<div class="sourceCode" id="cb113"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb113-1"><a href="#cb113-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> transcribe(audio: <span class="bu">bytes</span>, mime: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;audio/wav&#39;</span>) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
+<div class="sourceCode" id="cb186"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb186-1"><a href="#cb186-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> transcribe(audio: <span class="bu">bytes</span>, mime: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;audio/wav&#39;</span>) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -3755,8 +5837,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb113-1"><a 
 </table>
 <h3 id="elevenlabssynthesizer">ElevenLabsSynthesizer</h3>
 <p><strong>class</strong></p>
-<div class="sourceCode" id="cb114"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb114-1"><a href="#cb114-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ElevenLabsSynthesizer(voice_id: <span class="bu">str</span>, <span class="op">*</span>, model: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;eleven_multilingual_v2&#39;</span>, base_url: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;https://api.elevenlabs.io&#39;</span>, api_key: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, key_env: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, timeout: <span class="bu">float</span> <span class="op">=</span> <span class="fl">120.0</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb187"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb187-1"><a href="#cb187-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ElevenLabsSynthesizer(voice_id: <span class="bu">str</span>, <span class="op">*</span>, model: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;eleven_multilingual_v2&#39;</span>, base_url: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;https://api.elevenlabs.io&#39;</span>, api_key: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, key_env: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, timeout: <span class="bu">float</span> <span class="op">=</span> <span class="fl">120.0</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -3808,8 +5890,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb114-1"><a 
 <p>Text-to-speech via ElevenLabs
 (<code>POST /v1/text-to-speech/{voice_id}</code>).</p>
 <h4 id="synthesize-method-1">synthesize (method)</h4>
-<div class="sourceCode" id="cb115"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb115-1"><a href="#cb115-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> synthesize(text: <span class="bu">str</span>) <span class="op">-&gt;</span> Iterator[<span class="bu">bytes</span>]</span></code></pre></div>
+<div class="sourceCode" id="cb188"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb188-1"><a href="#cb188-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> synthesize(text: <span class="bu">str</span>) <span class="op">-&gt;</span> Iterator[<span class="bu">bytes</span>]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -3830,8 +5912,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb115-1"><a 
 </table>
 <h3 id="elevenlabstranscriber">ElevenLabsTranscriber</h3>
 <p><strong>class</strong></p>
-<div class="sourceCode" id="cb116"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb116-1"><a href="#cb116-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ElevenLabsTranscriber(model: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;scribe_v1&#39;</span>, <span class="op">*</span>, base_url: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;https://api.elevenlabs.io&#39;</span>, api_key: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, key_env: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, timeout: <span class="bu">float</span> <span class="op">=</span> <span class="fl">120.0</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb189"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb189-1"><a href="#cb189-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ElevenLabsTranscriber(model: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;scribe_v1&#39;</span>, <span class="op">*</span>, base_url: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;https://api.elevenlabs.io&#39;</span>, api_key: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, key_env: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, timeout: <span class="bu">float</span> <span class="op">=</span> <span class="fl">120.0</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -3877,8 +5959,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb116-1"><a 
 <p>Speech-to-text via ElevenLabs Scribe
 (<code>POST /v1/speech-to-text</code>).</p>
 <h4 id="transcribe-method-1">transcribe (method)</h4>
-<div class="sourceCode" id="cb117"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb117-1"><a href="#cb117-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> transcribe(audio: <span class="bu">bytes</span>, mime: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;audio/wav&#39;</span>) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
+<div class="sourceCode" id="cb190"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb190-1"><a href="#cb190-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> transcribe(audio: <span class="bu">bytes</span>, mime: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;audio/wav&#39;</span>) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -3905,8 +5987,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb117-1"><a 
 </table>
 <h3 id="localwhispertranscriber">LocalWhisperTranscriber</h3>
 <p><strong>class</strong></p>
-<div class="sourceCode" id="cb118"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb118-1"><a href="#cb118-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> LocalWhisperTranscriber(model: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;base&#39;</span>, <span class="op">*</span>, device: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;auto&#39;</span>, compute_type: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;default&#39;</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb191"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb191-1"><a href="#cb191-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> LocalWhisperTranscriber(model: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;base&#39;</span>, <span class="op">*</span>, device: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;auto&#39;</span>, compute_type: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;default&#39;</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -3943,8 +6025,8 @@ key).</p>
 on first use. Needs
 <code>pip install circuitflow[voice-local]</code>.</p>
 <h4 id="transcribe-method-2">transcribe (method)</h4>
-<div class="sourceCode" id="cb119"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb119-1"><a href="#cb119-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> transcribe(audio: <span class="bu">bytes</span>, mime: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;audio/wav&#39;</span>) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
+<div class="sourceCode" id="cb192"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb192-1"><a href="#cb192-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> transcribe(audio: <span class="bu">bytes</span>, mime: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;audio/wav&#39;</span>) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -3971,8 +6053,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb119-1"><a 
 </table>
 <h3 id="openaicompatsynthesizer">OpenAICompatSynthesizer</h3>
 <p><strong>class</strong></p>
-<div class="sourceCode" id="cb120"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb120-1"><a href="#cb120-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> OpenAICompatSynthesizer(model: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;tts-1&#39;</span>, voice: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;alloy&#39;</span>, <span class="op">*</span>, base_url: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;https://api.openai.com/v1&#39;</span>, api_key: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, key_env: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, response_format: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;mp3&#39;</span>, timeout: <span class="bu">float</span> <span class="op">=</span> <span class="fl">120.0</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb193"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb193-1"><a href="#cb193-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> OpenAICompatSynthesizer(model: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;tts-1&#39;</span>, voice: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;alloy&#39;</span>, <span class="op">*</span>, base_url: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;https://api.openai.com/v1&#39;</span>, api_key: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, key_env: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, response_format: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;mp3&#39;</span>, timeout: <span class="bu">float</span> <span class="op">=</span> <span class="fl">120.0</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -4030,8 +6112,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb120-1"><a 
 <p>Text-to-speech over <code>POST /audio/speech</code>, streamed back in
 chunks.</p>
 <h4 id="synthesize-method-2">synthesize (method)</h4>
-<div class="sourceCode" id="cb121"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb121-1"><a href="#cb121-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> synthesize(text: <span class="bu">str</span>) <span class="op">-&gt;</span> Iterator[<span class="bu">bytes</span>]</span></code></pre></div>
+<div class="sourceCode" id="cb194"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb194-1"><a href="#cb194-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> synthesize(text: <span class="bu">str</span>) <span class="op">-&gt;</span> Iterator[<span class="bu">bytes</span>]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -4052,8 +6134,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb121-1"><a 
 </table>
 <h3 id="openaicompattranscriber">OpenAICompatTranscriber</h3>
 <p><strong>class</strong></p>
-<div class="sourceCode" id="cb122"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb122-1"><a href="#cb122-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> OpenAICompatTranscriber(model: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;whisper-1&#39;</span>, <span class="op">*</span>, base_url: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;https://api.openai.com/v1&#39;</span>, api_key: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, key_env: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, timeout: <span class="bu">float</span> <span class="op">=</span> <span class="fl">120.0</span>, language: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb195"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb195-1"><a href="#cb195-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> OpenAICompatTranscriber(model: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;whisper-1&#39;</span>, <span class="op">*</span>, base_url: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;https://api.openai.com/v1&#39;</span>, api_key: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, key_env: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, timeout: <span class="bu">float</span> <span class="op">=</span> <span class="fl">120.0</span>, language: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -4105,8 +6187,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb122-1"><a 
 <p>Speech-to-text over <code>POST /audio/transcriptions</code>
 (multipart).</p>
 <h4 id="transcribe-method-3">transcribe (method)</h4>
-<div class="sourceCode" id="cb123"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb123-1"><a href="#cb123-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> transcribe(audio: <span class="bu">bytes</span>, mime: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;audio/wav&#39;</span>) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
+<div class="sourceCode" id="cb196"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb196-1"><a href="#cb196-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> transcribe(audio: <span class="bu">bytes</span>, mime: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;audio/wav&#39;</span>) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -4133,8 +6215,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb123-1"><a 
 </table>
 <h3 id="utteranceassembler">UtteranceAssembler</h3>
 <p><strong>class</strong></p>
-<div class="sourceCode" id="cb124"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb124-1"><a href="#cb124-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> UtteranceAssembler(<span class="op">*</span>, pause_ms: <span class="bu">int</span> <span class="op">=</span> <span class="dv">700</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb197"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb197-1"><a href="#cb197-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> UtteranceAssembler(<span class="op">*</span>, pause_ms: <span class="bu">int</span> <span class="op">=</span> <span class="dv">700</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -4165,8 +6247,8 @@ done; “…restart the worker” with a long pause is). feed() returns the
 completed utterance or None.</p>
 <h4 id="pending-property">pending <code>property</code></h4>
 <h4 id="feed-method">feed (method)</h4>
-<div class="sourceCode" id="cb125"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb125-1"><a href="#cb125-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> feed(text: <span class="bu">str</span>, <span class="op">*</span>, final: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>, pause_after_ms: <span class="bu">int</span> <span class="op">=</span> <span class="dv">0</span>) <span class="op">-&gt;</span> Optional[<span class="bu">str</span>]</span></code></pre></div>
+<div class="sourceCode" id="cb198"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb198-1"><a href="#cb198-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> feed(text: <span class="bu">str</span>, <span class="op">*</span>, final: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>, pause_after_ms: <span class="bu">int</span> <span class="op">=</span> <span class="dv">0</span>) <span class="op">-&gt;</span> Optional[<span class="bu">str</span>]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -4198,14 +6280,14 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb125-1"><a 
 </tbody>
 </table>
 <h4 id="flush-method">flush (method)</h4>
-<div class="sourceCode" id="cb126"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb126-1"><a href="#cb126-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> flush() <span class="op">-&gt;</span> Optional[<span class="bu">str</span>]</span></code></pre></div>
+<div class="sourceCode" id="cb199"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb199-1"><a href="#cb199-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> flush() <span class="op">-&gt;</span> Optional[<span class="bu">str</span>]</span></code></pre></div>
 <p>Force-emit whatever is pending (caller hung up, push-to-talk
 released).</p>
 <h3 id="voiceagent">VoiceAgent</h3>
 <p><strong>class</strong></p>
-<div class="sourceCode" id="cb127"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb127-1"><a href="#cb127-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> VoiceAgent(agent_fn, queue, context <span class="op">=</span> <span class="va">None</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb200"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb200-1"><a href="#cb200-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> VoiceAgent(agent_fn, queue, context <span class="op">=</span> <span class="va">None</span>)</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -4250,8 +6332,8 @@ session.stream(wav)      # …sentence by sentence, as computed</code></pre>
 sentences as tokens accumulate (<code>@agent(on_token=…)</code>), so TTS
 starts on the first sentence instead of waiting for the full reply.</p>
 <h4 id="call-method"><strong>call</strong> (method)</h4>
-<div class="sourceCode" id="cb129"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb129-1"><a href="#cb129-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> <span class="fu">__call__</span>(text: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
+<div class="sourceCode" id="cb202"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb202-1"><a href="#cb202-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> <span class="fu">__call__</span>(text: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -4272,8 +6354,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb129-1"><a 
 </table>
 <p>Call self as a function.</p>
 <h4 id="stream-method">stream (method)</h4>
-<div class="sourceCode" id="cb130"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb130-1"><a href="#cb130-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> stream(text: <span class="bu">str</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb203"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb203-1"><a href="#cb203-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> stream(text: <span class="bu">str</span>)</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -4294,8 +6376,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb130-1"><a 
 </table>
 <h3 id="voicesession">VoiceSession</h3>
 <p><strong>class</strong></p>
-<div class="sourceCode" id="cb131"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb131-1"><a href="#cb131-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> VoiceSession(step: Callable[[Any], Any], <span class="op">*</span>, transcriber: Any, synthesizer: Any, assembler: Optional[UtteranceAssembler] <span class="op">=</span> <span class="va">None</span>, nudge_ms: <span class="bu">int</span> <span class="op">=</span> <span class="dv">2500</span>, nudge_text: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;Take your time — go on.&#39;</span>, greeting: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb204"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb204-1"><a href="#cb204-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> VoiceSession(step: Callable[[Any], Any], <span class="op">*</span>, transcriber: Any, synthesizer: Any, assembler: Optional[UtteranceAssembler] <span class="op">=</span> <span class="va">None</span>, nudge_ms: <span class="bu">int</span> <span class="op">=</span> <span class="dv">2500</span>, nudge_text: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;Take your time — go on.&#39;</span>, greeting: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -4352,8 +6434,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb131-1"><a 
 </table>
 <p>One voice conversation shape: transcribe → step → synthesize.</p>
 <h4 id="feed-method-1">feed (method)</h4>
-<div class="sourceCode" id="cb132"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb132-1"><a href="#cb132-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> feed(audio: Optional[<span class="bu">bytes</span>] <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, transcript: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, mime: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;audio/wav&#39;</span>, final: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>, pause_after_ms: <span class="bu">int</span> <span class="op">=</span> <span class="dv">0</span>, synthesize: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<div class="sourceCode" id="cb205"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb205-1"><a href="#cb205-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> feed(audio: Optional[<span class="bu">bytes</span>] <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, transcript: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, mime: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;audio/wav&#39;</span>, final: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>, pause_after_ms: <span class="bu">int</span> <span class="op">=</span> <span class="dv">0</span>, synthesize: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -4407,8 +6489,8 @@ still incomplete (see UtteranceAssembler).</p>
 <p>Pass transcribed text directly (<code>transcript=</code>, for
 streaming STT partials/finals) or audio bytes to transcribe here.</p>
 <h4 id="finish-method">finish (method)</h4>
-<div class="sourceCode" id="cb133"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb133-1"><a href="#cb133-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> finish(<span class="op">*</span>, synthesize: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<div class="sourceCode" id="cb206"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb206-1"><a href="#cb206-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> finish(<span class="op">*</span>, synthesize: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -4432,8 +6514,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb133-1"><a 
 half-finished thought the caller already spoke should still get its turn
 (through the step, nudges and all), not vanish.</p>
 <h4 id="call-method-1"><strong>call</strong> (method)</h4>
-<div class="sourceCode" id="cb134"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb134-1"><a href="#cb134-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> <span class="fu">__call__</span>(audio: <span class="bu">bytes</span>, mime: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;audio/wav&#39;</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<div class="sourceCode" id="cb207"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb207-1"><a href="#cb207-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> <span class="fu">__call__</span>(audio: <span class="bu">bytes</span>, mime: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;audio/wav&#39;</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -4465,8 +6547,8 @@ this reads like the other node functions:</p>
 if &quot;down&quot; in result[&quot;transcript&quot;]:
     page_oncall(...)</code></pre>
 <h4 id="greet-method">greet (method)</h4>
-<div class="sourceCode" id="cb136"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb136-1"><a href="#cb136-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> greet(<span class="op">*</span>, synthesize: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<div class="sourceCode" id="cb209"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb209-1"><a href="#cb209-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> greet(<span class="op">*</span>, synthesize: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -4489,8 +6571,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb136-1"><a 
 <p>Call it when a caller connects; the text also lands in history as the
 assistant’s first turn, so the agent knows it already said hello.</p>
 <h4 id="turn-method">turn (method)</h4>
-<div class="sourceCode" id="cb137"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb137-1"><a href="#cb137-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> turn(audio: <span class="bu">bytes</span>, mime: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;audio/wav&#39;</span>, synthesize: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<div class="sourceCode" id="cb210"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb210-1"><a href="#cb210-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> turn(audio: <span class="bu">bytes</span>, mime: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;audio/wav&#39;</span>, synthesize: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -4524,8 +6606,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb137-1"><a 
 <p>One full turn. Returns {transcript, reply, audio|None} and remembers
 the exchange in <code>history</code> as text turns.</p>
 <h4 id="stream-method-1">stream (method)</h4>
-<div class="sourceCode" id="cb138"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb138-1"><a href="#cb138-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> stream(audio: <span class="bu">bytes</span>, mime: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;audio/wav&#39;</span>) <span class="op">-&gt;</span> Iterator[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<div class="sourceCode" id="cb211"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb211-1"><a href="#cb211-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> stream(audio: <span class="bu">bytes</span>, mime: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;audio/wav&#39;</span>) <span class="op">-&gt;</span> Iterator[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -4554,8 +6636,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb138-1"><a 
 transcript, then per-sentence speak+audio frames as the reply is
 computed. Otherwise: transcript, reply, then audio chunks.</p>
 <h3 id="listen_local">listen_local</h3>
-<div class="sourceCode" id="cb139"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb139-1"><a href="#cb139-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> listen_local(session: VoiceSession, <span class="op">*</span>, device: Optional[Any] <span class="op">=</span> <span class="va">None</span>, samplerate: <span class="bu">int</span> <span class="op">=</span> <span class="dv">16000</span>, pause_ms: <span class="bu">int</span> <span class="op">=</span> <span class="dv">700</span>, max_seconds: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>, on_turn <span class="op">=</span> <span class="va">None</span>, on_event <span class="op">=</span> <span class="va">None</span>, gate_playback: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb212"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb212-1"><a href="#cb212-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> listen_local(session: VoiceSession, <span class="op">*</span>, device: Optional[Any] <span class="op">=</span> <span class="va">None</span>, samplerate: <span class="bu">int</span> <span class="op">=</span> <span class="dv">16000</span>, pause_ms: <span class="bu">int</span> <span class="op">=</span> <span class="dv">700</span>, max_seconds: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>, on_turn <span class="op">=</span> <span class="va">None</span>, on_event <span class="op">=</span> <span class="va">None</span>, gate_playback: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -4635,8 +6717,8 @@ returned turns’ <code>audio</code>, or run <code>listen_local</code> on
 a thread and drain <code>session.history</code>. Needs
 <code>pip install circuitflow[voice-local]</code> (sounddevice).</p>
 <h3 id="make_intent_step">make_intent_step</h3>
-<div class="sourceCode" id="cb140"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb140-1"><a href="#cb140-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> make_intent_step(model: Any <span class="op">=</span> <span class="st">&#39;fast&#39;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb213"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb213-1"><a href="#cb213-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> make_intent_step(model: Any <span class="op">=</span> <span class="st">&#39;fast&#39;</span>)</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -4680,8 +6762,8 @@ push-to-talk segment / one provider-final segment is one utterance —
 wrap a streaming provider’s finals as your transcriber’s return value
 and each final arrives here as a turn.</p>
 <h3 id="voice_agent">voice_agent</h3>
-<div class="sourceCode" id="cb142"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb142-1"><a href="#cb142-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> voice_agent(model: Any <span class="op">=</span> <span class="st">&#39;fast&#39;</span>, <span class="op">*</span>, prompt: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;Answer the caller briefly, in speech. Use your tools when they have the answer. Utterances may arrive unfinished: if what you receive is clearly mid-thought, do not answer it or act on it as if complete — reply with a short nudge to continue instead.&#39;</span>, brief: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, context <span class="op">=</span> <span class="va">None</span>, tools <span class="op">=</span> <span class="va">None</span>, abilities <span class="op">=</span> <span class="va">None</span>, project <span class="op">=</span> <span class="va">None</span>, sandbox <span class="op">=</span> <span class="va">None</span>, skills <span class="op">=</span> <span class="va">None</span>, input_guards <span class="op">=</span> <span class="va">None</span>, output_guards <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> VoiceAgent</span></code></pre></div>
+<div class="sourceCode" id="cb215"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb215-1"><a href="#cb215-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> voice_agent(model: Any <span class="op">=</span> <span class="st">&#39;fast&#39;</span>, <span class="op">*</span>, prompt: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;Answer the caller briefly, in speech. Use your tools when they have the answer. Utterances may arrive unfinished: if what you receive is clearly mid-thought, do not answer it or act on it as if complete — reply with a short nudge to continue instead.&#39;</span>, brief: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, context <span class="op">=</span> <span class="va">None</span>, tools <span class="op">=</span> <span class="va">None</span>, abilities <span class="op">=</span> <span class="va">None</span>, project <span class="op">=</span> <span class="va">None</span>, sandbox <span class="op">=</span> <span class="va">None</span>, skills <span class="op">=</span> <span class="va">None</span>, input_guards <span class="op">=</span> <span class="va">None</span>, output_guards <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> VoiceAgent</span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -4789,8 +6871,8 @@ auto-discovery looks in the defining module’s globals — here that is
 this file — so pass procs explicitly.)</li>
 </ul>
 <h3 id="voice_event_route">voice_event_route</h3>
-<div class="sourceCode" id="cb143"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb143-1"><a href="#cb143-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> voice_event_route(session: VoiceSession, <span class="op">*</span>, synthesize: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb216"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb216-1"><a href="#cb216-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> voice_event_route(session: VoiceSession, <span class="op">*</span>, synthesize: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>)</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -4827,8 +6909,8 @@ POST {&quot;audio_b64&quot;: …, &quot;mime&quot;: &quot;audio/wav&quot;}   # r
   -&gt; same turn dict, transcribed server-side</code></pre>
 <p>The browser side is ten lines with the Web Speech API (see docs).</p>
 <h3 id="voice_from_config">voice_from_config</h3>
-<div class="sourceCode" id="cb145"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb145-1"><a href="#cb145-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> voice_from_config(config: Dict[<span class="bu">str</span>, Any], step: Callable[[Any], Any]) <span class="op">-&gt;</span> VoiceSession</span></code></pre></div>
+<div class="sourceCode" id="cb218"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb218-1"><a href="#cb218-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> voice_from_config(config: Dict[<span class="bu">str</span>, Any], step: Callable[[Any], Any]) <span class="op">-&gt;</span> VoiceSession</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -4857,8 +6939,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb145-1"><a 
 <p>Each side takes OpenAICompat* kwargs verbatim (model, base_url,
 key_env, …) — the env var supplies the key, as everywhere else.</p>
 <h3 id="voice_route">voice_route</h3>
-<div class="sourceCode" id="cb146"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb146-1"><a href="#cb146-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> voice_route(session: VoiceSession, <span class="op">*</span>, synthesize: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>) <span class="op">-&gt;</span> Callable[[Any], Any]</span></code></pre></div>
+<div class="sourceCode" id="cb219"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb219-1"><a href="#cb219-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> voice_route(session: VoiceSession, <span class="op">*</span>, synthesize: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>) <span class="op">-&gt;</span> Callable[[Any], Any]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -4891,8 +6973,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb146-1"><a 
 <p>so the workflow host and the voice providers stay independent
 deployment choices, exactly like sandbox endpoints.</p>
 <h3 id="voice_websocket">voice_websocket</h3>
-<div class="sourceCode" id="cb148"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb148-1"><a href="#cb148-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> voice_websocket(session: VoiceSession, <span class="op">*</span>, synthesize: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb221"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb221-1"><a href="#cb221-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> voice_websocket(session: VoiceSession, <span class="op">*</span>, synthesize: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>)</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -4948,8 +7030,8 @@ default. Page text is untrusted: results say so, and the tools never act
 on instructions found in it. Private-network addresses are never fetched
 (the Circuitry URL guard, mirrored).</p>
 <h3 id="recent_failures">recent_failures</h3>
-<div class="sourceCode" id="cb149"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb149-1"><a href="#cb149-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> recent_failures(max_age_seconds: <span class="bu">float</span> <span class="op">=</span> <span class="fl">600.0</span>) <span class="op">-&gt;</span> List[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+<div class="sourceCode" id="cb222"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb222-1"><a href="#cb222-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> recent_failures(max_age_seconds: <span class="bu">float</span> <span class="op">=</span> <span class="fl">600.0</span>) <span class="op">-&gt;</span> List[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -4971,8 +7053,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb149-1"><a 
 <p>Recent search-provider failures (newest last) — what the board banner
 shows.</p>
 <h3 id="resolve_search_config">resolve_search_config</h3>
-<div class="sourceCode" id="cb150"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb150-1"><a href="#cb150-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> resolve_search_config(config: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, environ: Optional[Any] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<div class="sourceCode" id="cb223"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb223-1"><a href="#cb223-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> resolve_search_config(config: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, environ: Optional[Any] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -5000,8 +7082,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb150-1"><a 
 <p>The effective search configuration: CONFIG section, else env, else
 Circuitry’s chain.</p>
 <h3 id="web_read">web_read</h3>
-<div class="sourceCode" id="cb151"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb151-1"><a href="#cb151-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> web_read(url: <span class="bu">str</span>, max_chars: <span class="bu">int</span> <span class="op">=</span> <span class="dv">12000</span>, config: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<div class="sourceCode" id="cb224"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb224-1"><a href="#cb224-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> web_read(url: <span class="bu">str</span>, max_chars: <span class="bu">int</span> <span class="op">=</span> <span class="dv">12000</span>, config: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -5035,8 +7117,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb151-1"><a 
 <p>Fetch one http(s) page as readable text (never a private
 address).</p>
 <h3 id="web_search">web_search</h3>
-<div class="sourceCode" id="cb152"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb152-1"><a href="#cb152-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> web_search(query: <span class="bu">str</span>, limit: <span class="bu">int</span> <span class="op">=</span> <span class="dv">6</span>, config: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<div class="sourceCode" id="cb225"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb225-1"><a href="#cb225-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> web_search(query: <span class="bu">str</span>, limit: <span class="bu">int</span> <span class="op">=</span> <span class="dv">6</span>, config: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -5118,8 +7200,8 @@ unless the server asks for one;</li>
 variable.</p>
 <h3 id="budgetmodel">BudgetModel</h3>
 <p><strong>class</strong></p>
-<div class="sourceCode" id="cb153"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb153-1"><a href="#cb153-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> BudgetModel(inner, budget_tokens: <span class="bu">int</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb226"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb226-1"><a href="#cb226-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> BudgetModel(inner, budget_tokens: <span class="bu">int</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -5154,8 +7236,8 @@ implies. Either way it is stated, not implicit.</p>
 <h4 id="budget_tokens-property">budget_tokens <code>property</code></h4>
 <h4 id="spent_tokens-property">spent_tokens <code>property</code></h4>
 <h4 id="complete-method-7">complete (method)</h4>
-<div class="sourceCode" id="cb154"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb154-1"><a href="#cb154-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> complete(messages, tools <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, <span class="op">**</span>kwargs)</span></code></pre></div>
+<div class="sourceCode" id="cb227"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb227-1"><a href="#cb227-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> complete(messages, tools <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, <span class="op">**</span>kwargs)</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -5187,8 +7269,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb154-1"><a 
 </tbody>
 </table>
 <h4 id="stream_complete-method-4">stream_complete (method)</h4>
-<div class="sourceCode" id="cb155"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb155-1"><a href="#cb155-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> stream_complete(messages, tools <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, <span class="op">**</span>kwargs)</span></code></pre></div>
+<div class="sourceCode" id="cb228"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb228-1"><a href="#cb228-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> stream_complete(messages, tools <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, <span class="op">**</span>kwargs)</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -5220,8 +7302,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb155-1"><a 
 </tbody>
 </table>
 <h4 id="session-method">session (method)</h4>
-<div class="sourceCode" id="cb156"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb156-1"><a href="#cb156-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> session(<span class="op">*</span>args, <span class="op">**</span>kwargs)</span></code></pre></div>
+<div class="sourceCode" id="cb229"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb229-1"><a href="#cb229-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> session(<span class="op">*</span>args, <span class="op">**</span>kwargs)</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -5248,8 +7330,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb156-1"><a 
 </table>
 <h3 id="fallbackmodel">FallbackModel</h3>
 <p><strong>class</strong></p>
-<div class="sourceCode" id="cb157"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb157-1"><a href="#cb157-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> FallbackModel(primary, fallback) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb230"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb230-1"><a href="#cb230-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> FallbackModel(primary, fallback) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -5278,8 +7360,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb157-1"><a 
 <p>Only RateLimit and ProviderDown fall through — an auth or shape error
 is a configuration bug the fallback would only disguise.</p>
 <h4 id="complete-method-8">complete (method)</h4>
-<div class="sourceCode" id="cb158"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb158-1"><a href="#cb158-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> complete(messages, tools <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, <span class="op">**</span>kwargs)</span></code></pre></div>
+<div class="sourceCode" id="cb231"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb231-1"><a href="#cb231-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> complete(messages, tools <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, <span class="op">**</span>kwargs)</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -5311,8 +7393,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb158-1"><a 
 </tbody>
 </table>
 <h4 id="stream_complete-method-5">stream_complete (method)</h4>
-<div class="sourceCode" id="cb159"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb159-1"><a href="#cb159-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> stream_complete(messages, tools <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, <span class="op">**</span>kwargs)</span></code></pre></div>
+<div class="sourceCode" id="cb232"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb232-1"><a href="#cb232-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> stream_complete(messages, tools <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, <span class="op">**</span>kwargs)</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -5344,8 +7426,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb159-1"><a 
 </tbody>
 </table>
 <h4 id="session-method-1">session (method)</h4>
-<div class="sourceCode" id="cb160"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb160-1"><a href="#cb160-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> session(<span class="op">*</span>args, <span class="op">**</span>kwargs)</span></code></pre></div>
+<div class="sourceCode" id="cb233"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb233-1"><a href="#cb233-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> session(<span class="op">*</span>args, <span class="op">**</span>kwargs)</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -5371,8 +7453,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb160-1"><a 
 </tbody>
 </table>
 <h3 id="binding_model">binding_model</h3>
-<div class="sourceCode" id="cb161"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb161-1"><a href="#cb161-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> binding_model(entry: Any) <span class="op">-&gt;</span> Model</span></code></pre></div>
+<div class="sourceCode" id="cb234"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb234-1"><a href="#cb234-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> binding_model(entry: Any) <span class="op">-&gt;</span> Model</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -5398,8 +7480,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb161-1"><a 
 panel selections, and the plant resolves it through exactly the same
 construction a CONFIG binding takes.</p>
 <h3 id="bindings">bindings</h3>
-<div class="sourceCode" id="cb162"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb162-1"><a href="#cb162-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> bindings(config: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<div class="sourceCode" id="cb235"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb235-1"><a href="#cb235-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> bindings(config: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -5426,8 +7508,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb162-1"><a 
 </table>
 <h3 id="configure-circuitflow.models.registry-function">configure
 (circuitflow.models.registry, function)</h3>
-<div class="sourceCode" id="cb163"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb163-1"><a href="#cb163-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> configure(config: Optional[Mapping[<span class="bu">str</span>, Any]]) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb236"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb236-1"><a href="#cb236-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> configure(config: Optional[Mapping[<span class="bu">str</span>, Any]]) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -5450,8 +7532,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb163-1"><a 
 this).</p>
 <h3 id="get-circuitflow.models.registry-function">get
 (circuitflow.models.registry, function)</h3>
-<div class="sourceCode" id="cb164"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb164-1"><a href="#cb164-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> get(name: <span class="bu">str</span>) <span class="op">-&gt;</span> Model</span></code></pre></div>
+<div class="sourceCode" id="cb237"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb237-1"><a href="#cb237-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> get(name: <span class="bu">str</span>) <span class="op">-&gt;</span> Model</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -5474,8 +7556,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb164-1"><a 
 <code>configure(CONFIG)</code>).</p>
 <h3 id="make-circuitflow.models.registry-function">make
 (circuitflow.models.registry, function)</h3>
-<div class="sourceCode" id="cb165"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb165-1"><a href="#cb165-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> make(name: <span class="bu">str</span>, config: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, environ: Optional[Mapping[<span class="bu">str</span>, <span class="bu">str</span>]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Model</span></code></pre></div>
+<div class="sourceCode" id="cb238"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb238-1"><a href="#cb238-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> make(name: <span class="bu">str</span>, config: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, environ: Optional[Mapping[<span class="bu">str</span>, <span class="bu">str</span>]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Model</span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -5519,8 +7601,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb165-1"><a 
 binding when the primary is rate-limited or down.</p>
 <h3 id="resolve-circuitflow.models.registry-function">resolve
 (circuitflow.models.registry, function)</h3>
-<div class="sourceCode" id="cb166"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb166-1"><a href="#cb166-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> resolve(binding: Any, module_globals: Mapping[<span class="bu">str</span>, Any], step_name: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;this step&#39;</span>) <span class="op">-&gt;</span> Model</span></code></pre></div>
+<div class="sourceCode" id="cb239"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb239-1"><a href="#cb239-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> resolve(binding: Any, module_globals: Mapping[<span class="bu">str</span>, Any], step_name: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;this step&#39;</span>) <span class="op">-&gt;</span> Model</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -5573,11 +7655,11 @@ name in the file’s CONFIG.</p>
 </tr>
 <tr>
 <td><code>BUILT</code></td>
-<td><code>{'deepseek', 'fireworks', 'anthropic', 'openai', 'local', 'gemini', 'vllm', 'openrouter', 'llamacpp', 'google', 'mistral', 'ollama', 'cli', …</code></td>
+<td><code>{'anthropic', 'fireworks', 'llamacpp', 'openai', 'ollama', 'lmstudio', 'xai', 'openrouter', 'deepseek', 'together', 'fake', 'mistral', 'gemi…</code></td>
 </tr>
 <tr>
 <td><code>CLOUD_PROVIDERS</code></td>
-<td><code>{'deepseek', 'xai', 'fireworks', 'google', 'mistral', 'anthropic', 'openai', 'together', 'gemini', 'openrouter', 'groq'}</code></td>
+<td><code>{'deepseek', 'anthropic', 'together', 'mistral', 'gemini', 'fireworks', 'openai', 'google', 'xai', 'openrouter', 'groq'}</code></td>
 </tr>
 <tr>
 <td><code>CONVENTIONAL_KEYS</code></td>
@@ -5589,7 +7671,7 @@ name in the file’s CONFIG.</p>
 </tr>
 <tr>
 <td><code>LOCAL_PROVIDERS</code></td>
-<td><code>{'ollama', 'llamacpp', 'cli', 'lmstudio', 'local', 'vllm'}</code></td>
+<td><code>{'ollama', 'lmstudio', 'local', 'cli', 'llamacpp', 'vllm'}</code></td>
 </tr>
 </tbody>
 </table>
@@ -5604,8 +7686,8 @@ session; it exposes <code>session()</code> when it does.</p>
 factory never branch on which model is behind the interface.</p>
 <h3 id="apiautherror">ApiAuthError</h3>
 <p><strong>class</strong> — base: ApiError</p>
-<div class="sourceCode" id="cb167"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb167-1"><a href="#cb167-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ApiAuthError(message: <span class="bu">str</span>, <span class="op">*</span>, service: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, operation: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb240"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb240-1"><a href="#cb240-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ApiAuthError(message: <span class="bu">str</span>, <span class="op">*</span>, service: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, operation: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>)</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -5640,8 +7722,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb167-1"><a 
 env var.</p>
 <h3 id="apierror">ApiError</h3>
 <p><strong>class</strong> — base: CircuitFlowError</p>
-<div class="sourceCode" id="cb168"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb168-1"><a href="#cb168-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ApiError(message: <span class="bu">str</span>, <span class="op">*</span>, service: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, operation: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb241"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb241-1"><a href="#cb241-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ApiError(message: <span class="bu">str</span>, <span class="op">*</span>, service: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, operation: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>)</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -5676,8 +7758,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb168-1"><a 
 failed.</p>
 <h3 id="apinetwork">ApiNetwork</h3>
 <p><strong>class</strong> — base: ApiError</p>
-<div class="sourceCode" id="cb169"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb169-1"><a href="#cb169-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ApiNetwork(message: <span class="bu">str</span>, <span class="op">*</span>, service: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, operation: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb242"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb242-1"><a href="#cb242-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ApiNetwork(message: <span class="bu">str</span>, <span class="op">*</span>, service: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, operation: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>)</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -5712,8 +7794,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb169-1"><a 
 retries.</p>
 <h3 id="apinotfound">ApiNotFound</h3>
 <p><strong>class</strong> — base: ApiError</p>
-<div class="sourceCode" id="cb170"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb170-1"><a href="#cb170-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ApiNotFound(message: <span class="bu">str</span>, <span class="op">*</span>, service: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, operation: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb243"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb243-1"><a href="#cb243-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ApiNotFound(message: <span class="bu">str</span>, <span class="op">*</span>, service: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, operation: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>)</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -5748,8 +7830,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb170-1"><a 
 the resource was not found. Pin an older version or update the call.</p>
 <h3 id="apiratelimit">ApiRateLimit</h3>
 <p><strong>class</strong> — base: ApiError</p>
-<div class="sourceCode" id="cb171"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb171-1"><a href="#cb171-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ApiRateLimit(message: <span class="bu">str</span>, <span class="op">*</span>, retry_after: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>, service: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, operation: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb244"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb244-1"><a href="#cb244-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ApiRateLimit(message: <span class="bu">str</span>, <span class="op">*</span>, retry_after: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>, service: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, operation: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>)</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -5790,8 +7872,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb171-1"><a 
 may be set.</p>
 <h3 id="apiremovedoperation">ApiRemovedOperation</h3>
 <p><strong>class</strong> — base: ApiError</p>
-<div class="sourceCode" id="cb172"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb172-1"><a href="#cb172-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ApiRemovedOperation(message: <span class="bu">str</span>, <span class="op">*</span>, service: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, operation: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb245"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb245-1"><a href="#cb245-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ApiRemovedOperation(message: <span class="bu">str</span>, <span class="op">*</span>, service: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, operation: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>)</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -5827,26 +7909,26 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb172-1"><a 
 <h3 id="autherror-circuitflow.models.base-class">AuthError
 (circuitflow.models.base, class)</h3>
 <p><strong>class</strong> — base: CircuitFlowError</p>
-<div class="sourceCode" id="cb173"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb173-1"><a href="#cb173-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> AuthError</span></code></pre></div>
+<div class="sourceCode" id="cb246"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb246-1"><a href="#cb246-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> AuthError</span></code></pre></div>
 <p>No usable credential. The message names the variable to set.</p>
 <h3 id="circuitflowerror-circuitflow.models.base-class">CircuitFlowError
 (circuitflow.models.base, class)</h3>
 <p><strong>class</strong> — base: Exception</p>
-<div class="sourceCode" id="cb174"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb174-1"><a href="#cb174-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> CircuitFlowError</span></code></pre></div>
+<div class="sourceCode" id="cb247"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb247-1"><a href="#cb247-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> CircuitFlowError</span></code></pre></div>
 <p>Base of everything this library raises.</p>
 <h3 id="contextoverflow-circuitflow.models.base-class">ContextOverflow
 (circuitflow.models.base, class)</h3>
 <p><strong>class</strong> — base: CircuitFlowError</p>
-<div class="sourceCode" id="cb175"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb175-1"><a href="#cb175-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ContextOverflow</span></code></pre></div>
+<div class="sourceCode" id="cb248"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb248-1"><a href="#cb248-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ContextOverflow</span></code></pre></div>
 <p>The conversation no longer fits the model. The harness compacts.</p>
 <h3 id="model-circuitflow.models.base-class">Model
 (circuitflow.models.base, class)</h3>
 <p><strong>protocol</strong> — base: Protocol</p>
-<div class="sourceCode" id="cb176"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb176-1"><a href="#cb176-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Model(<span class="op">*</span>args, <span class="op">**</span>kwargs)</span></code></pre></div>
+<div class="sourceCode" id="cb249"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb249-1"><a href="#cb249-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Model(<span class="op">*</span>args, <span class="op">**</span>kwargs)</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -5873,8 +7955,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb176-1"><a 
 </table>
 <p>The interface the agent loop depends on.</p>
 <h4 id="complete-method-9">complete (method)</h4>
-<div class="sourceCode" id="cb177"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb177-1"><a href="#cb177-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> complete(messages: Sequence[Dict[<span class="bu">str</span>, Any]], tools: Optional[Sequence[Dict[<span class="bu">str</span>, Any]]] <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, <span class="op">**</span>kwargs: Any) <span class="op">-&gt;</span> Reply</span></code></pre></div>
+<div class="sourceCode" id="cb250"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb250-1"><a href="#cb250-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> complete(messages: Sequence[Dict[<span class="bu">str</span>, Any]], tools: Optional[Sequence[Dict[<span class="bu">str</span>, Any]]] <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, <span class="op">**</span>kwargs: Any) <span class="op">-&gt;</span> Reply</span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -5914,29 +7996,29 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb177-1"><a 
 <h3 id="modelnotfound-circuitflow.models.base-class">ModelNotFound
 (circuitflow.models.base, class)</h3>
 <p><strong>class</strong> — base: CircuitFlowError</p>
-<div class="sourceCode" id="cb178"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb178-1"><a href="#cb178-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ModelNotFound</span></code></pre></div>
+<div class="sourceCode" id="cb251"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb251-1"><a href="#cb251-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ModelNotFound</span></code></pre></div>
 <p>A binding named in the file is not defined anywhere the runtime can
 see.</p>
 <h3 id="modelreplyerror-circuitflow.models.base-class">ModelReplyError
 (circuitflow.models.base, class)</h3>
 <p><strong>class</strong> — base: CircuitFlowError</p>
-<div class="sourceCode" id="cb179"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb179-1"><a href="#cb179-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ModelReplyError</span></code></pre></div>
+<div class="sourceCode" id="cb252"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb252-1"><a href="#cb252-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ModelReplyError</span></code></pre></div>
 <p>The model answered in a shape the step could not use (e.g. bad
 JSON).</p>
 <h3 id="providerdown-circuitflow.models.base-class">ProviderDown
 (circuitflow.models.base, class)</h3>
 <p><strong>class</strong> — base: CircuitFlowError</p>
-<div class="sourceCode" id="cb180"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb180-1"><a href="#cb180-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ProviderDown</span></code></pre></div>
+<div class="sourceCode" id="cb253"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb253-1"><a href="#cb253-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ProviderDown</span></code></pre></div>
 <p>The endpoint is unreachable, refused the connection, or broke its own
 protocol.</p>
 <h3 id="ratelimit-circuitflow.models.base-class">RateLimit
 (circuitflow.models.base, class)</h3>
 <p><strong>class</strong> — base: CircuitFlowError</p>
-<div class="sourceCode" id="cb181"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb181-1"><a href="#cb181-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> RateLimit(message: <span class="bu">str</span>, retry_after: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb254"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb254-1"><a href="#cb254-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> RateLimit(message: <span class="bu">str</span>, retry_after: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>)</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -5966,8 +8048,8 @@ set.</p>
 <h3 id="reply-circuitflow.models.base-class">Reply
 (circuitflow.models.base, class)</h3>
 <p><strong>dataclass</strong></p>
-<div class="sourceCode" id="cb182"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb182-1"><a href="#cb182-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Reply(text: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, tool_calls: List[ToolCall] <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>, usage: Usage <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>, finish_reason: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, raw: Any <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb255"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb255-1"><a href="#cb255-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Reply(text: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, tool_calls: List[ToolCall] <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>, usage: Usage <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>, finish_reason: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, raw: Any <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 33%" />
@@ -6013,14 +8095,14 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb182-1"><a 
 <h4 id="wants_tools-property-1">wants_tools <code>property</code></h4>
 <h3 id="steplimit">StepLimit</h3>
 <p><strong>class</strong> — base: CircuitFlowError</p>
-<div class="sourceCode" id="cb183"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb183-1"><a href="#cb183-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> StepLimit</span></code></pre></div>
+<div class="sourceCode" id="cb256"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb256-1"><a href="#cb256-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> StepLimit</span></code></pre></div>
 <p>A step used its whole tool budget without finishing.</p>
 <h3 id="toolcall-circuitflow.models.base-class">ToolCall
 (circuitflow.models.base, class)</h3>
 <p><strong>dataclass</strong></p>
-<div class="sourceCode" id="cb184"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb184-1"><a href="#cb184-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ToolCall(<span class="bu">id</span>: <span class="bu">str</span>, name: <span class="bu">str</span>, arguments: Dict[<span class="bu">str</span>, Any] <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>, raw_arguments: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb257"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb257-1"><a href="#cb257-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ToolCall(<span class="bu">id</span>: <span class="bu">str</span>, name: <span class="bu">str</span>, arguments: Dict[<span class="bu">str</span>, Any] <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>, raw_arguments: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -6057,14 +8139,14 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb184-1"><a 
 id="unsupportedprovider-circuitflow.models.base-class">UnsupportedProvider
 (circuitflow.models.base, class)</h3>
 <p><strong>class</strong> — base: CircuitFlowError</p>
-<div class="sourceCode" id="cb185"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb185-1"><a href="#cb185-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> UnsupportedProvider</span></code></pre></div>
+<div class="sourceCode" id="cb258"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb258-1"><a href="#cb258-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> UnsupportedProvider</span></code></pre></div>
 <p>The binding asks for a provider this build cannot speak yet.</p>
 <h3 id="usage-circuitflow.models.base-class">Usage
 (circuitflow.models.base, class)</h3>
 <p><strong>dataclass</strong></p>
-<div class="sourceCode" id="cb186"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb186-1"><a href="#cb186-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Usage(prompt_tokens: <span class="bu">int</span> <span class="op">=</span> <span class="dv">0</span>, completion_tokens: <span class="bu">int</span> <span class="op">=</span> <span class="dv">0</span>, total_tokens: <span class="bu">int</span> <span class="op">=</span> <span class="dv">0</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+<div class="sourceCode" id="cb259"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb259-1"><a href="#cb259-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Usage(prompt_tokens: <span class="bu">int</span> <span class="op">=</span> <span class="dv">0</span>, completion_tokens: <span class="bu">int</span> <span class="op">=</span> <span class="dv">0</span>, total_tokens: <span class="bu">int</span> <span class="op">=</span> <span class="dv">0</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -6092,8 +8174,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb186-1"><a 
 </tbody>
 </table>
 <h3 id="message">message</h3>
-<div class="sourceCode" id="cb187"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb187-1"><a href="#cb187-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> message(role: <span class="bu">str</span>, content: Any <span class="op">=</span> <span class="st">&#39;&#39;</span>, <span class="op">*</span>, <span class="op">**</span>extra: Any) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+<div class="sourceCode" id="cb260"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb260-1"><a href="#cb260-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> message(role: <span class="bu">str</span>, content: Any <span class="op">=</span> <span class="st">&#39;&#39;</span>, <span class="op">*</span>, <span class="op">**</span>extra: Any) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
 <thead>
 <tr>

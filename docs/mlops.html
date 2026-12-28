@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MLOps coverage — CircuitFlow docs</title>
+<link rel="icon" href="assets/logo-white.png">
+<style>
+*{box-sizing:border-box} html,body{height:100%}
+html{background:#0c0c0e;overscroll-behavior-y:none}
+body{margin:0;font-family:system-ui,sans-serif;background:#0c0c0e;color:#d4d4d8;overscroll-behavior-y:none}
+aside{width:264px;border-right:1px solid #27272a;background:#101012;position:fixed;left:0;top:0;bottom:0;overflow-y:auto;padding:1rem .75rem;z-index:10}
+.brand{display:flex;align-items:center;gap:6px;margin:.25rem .5rem 1rem;text-decoration:none}
+.brand img{border-radius:4px}
+.wordmark{font-weight:700;font-size:18px;line-height:28px;background:linear-gradient(90deg,#06b6d4,#c084fc);-webkit-background-clip:text;background-clip:text;color:transparent}
+nav h3{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#71717a;margin:1rem .5rem .35rem}
+nav a{display:block;padding:.35rem .5rem;border-radius:6px;color:#a1a1aa;text-decoration:none;font-size:13px}
+nav a:hover{background:#27272a;color:#e4e4e7}
+nav a.on{background:rgba(144,170,228,.15);color:#90AAE4;font-weight:500}
+main{margin-left:264px;padding:2rem 2.5rem;max-width:1164px}
+main h1{font-size:1.7rem;color:#f4f4f5} main h2{color:#f4f4f5;border-bottom:1px solid #27272a;padding-bottom:.35rem;margin-top:2.2rem}
+main h3{color:#e4e4e7} main a{color:#90AAE4} main p,main li{line-height:1.65;color:#c8c8cc}
+main code{background:#27272a;border-radius:4px;padding:.1rem .35rem;font-size:.86em;color:#e4e4e7}
+main pre{background:#141416;border:1px solid #27272a;border-radius:8px;padding:1rem;overflow-x:auto}
+main pre code{background:none;padding:0;color:#e6edf3}
+.sourceCode .kw,.sourceCode .cf,.sourceCode .im{color:#ff7b72;font-weight:600}
+.sourceCode .st{color:#a5d6ff}
+.sourceCode .co{color:#8b949e;font-style:italic}
+.sourceCode .dv,.sourceCode .op,.sourceCode .on{color:#79c0ff}
+.sourceCode .at,.sourceCode .bu{color:#ffa657}
+.sourceCode .fu{color:#d2a8ff}
+.sourceCode .va{color:#e6edf3}
+.sourceCode .cn{color:#ffa657}
+.sourceCode .er{color:#ff7b72}
+main table{border-collapse:collapse;width:100%;margin:1rem 0}
+main th,main td{border:1px solid #27272a;padding:.45rem .7rem;text-align:left;font-size:.92em}
+main th{background:#18181b;color:#f4f4f5}
+main img{max-width:100%;border-radius:8px;border:1px solid #27272a}
+main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;color:#a1a1aa}
+#tocbar{display:none}
+#tocbtn{display:none;width:2.75rem;height:2.75rem;border-radius:9999px;border:0;background:#2563eb;color:#fff;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.5);font-size:1.2rem}
+#tooclose{display:none;position:fixed;top:.5rem;right:.75rem;z-index:30;border:0;background:none;color:#a1a1aa;font-size:1.25rem;cursor:pointer;padding:.5rem}
+#tocbackdrop{display:none;position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.5);backdrop-filter:blur(4px)}
+aside.open ~ #tocbackdrop{display:block}
+aside.open ~ #tooclose{display:block}
+@media (max-width:760px){aside{width:20rem;transform:translateX(-100%);transition:transform .2s ease}aside.open{transform:translateX(0);box-shadow:0 0 40px rgba(0,0,0,.6)}main{margin-left:0;padding:1.25rem}#tocbar{display:block;padding:0.5rem 0.75rem 0}#tocbtn{display:inline-flex}}
+</style>
+</head>
+<body>
+<aside>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<nav>
+<a href="index.html">Docs home</a>
+<h3>Getting started</h3>
+<a href="tutorial.html">Tutorial: getting started</a>
+<a href="examples.html">Examples</a>
+<a href="agent-lifecycle.html">Taking an agent to production</a>
+<h3>Agents and workflows</h3>
+<a href="agents.html">Agents</a>
+<a href="harness.html">Harness</a>
+<a href="voice.html">Voice</a>
+<a href="flows.html">Flows</a>
+<a href="worktrees.html">Worktrees</a>
+<a href="dialects.html">Framework dialects</a>
+<a href="procedures.html">Procedures</a>
+<a href="nodes.html">Node functions</a>
+<a href="services.html">Service connectors</a>
+<a href="custom-pipelines.html">Building your own pipeline</a>
+<h3>Software factory</h3>
+<a href="factory.html">Factory</a>
+<a href="board.html">The board</a>
+<a href="journey.html">The ticket's journey</a>
+<a href="recipes.html">Recipes</a>
+<a href="issues.html">Jira and GitHub issues</a>
+<a href="fleet-design.html">Fleet design & SDLC</a>
+<a href="fleet.html">Fleet Manager</a>
+<h3>MLOps</h3>
+<a href="improvement-loop.html">The improvement loop</a>
+<a href="mlops.html" class="on" aria-current="page">MLOps coverage</a>
+<h3>Models and knowledge</h3>
+<a href="models.html">Models</a>
+<a href="knowledge.html">Knowledge</a>
+<h3>Evaluation and observability</h3>
+<a href="evaluating-agents.html">Evaluating your agent</a>
+<a href="judges.html">Judges</a>
+<a href="evals.html">Evals</a>
+<a href="checking-agent-safety.html">Checking your agent is safe</a>
+<a href="safety-evals.html">Safety Evals</a>
+<a href="monitoring-agents.html">Monitoring your first agent</a>
+<a href="observability.html">Observability</a>
+<a href="integrations.html">Integrations</a>
+<h3>Fine-tuning</h3>
+<a href="fine-tuning.html">Fine-tuning a model</a>
+<a href="hf-to-browser.html">Hugging Face to browser chat</a>
+<a href="training-data.html">Training data</a>
+<a href="portable-models.html">Portable models</a>
+<h3>In production</h3>
+<a href="enterprise.html">In production</a>
+<a href="runs.html">Durable runs</a>
+<a href="scheduling.html">Schedules & jobs</a>
+<a href="queues.html">Queues & workers</a>
+<a href="gates.html">Gates</a>
+<a href="budget.html">Budgets</a>
+<a href="serving.html">Serving APIs & workers</a>
+<a href="deploy.html">Deploying</a>
+<a href="logging.html">Logging</a>
+<a href="debugging.html">Debugging</a>
+<h3>Safety and governance</h3>
+<a href="guardrails.html">Guardrails</a>
+<a href="safety.html">Safety and governance</a>
+<a href="sandbox.html">Sandboxing</a>
+<h3>Reference</h3>
+<a href="api.html">API Reference</a>
+<a href="api-core.html">Core API</a>
+<a href="api-models.html">Models API</a>
+<a href="api-evals.html">Evals API</a>
+<a href="api-runtime.html">Runtime API</a>
+<a href="cli.html">CLI reference</a>
+<a href="finetune-api.html">Fine-tune API</a>
+<a href="finetune-cli.html">Fine-tune CLI</a>
+<a href="migration.html">Coming from other frameworks</a>
+<a href="terminology.html">Terminology</a>
+</nav>
+</aside>
+<div id="tocbar"><button id="tocbtn" aria-label="Table of contents" onclick="document.querySelector('aside').classList.toggle('open')">&#9776;</button></div>
+<main>
+<h1 id="mlops-coverage">MLOps coverage</h1>
+<p><strong>MLOps is built in, and nothing is locked in.</strong> You do
+not have to maintain an experiments spreadsheet or remember every
+iteration: CircuitFlow records the version, eval, cost and promotion as
+a side effect of the calls you already make — in a local SQLite ledger
+with <strong>zero setup</strong> — and every default is a small hook for
+the system you already run.</p>
+<p>New here? Start with the hands-on <a
+href="improvement-loop.html">improvement loop</a> tutorial; this page is
+the coverage reference for what is recorded, how it is inspected, and
+where to plug in your own systems.</p>
+<pre class="text"><code> evals ──► data ──► fine-tune ──► scorecard ──► package/version ──► promote ──► @agent(model=&quot;name@prod&quot;)
+   │                                                                    │
+   └──────────────── eval history · auto baseline · auto cost ◄─────────┘</code></pre>
+<h2 id="what-is-automatic">What is automatic</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Stage</th>
+<th>You write</th>
+<th>CircuitFlow records</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Evaluate</td>
+<td><code>evaluate(agent, cases)</code> or
+<code>circuitflow eval ...</code></td>
+<td>Eval run, pass rate, usage, cost, auto-baseline delta in the
+ledger</td>
+</tr>
+<tr>
+<td>Train / finish</td>
+<td><code>job.build()</code> / <code>job.run()</code></td>
+<td>Job bundle (<code>job.json</code>, data card, report, scorecard) in
+<code>.circuitflow/finetune/&lt;name&gt;/</code></td>
+</tr>
+<tr>
+<td>Package</td>
+<td><code>job.package(...)</code></td>
+<td>Immutable model version: content hash, manifest path, binding entry,
+scorecard, lineage</td>
+</tr>
+<tr>
+<td>Promote</td>
+<td><code>job.promote("prod")</code> or
+<code>circuitflow models promote ...</code></td>
+<td>Alias pointer + who/when/why history; rollback target kept</td>
+</tr>
+<tr>
+<td>Serve / bind</td>
+<td><code>@agent(model="name@prod")</code> or <code>name@2</code></td>
+<td>Exact version resolution shown by
+<code>models show</code>/<code>models list</code></td>
+</tr>
+</tbody>
+</table>
+<p>The ledger lives at
+<strong><code>.circuitflow/state.db</code></strong> (standard-library
+<code>sqlite3</code>; override with <code>CIRCUITFLOW_STATE_DB</code>,
+disable with <code>CIRCUITFLOW_STATE=off</code>). It is an <strong>index
+and ledger, not the artifact store</strong>: weights,
+<code>manifest.json</code>, scorecards, data cards and lineage stay in
+portable files and git — deleting the database never loses the model or
+its scorecard. Export first if you want to keep the local eval/promotion
+history (<code>circuitflow state export</code>). Plain
+<code>python flow.py</code> stays silent; recording failures warn and
+never break a run.</p>
+<h2 id="model-versions-and-promotion">Model versions and promotion</h2>
+<p><code>job.package(...)</code> registers a version automatically and
+returns it in the result (<code>model_version</code>,
+<code>model_hash</code>):</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow_finetune <span class="im">import</span> fine_tune</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>job <span class="op">=</span> fine_tune(<span class="st">&quot;support-triage&quot;</span>, <span class="st">&quot;evals/support.csv&quot;</span>, recipe<span class="op">=</span><span class="st">&quot;sft&quot;</span>)</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>job.plan()</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>job.run()</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>job.evaluate()                       <span class="co"># held-out scorecard</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>pkg <span class="op">=</span> job.package(target<span class="op">=</span><span class="st">&quot;ollama&quot;</span>)   <span class="co"># registers e.g. support-triage@1</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>job.promote(<span class="st">&quot;prod&quot;</span>, by<span class="op">=</span><span class="st">&quot;alice&quot;</span>, note<span class="op">=</span><span class="st">&quot;first release&quot;</span>)</span></code></pre></div>
+<p>Use a versioned binding like any other model binding:</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> agent</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="at">@agent</span>(model<span class="op">=</span><span class="st">&quot;support-triage@prod&quot;</span>)</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> route(question: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    <span class="co">&quot;&quot;&quot;Route the customer question to exactly one label.&quot;&quot;&quot;</span></span></code></pre></div>
+<p><code>@prod</code> is convenience; <code>name@2</code> pins an exact
+version for CI or reproducible runs. Alias and version resolution use
+the same small <code>StateStore</code> protocol as everything else, so
+<code>@agent(model="name@prod")</code> works locally with zero
+setup.</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> models list</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> models show support-triage@2</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> models promote support-triage@2 <span class="at">--to</span> prod <span class="at">--by</span> alice <span class="at">--note</span> <span class="st">&quot;v2 passes gate&quot;</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> models history support-triage</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> models rollback support-triage <span class="at">--to</span> prod <span class="at">--by</span> bob <span class="at">--note</span> <span class="st">&quot;regression&quot;</span></span></code></pre></div>
+<p>Promotion keeps the previous version as the rollback target;
+promotion and rollback events are recorded with <code>by</code>,
+<code>note</code> and timestamp. The same commands exist on the
+fine-tune CLI for a bundle:</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune promote .circuitflow/finetune/support-triage <span class="at">--to</span> prod <span class="at">--by</span> alice</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune rollback .circuitflow/finetune/support-triage <span class="at">--to</span> prod</span></code></pre></div>
+<h2 id="pricing-and-automatic-eval-cost">Pricing and automatic eval
+cost</h2>
+<p>A bundled price table ships in the package and is seeded into the
+ledger on first use. It holds <strong>estimates</strong> with an
+effective date; override a model locally or per project:</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> pricing list</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> pricing show gpt-4o-mini</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> pricing set acme/internal-7b <span class="at">--input</span> 0.20 <span class="at">--output</span> 0.60 <span class="dt">\</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--source</span> <span class="st">&quot;2026 rate card&quot;</span> <span class="at">--effective-date</span> 2026-01-01</span></code></pre></div>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>CONFIG <span class="op">=</span> {</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;pricing&quot;</span>: {</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;gpt-4o-mini&quot;</span>: {<span class="st">&quot;input&quot;</span>: <span class="fl">0.15</span>, <span class="st">&quot;output&quot;</span>: <span class="fl">0.60</span>},   <span class="co"># per million tokens</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    },</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p>When an evaluated agent calls a model, its usage is metered and
+priced from the ledger/CONFIG table, so <code>evaluate(...)</code> fills
+<code>report.usage</code> and <code>report.total_cost</code> without a
+<code>cost_fn</code>. A model with no price row leaves cost
+<strong>unknown (<code>None</code>), never silent zero</strong>, and
+logs a one-time warning naming the model and the fix. For a dynamic
+billing system, register a source:</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> state</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>state.register_price_source(<span class="kw">lambda</span> model, binding<span class="op">=</span><span class="va">None</span>: my_rate_card.lookup(model))</span></code></pre></div>
+<h2 id="eval-history-and-automatic-baselines">Eval history and automatic
+baselines</h2>
+<p>Every <code>evaluate(...)</code>, <code>evaluate_async(...)</code>
+and <code>circuitflow eval</code> run is recorded with the exact model
+ref (resolved to <code>name@version</code> when versioned), pass rate,
+usage, cost and duration. Re-running the same eval name (the
+<code>metadata={"name": ...}</code> or CLI target
+<code>file:entry</code>) automatically finds the previous run and
+reports the delta plus fixed/regressed cases:</p>
+<pre class="text"><code>✓ 42/42 passed (100.0%) · +4.0 pts vs eval_7f3a · $0.0012 · eval_1c9b · .circuitflow/state.db</code></pre>
+<p><code>report.metadata</code> gains <code>eval_id</code>, and when a
+previous run exists <code>baseline_id</code> and
+<code>baseline_delta</code>. The CLI <code>--baseline path.json</code>
+still works for an explicit baseline. <code>evaluate_repeated</code>
+records one summary, not one row per repetition.</p>
+<h2 id="cli-receipts-and-inspectability">CLI receipts and
+inspectability</h2>
+<p>Stateful commands print a short receipt; <code>--json</code> remains
+clean JSON for CI:</p>
+<pre class="text"><code>✓ promoted support-triage@2 → prod · previous @1 kept for rollback · .circuitflow/state.db
+✓ set acme/internal-7b · input 0.2 / output 0.6 USD per 1,000,000 · .circuitflow/state.db</code></pre>
+<p>Inspect or export the ledger directly:</p>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> state show              <span class="co"># path, counts, aliases</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> state export <span class="at">--json</span>     <span class="co"># models, versions, evals, prices</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="ex">sqlite3</span> .circuitflow/state.db <span class="st">&#39;.tables&#39;</span></span></code></pre></div>
+<h2 id="extend-and-integrate">Extend and integrate</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Need</th>
+<th>Default</th>
+<th>Hook / bring your own</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>State &amp; registry</td>
+<td>SQLite <code>.circuitflow/state.db</code></td>
+<td><code>state.configure_state(store=my_store)</code> with any object
+implementing the <code>StateStore</code> protocol (Postgres, HTTP,
+MLflow, your platform)</td>
+</tr>
+<tr>
+<td>Pricing</td>
+<td>Bundled estimates + SQLite/CONFIG overrides</td>
+<td><code>state.register_price_source(fn)</code> calling your
+billing/rate-card service</td>
+</tr>
+<tr>
+<td>Lifecycle sync</td>
+<td>Local ledger</td>
+<td><code>state.register_hook("eval" \| "model.registered" \| "model.promoted" \| "model.rolled_back", fn)</code></td>
+</tr>
+<tr>
+<td>Export / backup</td>
+<td>SQLite file, <code>state export</code> JSON</td>
+<td>Copy the file or subscribe with a hook to mirror into
+MLflow/W&amp;B/your warehouse</td>
+</tr>
+<tr>
+<td>Turn tracking off</td>
+<td>On by default</td>
+<td><code>CIRCUITFLOW_STATE=off</code> or
+<code>state.configure_state(enabled=False)</code> — flows and
+fine-tuning still work</td>
+</tr>
+<tr>
+<td>Missing capability</td>
+<td>—</td>
+<td>Implement <code>StateStore</code>/price source/hook; no fork
+required</td>
+</tr>
+</tbody>
+</table>
+<p>Hooks are observers: a failing hook logs a warning and never blocks
+an eval, package or promotion. Everything above is stdlib-only and
+offline by default.</p>
+<h2 id="see-also">See also</h2>
+<ul>
+<li><a href="improvement-loop.html">The improvement loop</a> — hands-on
+tutorial: auto-recorded evals, auto-baseline diffs, fine-tuning,
+promote/rollback and agent-driven iteration</li>
+<li><a href="agent-lifecycle.html">Taking an agent to production</a> — the
+full team playbook and evidence checklist</li>
+<li><a href="evals.html">Evals</a> · <a
+href="evaluating-agents.html">Evaluating your agent</a> — datasets,
+judges, reports, CI gates</li>
+<li><a href="fine-tuning.html">Fine-tuning a model</a> · <a
+href="portable-models.html">Portable models</a> — train, score and
+package</li>
+<li><a href="models.html">Models</a> — bindings, providers, credentials,
+versioned tuned models</li>
+<li><a href="observability.html">Observability</a> · <a
+href="integrations.html">Integrations</a> — traces, metrics and external
+systems</li>
+<li><a href="cli.html">CLI reference</a> — <code>models</code>,
+<code>pricing</code>, <code>state</code>, <code>eval</code>
+receipts</li>
+</ul>
+
+</main>
+<button id="tooclose" aria-label="Close table of contents" onclick="document.querySelector('aside').classList.remove('open')">&#10005;</button>
+<div id="tocbackdrop" onclick="document.querySelector('aside').classList.remove('open')"></div>
+<script>document.querySelectorAll('aside a').forEach(function(a){a.addEventListener('click',function(){document.querySelector('aside').classList.remove('open')})});</script>
+</body>
+</html>

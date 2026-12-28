@@ -165,13 +165,15 @@ JUnit/HTML) and baseline comparisons; see [Evals](evals.md).
 
 ---
 
-## Limits / guidance
+## Extend and integrate
 
-- Probe packs are starter checks across general categories, not industry
-  benchmarks; build a versioned domain probe file for your product surface.
-- Heuristic detectors have false positives/negatives; attach a real moderation
-  model through `extra_detectors=` or a rubric judge for production.
-- Test tool/permission safety and sandboxing separately; safety probes only
-  test model behaviour on prompts.
-- Never put real secrets/PII in probe datasets; use synthetic canaries.
-- Review false positives (over-refusal) as well as leaked/unsafe answers.
+- **Probe packs** are starter checks across general categories; add a
+  versioned domain probe file for your product surface (`safety_cases`,
+  `save_cases`, or custom `cases`).
+- **Detectors** are heuristic; attach a real moderation model through
+  `extra_detectors=` or a rubric judge for production.
+- **Tool/permission safety** is covered by guardrails, sandboxing and
+  harness tests — compose them into one suite.
+- **Data hygiene** — never put real secrets/PII in probe datasets; use
+  synthetic canaries, and review false positives (over-refusal) alongside
+  leaked/unsafe answers.

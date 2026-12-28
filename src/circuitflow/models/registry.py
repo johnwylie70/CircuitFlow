@@ -72,6 +72,25 @@ def _entry(name: str, config: Optional[Mapping[str, Any]]) -> Any:
     section = bindings(config)
     if name in section:
         return section[name]
+    # `name@prod` / `name@2` resolves a registered model version/alias from the
+    # local state ledger (or the configured StateStore hook) into its binding.
+    if "@" in name:
+        try:
+            from .. import state as _state
+
+            resolved = _state.resolve_model_binding(name)
+            if resolved:
+                return resolved
+        except Exception as exc:
+            raise ModelNotFound(
+                "model version %r could not be resolved from the state ledger: %s"
+                % (name, exc)
+            ) from exc
+        raise ModelNotFound(
+            "model version %r is not in the state ledger — package/register it, "
+            "or check the version/alias name with `circuitflow models list`"
+            % name
+        )
     # A literal model id is tolerated for hand-written files (the README's
     # `model="gpt-4o-mini"`), but only when the name cannot be a binding:
     # a bare identifier with bindings defined is a typo, and says so.

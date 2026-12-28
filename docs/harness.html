@@ -55,14 +55,6 @@ aside.open ~ #tooclose{display:block}
 <a href="tutorial.html">Tutorial: getting started</a>
 <a href="examples.html">Examples</a>
 <a href="agent-lifecycle.html">Taking an agent to production</a>
-<h3>Software factory</h3>
-<a href="factory.html">Factory</a>
-<a href="board.html">The board</a>
-<a href="journey.html">The ticket's journey</a>
-<a href="recipes.html">Recipes</a>
-<a href="issues.html">Jira and GitHub issues</a>
-<a href="fleet-design.html">Fleet design & SDLC</a>
-<a href="fleet.html">Fleet Manager</a>
 <h3>Agents and workflows</h3>
 <a href="agents.html">Agents</a>
 <a href="harness.html" class="on" aria-current="page">Harness</a>
@@ -74,6 +66,17 @@ aside.open ~ #tooclose{display:block}
 <a href="nodes.html">Node functions</a>
 <a href="services.html">Service connectors</a>
 <a href="custom-pipelines.html">Building your own pipeline</a>
+<h3>Software factory</h3>
+<a href="factory.html">Factory</a>
+<a href="board.html">The board</a>
+<a href="journey.html">The ticket's journey</a>
+<a href="recipes.html">Recipes</a>
+<a href="issues.html">Jira and GitHub issues</a>
+<a href="fleet-design.html">Fleet design & SDLC</a>
+<a href="fleet.html">Fleet Manager</a>
+<h3>MLOps</h3>
+<a href="improvement-loop.html">The improvement loop</a>
+<a href="mlops.html">MLOps coverage</a>
 <h3>Models and knowledge</h3>
 <a href="models.html">Models</a>
 <a href="knowledge.html">Knowledge</a>
@@ -294,11 +297,14 @@ limits still apply. Which of the CLI’s models to run, and at what
 effort, is the binding’s <code>model</code>/<code>effort</code> —
 <code>models.probe()</code> lists the exact names each CLI accepts (see
 <a href="models.html">Models</a>).</p>
-<h2 id="limits">Limits</h2>
+<h2 id="tuning-and-extension">Tuning and extension</h2>
 <p><code>max_steps</code> (default 20) bounds the tool loop;
 <code>max_nudges</code> (default 2) bounds prose replies;
 <code>context_share</code> (default 0.55) is how much of the window the
-conversation may use.</p>
+conversation may use — tune them decorator-by-decorator. Tools, prompts
+(<code>prompt_file=</code>), skills, model bindings and sandbox/backend
+objects are all plain Python inputs, so swap or add your own without
+changing the harness.</p>
 <h2 id="sandboxing">Sandboxing</h2>
 <p>The file tools are project-scoped by construction (every path
 resolves inside <code>project</code>, only granted tools exist, factory

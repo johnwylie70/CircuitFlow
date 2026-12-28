@@ -55,14 +55,6 @@ aside.open ~ #tooclose{display:block}
 <a href="tutorial.html">Tutorial: getting started</a>
 <a href="examples.html">Examples</a>
 <a href="agent-lifecycle.html">Taking an agent to production</a>
-<h3>Software factory</h3>
-<a href="factory.html">Factory</a>
-<a href="board.html">The board</a>
-<a href="journey.html">The ticket's journey</a>
-<a href="recipes.html">Recipes</a>
-<a href="issues.html">Jira and GitHub issues</a>
-<a href="fleet-design.html">Fleet design & SDLC</a>
-<a href="fleet.html">Fleet Manager</a>
 <h3>Agents and workflows</h3>
 <a href="agents.html">Agents</a>
 <a href="harness.html">Harness</a>
@@ -74,6 +66,17 @@ aside.open ~ #tooclose{display:block}
 <a href="nodes.html">Node functions</a>
 <a href="services.html">Service connectors</a>
 <a href="custom-pipelines.html">Building your own pipeline</a>
+<h3>Software factory</h3>
+<a href="factory.html">Factory</a>
+<a href="board.html">The board</a>
+<a href="journey.html">The ticket's journey</a>
+<a href="recipes.html">Recipes</a>
+<a href="issues.html">Jira and GitHub issues</a>
+<a href="fleet-design.html">Fleet design & SDLC</a>
+<a href="fleet.html">Fleet Manager</a>
+<h3>MLOps</h3>
+<a href="improvement-loop.html">The improvement loop</a>
+<a href="mlops.html">MLOps coverage</a>
 <h3>Models and knowledge</h3>
 <a href="models.html">Models</a>
 <a href="knowledge.html">Knowledge</a>
@@ -126,11 +129,15 @@ aside.open ~ #tooclose{display:block}
 class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> run triage.py <span class="at">--input</span> <span class="st">&#39;{&quot;ticket_id&quot;: 7}&#39;</span>   <span class="co"># traced, recorded</span></span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> inspect <span class="op">&lt;</span>run-id<span class="op">&gt;</span>                           <span class="co"># what that run did</span></span></code></pre></div>
-<p>Every command prints JSON (NDJSON for live run events) and exits 0/1.
-Where they live: <code>.circuitflow/runs.db</code> (records) and
-<code>.circuitflow/schedule.db</code> (schedule state), overridable per
-command below. <code>$CIRCUITFLOW_RUN_DB</code> overrides the record
-path everywhere.</p>
+<p>Data commands print JSON (NDJSON for live run events) and exit 0/1;
+the MLOps commands (<code>models</code>, <code>pricing</code>,
+<code>state</code>) print one-line receipts and accept
+<code>--json</code>. Where they live: <code>.circuitflow/runs.db</code>
+(records), <code>.circuitflow/schedule.db</code> (schedule state) and
+<code>.circuitflow/state.db</code> (model versions, promotions, evals,
+prices), overridable per command or via <code>$CIRCUITFLOW_RUN_DB</code>
+/ <code>$CIRCUITFLOW_STATE_DB</code>. <code>CIRCUITFLOW_STATE=off</code>
+disables automatic state recording.</p>
 <h2 id="circuitflow-run-file"><code>circuitflow run FILE</code></h2>
 <p>Run the file’s <code>@flow</code> function (or <code>main</code>)
 under the trace runner, streaming one event per node boundary, and
@@ -276,8 +283,49 @@ flakes)</td>
 <code>--inputs examples/triage/new-questions.txt --output reports/review.csv</code>
 with a frontier model, review/verify or correct the CSV rows, then run
 <code>--review reports/review.csv</code> with the internal model.</p>
-<p>Full guide: <a href="evaluating-agents.html">Evaluating your
-agent</a>.</p>
+<p>Every scored eval is recorded automatically in
+<code>.circuitflow/state.db</code>; the payload gains
+<code>eval_id</code> (and <code>auto_baseline</code> on a repeat run)
+and a receipt prints on stderr, while stdout stays one JSON line for
+CI:</p>
+<pre class="text"><code>✓ 42/42 passed (100.0%) · +4.0 pts vs eval_7f3a · $0.0012 · eval_1c9b · .circuitflow/state.db</code></pre>
+<p>Full guide: <a href="evaluating-agents.html">Evaluating your agent</a>
+· <a href="mlops.html">MLOps coverage</a>.</p>
+<h2
+id="circuitflow-models-listshowpromoterollbackhistory"><code>circuitflow models list|show|promote|rollback|history</code></h2>
+<p>The local model-version registry (<code>.circuitflow/state.db</code>,
+<code>--state-db PATH</code> on every subcommand, <code>--json</code>
+for machine output):</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> models list</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> models show support-triage@2</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> models promote support-triage@2 <span class="at">--to</span> prod <span class="at">--by</span> alice <span class="at">--note</span> <span class="st">&quot;v2 passes gate&quot;</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> models history support-triage</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> models rollback support-triage <span class="at">--to</span> prod <span class="at">--by</span> bob <span class="at">--note</span> <span class="st">&quot;regression&quot;</span></span></code></pre></div>
+<p><code>promote</code> points alias (<code>prod</code>,
+<code>staging</code>, …) at a version and keeps the previous version as
+the rollback target; <code>show</code> prints the manifest/bundle paths,
+binding entry, scorecard and lineage; <code>--json</code> includes all
+fields. Packaged tuned models register automatically
+(<code>circuitflow finetune package</code>).</p>
+<h2
+id="circuitflow-pricing-listshowset"><code>circuitflow pricing list|show|set</code></h2>
+<p>Model rates per million tokens, seeded from bundled estimates and
+stored in the state ledger:</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> pricing list</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> pricing show gpt-4o-mini</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> pricing set acme/internal-7b <span class="at">--input</span> 0.20 <span class="at">--output</span> 0.60 <span class="dt">\</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--source</span> <span class="st">&quot;2026 rate card&quot;</span> <span class="at">--effective-date</span> 2026-01-01</span></code></pre></div>
+<p>Override for one project with <code>CONFIG["pricing"]</code>; a
+missing price leaves eval cost unknown (never zero). See <a
+href="mlops.html">MLOps coverage</a>.</p>
+<h2
+id="circuitflow-state-showexport"><code>circuitflow state show|export</code></h2>
+<p>Inspect or export the local MLOps ledger:</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> state show                <span class="co"># path, counts, active aliases</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> state export <span class="op">&gt;</span> state.json <span class="co"># models, versions, evals, prices</span></span></code></pre></div>
 <h2
 id="circuitflow-resume-run_id---answer-json"><code>circuitflow resume RUN_ID [--answer JSON]…</code></h2>
 <p>Continue a <code>parked</code> run: replays stored answers plus the
@@ -306,10 +354,10 @@ id="circuitflow-enqueue-file-circuitflow-worker"><code>circuitflow enqueue FILE<
 <p>Queue one run for a worker, and the worker loop that processes the
 queue (<code>.circuitflow/jobs.db</code>, <code>--queue-db</code>
 overrides):</p>
-<div class="sourceCode" id="cb2"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> enqueue triage.py <span class="at">--input</span> <span class="st">&#39;{&quot;ticket_id&quot;: 7}&#39;</span>   <span class="co"># {&quot;jobId&quot;: …}</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> worker                    <span class="co"># claim + run + stamp, forever</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> worker <span class="at">--once</span>             <span class="co"># one job then exit</span></span></code></pre></div>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> enqueue triage.py <span class="at">--input</span> <span class="st">&#39;{&quot;ticket_id&quot;: 7}&#39;</span>   <span class="co"># {&quot;jobId&quot;: …}</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> worker                    <span class="co"># claim + run + stamp, forever</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> worker <span class="at">--once</span>             <span class="co"># one job then exit</span></span></code></pre></div>
 <p><code>--entry</code>/<code>--input-file</code> as in
 <code>run</code>; worker runs are recorded like <code>run</code> (same
 <code>--record-db</code>/<code>--no-record</code> flags). Claims are
@@ -322,10 +370,10 @@ id="circuitflow-queue-file---once---interval-s---queue-name---lanes-n"><code>cir
 <p>Run <code>@worker</code> flows on a module’s named queues
 (<code>.circuitflow/queues.db</code>, <code>--queue-db</code>
 overrides):</p>
-<div class="sourceCode" id="cb3"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> queue billing.py <span class="at">--once</span>     <span class="co"># poll sources, drain claimable items</span></span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> queue billing.py            <span class="co"># worker loop (Ctrl-C stops)</span></span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> queue billing.py <span class="at">--queue</span> invoices <span class="at">--lanes</span> 4</span></code></pre></div>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> queue billing.py <span class="at">--once</span>     <span class="co"># poll sources, drain claimable items</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> queue billing.py            <span class="co"># worker loop (Ctrl-C stops)</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> queue billing.py <span class="at">--queue</span> invoices <span class="at">--lanes</span> 4</span></code></pre></div>
 <p><code>--once</code> polls sources once and drains what is claimable,
 printing a JSON summary; <code>--interval</code> sets the loop poll
 delay; <code>--queue</code> (repeatable) limits the run to named queues;
@@ -467,6 +515,15 @@ stores it on the machine (0600, injected into deployed apps at launch);
 <tr>
 <td><code>CIRCUITFLOW_RUN_DB</code></td>
 <td>default run-record path</td>
+</tr>
+<tr>
+<td><code>CIRCUITFLOW_STATE_DB</code></td>
+<td>local MLOps ledger path (default
+<code>.circuitflow/state.db</code>)</td>
+</tr>
+<tr>
+<td><code>CIRCUITFLOW_STATE</code></td>
+<td>set <code>off</code> to disable automatic state recording</td>
 </tr>
 <tr>
 <td><code>CIRCUITFLOW_LOG</code> /

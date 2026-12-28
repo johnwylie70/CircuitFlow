@@ -55,14 +55,6 @@ aside.open ~ #tooclose{display:block}
 <a href="tutorial.html">Tutorial: getting started</a>
 <a href="examples.html">Examples</a>
 <a href="agent-lifecycle.html">Taking an agent to production</a>
-<h3>Software factory</h3>
-<a href="factory.html">Factory</a>
-<a href="board.html">The board</a>
-<a href="journey.html">The ticket's journey</a>
-<a href="recipes.html">Recipes</a>
-<a href="issues.html">Jira and GitHub issues</a>
-<a href="fleet-design.html">Fleet design & SDLC</a>
-<a href="fleet.html">Fleet Manager</a>
 <h3>Agents and workflows</h3>
 <a href="agents.html">Agents</a>
 <a href="harness.html">Harness</a>
@@ -74,6 +66,17 @@ aside.open ~ #tooclose{display:block}
 <a href="nodes.html">Node functions</a>
 <a href="services.html">Service connectors</a>
 <a href="custom-pipelines.html">Building your own pipeline</a>
+<h3>Software factory</h3>
+<a href="factory.html">Factory</a>
+<a href="board.html">The board</a>
+<a href="journey.html">The ticket's journey</a>
+<a href="recipes.html">Recipes</a>
+<a href="issues.html">Jira and GitHub issues</a>
+<a href="fleet-design.html">Fleet design & SDLC</a>
+<a href="fleet.html">Fleet Manager</a>
+<h3>MLOps</h3>
+<a href="improvement-loop.html">The improvement loop</a>
+<a href="mlops.html">MLOps coverage</a>
 <h3>Models and knowledge</h3>
 <a href="models.html">Models</a>
 <a href="knowledge.html">Knowledge</a>
@@ -302,17 +305,25 @@ a tuned classifier or router that replaces an API call becomes a small
 portable asset in a flow, runnable in Circuitry, in a page, or on a tiny
 server.</p>
 <hr />
-<h2 id="limits">Limits</h2>
+<h2 id="extend-and-integrate">Extend and integrate</h2>
 <ul>
-<li>Browser/CPU targets are for small models and narrow tasks; expect
-slower generation and a smaller context window than a GPU server.</li>
-<li>Grammar-constrained decoding and tool calling are behind
-vLLM/llama.cpp server in some browser runtimes — check the manifest
-(<code>tools</code>, <code>structured_output</code>).</li>
-<li>Quantisation changes scores; always read the artifact scorecard, not
-only the merged-adapter one.</li>
-<li>Model weights carry their own licences; the model card records the
-base licence alongside yours.</li>
+<li><strong>Where it runs</strong> — browser/CPU targets suit small,
+narrow models; larger context windows and concurrency live on
+<code>llamacpp</code>/<code>vllm</code>/<code>transformers</code>. Check
+the manifest’s
+<code>tools</code>/<code>structured_output</code>/<code>devices</code>
+before choosing a target; <code>custom</code> commands and your own
+OpenAI-compatible endpoint cover any other runtime.</li>
+<li><strong>Quantisation</strong> — each exported variant carries its
+own measured scorecard; pass <code>judge=</code>/custom predictors to
+<code>evaluate_variant</code> for your own metric.</li>
+<li><strong>Licences and model cards</strong> — weights keep their
+licences; the model card records the base licence alongside yours, and
+you can extend it before publishing to Hugging Face.</li>
+<li><strong>Registry/versioning</strong> — packaging registers a version
++ binding in the local state ledger by default; replace the
+<code>StateStore</code> to sync to your own registry (<a
+href="mlops.html">MLOps coverage</a>).</li>
 </ul>
 <hr />
 <h2 id="see-also">See also</h2>

@@ -11,7 +11,7 @@ The reference is split by area:
 | Area | What it covers |
 |---|---|
 | [API Reference — Core](api-core.md) | Agents, harnesses, flows, factories, tools, procedures, dialects |
-| [API Reference — Models](api-models.md) | Model bindings/clients, knowledge stores, node functions, media and output helpers |
+| [API Reference — Models](api-models.md) | Model bindings/clients, state ledger/pricing, knowledge stores, node functions, media and output helpers |
 | [API Reference — Evals](api-evals.md) | Evaluation kit, judges, reports, safety helpers and guardrails |
 | [API Reference — Runtime](api-runtime.md) | Telemetry, run records, boards, serving, scheduling, jobs, sandboxing, cloud/fleet and utilities |
 
@@ -116,6 +116,7 @@ full signature in the detail pages.
 | `voice` | module | [circuitflow.voice](api-models.md#circuitflowvoice) |
 | `skills` | module | [circuitflow.skills](api-core.md#circuitflowskills) |
 | `services` | module | [circuitflow.services](api-runtime.md#circuitflowservices) |
+| `state` | module | [circuitflow.state](api-models.md#circuitflowstate) |
 | `__version__` | str | [circuitflow](#top-level-package) |
 
 ## Configuration and environment

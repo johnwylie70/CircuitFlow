@@ -677,4 +677,4 @@ Variant(id: 'str', format: 'str', path: 'Optional[str]' = None, bits: 'Optional[
 - `RECIPES` — ('sft', 'domain', 'dpo')
 - `Record` — typing.Dict[str, typing.Any]
 - `SPLITS` — ('train', 'val', 'holdout')
-- `__version__` — '0.1.0'
+- `__version__` — '0.1.1'

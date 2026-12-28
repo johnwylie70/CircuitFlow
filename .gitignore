@@ -9,3 +9,4 @@ build/
 .venv/
 DESIGN.md
 .circuitflow/runs.db*
+.circuitflow/state.db*

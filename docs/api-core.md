@@ -2910,14 +2910,14 @@ search) is the behaviour; the decorator is the editor's signal.
 
 | Name | Value |
 |---|---|
-| `file` | `<circuitflow.nodefns._File object at 0x108f23a10>` |
-| `files` | `<circuitflow.nodefns._Files object at 0x108f23b60>` |
-| `http` | `<circuitflow.nodefns._Http object at 0x108f227b0>` |
-| `mcp` | `<circuitflow.nodefns._Mcp object at 0x10919c1a0>` |
-| `save` | `<circuitflow.nodefns._Save object at 0x108f23cb0>` |
-| `ui` | `<circuitflow.nodefns._Ui object at 0x108f23e00>` |
-| `vectorstore` | `<circuitflow.nodefns._Vectorstore object at 0x10919c050>` |
-| `wait` | `<circuitflow.nodefns._Wait object at 0x108f238c0>` |
+| `file` | `<circuitflow.nodefns._File object at 0x106db3620>` |
+| `files` | `<circuitflow.nodefns._Files object at 0x106db38c0>` |
+| `http` | `<circuitflow.nodefns._Http object at 0x106db34d0>` |
+| `mcp` | `<circuitflow.nodefns._Mcp object at 0x106db3e00>` |
+| `save` | `<circuitflow.nodefns._Save object at 0x106db3a10>` |
+| `ui` | `<circuitflow.nodefns._Ui object at 0x106db3b60>` |
+| `vectorstore` | `<circuitflow.nodefns._Vectorstore object at 0x106db3cb0>` |
+| `wait` | `<circuitflow.nodefns._Wait object at 0x106db3230>` |
 
 ---
 

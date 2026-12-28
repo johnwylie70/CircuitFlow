@@ -55,14 +55,6 @@ aside.open ~ #tooclose{display:block}
 <a href="tutorial.html">Tutorial: getting started</a>
 <a href="examples.html">Examples</a>
 <a href="agent-lifecycle.html">Taking an agent to production</a>
-<h3>Software factory</h3>
-<a href="factory.html">Factory</a>
-<a href="board.html">The board</a>
-<a href="journey.html">The ticket's journey</a>
-<a href="recipes.html">Recipes</a>
-<a href="issues.html">Jira and GitHub issues</a>
-<a href="fleet-design.html">Fleet design & SDLC</a>
-<a href="fleet.html">Fleet Manager</a>
 <h3>Agents and workflows</h3>
 <a href="agents.html">Agents</a>
 <a href="harness.html">Harness</a>
@@ -74,6 +66,17 @@ aside.open ~ #tooclose{display:block}
 <a href="nodes.html">Node functions</a>
 <a href="services.html">Service connectors</a>
 <a href="custom-pipelines.html">Building your own pipeline</a>
+<h3>Software factory</h3>
+<a href="factory.html">Factory</a>
+<a href="board.html">The board</a>
+<a href="journey.html">The ticket's journey</a>
+<a href="recipes.html">Recipes</a>
+<a href="issues.html">Jira and GitHub issues</a>
+<a href="fleet-design.html">Fleet design & SDLC</a>
+<a href="fleet.html">Fleet Manager</a>
+<h3>MLOps</h3>
+<a href="improvement-loop.html">The improvement loop</a>
+<a href="mlops.html">MLOps coverage</a>
 <h3>Models and knowledge</h3>
 <a href="models.html">Models</a>
 <a href="knowledge.html">Knowledge</a>
@@ -496,19 +499,24 @@ recorded spans and metric points, then call
 <code>reset_telemetry()</code>. See <code>tests/test_telemetry.py</code>
 and <code>tests/test_telemetry_extended.py</code>.</p>
 <hr />
-<h2 id="limits">Limits</h2>
+<h2 id="extend-and-integrate">Extend and integrate</h2>
 <ul>
-<li>Auto-spans do not yet cover serve HTTP requests, factory/board
-lifecycle, worker/job processing or scheduler runs; wrap orchestration
-code with <code>span(...)</code> for deeper tracing.</li>
-<li>Cost/price tables are not built in; record cost on your own
-spans/metrics or via <code>evalkit</code>
-<code>usage_fn</code>/<code>cost_fn</code>.</li>
-<li>Content capture is off by default; enable only for data allowed to
-reach your backend and redact at the boundary first.</li>
-<li>The <code>[otel]</code> extra exposes OTLP/HTTP exporter; for gRPC
-install <code>opentelemetry-exporter-otlp-proto-grpc</code> or pass your
-own provider.</li>
+<li><strong>More spans</strong> — automatic spans cover flow runs/nodes,
+model calls, agents, harnesses, guardrails and eval metrics; wrap serve
+HTTP requests, factory/board lifecycle, worker/job processing or
+scheduler runs with <code>span(...)</code>, or feed runner events
+through your own <code>on_event</code> sink.</li>
+<li><strong>Cost</strong> — usage is metered and priced in the local
+state ledger (<a href="mlops.html">MLOps coverage</a>); add cost
+attributes to custom spans/metrics or register a price source when your
+billing level differs.</li>
+<li><strong>Content capture</strong> — off by default; enable only for
+data allowed to reach your backend and redact at the boundary
+first.</li>
+<li><strong>Exporters</strong> — any OTLP backend, custom
+<code>tracer=</code>/<code>meter=</code>/<code>tracer_provider=</code>;
+the <code>[otel]</code> extra covers OTLP/HTTP, and gRPC or vendor
+exporters can be installed and passed as your own provider.</li>
 </ul>
 
 </main>

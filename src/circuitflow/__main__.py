@@ -673,13 +673,296 @@ def _cmd_eval(args) -> int:
         "failures": [r.name for r in report.failures()],
         "summary": report.summary(),
     }
+    if report.metadata.get("eval_id"):
+        payload["eval_id"] = report.metadata["eval_id"]
+    if report.metadata.get("model"):
+        payload["model"] = report.metadata["model"]
+    if report.total_cost is not None:
+        payload["total_cost"] = report.total_cost
+    if report.usage:
+        payload["usage"] = report.usage
+    auto_delta = report.metadata.get("baseline_delta")
+    auto_diff = getattr(report, "baseline_diff", None)
+    if report.metadata.get("baseline_id") and auto_delta is not None:
+        payload["auto_baseline"] = {
+            "id": report.metadata["baseline_id"],
+            "delta": auto_delta,
+        }
+        if isinstance(auto_diff, dict):
+            payload["auto_baseline"]["diff"] = auto_diff
     if output_path:
         payload["output"] = output_path
     if diff is not None:
         payload["diff"] = diff.to_dict()
         payload["diff_summary"] = diff.summary()
     print(json.dumps(payload, default=str))
+    if report.metadata.get("eval_id"):
+        bits = ["%d/%d passed (%.1f%%)" % (
+            report.passed, report.total, (report.pass_rate or 0.0) * 100.0)]
+        if auto_delta is not None:
+            bits.append("%+.1f pts vs %s" % (auto_delta * 100.0, report.metadata.get("baseline_id")))
+        if isinstance(auto_diff, dict):
+            regressed = auto_diff.get("regressed") or []
+            fixed = auto_diff.get("fixed") or []
+            if regressed:
+                bits.append("%d regressed" % len(regressed))
+            elif fixed:
+                bits.append("%d fixed" % len(fixed))
+        if report.total_cost is not None:
+            bits.append("$%.4f" % report.total_cost)
+        bits.append(str(report.metadata["eval_id"]))
+        try:
+            from .state import state_db_path
+
+            bits.append(state_db_path())
+        except Exception:
+            pass
+        print("✓ " + " · ".join(bits), file=sys.stderr)
     return 0 if ok else 1
+
+
+def _state_store(args):
+    from .state import SqliteStateStore, state_db_path
+
+    path = getattr(args, "state_db", None) or state_db_path()
+    return SqliteStateStore(path), path
+
+
+def _state_fail(args, message: str, exc: Optional[Exception] = None) -> int:
+    if getattr(args, "json", False):
+        print(json.dumps({"status": "error", "error": message}, default=str))
+    else:
+        print("error: %s" % message, file=sys.stderr)
+    return 1
+
+
+def _cmd_models(args) -> int:
+    """`circuitflow models list|show|promote|rollback|history` — the version ledger."""
+    try:
+        store, path = _state_store(args)
+    except Exception as exc:
+        return _state_fail(args, "state ledger unavailable: %s" % exc)
+    try:
+        sub = args.models_command
+        if sub == "list":
+            items = store.list_models()
+            if getattr(args, "json", False):
+                print(json.dumps(items, indent=2, default=str))
+                return 0
+            if not items:
+                print("no model versions recorded yet (package a tuned model, or pass --state-db)")
+                return 0
+            for item in items:
+                aliases = ", ".join("%s→@%s" % (k, v) for k, v in (item.get("aliases") or {}).items())
+                extra = (" · " + aliases) if aliases else ""
+                print("%s  @%s  (%d version%s)  %s%s" % (
+                    item["name"], item["latest"], item["versions"],
+                    "" if item["versions"] == 1 else "s", item["hash"], extra,
+                ))
+            return 0
+        if sub == "show":
+            from .state import parse_model_ref
+
+            name, selector = parse_model_ref(args.name)
+            version = getattr(args, "version", None)
+            if version is None and selector and str(selector).isdigit():
+                version = int(selector)
+            alias = selector if (selector and not str(selector).isdigit()) else None
+            if version is None and alias is None:
+                rec = store.get_model(name)
+            else:
+                rec = store.get_model(name, version=version, alias=alias)
+            if rec is None:
+                return _state_fail(args, "no model version %s" % args.name)
+            record = dict(rec)
+            record["versions"] = [v["version"] for v in store.list_versions(name)]
+            record["history"] = store.history(name)
+            if getattr(args, "json", False):
+                print(json.dumps(record, indent=2, default=str))
+                return 0
+            print("%s@%s · hash %s · created %s" % (rec["name"], rec["version"], rec["hash"], rec["created_at"]))
+            if rec.get("aliases"):
+                print("  aliases: " + ", ".join("%s→@%s" % (k, v) for k, v in rec["aliases"].items()))
+            score = rec.get("scorecard") or {}
+            if isinstance(score, dict) and score:
+                tuned = score.get("tuned") or {}
+                base = score.get("base") or {}
+                if isinstance(tuned, dict):
+                    print("  held-out: %s (n=%s) vs base %s · %s" % (
+                        tuned.get("pass_rate"), tuned.get("n"), base.get("pass_rate") if isinstance(base, dict) else "—",
+                        "PROMOTED" if score.get("promoted") else "held",
+                    ))
+            print("  versions: %s" % ", ".join("@%s" % v["version"] for v in store.list_versions(name)))
+            if rec.get("bundle_path"):
+                print("  bundle: %s" % rec["bundle_path"])
+            if rec.get("manifest_path"):
+                print("  manifest: %s" % rec["manifest_path"])
+            if rec.get("entry"):
+                print("  binding: %s" % json.dumps(rec["entry"], sort_keys=True))
+            if rec.get("lineage"):
+                print("  lineage: %s" % json.dumps(rec["lineage"], sort_keys=True))
+            return 0
+        if sub == "promote":
+            from .state import parse_model_ref
+
+            name, selector = parse_model_ref(args.name)
+            version = getattr(args, "version", None)
+            if version is None and selector and str(selector).isdigit():
+                version = int(selector)
+            try:
+                rec = store.promote(name, version, alias=args.to, by=args.by, note=args.note)
+            except Exception as exc:
+                return _state_fail(args, str(exc))
+            try:
+                from .state import _fire
+
+                _fire("model.promoted", rec)
+            except Exception:
+                pass
+            if getattr(args, "json", False):
+                print(json.dumps(rec, indent=2, default=str))
+            else:
+                prev = rec.get("previous_version")
+                extra = (" · previous @%s kept for rollback" % prev) if prev is not None else ""
+                print("✓ promoted %s@%s → %s%s · %s" % (name, rec["version"], args.to, extra, path))
+            return 0
+        if sub == "rollback":
+            try:
+                rec = store.rollback(args.name, alias=args.to, by=args.by, note=args.note)
+            except Exception as exc:
+                return _state_fail(args, str(exc))
+            try:
+                from .state import _fire
+
+                _fire("model.rolled_back", rec)
+            except Exception:
+                pass
+            if getattr(args, "json", False):
+                print(json.dumps(rec, indent=2, default=str))
+            else:
+                print("✓ rolled back %s → @%s · %s" % (args.to, rec["version"], path))
+            return 0
+        if sub == "history":
+            items = store.history(args.name, alias=getattr(args, "alias", None))
+            if getattr(args, "json", False):
+                print(json.dumps(items, indent=2, default=str))
+                return 0
+            if not items:
+                print("no promotion history for %s" % args.name)
+                return 0
+            for item in items:
+                prev = (" (was @%s)" % item["previous_version"]) if item.get("previous_version") is not None else ""
+                print("%s  %-8s %s@%s → %s%s  %s%s" % (
+                    item["created_at"], item["action"], item["name"], item["version"],
+                    item["alias"], prev, item.get("by") or "—",
+                    (" · " + item["note"]) if item.get("note") else "",
+                ))
+            return 0
+        return _state_fail(args, "unknown models command")
+    finally:
+        store.close()
+
+
+def _cmd_pricing(args) -> int:
+    """`circuitflow pricing list|show|set` — the local model price table."""
+    try:
+        store, path = _state_store(args)
+    except Exception as exc:
+        return _state_fail(args, "state ledger unavailable: %s" % exc)
+    try:
+        sub = args.pricing_command
+        if sub == "list":
+            rows = store.list_prices()
+            if getattr(args, "json", False):
+                print(json.dumps(rows, indent=2, default=str))
+                return 0
+            for row in rows:
+                print("%-28s in %-8s out %-8s cache-read %-7s · %s per %s %s · %s" % (
+                    row["model"], row["input"], row["output"], row["cache_read"],
+                    row["currency"], format(row["unit"], ","), row["effective_date"] or "—",
+                    row["source"],
+                ))
+            return 0
+        if sub == "show":
+            row = store.get_price(args.model)
+            if row is None:
+                return _state_fail(
+                    args,
+                    "no price for %r — set it with `circuitflow pricing set %s --input ... --output ...`"
+                    % (args.model, args.model),
+                )
+            if getattr(args, "json", False):
+                print(json.dumps(row, indent=2, default=str))
+            else:
+                print("model: %s" % row["model"])
+                for key in ("input", "output", "cache_read", "cache_write"):
+                    print("  %-12s %s" % (key, row[key]))
+                print("  currency     %s per %s tokens" % (row["currency"], format(row["unit"], ",")))
+                print("  source       %s%s" % (row["source"], (" · " + row["effective_date"]) if row["effective_date"] else ""))
+            return 0
+        if sub == "set":
+            row = store.set_price(
+                args.model, args.input, args.output,
+                cache_read=args.cache_read, cache_write=args.cache_write,
+                currency=args.currency, unit=args.unit, source=args.source,
+                effective_date=args.effective_date or "",
+            )
+            if getattr(args, "json", False):
+                print(json.dumps(row, indent=2, default=str))
+            else:
+                print("✓ set %s · input %s / output %s %s per %s · %s" % (
+                    row["model"], row["input"], row["output"], row["currency"],
+                    format(row["unit"], ","), path,
+                ))
+            return 0
+        return _state_fail(args, "unknown pricing command")
+    finally:
+        store.close()
+
+
+def _cmd_state(args) -> int:
+    """`circuitflow state show|export` — inspect the local MLOps ledger."""
+    try:
+        store, path = _state_store(args)
+    except Exception as exc:
+        return _state_fail(args, "state ledger unavailable: %s" % exc)
+    try:
+        if args.state_command == "show":
+            models = store.list_models()
+            evals = store.list_evals(limit=1000)
+            prices = store.list_prices()
+            payload = {
+                "db": path,
+                "models": len(models),
+                "model_versions": sum(item["versions"] for item in models),
+                "evals": len(evals),
+                "prices": len(prices),
+                "aliases": {item["name"]: item.get("aliases") or {} for item in models if item.get("aliases")},
+            }
+            if getattr(args, "json", False):
+                print(json.dumps(payload, indent=2, default=str))
+            else:
+                print("ledger: %s" % path)
+                print("  model versions : %d across %d model%s" % (
+                    payload["model_versions"], payload["models"], "" if payload["models"] == 1 else "s"))
+                print("  eval runs      : %d" % payload["evals"])
+                print("  prices         : %d" % payload["prices"])
+                if payload["aliases"]:
+                    print("  aliases        : %s" % json.dumps(payload["aliases"], sort_keys=True))
+            return 0
+        if args.state_command == "export":
+            payload = {
+                "db": path,
+                "models": store.list_models(),
+                "versions": {m["name"]: store.list_versions(m["name"]) for m in store.list_models()},
+                "evals": store.list_evals(limit=10000),
+                "prices": store.list_prices(),
+            }
+            print(json.dumps(payload, indent=2, default=str))
+            return 0
+        return _state_fail(args, "unknown state command")
+    finally:
+        store.close()
 
 
 def _cmd_graph(args) -> int:
@@ -1260,6 +1543,68 @@ def main(argv: Optional[List[str]] = None) -> int:
     )
     finetune_parser.add_argument("ft_args", nargs=argparse.REMAINDER)
 
+    models_parser = sub.add_parser("models", help="model versions, aliases and promotion history (local ledger)")
+    models_sub = models_parser.add_subparsers(dest="models_command", required=True)
+    m_list = models_sub.add_parser("list", help="list registered models and their aliases")
+    m_list.add_argument("--state-db", default=None, help="state sqlite path (default: $CIRCUITFLOW_STATE_DB or .circuitflow/state.db)")
+    m_list.add_argument("--json", action="store_true")
+    m_show = models_sub.add_parser("show", help="show one model version, scorecard and binding")
+    m_show.add_argument("name", help="name or name@alias / name@version")
+    m_show.add_argument("--version", type=int, default=None)
+    m_show.add_argument("--state-db", default=None)
+    m_show.add_argument("--json", action="store_true")
+    m_promote = models_sub.add_parser("promote", help="point an alias (prod, staging, ...) at a version")
+    m_promote.add_argument("name", help="name or name@version")
+    m_promote.add_argument("--to", "--alias", dest="to", default="prod", help="alias (default: prod)")
+    m_promote.add_argument("--version", type=int, default=None)
+    m_promote.add_argument("--by", default=None, help="who is promoting (audit)")
+    m_promote.add_argument("--note", default="", help="promotion note (audit)")
+    m_promote.add_argument("--state-db", default=None)
+    m_promote.add_argument("--json", action="store_true")
+    m_rollback = models_sub.add_parser("rollback", help="move an alias back to its previous version")
+    m_rollback.add_argument("name")
+    m_rollback.add_argument("--to", "--alias", dest="to", default="prod", help="alias (default: prod)")
+    m_rollback.add_argument("--by", default=None)
+    m_rollback.add_argument("--note", default="")
+    m_rollback.add_argument("--state-db", default=None)
+    m_rollback.add_argument("--json", action="store_true")
+    m_history = models_sub.add_parser("history", help="promotion and rollback history")
+    m_history.add_argument("name")
+    m_history.add_argument("--alias", default=None)
+    m_history.add_argument("--state-db", default=None)
+    m_history.add_argument("--json", action="store_true")
+
+    pricing_parser = sub.add_parser("pricing", help="model price table (input/output per million tokens)")
+    pricing_sub = pricing_parser.add_subparsers(dest="pricing_command", required=True)
+    p_list = pricing_sub.add_parser("list", help="list prices")
+    p_list.add_argument("--state-db", default=None)
+    p_list.add_argument("--json", action="store_true")
+    p_show = pricing_sub.add_parser("show", help="show one model's price")
+    p_show.add_argument("model")
+    p_show.add_argument("--state-db", default=None)
+    p_show.add_argument("--json", action="store_true")
+    p_set = pricing_sub.add_parser("set", help="set/override a model price")
+    p_set.add_argument("model")
+    p_set.add_argument("--input", type=float, required=True, help="input rate per unit (default million tokens)")
+    p_set.add_argument("--output", type=float, required=True, help="output rate per unit (default million tokens)")
+    p_set.add_argument("--cache-read", type=float, default=0.0)
+    p_set.add_argument("--cache-write", type=float, default=0.0)
+    p_set.add_argument("--currency", default="USD")
+    p_set.add_argument("--unit", type=int, default=1_000_000)
+    p_set.add_argument("--source", default="user")
+    p_set.add_argument("--effective-date", default="")
+    p_set.add_argument("--state-db", default=None)
+    p_set.add_argument("--json", action="store_true")
+
+    state_parser = sub.add_parser("state", help="inspect/export the local MLOps ledger")
+    state_sub = state_parser.add_subparsers(dest="state_command", required=True)
+    s_show = state_sub.add_parser("show", help="ledger path, counts and active aliases")
+    s_show.add_argument("--state-db", default=None)
+    s_show.add_argument("--json", action="store_true")
+    s_export = state_sub.add_parser("export", help="export models, versions, evals and prices as JSON")
+    s_export.add_argument("--state-db", default=None)
+    s_export.add_argument("--json", action="store_true", help="JSON output (the default; accepted for symmetry)")
+
     secrets_parser = sub.add_parser("secrets", help="machine secrets (docs/deploy.md)")
     secrets_sub = secrets_parser.add_subparsers(dest="secrets_command", required=True)
     s_set = secrets_sub.add_parser("set", help="set a secret on a machine (prompted value)")
@@ -1316,6 +1661,12 @@ def main(argv: Optional[List[str]] = None) -> int:
         return _cmd_services(args)
     if args.command in ("login", "logout", "token", "whoami", "machine", "deploy", "factory", "open", "secrets", "usage"):
         return _cmd_cloud(args)
+    if args.command == "models":
+        return _cmd_models(args)
+    if args.command == "pricing":
+        return _cmd_pricing(args)
+    if args.command == "state":
+        return _cmd_state(args)
     if args.command == "finetune":
         try:
             from circuitflow_finetune.__main__ import main as _finetune_main

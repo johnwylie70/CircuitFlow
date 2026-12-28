@@ -3856,7 +3856,7 @@ claim → viewer (least privilege).
 ### verify_token
 
 ```python
-def verify_token(token: str, *, issuer: Optional[str] = None, audience: Optional[str] = None, jwks: Optional[Dict[str, Any]] = None, jwks_url: Optional[str] = None, fetch: Callable[[str], Dict[str, Any]] = <function fetch_jwks at 0x10938c670>, now: Optional[float] = None) -> Optional[Dict[str, Any]]
+def verify_token(token: str, *, issuer: Optional[str] = None, audience: Optional[str] = None, jwks: Optional[Dict[str, Any]] = None, jwks_url: Optional[str] = None, fetch: Callable[[str], Dict[str, Any]] = <function fetch_jwks at 0x107089300>, now: Optional[float] = None) -> Optional[Dict[str, Any]]
 ```
 
 | Parameter | Type | Default | Kind |
@@ -3866,7 +3866,7 @@ def verify_token(token: str, *, issuer: Optional[str] = None, audience: Optional
 | `audience` | Optional[str] | None | keyword only |
 | `jwks` | Optional[Dict[str, Any]] | None | keyword only |
 | `jwks_url` | Optional[str] | None | keyword only |
-| `fetch` | Callable[[str], Dict[str, Any]] | <function fetch_jwks at 0x10938c670> | keyword only |
+| `fetch` | Callable[[str], Dict[str, Any]] | <function fetch_jwks at 0x107089300> | keyword only |
 | `now` | Optional[float] | None | keyword only |
 
 Verified claims dict, or None for any failure whatsoever.

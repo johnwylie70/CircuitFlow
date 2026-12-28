@@ -112,15 +112,16 @@ job = fine_tune(
 job.plan()      # data check, model shortlist, time and cost — before anything trains
 job.run()       # trains where the compute is
 job.evaluate()  # base vs tuned on held-out cases: the scorecard
-job.package()    # serve, or export to GGUF / WASM for any device
+job.package()   # serve, or export to GGUF / WASM; registers support-triage@1
+job.promote("prod", by="alice", note="passes held-out gate")
 ```
 
-Then use it like any other model binding:
+Then use it like any other model binding — by alias or exact version:
 
 ```python
 from circuitflow import agent
 
-@agent(model="support-triage")
+@agent(model="support-triage@prod")   # or @1 to pin the exact version
 def route_customer_question(question: str) -> str:
     """Route the customer question to exactly one label."""
 ```
@@ -267,9 +268,10 @@ these. The runner is the only platform-specific part; the recipe is the same.
 - **Air-gapped and enterprise-friendly.** Base weights can come from a local
   path or private mirror, the dataset comes from the bundle, images are pinned
   by digest, and outputs land in the store you choose.
-- **Lineage is recorded.** `report.json` and the model card carry the base
-  revision, dataset hash, recipe, image digest and eval scores, so any tuned
-  model can be traced back to exactly what made it.
+- **Lineage is recorded.** `report.json`, the model card and the state-ledger
+  version carry the base model, dataset hash, recipe, target and eval scores,
+  so any tuned model can be traced back to what made it. Add custom fields in
+  `lineage`/hooks when your platform records more (image digest, git SHA).
 
 Single-node multi-GPU is supported through the image's `torchrun`; multi-node
 is a cluster-image option that follows.
@@ -281,9 +283,12 @@ is a cluster-image option that follows.
 Two distinct steps, matching CircuitFlow's own `deploy`:
 
 - **`job.package(target=..., out=...)`** writes model files, run scripts and
-  `models/registry.json` under `out/` on this machine. It does **not** upload,
-  provision or start a server. Targets: `transformers`, `merged`, `vllm`,
-  `llamacpp`, `ollama`, `wasm`, `in-process`.
+  `models/registry.json` under `out/` on this machine and registers an
+  immutable version (content hash, manifest, binding, scorecard, lineage) in
+  `.circuitflow/state.db`. It does **not** upload, provision or start a server.
+  Targets: `transformers`, `merged`, `vllm`, `llamacpp`, `ollama`, `wasm`,
+  `in-process`. Promote/rollback with `job.promote("prod")` /
+  `job.rollback("prod")` or `circuitflow models ...` ([MLOps coverage](mlops.md)).
 - **`job.deploy(destination, ...)`** actually sends or runs the result:
   - `job.deploy("huggingface", repo="acme/triage", kind="adapter"|"merged"|"gguf", private=True)`
     uploads to the Hugging Face Hub with a generated model card (needs `HF_TOKEN`).
@@ -438,18 +443,28 @@ circuitflow finetune package --target ollama
 
 ---
 
-## Scope and roadmap
+## Extend and integrate
 
-In the first cut: records, renderer with loss masking, builders for evals /
+The first cut ships records, the loss-masked renderer, builders for evals /
 conversations / corpus / prompt-response files, `sft` and `domain` recipes,
 local/MLX/CUDA training, the job bundle, `circuit`/`ssh`/`kubernetes`/`slurm`
-runners, the eval gate and scorecard, and deployment to Ollama / llama.cpp /
-vLLM / GGUF / WASM bundles.
+runners, the eval gate and scorecard, deployment to Ollama / llama.cpp / vLLM /
+GGUF / WASM bundles, and automatic version registration/promotion.
 
-Deferred: `dpo` training (preference records and the preference builders are
-in place; the trainer backend is not wired yet — SFT/domain only for now),
-UI/wizard in Circuitry Studio, hosted training, RL/GRPO, multi-node training,
-and third-party GPU-marketplace runners as community plugins.
+Every seam is small and open:
+
+- **Training runners** — implement `Runner` and `register_runner("mine", factory)`
+  for a GPU marketplace, scheduler or internal cluster; `ssh://`, `kubernetes`,
+  `slurm` and `circuit` are built in.
+- **Serving runtimes** — `custom` takes your own command (`{model}`,
+  `{adapter}`, `{host}`, `{port}` placeholders); `ModelServer.binding()` /
+  `.config()` feeds the built-in OpenAI-compatible model layer.
+- **Evaluation** — pass any `judge(actual, expected)` callable to `job.evaluate`;
+  combine with `evalkit` judges, rubrics or your own platform.
+- **Yet to be wired in-tree** — `dpo` records/builders exist but the trainer
+  backend is not wired (use `sft`/`domain`); UI/wizard in Circuitry Studio,
+  hosted training, RL/GRPO, multi-node training and third-party GPU-marketplace
+  runners are extension points, not gates.
 
 Tested end to end: eval-driven SFT on Apple Silicon (MLX, Qwen3-0.6B) and
 NVIDIA CUDA (HF, Qwen3-4B: held-out 0.00 → 1.00), local model servers and
@@ -460,6 +475,7 @@ freshly bootstrapped remote environment.
 
 ## See also
 
+- [The improvement loop](improvement-loop.md) — iterate with evals, prove improvement/regression automatically, fine-tune, promote and roll back
 - [Hugging Face to browser chat](hf-to-browser-guide.md) — reference model download → fine-tune → GGUF quant → browser chat
 - [Training data](training-data.md) — records, builders, masking, splits, data card
 - [Portable models](portable-models.md) — what runs where, and the capability metadata

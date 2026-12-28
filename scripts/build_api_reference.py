@@ -410,6 +410,7 @@ CORE_MODULES = {
 }
 MODELS_MODULES = {
     "circuitflow.models", "circuitflow.models.base", "circuitflow.models.registry",
+    "circuitflow.state",
     "circuitflow.knowledge", "circuitflow.stores", "circuitflow.websearch",
     "circuitflow.plugin", "circuitflow.database", "circuitflow.imgops",
     "circuitflow.pdf", "circuitflow.tovec", "circuitflow.vision",
@@ -418,7 +419,7 @@ MODELS_MODULES = {
 EVALS_MODULES = {"circuitflow.evalkit", "circuitflow.guardrails"}
 CATEGORIES = [
     ("core", "core", "API Reference — Core", "Agents, harnesses, flows, factories, tools, procedures, dialects"),
-    ("models", "models", "API Reference — Models", "Model bindings/clients, knowledge stores, node functions, media and output helpers"),
+    ("models", "models", "API Reference — Models", "Model bindings/clients, state ledger/pricing, knowledge stores, node functions, media and output helpers"),
     ("evals", "evals", "API Reference — Evals", "Evaluation kit, judges, reports, safety helpers and guardrails"),
     ("runtime", "runtime", "API Reference — Runtime", "Telemetry, run records, boards, serving, scheduling, jobs, sandboxing, cloud/fleet and utilities"),
 ]

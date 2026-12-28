@@ -1,6 +1,6 @@
 # API Reference — Models
 
-Model bindings/clients, knowledge stores, node functions, media and output helpers. Part of the [API Reference](api.md).
+Model bindings/clients, state ledger/pricing, knowledge stores, node functions, media and output helpers. Part of the [API Reference](api.md).
 
 ## circuitflow.database
 
@@ -1311,6 +1311,875 @@ Generate a report document from `data`; return the canvas shape.
 
 ---
 
+## circuitflow.state
+
+The local MLOps ledger: model versions, promotions, eval history and pricing.
+
+The default is zero setup: standard-library SQLite in `.circuitflow/state.db`
+(override with `CIRCUITFLOW_STATE_DB`; disable with `CIRCUITFLOW_STATE=off`).
+The database is a disposable index over the portable files in the repo and
+`.circuitflow/finetune/` bundles — delete it and rebuild from those artifacts.
+
+Every default sits behind a small seam:
+
+- `StateStore` protocol: implement or pass `configure_state(store=my_store)`
+  to use Postgres, an HTTP registry or your own platform.
+- `register_price_source(fn)`: dynamic pricing from your billing system.
+- `register_hook(event, fn)`: observe `eval`, `model.registered`,
+  `model.promoted` and `model.rolled_back` (for MLflow/W&B/CI sync).
+
+Nothing in here may break a flow: recording failures warn and continue.
+
+### MemoryStateStore
+
+**class**
+
+```python
+class MemoryStateStore(*, seed_prices: bool = True) -> None
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `seed_prices` | bool | True | keyword only |
+
+In-process store for tests and embedding (no file, no setup).
+
+#### close (method)
+
+```python
+def close() -> None
+```
+
+#### register_model (method)
+
+```python
+def register_model(name: str, *, content_hash: str, bundle_path: Optional[str] = None, manifest_path: Optional[str] = None, entry: Optional[Mapping[str, Any]] = None, scorecard: Optional[Mapping[str, Any]] = None, lineage: Optional[Mapping[str, Any]] = None, metadata: Optional[Mapping[str, Any]] = None) -> Dict[str, Any]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `name` | str |  | positional or keyword |
+| `content_hash` | str |  | keyword only |
+| `bundle_path` | Optional[str] | None | keyword only |
+| `manifest_path` | Optional[str] | None | keyword only |
+| `entry` | Optional[Mapping[str, Any]] | None | keyword only |
+| `scorecard` | Optional[Mapping[str, Any]] | None | keyword only |
+| `lineage` | Optional[Mapping[str, Any]] | None | keyword only |
+| `metadata` | Optional[Mapping[str, Any]] | None | keyword only |
+
+#### get_model (method)
+
+```python
+def get_model(name: str, version: Optional[int] = None, alias: Optional[str] = None) -> Optional[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `name` | str |  | positional or keyword |
+| `version` | Optional[int] | None | positional or keyword |
+| `alias` | Optional[str] | None | positional or keyword |
+
+#### list_versions (method)
+
+```python
+def list_versions(name: str) -> List[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `name` | str |  | positional or keyword |
+
+#### list_models (method)
+
+```python
+def list_models(name: Optional[str] = None) -> List[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `name` | Optional[str] | None | positional or keyword |
+
+#### promote (method)
+
+```python
+def promote(name: str, version: Optional[int] = None, *, alias: str = 'prod', by: Optional[str] = None, note: str = '') -> Dict[str, Any]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `name` | str |  | positional or keyword |
+| `version` | Optional[int] | None | positional or keyword |
+| `alias` | str | 'prod' | keyword only |
+| `by` | Optional[str] | None | keyword only |
+| `note` | str | '' | keyword only |
+
+#### rollback (method)
+
+```python
+def rollback(name: str, *, alias: str = 'prod', by: Optional[str] = None, note: str = '') -> Dict[str, Any]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `name` | str |  | positional or keyword |
+| `alias` | str | 'prod' | keyword only |
+| `by` | Optional[str] | None | keyword only |
+| `note` | str | '' | keyword only |
+
+#### history (method)
+
+```python
+def history(name: str, alias: Optional[str] = None) -> List[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `name` | str |  | positional or keyword |
+| `alias` | Optional[str] | None | positional or keyword |
+
+#### record_eval (method)
+
+```python
+def record_eval(entry: Mapping[str, Any]) -> Dict[str, Any]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `entry` | Mapping[str, Any] |  | positional or keyword |
+
+#### previous_eval (method)
+
+```python
+def previous_eval(name: str, *, exclude_id: Optional[str] = None) -> Optional[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `name` | str |  | positional or keyword |
+| `exclude_id` | Optional[str] | None | keyword only |
+
+#### eval_report_json (method)
+
+```python
+def eval_report_json(eval_id: str) -> Optional[str]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `eval_id` | str |  | positional or keyword |
+
+#### list_evals (method)
+
+```python
+def list_evals(limit: int = 20, name: Optional[str] = None) -> List[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `limit` | int | 20 | positional or keyword |
+| `name` | Optional[str] | None | positional or keyword |
+
+#### get_eval (method)
+
+```python
+def get_eval(eval_id: str) -> Optional[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `eval_id` | str |  | positional or keyword |
+
+#### set_price (method)
+
+```python
+def set_price(model: str, input: float, output: float, *, cache_read: float = 0.0, cache_write: float = 0.0, currency: str = 'USD', unit: int = 1000000, source: str = 'user', effective_date: str = '') -> Dict[str, Any]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `model` | str |  | positional or keyword |
+| `input` | float |  | positional or keyword |
+| `output` | float |  | positional or keyword |
+| `cache_read` | float | 0.0 | keyword only |
+| `cache_write` | float | 0.0 | keyword only |
+| `currency` | str | 'USD' | keyword only |
+| `unit` | int | 1000000 | keyword only |
+| `source` | str | 'user' | keyword only |
+| `effective_date` | str | '' | keyword only |
+
+#### get_price (method)
+
+```python
+def get_price(model: str) -> Optional[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `model` | str |  | positional or keyword |
+
+#### list_prices (method)
+
+```python
+def list_prices() -> List[Dict[str, Any]]
+```
+
+### SqliteStateStore
+
+**class**
+
+```python
+class SqliteStateStore(path: Any = '.circuitflow/state.db') -> None
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `path` | Any | '.circuitflow/state.db' | positional or keyword |
+
+SQLite ledger — the zero-setup default (`.circuitflow/state.db`).
+
+#### close (method)
+
+```python
+def close() -> None
+```
+
+#### register_model (method)
+
+```python
+def register_model(name: str, *, content_hash: str, bundle_path: Optional[str] = None, manifest_path: Optional[str] = None, entry: Optional[Mapping[str, Any]] = None, scorecard: Optional[Mapping[str, Any]] = None, lineage: Optional[Mapping[str, Any]] = None, metadata: Optional[Mapping[str, Any]] = None) -> Dict[str, Any]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `name` | str |  | positional or keyword |
+| `content_hash` | str |  | keyword only |
+| `bundle_path` | Optional[str] | None | keyword only |
+| `manifest_path` | Optional[str] | None | keyword only |
+| `entry` | Optional[Mapping[str, Any]] | None | keyword only |
+| `scorecard` | Optional[Mapping[str, Any]] | None | keyword only |
+| `lineage` | Optional[Mapping[str, Any]] | None | keyword only |
+| `metadata` | Optional[Mapping[str, Any]] | None | keyword only |
+
+#### get_model (method)
+
+```python
+def get_model(name: str, version: Optional[int] = None, alias: Optional[str] = None) -> Optional[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `name` | str |  | positional or keyword |
+| `version` | Optional[int] | None | positional or keyword |
+| `alias` | Optional[str] | None | positional or keyword |
+
+#### list_versions (method)
+
+```python
+def list_versions(name: str) -> List[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `name` | str |  | positional or keyword |
+
+#### list_models (method)
+
+```python
+def list_models(name: Optional[str] = None) -> List[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `name` | Optional[str] | None | positional or keyword |
+
+#### promote (method)
+
+```python
+def promote(name: str, version: Optional[int] = None, *, alias: str = 'prod', by: Optional[str] = None, note: str = '') -> Dict[str, Any]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `name` | str |  | positional or keyword |
+| `version` | Optional[int] | None | positional or keyword |
+| `alias` | str | 'prod' | keyword only |
+| `by` | Optional[str] | None | keyword only |
+| `note` | str | '' | keyword only |
+
+#### rollback (method)
+
+```python
+def rollback(name: str, *, alias: str = 'prod', by: Optional[str] = None, note: str = '') -> Dict[str, Any]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `name` | str |  | positional or keyword |
+| `alias` | str | 'prod' | keyword only |
+| `by` | Optional[str] | None | keyword only |
+| `note` | str | '' | keyword only |
+
+#### history (method)
+
+```python
+def history(name: str, alias: Optional[str] = None) -> List[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `name` | str |  | positional or keyword |
+| `alias` | Optional[str] | None | positional or keyword |
+
+#### record_eval (method)
+
+```python
+def record_eval(entry: Mapping[str, Any]) -> Dict[str, Any]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `entry` | Mapping[str, Any] |  | positional or keyword |
+
+#### previous_eval (method)
+
+```python
+def previous_eval(name: str, *, exclude_id: Optional[str] = None) -> Optional[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `name` | str |  | positional or keyword |
+| `exclude_id` | Optional[str] | None | keyword only |
+
+#### eval_report_json (method)
+
+```python
+def eval_report_json(eval_id: str) -> Optional[str]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `eval_id` | str |  | positional or keyword |
+
+#### list_evals (method)
+
+```python
+def list_evals(limit: int = 20, name: Optional[str] = None) -> List[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `limit` | int | 20 | positional or keyword |
+| `name` | Optional[str] | None | positional or keyword |
+
+#### get_eval (method)
+
+```python
+def get_eval(eval_id: str) -> Optional[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `eval_id` | str |  | positional or keyword |
+
+#### set_price (method)
+
+```python
+def set_price(model: str, input: float, output: float, *, cache_read: float = 0.0, cache_write: float = 0.0, currency: str = 'USD', unit: int = 1000000, source: str = 'user', effective_date: str = '') -> Dict[str, Any]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `model` | str |  | positional or keyword |
+| `input` | float |  | positional or keyword |
+| `output` | float |  | positional or keyword |
+| `cache_read` | float | 0.0 | keyword only |
+| `cache_write` | float | 0.0 | keyword only |
+| `currency` | str | 'USD' | keyword only |
+| `unit` | int | 1000000 | keyword only |
+| `source` | str | 'user' | keyword only |
+| `effective_date` | str | '' | keyword only |
+
+#### get_price (method)
+
+```python
+def get_price(model: str) -> Optional[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `model` | str |  | positional or keyword |
+
+#### list_prices (method)
+
+```python
+def list_prices() -> List[Dict[str, Any]]
+```
+
+### StateError
+
+**class** — base: RuntimeError
+
+```python
+class StateError
+```
+
+A model/state operation could not be completed.
+
+### StateStore
+
+**protocol** — base: Protocol
+
+```python
+class StateStore(*args, **kwargs)
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `args` |  |  | var positional |
+| `kwargs` |  |  | var keyword |
+
+The persistence seam; SQLite is the zero-setup default.
+
+#### register_model (method)
+
+```python
+def register_model(name: str, *, content_hash: str, bundle_path: Optional[str] = None, manifest_path: Optional[str] = None, entry: Optional[Mapping[str, Any]] = None, scorecard: Optional[Mapping[str, Any]] = None, lineage: Optional[Mapping[str, Any]] = None, metadata: Optional[Mapping[str, Any]] = None) -> Dict[str, Any]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `name` | str |  | positional or keyword |
+| `content_hash` | str |  | keyword only |
+| `bundle_path` | Optional[str] | None | keyword only |
+| `manifest_path` | Optional[str] | None | keyword only |
+| `entry` | Optional[Mapping[str, Any]] | None | keyword only |
+| `scorecard` | Optional[Mapping[str, Any]] | None | keyword only |
+| `lineage` | Optional[Mapping[str, Any]] | None | keyword only |
+| `metadata` | Optional[Mapping[str, Any]] | None | keyword only |
+
+#### get_model (method)
+
+```python
+def get_model(name: str, version: Optional[int] = None, alias: Optional[str] = None) -> Optional[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `name` | str |  | positional or keyword |
+| `version` | Optional[int] | None | positional or keyword |
+| `alias` | Optional[str] | None | positional or keyword |
+
+#### list_models (method)
+
+```python
+def list_models(name: Optional[str] = None) -> List[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `name` | Optional[str] | None | positional or keyword |
+
+#### list_versions (method)
+
+```python
+def list_versions(name: str) -> List[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `name` | str |  | positional or keyword |
+
+#### promote (method)
+
+```python
+def promote(name: str, version: Optional[int] = None, *, alias: str = 'prod', by: Optional[str] = None, note: str = '') -> Dict[str, Any]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `name` | str |  | positional or keyword |
+| `version` | Optional[int] | None | positional or keyword |
+| `alias` | str | 'prod' | keyword only |
+| `by` | Optional[str] | None | keyword only |
+| `note` | str | '' | keyword only |
+
+#### rollback (method)
+
+```python
+def rollback(name: str, *, alias: str = 'prod', by: Optional[str] = None, note: str = '') -> Dict[str, Any]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `name` | str |  | positional or keyword |
+| `alias` | str | 'prod' | keyword only |
+| `by` | Optional[str] | None | keyword only |
+| `note` | str | '' | keyword only |
+
+#### history (method)
+
+```python
+def history(name: str, alias: Optional[str] = None) -> List[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `name` | str |  | positional or keyword |
+| `alias` | Optional[str] | None | positional or keyword |
+
+#### record_eval (method)
+
+```python
+def record_eval(entry: Mapping[str, Any]) -> Dict[str, Any]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `entry` | Mapping[str, Any] |  | positional or keyword |
+
+#### list_evals (method)
+
+```python
+def list_evals(limit: int = 20, name: Optional[str] = None) -> List[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `limit` | int | 20 | positional or keyword |
+| `name` | Optional[str] | None | positional or keyword |
+
+#### get_eval (method)
+
+```python
+def get_eval(eval_id: str) -> Optional[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `eval_id` | str |  | positional or keyword |
+
+#### previous_eval (method)
+
+```python
+def previous_eval(name: str, *, exclude_id: Optional[str] = None) -> Optional[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `name` | str |  | positional or keyword |
+| `exclude_id` | Optional[str] | None | keyword only |
+
+#### eval_report_json (method)
+
+```python
+def eval_report_json(eval_id: str) -> Optional[str]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `eval_id` | str |  | positional or keyword |
+
+#### set_price (method)
+
+```python
+def set_price(model: str, input: float, output: float, *, cache_read: float = 0.0, cache_write: float = 0.0, currency: str = 'USD', unit: int = 1000000, source: str = 'user', effective_date: str = '') -> Dict[str, Any]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `model` | str |  | positional or keyword |
+| `input` | float |  | positional or keyword |
+| `output` | float |  | positional or keyword |
+| `cache_read` | float | 0.0 | keyword only |
+| `cache_write` | float | 0.0 | keyword only |
+| `currency` | str | 'USD' | keyword only |
+| `unit` | int | 1000000 | keyword only |
+| `source` | str | 'user' | keyword only |
+| `effective_date` | str | '' | keyword only |
+
+#### get_price (method)
+
+```python
+def get_price(model: str) -> Optional[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `model` | str |  | positional or keyword |
+
+#### list_prices (method)
+
+```python
+def list_prices() -> List[Dict[str, Any]]
+```
+
+#### close (method)
+
+```python
+def close() -> None
+```
+
+### UsageMeter
+
+**class**
+
+```python
+class UsageMeter() -> None
+```
+
+#### usage `property`
+
+#### total_cost `property`
+
+#### add (method)
+
+```python
+def add(counts: Mapping[str, int], cost: Optional[float], model: str) -> None
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `counts` | Mapping[str, int] |  | positional or keyword |
+| `cost` | Optional[float] |  | positional or keyword |
+| `model` | str |  | positional or keyword |
+
+### configure_state
+
+```python
+def configure_state(*, store: Optional[StateStore] = None, path: Any = None, enabled: bool = True) -> None
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `store` | Optional[StateStore] | None | keyword only |
+| `path` | Any | None | keyword only |
+| `enabled` | bool | True | keyword only |
+
+Install a custom store (`StateStore` protocol), a db path, or toggle recording.
+
+### cost_for
+
+```python
+def cost_for(model: str, usage: Any, *, binding: Optional[str] = None, config: Optional[Mapping[str, Any]] = None) -> Optional[float]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `model` | str |  | positional or keyword |
+| `usage` | Any |  | positional or keyword |
+| `binding` | Optional[str] | None | keyword only |
+| `config` | Optional[Mapping[str, Any]] | None | keyword only |
+
+Cost of one usage sample in the price row's currency; None when unknown.
+
+### measure
+
+```python
+def measure() -> Iterator[UsageMeter]
+```
+
+Collect model usage/cost inside the block (used by ``evalkit``).
+
+### normalise_usage
+
+```python
+def normalise_usage(usage: Any) -> Optional[Dict[str, int]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `usage` | Any |  | positional or keyword |
+
+Canonical usage counters from a Usage object or a mapping.
+
+### parse_model_ref
+
+```python
+def parse_model_ref(ref: str) -> Tuple[str, Optional[str]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `ref` | str |  | positional or keyword |
+
+Split `name@alias` / `name@2`; no selector returns (name, None).
+
+### price_for
+
+```python
+def price_for(model: str, *, binding: Optional[str] = None, config: Optional[Mapping[str, Any]] = None) -> Optional[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `model` | str |  | positional or keyword |
+| `binding` | Optional[str] | None | keyword only |
+| `config` | Optional[Mapping[str, Any]] | None | keyword only |
+
+Resolve a price row from CONFIG, the ledger, then registered sources.
+
+### promote_model
+
+```python
+def promote_model(name: str, version: Optional[int] = None, *, alias: str = 'prod', by: Optional[str] = None, note: str = '') -> Optional[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `name` | str |  | positional or keyword |
+| `version` | Optional[int] | None | positional or keyword |
+| `alias` | str | 'prod' | keyword only |
+| `by` | Optional[str] | None | keyword only |
+| `note` | str | '' | keyword only |
+
+### record_eval_report
+
+```python
+def record_eval_report(report: Any, fn: Optional[Callable[..., Any]] = None) -> Optional[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `report` | Any |  | positional or keyword |
+| `fn` | Optional[Callable[..., Any]] | None | positional or keyword |
+
+Record one eval report, compare with the previous same-named run.
+
+### record_usage
+
+```python
+def record_usage(model: str, usage: Any, *, binding: Optional[str] = None, config: Optional[Mapping[str, Any]] = None) -> Optional[float]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `model` | str |  | positional or keyword |
+| `usage` | Any |  | positional or keyword |
+| `binding` | Optional[str] | None | keyword only |
+| `config` | Optional[Mapping[str, Any]] | None | keyword only |
+
+Add one model reply's usage to the active meter, if any.
+
+### register_hook
+
+```python
+def register_hook(event: str, fn: Callable[[Dict[str, Any]], Any]) -> None
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `event` | str |  | positional or keyword |
+| `fn` | Callable[[Dict[str, Any]], Any] |  | positional or keyword |
+
+Observe `eval`, `model.registered`, `model.promoted`, `model.rolled_back`.
+
+### register_model
+
+```python
+def register_model(name: str, *, bundle_path: Any = None, manifest_path: Any = None, entry: Optional[Mapping[str, Any]] = None, scorecard: Optional[Mapping[str, Any]] = None, lineage: Optional[Mapping[str, Any]] = None, metadata: Optional[Mapping[str, Any]] = None, content_hash: Optional[str] = None) -> Optional[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `name` | str |  | positional or keyword |
+| `bundle_path` | Any | None | keyword only |
+| `manifest_path` | Any | None | keyword only |
+| `entry` | Optional[Mapping[str, Any]] | None | keyword only |
+| `scorecard` | Optional[Mapping[str, Any]] | None | keyword only |
+| `lineage` | Optional[Mapping[str, Any]] | None | keyword only |
+| `metadata` | Optional[Mapping[str, Any]] | None | keyword only |
+| `content_hash` | Optional[str] | None | keyword only |
+
+### register_price_source
+
+```python
+def register_price_source(fn: Callable[..., Optional[Mapping[str, Any]]]) -> None
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `fn` | Callable[..., Optional[Mapping[str, Any]]] |  | positional or keyword |
+
+Ask your billing system for a model's rates when the table has none.
+
+### reset_state
+
+```python
+def reset_state() -> None
+```
+
+Restore defaults (tests and embedders).
+
+### resolve_model_binding
+
+```python
+def resolve_model_binding(ref: str) -> Optional[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `ref` | str |  | positional or keyword |
+
+The binding entry for a versioned model ref, or None if not tracked.
+
+### resolve_model_ref
+
+```python
+def resolve_model_ref(ref: str, *, create: bool = False) -> Optional[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `ref` | str |  | positional or keyword |
+| `create` | bool | False | keyword only |
+
+### rollback_model
+
+```python
+def rollback_model(name: str, *, alias: str = 'prod', by: Optional[str] = None, note: str = '') -> Optional[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `name` | str |  | positional or keyword |
+| `alias` | str | 'prod' | keyword only |
+| `by` | Optional[str] | None | keyword only |
+| `note` | str | '' | keyword only |
+
+### set_price
+
+```python
+def set_price(model: str, input: float, output: float, *, **options: Any) -> Optional[Dict[str, Any]]
+```
+
+| Parameter | Type | Default | Kind |
+|---|---|---|---|
+| `model` | str |  | positional or keyword |
+| `input` | float |  | positional or keyword |
+| `output` | float |  | positional or keyword |
+| `options` | Any |  | var keyword |
+
+### state_db_path
+
+```python
+def state_db_path() -> str
+```
+
+### state_enabled
+
+```python
+def state_enabled() -> bool
+```
+
+### Constants (circuitflow.state)
+
+| Name | Value |
+|---|---|
+| `DEFAULT_DB` | `'.circuitflow/state.db'` |
+
+---
+
 ## circuitflow.stores
 
 Vector store engines — the §11 interface, with Chroma as the default.
@@ -2606,11 +3475,11 @@ A decorator's `model=` -> a model: an instance, or a name in the file's CONFIG.
 | Name | Value |
 |---|---|
 | `BASE_URLS` | `{'openai': 'https://api.openai.com/v1', 'openrouter': 'https://openrouter.ai/api/v1', 'groq': 'https://api.groq.com/openai/v1', 'mistral': '…` |
-| `BUILT` | `{'deepseek', 'fireworks', 'anthropic', 'openai', 'local', 'gemini', 'vllm', 'openrouter', 'llamacpp', 'google', 'mistral', 'ollama', 'cli', …` |
-| `CLOUD_PROVIDERS` | `{'deepseek', 'xai', 'fireworks', 'google', 'mistral', 'anthropic', 'openai', 'together', 'gemini', 'openrouter', 'groq'}` |
+| `BUILT` | `{'anthropic', 'fireworks', 'llamacpp', 'openai', 'ollama', 'lmstudio', 'xai', 'openrouter', 'deepseek', 'together', 'fake', 'mistral', 'gemi…` |
+| `CLOUD_PROVIDERS` | `{'deepseek', 'anthropic', 'together', 'mistral', 'gemini', 'fireworks', 'openai', 'google', 'xai', 'openrouter', 'groq'}` |
 | `CONVENTIONAL_KEYS` | `{'openai': 'OPENAI_API_KEY', 'anthropic': 'ANTHROPIC_API_KEY', 'google': 'GEMINI_API_KEY', 'gemini': 'GEMINI_API_KEY', 'groq': 'GROQ_API_KEY…` |
 | `DEFAULT_COMMANDS` | `{'claude-code': ['claude', '-p'], 'claude': ['claude', '-p'], 'opencode': ['opencode', 'run', '--format', 'json'], 'codex': ['codex', 'exec'…` |
-| `LOCAL_PROVIDERS` | `{'ollama', 'llamacpp', 'cli', 'lmstudio', 'local', 'vllm'}` |
+| `LOCAL_PROVIDERS` | `{'ollama', 'lmstudio', 'local', 'cli', 'llamacpp', 'vllm'}` |
 
 ---
 

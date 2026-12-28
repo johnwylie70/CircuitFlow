@@ -141,10 +141,12 @@ tried, so a wrong address never looks like a model problem.
 ## Tuned and portable models
 
 A model fine-tuned on your evals, conversations or corpus is registered as a
-binding like any other — or served from Ollama, llama.cpp or vLLM. Small tuned
-models can also be exported as a WASM/WebGPU bundle that runs in the browser
-with no server. See [Fine-tuning a model](fine-tuning.md) and
-[Portable models](portable-models.md).
+binding like any other — or served from Ollama, llama.cpp or vLLM. Packaging
+also records a version in the local state ledger, so you can pin or promote
+it by alias (`support-triage@prod`) or exact version (`support-triage@2`).
+Small tuned models can also be exported as a WASM/WebGPU bundle that runs in
+the browser with no server. See [Fine-tuning a model](fine-tuning.md),
+[Portable models](portable-models.md) and [MLOps coverage](mlops.md).
 
 ## CLI agents
 
@@ -290,11 +292,13 @@ reply = model.complete([{"role": "user", "content": "hello"}])
 print(reply.text, reply.usage.total_tokens)
 ```
 
-## Costs and limits
+## Costs and budgets
 
 Every reply carries its usage (`reply.usage.total_tokens` above), and
-harness sessions account theirs the same way. Two policy keys sit on
-any binding:
+harness sessions account theirs the same way. Eval runs price usage from the
+local model-price ledger automatically (override with `CONFIG["pricing"]` —
+see [MLOps coverage](mlops.md#pricing-and-automatic-eval-cost)). Two policy
+keys sit on any binding:
 
 ```python
 "fast": {"provider": "openai", "model": "gpt-4o-mini",

@@ -1,6 +1,6 @@
 # Framework dialects
 
-CircuitFlow runs plain Python natively, and also interoperates with major workflow and agent frameworks. You can:
+CircuitFlow runs plain Python natively, and also interoperates with other workflow and agent frameworks. You can:
 
 1. **Drop any external graph into a factory lane** using `run_graph(...)` or a dialect bridge
 2. **Use CircuitFlow stations (`@station`, `@harness`, CLI coding agents) as nodes** inside your existing framework graph

@@ -13,7 +13,7 @@ Two rules this package is built to keep:
 
 from __future__ import annotations
 
-__version__ = "1.5.0"
+__version__ = "1.6.0"
 
 from .flow import flow, retry, RetryExhausted
 from .agent import agent
@@ -41,7 +41,7 @@ from .openai_agents import build_lane_agents, run_lane_agents, set_default_model
 from .nodefns import (env, file, files, gather, http, mcp, next_run, save,
                       schedule, store, ui, vectorstore, wait)
 from .services import api
-from . import allocation, board, budget, database, evalkit, gate, guardrails, imgops, jobs, knowledge, models, notify, parks, pdf, plugin, queues, report, runstore, sandbox, scheduler, services, serve, skills, telemetry, stores, tovec, vision, voice, worktrees
+from . import allocation, board, budget, database, evalkit, gate, guardrails, imgops, jobs, knowledge, models, notify, parks, pdf, plugin, queues, report, runstore, sandbox, scheduler, services, serve, skills, state, telemetry, stores, tovec, vision, voice, worktrees
 
 __all__ = [
     "flow", "agent", "harness", "factory", "station", "manager", "stations", "merge_station_result",
@@ -57,5 +57,5 @@ __all__ = [
     "build_lane_agents", "run_lane_agents", "set_default_model", "stash_result", "station_agent", "station_tool",
     "http", "gather", "wait", "file", "files", "save", "ui", "vectorstore", "mcp",
     "env", "schedule", "next_run", "store", "api", "memory",
-    "allocation", "board", "budget", "knowledge", "models", "imgops", "database", "notify", "vision", "tovec", "pdf", "serve", "report", "stores", "plugin", "runstore", "parks", "scheduler", "telemetry", "evalkit", "jobs", "queues", "gate", "worktrees", "sandbox", "guardrails", "voice", "skills", "services", "__version__",
+    "allocation", "board", "budget", "knowledge", "models", "imgops", "database", "notify", "vision", "tovec", "pdf", "serve", "report", "stores", "plugin", "runstore", "parks", "scheduler", "telemetry", "evalkit", "jobs", "queues", "gate", "worktrees", "sandbox", "guardrails", "voice", "skills", "services", "state", "__version__",
 ]

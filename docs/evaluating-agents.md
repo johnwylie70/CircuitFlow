@@ -467,6 +467,12 @@ CLI options:
 A practical team rule: prompt/model changes may only update the baseline
 through review; dataset changes are versioned and have an owner.
 
+While iterating, you do not need to manage baseline files by hand: every eval
+run is auto-recorded in `.circuitflow/state.db`, and rerunning the same suite
+name compares automatically with the previous run (fixed/regressed cases). The
+hands-on walkthrough — including fine-tuning when prompts plateau and
+promote/rollback — is [The improvement loop](improvement-loop.md).
+
 ---
 
 ## 7. Where evals fit in production

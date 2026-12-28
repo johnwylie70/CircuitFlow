@@ -139,17 +139,21 @@ runnable in Circuitry, in a page, or on a tiny server.
 
 ---
 
-## Limits
+## Extend and integrate
 
-- Browser/CPU targets are for small models and narrow tasks; expect slower
-  generation and a smaller context window than a GPU server.
-- Grammar-constrained decoding and tool calling are behind vLLM/llama.cpp
-  server in some browser runtimes — check the manifest (`tools`,
-  `structured_output`).
-- Quantisation changes scores; always read the artifact scorecard, not only the
-  merged-adapter one.
-- Model weights carry their own licences; the model card records the base
-  licence alongside yours.
+- **Where it runs** — browser/CPU targets suit small, narrow models; larger
+  context windows and concurrency live on `llamacpp`/`vllm`/`transformers`.
+  Check the manifest's `tools`/`structured_output`/`devices` before choosing a
+  target; `custom` commands and your own OpenAI-compatible endpoint cover any
+  other runtime.
+- **Quantisation** — each exported variant carries its own measured scorecard;
+  pass `judge=`/custom predictors to `evaluate_variant` for your own metric.
+- **Licences and model cards** — weights keep their licences; the model card
+  records the base licence alongside yours, and you can extend it before
+  publishing to Hugging Face.
+- **Registry/versioning** — packaging registers a version + binding in the
+  local state ledger by default; replace the `StateStore` to sync to your own
+  registry ([MLOps coverage](mlops.md)).
 
 ---
 

@@ -55,14 +55,6 @@ aside.open ~ #tooclose{display:block}
 <a href="tutorial.html">Tutorial: getting started</a>
 <a href="examples.html">Examples</a>
 <a href="agent-lifecycle.html">Taking an agent to production</a>
-<h3>Software factory</h3>
-<a href="factory.html">Factory</a>
-<a href="board.html">The board</a>
-<a href="journey.html">The ticket's journey</a>
-<a href="recipes.html">Recipes</a>
-<a href="issues.html">Jira and GitHub issues</a>
-<a href="fleet-design.html">Fleet design & SDLC</a>
-<a href="fleet.html">Fleet Manager</a>
 <h3>Agents and workflows</h3>
 <a href="agents.html">Agents</a>
 <a href="harness.html">Harness</a>
@@ -74,6 +66,17 @@ aside.open ~ #tooclose{display:block}
 <a href="nodes.html">Node functions</a>
 <a href="services.html">Service connectors</a>
 <a href="custom-pipelines.html">Building your own pipeline</a>
+<h3>Software factory</h3>
+<a href="factory.html">Factory</a>
+<a href="board.html">The board</a>
+<a href="journey.html">The ticket's journey</a>
+<a href="recipes.html">Recipes</a>
+<a href="issues.html">Jira and GitHub issues</a>
+<a href="fleet-design.html">Fleet design & SDLC</a>
+<a href="fleet.html">Fleet Manager</a>
+<h3>MLOps</h3>
+<a href="improvement-loop.html">The improvement loop</a>
+<a href="mlops.html">MLOps coverage</a>
 <h3>Models and knowledge</h3>
 <a href="models.html">Models</a>
 <a href="knowledge.html">Knowledge</a>
@@ -148,8 +151,8 @@ dialects</td>
 </tr>
 <tr>
 <td><a href="api-models.html">API Reference — Models</a></td>
-<td>Model bindings/clients, knowledge stores, node functions, media and
-output helpers</td>
+<td>Model bindings/clients, state ledger/pricing, knowledge stores, node
+functions, media and output helpers</td>
 </tr>
 <tr>
 <td><a href="api-evals.html">API Reference — Evals</a></td>
@@ -712,6 +715,11 @@ href="api-evals.html#circuitflowguardrails">circuitflow.guardrails</a></td>
 <td>module</td>
 <td><a
 href="api-runtime.html#circuitflowservices">circuitflow.services</a></td>
+</tr>
+<tr>
+<td><code>state</code></td>
+<td>module</td>
+<td><a href="api-models.html#circuitflowstate">circuitflow.state</a></td>
 </tr>
 <tr>
 <td><code>__version__</code></td>

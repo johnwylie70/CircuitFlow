@@ -1,6 +1,12 @@
 # CircuitFlow docs
 
-**CircuitFlow is the AI stack for Python — build agents and workflows as Python functions, prove them with built-in evals, fine-tune open models on your data, and run a ready-made software factory that turns tickets into reviewed PRs.** Write functions, not graphs: start with `@flow` and `@agent` in one script, prove them with evals, fine-tune an open model when prompts plateau, and run it locally, on servers or in a browser. Grow into a **software factory** — parallel lanes in git worktrees, loopbacks, human approval gates — and a multi-team fleet with shared boards, Jira/GitHub integration, and centralized governance. Every piece is **fully customizable Python**—and if you prefer visual design, **Circuitry Studio** edits and generates the same files two-way.
+**CircuitFlow is the AI stack for Python** — build agents and workflows as Python functions, prove them with built-in evals, fine-tune open models on your data, and run a ready-made software factory that turns tickets into reviewed PRs.
+
+- **Write functions, not graphs.** Start with `@flow` and `@agent` in one script; prove them with evals; fine-tune when prompts plateau; run locally, on a server, or in a browser.
+- **Grow into a software factory.** Parallel lanes in git worktrees, loopbacks and human approval gates — then a multi-team fleet with shared boards, Jira/GitHub integration, and centralized governance.
+- **Fully customizable Python.** Or design visually in **Circuitry Studio** — the same files, synced both ways.
+
+**MLOps is built in, and nothing is locked in** — evals, fine-tuning, serving, telemetry and governance ship in the library, and every default is a hook for the system you already run.
 
 **Connect to everything:** hundreds of services — Google Sheets, Slack, GitHub, Stripe, Twilio — as one-line `api(...)` calls from an open catalogue that grows by PR. [Browse & search it](https://johnwylie70.github.io/circuitry-services/); see [Service connectors](services.md).
 
@@ -207,16 +213,6 @@ To install from source, clone the repository and run `pip install -e .` (or `pip
 - [Examples](examples.md) — complete runnable programs
 - [Taking an agent to production](agent-lifecycle.md) — the team playbook: optional Circuitry Studio Step 0 → code baseline → offline eval gates → pre-deploy readiness → staged rollout → production monitoring, sampled online evaluation, incidents and feedback
 
-### Software factory
-
-- [Factory](factory.md) — boards, stations, lanes, human gates, and framework lane bodies
-- [Board](board.md) — ticket lifecycle (`queued → in progress → review → approved/shipped`) and Triage
-- [The ticket's journey](journey.md) — one ticket from tracker to shipped: the trail, peers, send-backs with comments, and the Fleet Manager
-- [Recipes](recipes.md) — starting points to customize: triage factory, QA lab, release train, spec split
-- [Issues](issues.md) — connecting Jira and GitHub issue tracking
-- [Fleet design & SDLC](fleet-design.md) — multi-team architecture, epics, release trains, and QA gates
-- [Fleet Manager](fleet.md) — operator guide: keys, permissions, UI pages, and deployment
-
 ### Agents and workflows
 
 - [Agents](agents.md) — `@agent`, prompts, tools, [delegation](agents.md#delegating-to-other-agents), [guardrails](agents.md#guardrails), and [sessions/memory](agents.md#sessions-and-memory)
@@ -229,9 +225,24 @@ To install from source, clone the repository and run `pip install -e .` (or `pip
 - [Node functions](nodes.md) — built-in functions behind workflow nodes (HTTP, files, pauses, OCR, images, docs)
 - [Building your own pipeline](custom-pipelines.md) — compose boards, stations, worktrees, gates, budgets and allocation helpers without the factory preset
 
+### Software factory
+
+- [Factory](factory.md) — boards, stations, lanes, human gates, and framework lane bodies
+- [Board](board.md) — ticket lifecycle (`queued → in progress → review → approved/shipped`) and Triage
+- [The ticket's journey](journey.md) — one ticket from tracker to shipped: the trail, peers, send-backs with comments, and the Fleet Manager
+- [Recipes](recipes.md) — starting points to customize: triage factory, QA lab, release train, spec split
+- [Issues](issues.md) — connecting Jira and GitHub issue tracking
+- [Fleet design & SDLC](fleet-design.md) — multi-team architecture, epics, release trains, and QA gates
+- [Fleet Manager](fleet.md) — operator guide: keys, permissions, UI pages, and deployment
+
+### MLOps
+
+- [The improvement loop](improvement-loop.md) — tutorial: run an eval, iterate, auto-compare with previous runs, prove improvement or regression, fine-tune when prompts plateau, promote/rollback, and let a coding agent drive it
+- [MLOps coverage](mlops.md) — reference: what is tracked automatically (model versions, promotions, evals, costs, pricing), the local SQLite ledger and the hooks to bring your own store, price source or tracker
+
 ### Models and knowledge
 
-- [Models](models.md) — bindings, providers, env credentials, CLI agents, [costs/limits](models.md#costs-and-limits), and windows
+- [Models](models.md) — bindings, providers, env credentials, CLI agents, [costs and budgets](models.md#costs-and-budgets), versioned tuned models, and windows
 - [Knowledge](knowledge.md) — stores, [vector engines](knowledge.md#vector-engines-you-can-plug-in), and RAG gateways
 
 ### Evaluation and observability

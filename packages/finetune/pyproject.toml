@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "circuitflow-finetune"
-version = "0.1.0"
+version = "0.1.1"
 description = "Domain fine-tuning for CircuitFlow: Hugging Face downloads, typed training records, loss-masked rendering, evals, quant variants, serving, and browser-ready chat."
 readme = "README.md"
 requires-python = ">=3.9"

@@ -55,14 +55,6 @@ aside.open ~ #tooclose{display:block}
 <a href="tutorial.html">Tutorial: getting started</a>
 <a href="examples.html">Examples</a>
 <a href="agent-lifecycle.html">Taking an agent to production</a>
-<h3>Software factory</h3>
-<a href="factory.html">Factory</a>
-<a href="board.html">The board</a>
-<a href="journey.html">The ticket's journey</a>
-<a href="recipes.html">Recipes</a>
-<a href="issues.html">Jira and GitHub issues</a>
-<a href="fleet-design.html">Fleet design & SDLC</a>
-<a href="fleet.html">Fleet Manager</a>
 <h3>Agents and workflows</h3>
 <a href="agents.html">Agents</a>
 <a href="harness.html">Harness</a>
@@ -74,6 +66,17 @@ aside.open ~ #tooclose{display:block}
 <a href="nodes.html">Node functions</a>
 <a href="services.html">Service connectors</a>
 <a href="custom-pipelines.html">Building your own pipeline</a>
+<h3>Software factory</h3>
+<a href="factory.html">Factory</a>
+<a href="board.html">The board</a>
+<a href="journey.html">The ticket's journey</a>
+<a href="recipes.html">Recipes</a>
+<a href="issues.html">Jira and GitHub issues</a>
+<a href="fleet-design.html">Fleet design & SDLC</a>
+<a href="fleet.html">Fleet Manager</a>
+<h3>MLOps</h3>
+<a href="improvement-loop.html">The improvement loop</a>
+<a href="mlops.html">MLOps coverage</a>
 <h3>Models and knowledge</h3>
 <a href="models.html">Models</a>
 <a href="knowledge.html">Knowledge</a>
@@ -289,12 +292,14 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a hr
 <span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>job.plan()      <span class="co"># data check, model shortlist, time and cost — before anything trains</span></span>
 <span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>job.run()       <span class="co"># trains where the compute is</span></span>
 <span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>job.evaluate()  <span class="co"># base vs tuned on held-out cases: the scorecard</span></span>
-<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>job.package()    <span class="co"># serve, or export to GGUF / WASM for any device</span></span></code></pre></div>
-<p>Then use it like any other model binding:</p>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>job.package()   <span class="co"># serve, or export to GGUF / WASM; registers support-triage@1</span></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>job.promote(<span class="st">&quot;prod&quot;</span>, by<span class="op">=</span><span class="st">&quot;alice&quot;</span>, note<span class="op">=</span><span class="st">&quot;passes held-out gate&quot;</span>)</span></code></pre></div>
+<p>Then use it like any other model binding — by alias or exact
+version:</p>
 <div class="sourceCode" id="cb3"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> agent</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="at">@agent</span>(model<span class="op">=</span><span class="st">&quot;support-triage&quot;</span>)</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="at">@agent</span>(model<span class="op">=</span><span class="st">&quot;support-triage@prod&quot;</span>)   <span class="co"># or @1 to pin the exact version</span></span>
 <span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> route_customer_question(question: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
 <span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    <span class="co">&quot;&quot;&quot;Route the customer question to exactly one label.&quot;&quot;&quot;</span></span></code></pre></div>
 <p>Nothing about <code>@agent</code>, <code>@harness</code>, factory
@@ -513,10 +518,11 @@ existing environment.</li>
 can come from a local path or private mirror, the dataset comes from the
 bundle, images are pinned by digest, and outputs land in the store you
 choose.</li>
-<li><strong>Lineage is recorded.</strong> <code>report.json</code> and
-the model card carry the base revision, dataset hash, recipe, image
-digest and eval scores, so any tuned model can be traced back to exactly
-what made it.</li>
+<li><strong>Lineage is recorded.</strong> <code>report.json</code>, the
+model card and the state-ledger version carry the base model, dataset
+hash, recipe, target and eval scores, so any tuned model can be traced
+back to what made it. Add custom fields in <code>lineage</code>/hooks
+when your platform records more (image digest, git SHA).</li>
 </ul>
 <p>Single-node multi-GPU is supported through the image’s
 <code>torchrun</code>; multi-node is a cluster-image option that
@@ -528,10 +534,15 @@ follows.</p>
 <ul>
 <li><strong><code>job.package(target=..., out=...)</code></strong>
 writes model files, run scripts and <code>models/registry.json</code>
-under <code>out/</code> on this machine. It does <strong>not</strong>
-upload, provision or start a server. Targets: <code>transformers</code>,
+under <code>out/</code> on this machine and registers an immutable
+version (content hash, manifest, binding, scorecard, lineage) in
+<code>.circuitflow/state.db</code>. It does <strong>not</strong> upload,
+provision or start a server. Targets: <code>transformers</code>,
 <code>merged</code>, <code>vllm</code>, <code>llamacpp</code>,
-<code>ollama</code>, <code>wasm</code>, <code>in-process</code>.</li>
+<code>ollama</code>, <code>wasm</code>, <code>in-process</code>.
+Promote/rollback with <code>job.promote("prod")</code> /
+<code>job.rollback("prod")</code> or <code>circuitflow models ...</code>
+(<a href="mlops.html">MLOps coverage</a>).</li>
 <li><strong><code>job.deploy(destination, ...)</code></strong> actually
 sends or runs the result:
 <ul>
@@ -699,19 +710,37 @@ reattaches.</li>
 a GPU on the machine you launch from.</li>
 </ul>
 <hr />
-<h2 id="scope-and-roadmap">Scope and roadmap</h2>
-<p>In the first cut: records, renderer with loss masking, builders for
+<h2 id="extend-and-integrate">Extend and integrate</h2>
+<p>The first cut ships records, the loss-masked renderer, builders for
 evals / conversations / corpus / prompt-response files, <code>sft</code>
 and <code>domain</code> recipes, local/MLX/CUDA training, the job
 bundle,
 <code>circuit</code>/<code>ssh</code>/<code>kubernetes</code>/<code>slurm</code>
-runners, the eval gate and scorecard, and deployment to Ollama /
-llama.cpp / vLLM / GGUF / WASM bundles.</p>
-<p>Deferred: <code>dpo</code> training (preference records and the
-preference builders are in place; the trainer backend is not wired yet —
-SFT/domain only for now), UI/wizard in Circuitry Studio, hosted
-training, RL/GRPO, multi-node training, and third-party GPU-marketplace
-runners as community plugins.</p>
+runners, the eval gate and scorecard, deployment to Ollama / llama.cpp /
+vLLM / GGUF / WASM bundles, and automatic version
+registration/promotion.</p>
+<p>Every seam is small and open:</p>
+<ul>
+<li><strong>Training runners</strong> — implement <code>Runner</code>
+and <code>register_runner("mine", factory)</code> for a GPU marketplace,
+scheduler or internal cluster; <code>ssh://</code>,
+<code>kubernetes</code>, <code>slurm</code> and <code>circuit</code> are
+built in.</li>
+<li><strong>Serving runtimes</strong> — <code>custom</code> takes your
+own command (<code>{model}</code>, <code>{adapter}</code>,
+<code>{host}</code>, <code>{port}</code> placeholders);
+<code>ModelServer.binding()</code> / <code>.config()</code> feeds the
+built-in OpenAI-compatible model layer.</li>
+<li><strong>Evaluation</strong> — pass any
+<code>judge(actual, expected)</code> callable to
+<code>job.evaluate</code>; combine with <code>evalkit</code> judges,
+rubrics or your own platform.</li>
+<li><strong>Yet to be wired in-tree</strong> — <code>dpo</code>
+records/builders exist but the trainer backend is not wired (use
+<code>sft</code>/<code>domain</code>); UI/wizard in Circuitry Studio,
+hosted training, RL/GRPO, multi-node training and third-party
+GPU-marketplace runners are extension points, not gates.</li>
+</ul>
 <p>Tested end to end: eval-driven SFT on Apple Silicon (MLX, Qwen3-0.6B)
 and NVIDIA CUDA (HF, Qwen3-4B: held-out 0.00 → 1.00), local model
 servers and runtime swapping, auto-install/bootstrap, and remote SSH
@@ -719,6 +748,9 @@ training with a freshly bootstrapped remote environment.</p>
 <hr />
 <h2 id="see-also">See also</h2>
 <ul>
+<li><a href="improvement-loop.html">The improvement loop</a> — iterate
+with evals, prove improvement/regression automatically, fine-tune,
+promote and roll back</li>
 <li><a href="hf-to-browser-guide.html">Hugging Face to browser chat</a> —
 reference model download → fine-tune → GGUF quant → browser chat</li>
 <li><a href="training-data.html">Training data</a> — records, builders,

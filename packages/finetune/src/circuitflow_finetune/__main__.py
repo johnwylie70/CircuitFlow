@@ -177,6 +177,39 @@ def _cmd_package(args: argparse.Namespace) -> int:
         vendor_wllama=getattr(args, "vendor_wllama", False),
     )
     print(json.dumps(result, indent=2, ensure_ascii=False))
+    if result.get("model_version"):
+        try:
+            from circuitflow.state import state_db_path
+
+            print(
+                "✓ registered %s@%s · hash %s · %s"
+                % (job.name, result["model_version"], result.get("model_hash") or "—", state_db_path()),
+                file=sys.stderr,
+            )
+        except Exception:
+            print("✓ registered %s@%s" % (job.name, result["model_version"]), file=sys.stderr)
+    return 0
+
+
+def _cmd_promote(args: argparse.Namespace) -> int:
+    job = FineTuneJob.from_bundle(args.bundle)
+    record = job.promote(args.to, version=args.version, by=args.by, note=args.note)
+    if args.json:
+        print(json.dumps(record, indent=2, ensure_ascii=False, default=str))
+    else:
+        extra = (" · previous @%s kept for rollback" % record["previous_version"]
+                 if record.get("previous_version") is not None else "")
+        print("✓ promoted %s@%s → %s%s" % (job.name, record["version"], args.to, extra))
+    return 0
+
+
+def _cmd_rollback(args: argparse.Namespace) -> int:
+    job = FineTuneJob.from_bundle(args.bundle)
+    record = job.rollback(args.to, by=args.by, note=args.note)
+    if args.json:
+        print(json.dumps(record, indent=2, ensure_ascii=False, default=str))
+    else:
+        print("✓ rolled back %s → %s@%s" % (args.to, job.name, record["version"]))
     return 0
 
 
@@ -467,6 +500,23 @@ def build_parser() -> argparse.ArgumentParser:
     pkg.add_argument("--system-prompt", default=None)
     pkg.add_argument("--vendor-wllama", action="store_true", help="wasm chat: vendor the wllama runtime for offline use")
     pkg.set_defaults(func=_cmd_package)
+
+    promo = sub.add_parser("promote", help="point a model alias (prod, staging, ...) at a packaged version")
+    promo.add_argument("bundle")
+    promo.add_argument("--to", "--alias", dest="to", default="prod", help="alias/stage (default: prod)")
+    promo.add_argument("--version", type=int, default=None, help="version to promote (default: latest)")
+    promo.add_argument("--by", default=None, help="who is promoting (audit)")
+    promo.add_argument("--note", default="", help="promotion note (audit)")
+    promo.add_argument("--json", action="store_true")
+    promo.set_defaults(func=_cmd_promote)
+
+    rollback = sub.add_parser("rollback", help="move a model alias back to its previous version")
+    rollback.add_argument("bundle")
+    rollback.add_argument("--to", "--alias", dest="to", default="prod", help="alias/stage (default: prod)")
+    rollback.add_argument("--by", default=None)
+    rollback.add_argument("--note", default="")
+    rollback.add_argument("--json", action="store_true")
+    rollback.set_defaults(func=_cmd_rollback)
 
     dep = sub.add_parser("deploy", help="deploy a packaged model: Hugging Face Hub or a local server")
     dep.add_argument("bundle")

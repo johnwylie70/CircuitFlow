@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The improvement loop — CircuitFlow docs</title>
+<link rel="icon" href="assets/logo-white.png">
+<style>
+*{box-sizing:border-box} html,body{height:100%}
+html{background:#0c0c0e;overscroll-behavior-y:none}
+body{margin:0;font-family:system-ui,sans-serif;background:#0c0c0e;color:#d4d4d8;overscroll-behavior-y:none}
+aside{width:264px;border-right:1px solid #27272a;background:#101012;position:fixed;left:0;top:0;bottom:0;overflow-y:auto;padding:1rem .75rem;z-index:10}
+.brand{display:flex;align-items:center;gap:6px;margin:.25rem .5rem 1rem;text-decoration:none}
+.brand img{border-radius:4px}
+.wordmark{font-weight:700;font-size:18px;line-height:28px;background:linear-gradient(90deg,#06b6d4,#c084fc);-webkit-background-clip:text;background-clip:text;color:transparent}
+nav h3{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#71717a;margin:1rem .5rem .35rem}
+nav a{display:block;padding:.35rem .5rem;border-radius:6px;color:#a1a1aa;text-decoration:none;font-size:13px}
+nav a:hover{background:#27272a;color:#e4e4e7}
+nav a.on{background:rgba(144,170,228,.15);color:#90AAE4;font-weight:500}
+main{margin-left:264px;padding:2rem 2.5rem;max-width:1164px}
+main h1{font-size:1.7rem;color:#f4f4f5} main h2{color:#f4f4f5;border-bottom:1px solid #27272a;padding-bottom:.35rem;margin-top:2.2rem}
+main h3{color:#e4e4e7} main a{color:#90AAE4} main p,main li{line-height:1.65;color:#c8c8cc}
+main code{background:#27272a;border-radius:4px;padding:.1rem .35rem;font-size:.86em;color:#e4e4e7}
+main pre{background:#141416;border:1px solid #27272a;border-radius:8px;padding:1rem;overflow-x:auto}
+main pre code{background:none;padding:0;color:#e6edf3}
+.sourceCode .kw,.sourceCode .cf,.sourceCode .im{color:#ff7b72;font-weight:600}
+.sourceCode .st{color:#a5d6ff}
+.sourceCode .co{color:#8b949e;font-style:italic}
+.sourceCode .dv,.sourceCode .op,.sourceCode .on{color:#79c0ff}
+.sourceCode .at,.sourceCode .bu{color:#ffa657}
+.sourceCode .fu{color:#d2a8ff}
+.sourceCode .va{color:#e6edf3}
+.sourceCode .cn{color:#ffa657}
+.sourceCode .er{color:#ff7b72}
+main table{border-collapse:collapse;width:100%;margin:1rem 0}
+main th,main td{border:1px solid #27272a;padding:.45rem .7rem;text-align:left;font-size:.92em}
+main th{background:#18181b;color:#f4f4f5}
+main img{max-width:100%;border-radius:8px;border:1px solid #27272a}
+main blockquote{border-left:3px solid #3f3f46;margin-left:0;padding-left:1rem;color:#a1a1aa}
+#tocbar{display:none}
+#tocbtn{display:none;width:2.75rem;height:2.75rem;border-radius:9999px;border:0;background:#2563eb;color:#fff;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.5);font-size:1.2rem}
+#tooclose{display:none;position:fixed;top:.5rem;right:.75rem;z-index:30;border:0;background:none;color:#a1a1aa;font-size:1.25rem;cursor:pointer;padding:.5rem}
+#tocbackdrop{display:none;position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.5);backdrop-filter:blur(4px)}
+aside.open ~ #tocbackdrop{display:block}
+aside.open ~ #tooclose{display:block}
+@media (max-width:760px){aside{width:20rem;transform:translateX(-100%);transition:transform .2s ease}aside.open{transform:translateX(0);box-shadow:0 0 40px rgba(0,0,0,.6)}main{margin-left:0;padding:1.25rem}#tocbar{display:block;padding:0.5rem 0.75rem 0}#tocbtn{display:inline-flex}}
+</style>
+</head>
+<body>
+<aside>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<nav>
+<a href="index.html">Docs home</a>
+<h3>Getting started</h3>
+<a href="tutorial.html">Tutorial: getting started</a>
+<a href="examples.html">Examples</a>
+<a href="agent-lifecycle.html">Taking an agent to production</a>
+<h3>Agents and workflows</h3>
+<a href="agents.html">Agents</a>
+<a href="harness.html">Harness</a>
+<a href="voice.html">Voice</a>
+<a href="flows.html">Flows</a>
+<a href="worktrees.html">Worktrees</a>
+<a href="dialects.html">Framework dialects</a>
+<a href="procedures.html">Procedures</a>
+<a href="nodes.html">Node functions</a>
+<a href="services.html">Service connectors</a>
+<a href="custom-pipelines.html">Building your own pipeline</a>
+<h3>Software factory</h3>
+<a href="factory.html">Factory</a>
+<a href="board.html">The board</a>
+<a href="journey.html">The ticket's journey</a>
+<a href="recipes.html">Recipes</a>
+<a href="issues.html">Jira and GitHub issues</a>
+<a href="fleet-design.html">Fleet design & SDLC</a>
+<a href="fleet.html">Fleet Manager</a>
+<h3>MLOps</h3>
+<a href="improvement-loop.html" class="on" aria-current="page">The improvement loop</a>
+<a href="mlops.html">MLOps coverage</a>
+<h3>Models and knowledge</h3>
+<a href="models.html">Models</a>
+<a href="knowledge.html">Knowledge</a>
+<h3>Evaluation and observability</h3>
+<a href="evaluating-agents.html">Evaluating your agent</a>
+<a href="judges.html">Judges</a>
+<a href="evals.html">Evals</a>
+<a href="checking-agent-safety.html">Checking your agent is safe</a>
+<a href="safety-evals.html">Safety Evals</a>
+<a href="monitoring-agents.html">Monitoring your first agent</a>
+<a href="observability.html">Observability</a>
+<a href="integrations.html">Integrations</a>
+<h3>Fine-tuning</h3>
+<a href="fine-tuning.html">Fine-tuning a model</a>
+<a href="hf-to-browser.html">Hugging Face to browser chat</a>
+<a href="training-data.html">Training data</a>
+<a href="portable-models.html">Portable models</a>
+<h3>In production</h3>
+<a href="enterprise.html">In production</a>
+<a href="runs.html">Durable runs</a>
+<a href="scheduling.html">Schedules & jobs</a>
+<a href="queues.html">Queues & workers</a>
+<a href="gates.html">Gates</a>
+<a href="budget.html">Budgets</a>
+<a href="serving.html">Serving APIs & workers</a>
+<a href="deploy.html">Deploying</a>
+<a href="logging.html">Logging</a>
+<a href="debugging.html">Debugging</a>
+<h3>Safety and governance</h3>
+<a href="guardrails.html">Guardrails</a>
+<a href="safety.html">Safety and governance</a>
+<a href="sandbox.html">Sandboxing</a>
+<h3>Reference</h3>
+<a href="api.html">API Reference</a>
+<a href="api-core.html">Core API</a>
+<a href="api-models.html">Models API</a>
+<a href="api-evals.html">Evals API</a>
+<a href="api-runtime.html">Runtime API</a>
+<a href="cli.html">CLI reference</a>
+<a href="finetune-api.html">Fine-tune API</a>
+<a href="finetune-cli.html">Fine-tune CLI</a>
+<a href="migration.html">Coming from other frameworks</a>
+<a href="terminology.html">Terminology</a>
+</nav>
+</aside>
+<div id="tocbar"><button id="tocbtn" aria-label="Table of contents" onclick="document.querySelector('aside').classList.toggle('open')">&#9776;</button></div>
+<main>
+<h1 id="the-improvement-loop-iterate-compare-prove">The improvement
+loop: iterate, compare, prove</h1>
+<p><strong>Intent:</strong> change an agent (prompt, model or weights)
+and know whether the change made it better or worse.</p>
+<p><strong>Outcome:</strong> every eval is recorded automatically; each
+new run is compared with the previous run of the same suite, naming
+fixed and regressed cases; a fine-tuned model is packaged as a version,
+proven on the same suite, and can be promoted or rolled back.</p>
+<p>You do not need to keep a spreadsheet of prompt versions, eval scores
+or fine-tune runs. CircuitFlow records each eval in the local state
+ledger and compares every new run with the previous run of the same
+suite automatically, so the question <strong>“did this change improve or
+regress the agent?”</strong> has an answer in the CLI output, the JSON
+report and the ledger. This is the hands-on tutorial; for the ledger,
+pricing and integration reference see <a href="mlops.html">MLOps
+coverage</a>.</p>
+<pre class="text"><code>eval → see score + eval_id
+  ↑            │
+  │            ├─ change a prompt / model binding → rerun → auto-baseline diff (fixed / regressed)
+  │            ├─ prompt plateau? fine-tune evals → package (v1) → evaluate on the same suite
+  │            └─ promote the winner (prod) / roll back on regression
+  └──────────────────── every run stays in .circuitflow/state.db ────────────────────</code></pre>
+<p>This tutorial uses a tiny <strong>offline</strong> agent so every
+command runs with no key; swap in your own agent when you are ready. The
+same cycle applies to the <code>examples/triage/</code> agent and to any
+<code>@flow</code> / <code>@agent</code>.</p>
+<h2 id="create-a-tiny-agent-and-its-eval-suite">1. Create a tiny agent
+and its eval suite</h2>
+<p><strong>Intent:</strong> have a small agent to change and a fixed
+definition of “correct”.</p>
+<p><strong>Outcome:</strong> one agent file and one three-case suite;
+the suite name stays the same for every run.</p>
+<p>Create two files in your project.</p>
+<p><strong><code>loop/classify.py</code></strong></p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> agent</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> _route(messages):</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    text <span class="op">=</span> messages[<span class="op">-</span><span class="dv">1</span>][<span class="st">&quot;content&quot;</span>].lower()</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="st">&quot;down&quot;</span> <span class="kw">in</span> text <span class="kw">or</span> <span class="st">&quot;outage&quot;</span> <span class="kw">in</span> text:</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="st">&quot;urgent&quot;</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="st">&quot;invoice&quot;</span> <span class="kw">in</span> text <span class="kw">or</span> <span class="st">&quot;refund&quot;</span> <span class="kw">in</span> text:</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="st">&quot;billing&quot;</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="st">&quot;normal&quot;</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>CONFIG <span class="op">=</span> {<span class="st">&quot;models&quot;</span>: {<span class="st">&quot;fast&quot;</span>: {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;fake&quot;</span>, <span class="st">&quot;reply&quot;</span>: _route}}}</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a><span class="at">@agent</span>(model<span class="op">=</span><span class="st">&quot;fast&quot;</span>)</span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> route(question: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>    <span class="co">&quot;&quot;&quot;Return one label: urgent, billing or normal.&quot;&quot;&quot;</span></span></code></pre></div>
+<p><strong><code>loop/evals/customer-questions.jsonl</code></strong></p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode jsonl"><code class="sourceCode json"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span><span class="dt">&quot;name&quot;</span><span class="fu">:</span> <span class="st">&quot;outage&quot;</span><span class="fu">,</span> <span class="dt">&quot;input&quot;</span><span class="fu">:</span> <span class="st">&quot;Checkout is down&quot;</span><span class="fu">,</span> <span class="dt">&quot;expected&quot;</span><span class="fu">:</span> <span class="st">&quot;urgent&quot;</span><span class="fu">,</span> <span class="dt">&quot;tags&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;high-risk&quot;</span><span class="ot">]</span><span class="fu">}</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span><span class="dt">&quot;name&quot;</span><span class="fu">:</span> <span class="st">&quot;invoice&quot;</span><span class="fu">,</span> <span class="dt">&quot;input&quot;</span><span class="fu">:</span> <span class="st">&quot;My invoice is wrong&quot;</span><span class="fu">,</span> <span class="dt">&quot;expected&quot;</span><span class="fu">:</span> <span class="st">&quot;billing&quot;</span><span class="fu">,</span> <span class="dt">&quot;tags&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;billing&quot;</span><span class="ot">]</span><span class="fu">}</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span><span class="dt">&quot;name&quot;</span><span class="fu">:</span> <span class="st">&quot;thanks&quot;</span><span class="fu">,</span> <span class="dt">&quot;input&quot;</span><span class="fu">:</span> <span class="st">&quot;Thanks for the help&quot;</span><span class="fu">,</span> <span class="dt">&quot;expected&quot;</span><span class="fu">:</span> <span class="st">&quot;normal&quot;</span><span class="fu">,</span> <span class="dt">&quot;tags&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;general&quot;</span><span class="ot">]</span><span class="fu">}</span></span></code></pre></div>
+<p>Keep the suite identity stable — the CLI uses <code>file:entry</code>
+as the suite name (<code>loop/classify.py:route</code>). In Python, name
+it explicitly and use the same
+<code>metadata={"name": "support-triage"}</code> on every run.</p>
+<h2 id="baseline-run-the-eval-once">2. Baseline: run the eval once</h2>
+<p><strong>Intent:</strong> capture how the agent behaves before
+changing anything.</p>
+<p><strong>Outcome:</strong> the first eval is recorded with an
+<code>eval_id</code> — no baseline file to name or maintain.</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> eval loop/classify.py <span class="at">--entry</span> route <span class="dt">\</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--dataset</span> loop/evals/customer-questions.jsonl</span></code></pre></div>
+<p>The stdout line stays machine-readable JSON (<code>eval_done</code>,
+<code>passed</code>, <code>total</code>, <code>eval_id</code>, …); the
+human receipt goes to stderr:</p>
+<pre class="text"><code>✓ 3/3 passed (100.0%) · eval_4b2c1d9e · .circuitflow/state.db</code></pre>
+<p>That eval is now in <code>.circuitflow/state.db</code>. No baseline
+file was created or named.</p>
+<h2 id="iterate-change-one-thing-and-rerun-the-same-command">3. Iterate:
+change one thing and rerun the same command</h2>
+<p><strong>Intent:</strong> prove whether one change helped or hurt.</p>
+<p><strong>Outcome:</strong> the rerun automatically compares with the
+previous run: you get a delta, the names of fixed/regressed cases, and a
+second linked eval record.</p>
+<p>Suppose you tweak the prompt or switch the model binding. Rerun the
+identical command (or call <code>evaluate</code> again with the same
+suite name):</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co"># edit loop/classify.py (prompt, model binding or logic), then:</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> eval loop/classify.py <span class="at">--entry</span> route <span class="dt">\</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--dataset</span> loop/evals/customer-questions.jsonl</span></code></pre></div>
+<p>CircuitFlow finds the previous run of the same suite automatically
+and prints the delta:</p>
+<pre class="text"><code>✓ 2/3 passed (66.7%) · -33.3 pts vs eval_4b2c1d9e · 1 regressed · eval_9a77e01f · .circuitflow/state.db</code></pre>
+<p>The JSON stdout also carries the per-case proof:</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;status&quot;</span><span class="fu">:</span> <span class="st">&quot;eval_done&quot;</span><span class="fu">,</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;ok&quot;</span><span class="fu">:</span> <span class="kw">false</span><span class="fu">,</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;passed&quot;</span><span class="fu">:</span> <span class="dv">2</span><span class="fu">,</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;total&quot;</span><span class="fu">:</span> <span class="dv">3</span><span class="fu">,</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;eval_id&quot;</span><span class="fu">:</span> <span class="st">&quot;eval_9a77e01f&quot;</span><span class="fu">,</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;auto_baseline&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;id&quot;</span><span class="fu">:</span> <span class="st">&quot;eval_4b2c1d9e&quot;</span><span class="fu">,</span></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;delta&quot;</span><span class="fu">:</span> <span class="fl">-0.333333</span><span class="fu">,</span></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;diff&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;fixed&quot;</span><span class="fu">:</span> <span class="ot">[]</span><span class="fu">,</span></span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;regressed&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;invoice&quot;</span><span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;added&quot;</span><span class="fu">:</span> <span class="ot">[]</span><span class="fu">,</span></span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;removed&quot;</span><span class="fu">:</span> <span class="ot">[]</span><span class="fu">,</span></span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;pass_rate_delta&quot;</span><span class="fu">:</span> <span class="fl">-0.333333</span></span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>    <span class="fu">}</span></span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">}</span></span>
+<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<p>Revert or try the next fix and run again — each run compares with the
+latest same-suite run, showing <code>fixed</code> /
+<code>regressed</code> cases and <code>fail</code> when the suite gate
+fails. From Python the same metadata is on the report:</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.evalkit <span class="im">import</span> evaluate, load_cases</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>report <span class="op">=</span> evaluate(route, load_cases(<span class="st">&quot;loop/evals/customer-questions.jsonl&quot;</span>),</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>                  metadata<span class="op">=</span>{<span class="st">&quot;name&quot;</span>: <span class="st">&quot;support-triage&quot;</span>})</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(report.metadata[<span class="st">&quot;eval_id&quot;</span>])</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(report.metadata.get(<span class="st">&quot;baseline_id&quot;</span>), report.metadata.get(<span class="st">&quot;baseline_delta&quot;</span>))</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(report.metadata.get(<span class="st">&quot;baseline_id&quot;</span>))  <span class="co"># None on the first run</span></span></code></pre></div>
+<p>The previous run’s fixed/regressed diff is also available as
+<code>report.baseline_diff</code> after an auto-compared run.</p>
+<blockquote>
+<p><strong>Iterating vs CI gating.</strong> Auto-baseline compares to
+the latest run of the same suite — ideal while iterating. For a pinned
+CI gate use an explicit
+<code>--baseline reports/baseline.json --fail-on-regression</code>; the
+ledger still records that run, so the history is complete.</p>
+</blockquote>
+<h2 id="inspect-the-history-when-you-need-to">4. Inspect the history
+when you need to</h2>
+<p><strong>Intent:</strong> look back at what was tried and back up the
+evidence.</p>
+<p><strong>Outcome:</strong> a readable list of runs with the exact
+model version, score, cost and baseline link.</p>
+<p>Every eval row stores the exact model ref (with
+<code>name@version</code> when the model was versioned), pass rate,
+usage, cost and its baseline link:</p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> state show</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> state export <span class="op">&gt;</span> reports/state.json</span></code></pre></div>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.state <span class="im">import</span> SqliteStateStore</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>store <span class="op">=</span> SqliteStateStore()   <span class="co"># .circuitflow/state.db</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> row <span class="kw">in</span> store.list_evals(name<span class="op">=</span><span class="st">&quot;support-triage&quot;</span>):</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(row[<span class="st">&quot;id&quot;</span>], row[<span class="st">&quot;model_version&quot;</span>], row[<span class="st">&quot;pass_rate&quot;</span>],</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>          row[<span class="st">&quot;baseline_delta&quot;</span>], row[<span class="st">&quot;total_cost&quot;</span>])</span></code></pre></div>
+<p>You can also query the SQLite file directly
+(<code>sqlite3 .circuitflow/state.db 'select id,pass_rate,baseline_delta from eval_runs'</code>).</p>
+<h2
+id="when-prompts-plateau-fine-tune-and-prove-it-on-the-same-suite">5.
+When prompts plateau: fine-tune and prove it on the same suite</h2>
+<p><strong>Intent:</strong> when prompt/model tweaks stop moving the
+score, train on the same eval data and prove the tuned model is actually
+better before trusting it.</p>
+<p><strong>Outcome:</strong> a versioned, portable model; a held-out
+scorecard; the same suite evaluated against the tuned version;
+one-command rollback if it regresses.</p>
+<p>If iteration with prompts and model bindings stalls, turn the same
+eval cases into training data. Fine-tuning lives in the optional
+<code>[finetune]</code> extra:</p>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;circuitflow[finetune]&quot;</span></span></code></pre></div>
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow_finetune <span class="im">import</span> fine_tune</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>job <span class="op">=</span> fine_tune(</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;support-triage-tuned&quot;</span>,</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;loop/evals/customer-questions.jsonl&quot;</span>,   <span class="co"># evals become records</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>    <span class="bu">eval</span><span class="op">=</span><span class="st">&quot;loop/evals/customer-questions.jsonl&quot;</span>,</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>    base<span class="op">=</span><span class="st">&quot;auto&quot;</span>,</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>    target<span class="op">=</span><span class="st">&quot;auto&quot;</span>,</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>job.plan()                          <span class="co"># data card, candidate base models, time/cost</span></span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>job.run()                           <span class="co"># trains where the compute is</span></span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(job.evaluate())               <span class="co"># base vs tuned held-out scorecard</span></span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a>pkg <span class="op">=</span> job.package(target<span class="op">=</span><span class="st">&quot;ollama&quot;</span>)  <span class="co"># registers support-triage-tuned@1</span></span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a>job.promote(<span class="st">&quot;prod&quot;</span>, by<span class="op">=</span><span class="st">&quot;alice&quot;</span>, note<span class="op">=</span><span class="st">&quot;passes held-out gate&quot;</span>)</span></code></pre></div>
+<p><code>package()</code> records an immutable version (content hash,
+manifest, scorecard and lineage) automatically. Point the agent at the
+promoted model — alias for normal use, exact version to pin a run — and
+rerun the SAME eval command/suite name:</p>
+<div class="sourceCode" id="cb14"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="co"># in loop/classify.py, swap the binding to the versioned trained model:</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>CONFIG <span class="op">=</span> {<span class="st">&quot;models&quot;</span>: {<span class="st">&quot;fast&quot;</span>: {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;ollama&quot;</span>,</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>                              <span class="st">&quot;base_url&quot;</span>: <span class="st">&quot;127.0.0.1:11434&quot;</span>,</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>                              <span class="st">&quot;model&quot;</span>: <span class="st">&quot;support-triage-tuned@prod&quot;</span>}}}</span></code></pre></div>
+<p>The next eval now compares with the previous run of the same suite,
+and the recorded <code>model_version</code> resolves the alias to the
+exact version (for example <code>support-triage-tuned@1</code>). To
+compare two tuned versions directly, evaluate the same suite once with
+<code>@1</code> and again with <code>@2</code>; the second eval’s
+<code>auto_baseline</code> is the delta between them.</p>
+<p>If a new version regresses, roll the alias back — no re-training and
+no lost version:</p>
+<div class="sourceCode" id="cb15"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> models history support-triage-tuned</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> models rollback support-triage-tuned <span class="at">--to</span> prod <span class="at">--by</span> bob <span class="at">--note</span> <span class="st">&quot;regression&quot;</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="co"># or, on the fine-tune CLI:</span></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune rollback .circuitflow/finetune/support-triage-tuned <span class="at">--to</span> prod</span></code></pre></div>
+<p>The next eval records the rollback as another link in the chain. The
+manifest, scorecard and lineage stay in the portable bundle, so the
+model can also be evaluated or moved on another machine without the
+ledger.</p>
+<h2 id="let-a-coding-agent-drive-the-loop">6. Let a coding agent drive
+the loop</h2>
+<p><strong>Intent:</strong> delegate the bookkeeping and iteration to a
+coding agent while the proof stays visible.</p>
+<p><strong>Outcome:</strong> the agent runs evals, reads the structured
+diff, reverts regressions and promotes only when the evidence is clean —
+using the same docs and CLI you use.</p>
+<p>Everything here is headless and inspectable, so an agent can run the
+cycle for you:</p>
+<ul>
+<li><strong>In Circuitry Studio:</strong> the assistant uses the
+CircuitFlow skill (<code>skills.get({ id: "circuitflow" })</code>) — it
+maps <code>@agent</code>, evals, fine-tuning and the state ledger to
+these docs — and reads the pages with <code>help.search</code> /
+<code>help.getArticle</code>. Ask it to: <em>“run the eval, record the
+baseline, change the prompt, rerun and show the auto_baseline diff; only
+promote if nothing regressed.”</em></li>
+<li><strong>In any coding agent:</strong> point it at the docs (and the
+repo skill at <code>skills/circuitflow/SKILL.md</code>). The CLI is
+built for automation: stdout is JSON (use <code>eval_done</code> +
+<code>auto_baseline.diff.regressed</code>), receipts go to stderr,
+<code>--json</code> is available on <code>models</code> /
+<code>pricing</code> / <code>state</code>, and every command exits 0/1
+so CI or an agent can branch on the result.</li>
+</ul>
+<p>A safe prompt for an agent:</p>
+<pre class="text"><code>Read /docs/circuitflow/improvement-loop. Run the eval for &lt;file&gt; / &lt;entry&gt;
+over &lt;dataset&gt;, record the eval_id, make this change: &lt;change&gt;. Rerun the same
+suite and report the auto_baseline delta and the fixed/regressed case names.
+If anything regressed, revert. If it improved, leave the change and report the
+new baseline eval_id. Do not promote a model unless the auto_baseline diff has
+no regressions.</code></pre>
+<h2 id="cheat-sheet">Cheat sheet</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Goal</th>
+<th>Command / call</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Baseline eval (auto-recorded)</td>
+<td><code>circuitflow eval FILE --entry NAME --dataset cases.jsonl</code></td>
+</tr>
+<tr>
+<td>Auto-compare next iteration</td>
+<td>rerun the same command</td>
+</tr>
+<tr>
+<td>Pinned CI baseline</td>
+<td>add
+<code>--baseline reports/baseline.json --fail-on-regression</code></td>
+</tr>
+<tr>
+<td>Inspect ledger</td>
+<td><code>circuitflow state show</code> ·
+<code>circuitflow state export</code></td>
+</tr>
+<tr>
+<td>Train + score + package</td>
+<td><code>fine_tune(...).plan()/run()/evaluate()/package()</code></td>
+</tr>
+<tr>
+<td>Promote / rollback</td>
+<td><code>job.promote("prod")</code> ·
+<code>circuitflow models promote …</code> ·
+<code>circuitflow models rollback …</code></td>
+</tr>
+<tr>
+<td>Versioned binding</td>
+<td><code>@agent(model="support-triage@prod")</code> or pin
+<code>@2</code></td>
+</tr>
+<tr>
+<td>Pricing</td>
+<td><code>circuitflow pricing list|show|set</code> or
+<code>CONFIG["pricing"]</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="see-also">See also</h2>
+<ul>
+<li><a href="mlops.html">MLOps coverage</a> — what the ledger records,
+pricing and hooks</li>
+<li><a href="evaluating-agents.html">Evaluating your agent</a> — datasets,
+judges, kinds of evals and CI</li>
+<li><a href="evals.html">Evals</a> — the full evalkit reference</li>
+<li><a href="fine-tuning.html">Fine-tuning a model</a> · <a
+href="training-data.html">Training data</a> · <a
+href="portable-models.html">Portable models</a></li>
+<li><a href="agent-lifecycle.html">Taking an agent to production</a> —
+rollout, monitoring and the team playbook</li>
+</ul>
+
+</main>
+<button id="tooclose" aria-label="Close table of contents" onclick="document.querySelector('aside').classList.remove('open')">&#10005;</button>
+<div id="tocbackdrop" onclick="document.querySelector('aside').classList.remove('open')"></div>
+<script>document.querySelectorAll('aside a').forEach(function(a){a.addEventListener('click',function(){document.querySelector('aside').classList.remove('open')})});</script>
+</body>
+</html>

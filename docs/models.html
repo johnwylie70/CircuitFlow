@@ -55,14 +55,6 @@ aside.open ~ #tooclose{display:block}
 <a href="tutorial.html">Tutorial: getting started</a>
 <a href="examples.html">Examples</a>
 <a href="agent-lifecycle.html">Taking an agent to production</a>
-<h3>Software factory</h3>
-<a href="factory.html">Factory</a>
-<a href="board.html">The board</a>
-<a href="journey.html">The ticket's journey</a>
-<a href="recipes.html">Recipes</a>
-<a href="issues.html">Jira and GitHub issues</a>
-<a href="fleet-design.html">Fleet design & SDLC</a>
-<a href="fleet.html">Fleet Manager</a>
 <h3>Agents and workflows</h3>
 <a href="agents.html">Agents</a>
 <a href="harness.html">Harness</a>
@@ -74,6 +66,17 @@ aside.open ~ #tooclose{display:block}
 <a href="nodes.html">Node functions</a>
 <a href="services.html">Service connectors</a>
 <a href="custom-pipelines.html">Building your own pipeline</a>
+<h3>Software factory</h3>
+<a href="factory.html">Factory</a>
+<a href="board.html">The board</a>
+<a href="journey.html">The ticket's journey</a>
+<a href="recipes.html">Recipes</a>
+<a href="issues.html">Jira and GitHub issues</a>
+<a href="fleet-design.html">Fleet design & SDLC</a>
+<a href="fleet.html">Fleet Manager</a>
+<h3>MLOps</h3>
+<a href="improvement-loop.html">The improvement loop</a>
+<a href="mlops.html">MLOps coverage</a>
 <h3>Models and knowledge</h3>
 <a href="models.html" class="on" aria-current="page">Models</a>
 <a href="knowledge.html">Knowledge</a>
@@ -288,10 +291,14 @@ they tried, so a wrong address never looks like a model problem.</p>
 <h2 id="tuned-and-portable-models">Tuned and portable models</h2>
 <p>A model fine-tuned on your evals, conversations or corpus is
 registered as a binding like any other — or served from Ollama,
-llama.cpp or vLLM. Small tuned models can also be exported as a
-WASM/WebGPU bundle that runs in the browser with no server. See <a
-href="fine-tuning.html">Fine-tuning a model</a> and <a
-href="portable-models.html">Portable models</a>.</p>
+llama.cpp or vLLM. Packaging also records a version in the local state
+ledger, so you can pin or promote it by alias
+(<code>support-triage@prod</code>) or exact version
+(<code>support-triage@2</code>). Small tuned models can also be exported
+as a WASM/WebGPU bundle that runs in the browser with no server. See <a
+href="fine-tuning.html">Fine-tuning a model</a>, <a
+href="portable-models.html">Portable models</a> and <a
+href="mlops.html">MLOps coverage</a>.</p>
 <h2 id="cli-agents">CLI agents</h2>
 <div class="sourceCode" id="cb6"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co">&quot;claude-code&quot;</span>:   {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;cli&quot;</span>, <span class="st">&quot;cli&quot;</span>: <span class="st">&quot;claude-code&quot;</span>, <span class="st">&quot;model&quot;</span>: <span class="st">&quot;claude-opus-5-5&quot;</span>, <span class="st">&quot;effort&quot;</span>: <span class="st">&quot;high&quot;</span>}</span>
@@ -468,10 +475,13 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb11-1"><a h
 <span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>model <span class="op">=</span> models.make(<span class="st">&quot;fast&quot;</span>, CONFIG)          <span class="co"># or models.configure(CONFIG); models.get(&quot;fast&quot;)</span></span>
 <span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>reply <span class="op">=</span> model.complete([{<span class="st">&quot;role&quot;</span>: <span class="st">&quot;user&quot;</span>, <span class="st">&quot;content&quot;</span>: <span class="st">&quot;hello&quot;</span>}])</span>
 <span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(reply.text, reply.usage.total_tokens)</span></code></pre></div>
-<h2 id="costs-and-limits">Costs and limits</h2>
+<h2 id="costs-and-budgets">Costs and budgets</h2>
 <p>Every reply carries its usage (<code>reply.usage.total_tokens</code>
-above), and harness sessions account theirs the same way. Two policy
-keys sit on any binding:</p>
+above), and harness sessions account theirs the same way. Eval runs
+price usage from the local model-price ledger automatically (override
+with <code>CONFIG["pricing"]</code> — see <a
+href="mlops.html#pricing-and-automatic-eval-cost">MLOps coverage</a>). Two
+policy keys sit on any binding:</p>
 <div class="sourceCode" id="cb12"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="co">&quot;fast&quot;</span>: {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;openai&quot;</span>, <span class="st">&quot;model&quot;</span>: <span class="st">&quot;gpt-4o-mini&quot;</span>,</span>
 <span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>         <span class="st">&quot;budget_tokens&quot;</span>: <span class="dv">200_000</span>,      <span class="co"># cap this instance&#39;s total spend</span></span>
