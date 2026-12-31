@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Service connectors — CircuitFlow docs</title>
+<title>Service connectors — Cogerra docs</title>
 <link rel="icon" href="assets/logo-white.png">
 <style>
 *{box-sizing:border-box} html,body{height:100%}
@@ -48,7 +48,7 @@ aside.open ~ #tooclose{display:block}
 </head>
 <body>
 <aside>
-<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="Cogerra logo"><span class="wordmark">Cogerra</span></a>
 <nav>
 <a href="index.html">Docs home</a>
 <h3>Getting started</h3>
@@ -125,7 +125,7 @@ aside.open ~ #tooclose{display:block}
 <div id="tocbar"><button id="tocbtn" aria-label="Table of contents" onclick="document.querySelector('aside').classList.toggle('open')">&#9776;</button></div>
 <main>
 <h1 id="service-connectors">Service Connectors</h1>
-<p>CircuitFlow ships with <strong>hundreds of services already defined —
+<p>Cogerra ships with <strong>hundreds of services already defined —
 out of the box.</strong> Google Sheets, Slack, GitHub, Stripe, Twilio,
 Notion, HubSpot, Airtable, Shopify and more: each is one
 <code>api()</code> call away, from a catalogue that grows by pull
@@ -137,7 +137,7 @@ logos, searchable in the browser; connecting to any of them is a single
 <code>api()</code> call.</p>
 <h2 id="one-line-per-service">One line per service</h2>
 <div class="sourceCode" id="cb1"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> api</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra <span class="im">import</span> api</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Google Sheets — append a row</span></span>
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>sheets <span class="op">=</span> api(<span class="st">&quot;google-sheets&quot;</span>, token_env<span class="op">=</span><span class="st">&quot;GOOGLE_TOKEN&quot;</span>)</span>
@@ -206,7 +206,7 @@ begins.</p>
 you operate</li>
 <li><a href="nodes.html">Node functions</a> — the built-in families behind
 canvas nodes</li>
-<li><a href="api-runtime.html#circuitflowservices">API reference</a> —
+<li><a href="api-runtime.html#cogerraservices">API reference</a> —
 <code>api</code>, <code>probe</code>, <code>preflight</code> and the
 <code>ApiError</code> hierarchy</li>
 </ul>

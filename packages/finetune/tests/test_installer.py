@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from circuitflow_finetune import (
+from cogerra_finetune import (
     BackendUnavailable,
     HFBackend,
     InstallError,
@@ -19,7 +19,7 @@ from circuitflow_finetune import (
     pip_install,
     recommended_install_plan,
 )
-from circuitflow_finetune import installer
+from cogerra_finetune import installer
 
 
 def test_conftest_disables_auto_install_by_default():
@@ -121,14 +121,14 @@ def test_choose_backend_auto_installs_when_enabled(monkeypatch):
     monkeypatch.setattr(installer, "ensure_backend_deps", fake_ensure)
     monkeypatch.setattr(MLXBackend, "available", lambda self: state["installed"])
     monkeypatch.setattr(HFBackend, "available", lambda self: False)
-    monkeypatch.delenv("CIRCUITFLOW_FINETUNE_BACKEND", raising=False)
+    monkeypatch.delenv("COGERRA_FINETUNE_BACKEND", raising=False)
     backend = choose_backend("mlx", auto_install=True)
     assert backend.name == "mlx"
     assert calls == ["mlx"]
 
 
 def test_choose_backend_disabled_gives_hint(monkeypatch):
-    monkeypatch.delenv("CIRCUITFLOW_FINETUNE_BACKEND", raising=False)
+    monkeypatch.delenv("COGERRA_FINETUNE_BACKEND", raising=False)
     monkeypatch.setattr(MLXBackend, "available", lambda self: False)
     monkeypatch.setattr(HFBackend, "available", lambda self: False)
     with pytest.raises(BackendUnavailable, match="no trainer backend"):
@@ -178,7 +178,7 @@ def test_pip_install_reports_failure(monkeypatch):
 
 
 def test_cli_install_what_calls_installer(monkeypatch, capsys):
-    from circuitflow_finetune.__main__ import main
+    from cogerra_finetune.__main__ import main
 
     calls = []
     monkeypatch.setattr(installer, "pip_install", lambda packages, **kwargs: calls.append(list(packages)))

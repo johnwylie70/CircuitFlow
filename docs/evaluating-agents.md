@@ -83,8 +83,8 @@ first run offline and fast; swap the binding in `CONFIG` when you want a real
 model.
 
 ```python
-from circuitflow import agent
-from circuitflow.evalkit import evaluate, load_cases, normalized_judge
+from cogerra import agent
+from cogerra.evalkit import evaluate, load_cases, normalized_judge
 
 CONFIG = {"models": {"fast": {"provider": "fake", "replies": ["track_order"]}}}
 
@@ -103,7 +103,7 @@ assert report.ok
 The same run from the command line, including a failing exit code for CI:
 
 ```bash
-circuitflow eval examples/triage/triage.py \
+cogerra eval examples/triage/triage.py \
   --entry route_customer_question \
   --dataset examples/triage/customer-questions.jsonl \
   --output examples/triage/reports/baseline.json \
@@ -117,7 +117,7 @@ make it useful for a real workflow.
 
 ## 3. The kinds of evals — choose by what your agent returns
 
-| If your agent returns… | Use | CircuitFlow pieces |
+| If your agent returns… | Use | Cogerra pieces |
 |---|---|---|
 | A label / classification | exact match + class metrics | `evaluate(...)` equality, `report.classification()`, `report.by_tag()` |
 | Structured output or tool calls | assertions on fields / tool name / args, or a rubric | custom `judge=` callable, `evaluate` with dict verdicts |
@@ -166,7 +166,7 @@ a written rubric. `llm_judge` sends expected/actual and the rubric to a model
 and parses a JSON verdict `{score, passed, reason, confidence}`:
 
 ```python
-from circuitflow.evalkit import evaluate, llm_judge, load_cases
+from cogerra.evalkit import evaluate, llm_judge, load_cases
 
 rubric = open("examples/triage/customer-answer-rubric.md").read()
 judge = llm_judge("judge", rubric, threshold=0.8)   # binding in CONFIG
@@ -218,8 +218,8 @@ judge = llm_judge("cli-judge", rubric, threshold=0.8, config=CONFIG)
   directly `CliModel("claude-code", model_id="claude-opus-5-5", effort="high")`:
 
 ```python
-from circuitflow.models import CliModel
-from circuitflow.evalkit import llm_judge
+from cogerra.models import CliModel
+from cogerra.evalkit import llm_judge
 
 judge_model = CliModel("claude-code", model_id="claude-opus-5-5", effort="high")
 judge = llm_judge(judge_model, rubric, threshold=0.8)
@@ -231,7 +231,7 @@ With the CLI, `--judge-model` is that binding name (or literal model id) and
 `--rubric` accepts either inline text or a path to a rubric file:
 
 ```bash
-circuitflow eval agent.py --entry answer_customer_question \
+cogerra eval agent.py --entry answer_customer_question \
   --dataset evals/customer-questions.jsonl \
   --judge llm --judge-model cli-judge \
   --rubric examples/triage/customer-answer-rubric.md \
@@ -267,7 +267,7 @@ A single pass can hide a flaky agent. `evaluate_repeated` runs every case N
 times and reports mixed outcomes and pass@k:
 
 ```python
-from circuitflow.evalkit import evaluate_repeated
+from cogerra.evalkit import evaluate_repeated
 
 rel = evaluate_repeated(route_customer_question, cases, repeats=5, judge=judge)
 print(rel.summary())
@@ -308,7 +308,7 @@ is to use a **frontier model** to draft answers to real customer questions,
 have a person check/correct them, and then use those reviewed answers as the
 benchmark for a smaller **internal/private model**.
 
-CircuitFlow makes that loop a few calls:
+Cogerra makes that loop a few calls:
 
 1. **Generate candidate outputs** on unlabeled questions with `generate`.
 2. **Write a review sheet** in the format that suits the reviewer — CSV for a
@@ -321,7 +321,7 @@ CircuitFlow makes that loop a few calls:
 ### Python
 
 ```python
-from circuitflow.evalkit import (
+from cogerra.evalkit import (
     generate, load_inputs, load_review, save_cases, evaluate, Report,
 )
 
@@ -350,14 +350,14 @@ print(internal_report.compare(frontier_report).summary())
 
 ```bash
 # Step 1 — frontier model → review sheet (csv / jsonl / json / md by extension)
-circuitflow eval frontier_agent.py --entry answer_customer_question \
+cogerra eval frontier_agent.py --entry answer_customer_question \
   --inputs examples/triage/new-questions.txt \
   --output reports/frontier-review.csv
 
 # Step 2 — reviewer edits CSV: verified=yes (or no), corrected=<better answer>
 
 # Step 3 — internal model against reviewed benchmark
-circuitflow eval internal_agent.py --entry answer_customer_question \
+cogerra eval internal_agent.py --entry answer_customer_question \
   --review reports/frontier-review.csv \
   --output reports/internal-model.json --fail-under 0.9
 ```
@@ -391,7 +391,7 @@ All generated/eval reports can also be written out in multiple formats:
 ## 5. Datasets — formats, growth and privacy
 
 ```python
-from circuitflow.evalkit import load_cases, save_cases
+from cogerra.evalkit import load_cases, save_cases
 
 cases = load_cases("evals/customer-questions.jsonl")
 save_cases("evals/customer-questions.json", cases)
@@ -427,13 +427,13 @@ How to grow the dataset:
 Save a baseline report, then compare every change against it:
 
 ```bash
-circuitflow eval examples/triage/triage.py \
+cogerra eval examples/triage/triage.py \
   --entry route_customer_question \
   --dataset examples/triage/customer-questions.jsonl \
   --output reports/baseline.json --fail-under 1.0
 
 # after changing a prompt/model:
-circuitflow eval examples/triage/triage.py \
+cogerra eval examples/triage/triage.py \
   --entry route_customer_question \
   --dataset examples/triage/customer-questions.jsonl \
   --baseline reports/baseline.json --fail-under 0.95 --fail-on-regression \
@@ -468,7 +468,7 @@ A practical team rule: prompt/model changes may only update the baseline
 through review; dataset changes are versioned and have an owner.
 
 While iterating, you do not need to manage baseline files by hand: every eval
-run is auto-recorded in `.circuitflow/state.db`, and rerunning the same suite
+run is auto-recorded in `.cogerra/state.db`, and rerunning the same suite
 name compares automatically with the previous run (fixed/regressed cases). The
 hands-on walkthrough — including fine-tuning when prompts plateau and
 promote/rollback — is [The improvement loop](improvement-loop.md).

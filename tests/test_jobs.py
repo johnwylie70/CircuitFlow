@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import types
 
-from circuitflow.jobs import SqliteJobQueue, process_one
+from cogerra.jobs import SqliteJobQueue, process_one
 
 
 def _loader(module):
@@ -59,11 +59,11 @@ def test_process_one_failure_stamps_failed_and_continues():
 
 
 def test_cli_enqueue_and_worker_once(tmp_path, monkeypatch, capsys):
-    from circuitflow.__main__ import main
+    from cogerra.__main__ import main
 
     flow_file = tmp_path / "flow.py"
     flow_file.write_text(
-        "from circuitflow import flow\n\n\n"
+        "from cogerra import flow\n\n\n"
         "@flow\ndef triage(input):\n"
         "    return {'ticket': input.get('ticket_id')}\n",
         encoding="utf-8",

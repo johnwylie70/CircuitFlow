@@ -211,10 +211,10 @@ their call, and the card makes it visible.
 ## Example: evals to records
 
 ```python
-from circuitflow_finetune import build_records
+from cogerra_finetune import build_records
 
 records = build_records(
-    "evals/support.csv",        # the same dataset circuitflow eval reads
+    "evals/support.csv",        # the same dataset cogerra eval reads
     kind="evals",
     holdout=0.2,                # reserved before training
 )

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fine-tuning a model — CircuitFlow docs</title>
+<title>Fine-tuning a model — Cogerra docs</title>
 <link rel="icon" href="assets/logo-white.png">
 <style>
 *{box-sizing:border-box} html,body{height:100%}
@@ -48,7 +48,7 @@ aside.open ~ #tooclose{display:block}
 </head>
 <body>
 <aside>
-<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="Cogerra logo"><span class="wordmark">Cogerra</span></a>
 <nav>
 <a href="index.html">Docs home</a>
 <h3>Getting started</h3>
@@ -132,7 +132,7 @@ on your data — knows your domain, gets your formats and labels right,
 speaks in your voice, and carries your reference material in its
 weights. It is yours: it runs on your servers, your laptop, or a browser
 tab, and your data never has to leave your control.</p>
-<p>CircuitFlow makes fine-tuning an ordinary step in building workflows.
+<p>Cogerra makes fine-tuning an ordinary step in building workflows.
 Evals show where the general model falls short; fine-tuning turns that
 gap into a model that is better at the work <em>your company</em> cares
 about, measured on the same evals and deployed wherever you need it.</p>
@@ -278,7 +278,7 @@ substitute for giving the model the context it needs.</p>
 complete runnable example lives in <a
 href="../examples/finetune/triage.py"><code>examples/finetune/triage.py</code></a>.</p>
 <div class="sourceCode" id="cb2"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow_finetune <span class="im">import</span> fine_tune</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra_finetune <span class="im">import</span> fine_tune</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>job <span class="op">=</span> fine_tune(</span>
 <span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    name<span class="op">=</span><span class="st">&quot;support-triage&quot;</span>,</span>
@@ -297,7 +297,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a hr
 <p>Then use it like any other model binding — by alias or exact
 version:</p>
 <div class="sourceCode" id="cb3"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> agent</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra <span class="im">import</span> agent</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="at">@agent</span>(model<span class="op">=</span><span class="st">&quot;support-triage@prod&quot;</span>)   <span class="co"># or @1 to pin the exact version</span></span>
 <span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> route_customer_question(question: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
@@ -318,11 +318,11 @@ it is installing, and installs into the current Python environment with
 <code>torch</code>+<code>transformers</code>+<code>peft</code>
 elsewhere, <code>llama-cpp-python[server]</code> for the llama.cpp
 server, and optional PDF/DOCX readers on first use. Disable this with
-<code>CIRCUITFLOW_FINETUNE_NO_INSTALL=1</code>, or pre-install
+<code>COGERRA_FINETUNE_NO_INSTALL=1</code>, or pre-install
 explicitly:</p>
 <div class="sourceCode" id="cb4"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune install                 <span class="co"># detect this machine and install what it needs</span></span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune install <span class="at">--what</span> mlx      <span class="co"># or hf | llamacpp | vllm | ollama</span></span></code></pre></div>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> finetune install                 <span class="co"># detect this machine and install what it needs</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> finetune install <span class="at">--what</span> mlx      <span class="co"># or hf | llamacpp | vllm | ollama</span></span></code></pre></div>
 <h3 id="plan-before-anything-trains">Plan before anything trains</h3>
 <p><code>job.plan()</code> prints what will happen and refuses nothing
 you asked for:</p>
@@ -365,7 +365,7 @@ any callable <code>judge(actual, expected)</code> returning a bool, a
 an <code>evalkit</code> verdict. With <code>evalkit</code> judges (<a
 href="judges.html">Judges</a>):</p>
 <div class="sourceCode" id="cb5"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.evalkit <span class="im">import</span> similarity_judge</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.evalkit <span class="im">import</span> similarity_judge</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>card <span class="op">=</span> job.evaluate(</span>
 <span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    tuned_predictor<span class="op">=</span>...,</span>
@@ -529,19 +529,19 @@ when your platform records more (image digest, git SHA).</li>
 follows.</p>
 <hr />
 <h2 id="package-locally-then-deploy">Package locally, then deploy</h2>
-<p>Two distinct steps, matching CircuitFlow’s own
+<p>Two distinct steps, matching Cogerra’s own
 <code>deploy</code>:</p>
 <ul>
 <li><strong><code>job.package(target=..., out=...)</code></strong>
 writes model files, run scripts and <code>models/registry.json</code>
 under <code>out/</code> on this machine and registers an immutable
 version (content hash, manifest, binding, scorecard, lineage) in
-<code>.circuitflow/state.db</code>. It does <strong>not</strong> upload,
+<code>.cogerra/state.db</code>. It does <strong>not</strong> upload,
 provision or start a server. Targets: <code>transformers</code>,
 <code>merged</code>, <code>vllm</code>, <code>llamacpp</code>,
 <code>ollama</code>, <code>wasm</code>, <code>in-process</code>.
 Promote/rollback with <code>job.promote("prod")</code> /
-<code>job.rollback("prod")</code> or <code>circuitflow models ...</code>
+<code>job.rollback("prod")</code> or <code>cogerra models ...</code>
 (<a href="mlops.html">MLOps coverage</a>).</li>
 <li><strong><code>job.deploy(destination, ...)</code></strong> actually
 sends or runs the result:
@@ -585,7 +585,7 @@ swap</h2>
 training and running live together and the runtime is a choice, not a
 commitment:</p>
 <div class="sourceCode" id="cb6"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow_finetune <span class="im">import</span> serve, http_predictor</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra_finetune <span class="im">import</span> serve, http_predictor</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="co"># no manual server juggling for the gate: starts tuned + base, scores, stops both</span></span>
 <span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>card <span class="op">=</span> job.evaluate()</span>
@@ -613,14 +613,14 @@ with your own <code>command=[...]</code> (placeholders
 <li><p><strong>Managed lifecycle:</strong> free port allocation,
 readiness polling, early-exit errors with the server log,
 <code>start()</code> / <code>stop()</code> / context manager, and a
-<code>binding()</code> / <code>config()</code> entry that CircuitFlow’s
+<code>binding()</code> / <code>config()</code> entry that Cogerra’s
 <code>@agent</code> and <code>models</code> layer can use
 directly.</p></li>
 <li><p><strong>Call it from a workflow.</strong>
-<code>server.config("support-routing")</code> is a normal CircuitFlow
+<code>server.config("support-routing")</code> is a normal Cogerra
 <code>models</code> entry:</p>
 <div class="sourceCode" id="cb7"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> models</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra <span class="im">import</span> models</span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> job.serve(runtime<span class="op">=</span><span class="st">&quot;auto&quot;</span>) <span class="im">as</span> server:</span>
 <span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    model <span class="op">=</span> models.make(<span class="st">&quot;support-routing&quot;</span>, config<span class="op">=</span>server.config(<span class="st">&quot;support-routing&quot;</span>))</span>
@@ -629,7 +629,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a hr
 <code>@agent(model="support-routing")</code> / a factory station as
 usual.</p></li>
 <li><p><strong>Headless CLI:</strong>
-<code>circuitflow finetune serve BUNDLE --runtime mlx [--base] [--port 8080]</code>
+<code>cogerra finetune serve BUNDLE --runtime mlx [--base] [--port 8080]</code>
 prints the base URL and CONFIG entry, serves in the foreground, and
 stops cleanly on Ctrl-C.</p></li>
 </ul>
@@ -648,8 +648,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a hr
 <span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>job.package(target<span class="op">=</span><span class="st">&quot;ollama&quot;</span>, quant<span class="op">=</span><span class="st">&quot;auto&quot;</span>)     <span class="co"># copies the selected GGUF + Modelfile</span></span>
 <span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>job.package(target<span class="op">=</span><span class="st">&quot;llamacpp&quot;</span>, quant<span class="op">=</span><span class="st">&quot;q8_0&quot;</span>)   <span class="co"># or pick one explicitly</span></span></code></pre></div>
 <div class="sourceCode" id="cb9"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune export BUNDLE <span class="at">--quant</span> gguf:q4_k_m,gguf:q8_0,mlx:4bit <span class="at">--evaluate</span></span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune package BUNDLE <span class="at">--target</span> ollama <span class="at">--quant</span> auto</span></code></pre></div>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> finetune export BUNDLE <span class="at">--quant</span> gguf:q4_k_m,gguf:q8_0,mlx:4bit <span class="at">--evaluate</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> finetune package BUNDLE <span class="at">--target</span> ollama <span class="at">--quant</span> auto</span></code></pre></div>
 <ul>
 <li><strong>GGUF</strong> (<code>q4_k_m</code>, <code>q5_k_m</code>,
 <code>q8_0</code>, …): converts the merged weights with llama.cpp and
@@ -680,18 +680,18 @@ for adapter/shared-base setups, not the default.</li>
 <p>The Python API is the source of truth; the CLI is a thin,
 headless-friendly wrapper with stage-by-stage commands:</p>
 <div class="sourceCode" id="cb10"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune doctor          <span class="co"># what this machine/target can run</span></span>
-<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune install         <span class="co"># detect and install what this machine needs</span></span>
-<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune targets         <span class="co"># reachable training targets</span></span>
-<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune init            <span class="co"># hardware check + base-model shortlist</span></span>
-<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune data add ./faq.csv</span>
-<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune plan            <span class="co"># data card, model shortlist, time and cost</span></span>
-<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune run <span class="at">--recipe</span> sft</span>
-<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune status <span class="op">&lt;</span>job<span class="op">&gt;</span>    <span class="co"># reattach to a running or finished job</span></span>
-<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune export          <span class="co"># quant variants (GGUF / MLX) + score each</span></span>
-<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune eval            <span class="co"># scorecard + promotion report</span></span>
-<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune serve           <span class="co"># run the tuned model locally (mlx | llamacpp | vllm | ollama)</span></span>
-<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune package <span class="at">--target</span> ollama</span></code></pre></div>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> finetune doctor          <span class="co"># what this machine/target can run</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> finetune install         <span class="co"># detect and install what this machine needs</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> finetune targets         <span class="co"># reachable training targets</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> finetune init            <span class="co"># hardware check + base-model shortlist</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> finetune data add ./faq.csv</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> finetune plan            <span class="co"># data card, model shortlist, time and cost</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> finetune run <span class="at">--recipe</span> sft</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> finetune status <span class="op">&lt;</span>job<span class="op">&gt;</span>    <span class="co"># reattach to a running or finished job</span></span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> finetune export          <span class="co"># quant variants (GGUF / MLX) + score each</span></span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> finetune eval            <span class="co"># scorecard + promotion report</span></span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> finetune serve           <span class="co"># run the tuned model locally (mlx | llamacpp | vllm | ollama)</span></span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> finetune package <span class="at">--target</span> ollama</span></code></pre></div>
 <ul>
 <li><strong>Progress:</strong> one live block on a terminal
 (queue/setup/train/eval/export, epoch, step, loss, elapsed time and

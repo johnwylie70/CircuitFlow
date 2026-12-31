@@ -7,7 +7,7 @@ exported as this file.
 """
 import os
 
-from circuitflow import FleetManager, factory
+from cogerra import FleetManager, factory
 
 api_factory = factory(
     board="local",

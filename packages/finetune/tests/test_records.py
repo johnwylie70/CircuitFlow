@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from circuitflow_finetune import (
+from cogerra_finetune import (
     IGNORE_INDEX,
     build_dataset,
     build_records,
@@ -346,7 +346,7 @@ def test_render_dataset_yields_samples_and_skips_empty():
 
 
 def test_cli_data_builds_records_and_prints_card(tmp_path, capsys):
-    from circuitflow_finetune.__main__ import main
+    from cogerra_finetune.__main__ import main
 
     src = tmp_path / "pairs.csv"
     src.write_text("prompt,response\nhi,hello\nyo,hey\n", encoding="utf-8")
@@ -366,6 +366,6 @@ def test_cli_data_builds_records_and_prints_card(tmp_path, capsys):
 
 
 def test_cli_doctor_runs():
-    from circuitflow_finetune.__main__ import main
+    from cogerra_finetune.__main__ import main
 
     assert main(["doctor"]) == 0

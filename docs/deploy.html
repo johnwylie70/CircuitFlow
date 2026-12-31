@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Deploying — CircuitFlow docs</title>
+<title>Deploying — Cogerra docs</title>
 <link rel="icon" href="assets/logo-white.png">
 <style>
 *{box-sizing:border-box} html,body{height:100%}
@@ -48,7 +48,7 @@ aside.open ~ #tooclose{display:block}
 </head>
 <body>
 <aside>
-<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="Cogerra logo"><span class="wordmark">Cogerra</span></a>
 <nav>
 <a href="index.html">Docs home</a>
 <h3>Getting started</h3>
@@ -127,21 +127,21 @@ aside.open ~ #tooclose{display:block}
 <h1 id="deploying">Deploying</h1>
 <h2 id="circuitry-cloud">Circuitry cloud</h2>
 <div class="sourceCode" id="cb1"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> login                                          <span class="co"># Google or Apple, in the browser</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> machine create builds <span class="at">--cpus</span> 2 <span class="at">--sleep</span> 30 <span class="at">--disk</span> 100   <span class="co"># 1/2/4 cores, 2 GB per core; 32 GB + a 100 GB drive at ~/data</span></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> factory deploy my_factory.py <span class="at">--machine</span> builds</span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> fleet deploy fleet.py <span class="at">--machine</span> builds</span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> deploy triage.py                               <span class="co"># a webhook flow, as an API</span></span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> open builds                                    <span class="co"># board URL (wakes the machine)</span></span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> machine list                                   <span class="co"># state, size, cost this month</span></span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> machine sleep builds</span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> machine wake builds</span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> machine resize builds <span class="at">--cpus</span> 4</span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> machine disk builds <span class="at">--size</span> 500    <span class="co"># attach a drive (stops the machine; applies on wake)</span></span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> machine shell builds                           <span class="co"># terminal, in Circuitry</span></span>
-<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> secrets set builds OPENAI_API_KEY</span>
-<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> usage                     <span class="co"># account: credits left, breakdown, every machine</span></span>
-<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> usage builds              <span class="co"># one machine: spend, rates, included above</span></span></code></pre></div>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> login                                          <span class="co"># Google or Apple, in the browser</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> machine create builds <span class="at">--cpus</span> 2 <span class="at">--sleep</span> 30 <span class="at">--disk</span> 100   <span class="co"># 1/2/4 cores, 2 GB per core; 32 GB + a 100 GB drive at ~/data</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> factory deploy my_factory.py <span class="at">--machine</span> builds</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> fleet deploy fleet.py <span class="at">--machine</span> builds</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> deploy triage.py                               <span class="co"># a webhook flow, as an API</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> open builds                                    <span class="co"># board URL (wakes the machine)</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> machine list                                   <span class="co"># state, size, cost this month</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> machine sleep builds</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> machine wake builds</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> machine resize builds <span class="at">--cpus</span> 4</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> machine disk builds <span class="at">--size</span> 500    <span class="co"># attach a drive (stops the machine; applies on wake)</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> machine shell builds                           <span class="co"># terminal, in Circuitry</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> secrets set builds OPENAI_API_KEY</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> usage                     <span class="co"># account: credits left, breakdown, every machine</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> usage builds              <span class="co"># one machine: spend, rates, included above</span></span></code></pre></div>
 <p>Machines sleep when there’s no work. A ticket moving to Queued, a
 schedule firing, or a request arriving wakes them.</p>
 <p>Tokens expire after 90 days. List and revoke them in Circuitry
@@ -150,14 +150,14 @@ without the device that holds the token.</p>
 <h2 id="in-ci">In CI</h2>
 <div class="sourceCode" id="cb2"><pre
 class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># on your own machine, once:</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> login                                      <span class="co"># token saved in ~/.circuitflow/credentials.json</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> token                                      <span class="co"># prints it, for saving into CI below</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> login                                      <span class="co"># token saved in ~/.cogerra/credentials.json</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> token                                      <span class="co"># prints it, for saving into CI below</span></span>
 <span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Treat it like a password: it can deploy machines and spend credits.</span></span>
 <span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Mint a read-only one instead if the job only checks status:</span></span>
 <span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Circuitry Settings → Circuits → CLI tokens → Create → Read-only.</span></span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">CIRCUITFLOW_TOKEN</span><span class="op">=</span>...                           <span class="co"># in CI, from your secret store</span></span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> machine list</span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> usage</span></code></pre></div>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">COGERRA_TOKEN</span><span class="op">=</span>...                           <span class="co"># in CI, from your secret store</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> machine list</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> usage</span></code></pre></div>
 <h2 id="your-cloud-account">Your cloud account</h2>
 <p>Every provider follows the same shape:</p>
 <ol type="1">
@@ -182,8 +182,8 @@ APIs are the exception: they cost nothing asleep).</p>
 <div class="sourceCode" id="cb3"><pre
 class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">gcloud</span> auth login                                            <span class="co"># once, in your browser</span></span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">gcloud</span> config set project my-project                         <span class="co"># or pass --project</span></span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> deploy triage.py <span class="at">--provider</span> gcp <span class="at">--region</span> europe-west2</span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> factory deploy my_factory.py <span class="at">--provider</span> gcp <span class="at">--job</span>   <span class="co"># run-once: no idle bill</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> deploy triage.py <span class="at">--provider</span> gcp <span class="at">--region</span> europe-west2</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> factory deploy my_factory.py <span class="at">--provider</span> gcp <span class="at">--job</span>   <span class="co"># run-once: no idle bill</span></span>
 <span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="ex">gcloud</span> run services delete triage-test <span class="at">--region</span> europe-west2 <span class="at">--quiet</span>   <span class="co"># cleanup (or use the printed cleanup)</span></span></code></pre></div>
 <p>Targets: <code>--project</code> (default: gcloud config),
 <code>--region</code> (default: gcloud config, else
@@ -194,8 +194,8 @@ between requests — <code>--job</code> runs one pass and stops.</p>
 <h3 id="azure-container-apps">Azure (Container Apps)</h3>
 <div class="sourceCode" id="cb4"><pre
 class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">az</span> login                                                       <span class="co"># once, in your browser</span></span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> deploy triage.py <span class="at">--provider</span> azure <span class="at">--location</span> westeurope</span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> deploy triage.py <span class="at">--provider</span> azure <span class="at">--subscription</span> <span class="op">&lt;</span>id<span class="op">&gt;</span> --resource-group my-rg</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> deploy triage.py <span class="at">--provider</span> azure <span class="at">--location</span> westeurope</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> deploy triage.py <span class="at">--provider</span> azure <span class="at">--subscription</span> <span class="op">&lt;</span>id<span class="op">&gt;</span> --resource-group my-rg</span>
 <span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="ex">az</span> containerapp delete <span class="at">--name</span> triage <span class="at">--resource-group</span> triage-rg <span class="at">--yes</span>   <span class="co"># cleanup</span></span>
 <span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="ex">az</span> group delete <span class="at">--name</span> triage-rg <span class="at">--yes</span>                                  <span class="co"># if this deploy created the group</span></span></code></pre></div>
 <p>Targets: <code>--subscription</code> (default: az default),
@@ -207,8 +207,8 @@ zero; factories need <code>--min-instances 1</code> to stay up.</p>
 <h3 id="aws">AWS</h3>
 <div class="sourceCode" id="cb5"><pre
 class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> sso login        <span class="co"># or: aws configure   (a deploy-capable keypair — an SES-only key cannot deploy)</span></span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> deploy triage.py <span class="at">--provider</span> aws <span class="at">--target</span> lambda <span class="at">--region</span> eu-west-2   <span class="co"># SAM: Lambda + HTTP API</span></span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> factory deploy my_factory.py <span class="at">--provider</span> aws <span class="at">--enterprise</span> <span class="dt">\</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> deploy triage.py <span class="at">--provider</span> aws <span class="at">--target</span> lambda <span class="at">--region</span> eu-west-2   <span class="co"># SAM: Lambda + HTTP API</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> factory deploy my_factory.py <span class="at">--provider</span> aws <span class="at">--enterprise</span> <span class="dt">\</span></span>
 <span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--execution-role</span> <span class="op">&lt;</span>arn<span class="op">&gt;</span> --task-role <span class="op">&lt;</span>arn<span class="op">&gt;</span> --infrastructure-role <span class="op">&lt;</span>arn<span class="op">&gt;</span>            <span class="co"># ECS Express Mode</span></span>
 <span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="ex">sam</span> delete <span class="at">--region</span> eu-west-2                                                    <span class="co"># cleanup (lambda target)</span></span></code></pre></div>
 <p>Lambda target needs no roles from you (SAM creates the execution
@@ -218,7 +218,7 @@ nothing runs.</p>
 <h3 id="kubernetes-any-cluster">Kubernetes (any cluster)</h3>
 <div class="sourceCode" id="cb6"><pre
 class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">kubectl</span> config use-context my-cluster</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> deploy triage.py <span class="at">--provider</span> kubernetes <span class="at">--namespace</span> bots <span class="dt">\</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> deploy triage.py <span class="at">--provider</span> kubernetes <span class="at">--namespace</span> bots <span class="dt">\</span></span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--image</span> 123456789012.dkr.ecr.eu-west-2.amazonaws.com/triage:latest</span>
 <span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="ex">kubectl</span> delete <span class="at">-n</span> bots <span class="at">-f</span> k8s.yaml        <span class="co"># cleanup (written into the bundle)</span></span></code></pre></div>
 <p>Targets: <code>--context</code>, <code>--namespace</code>,
@@ -321,7 +321,7 @@ endpoint)</td>
 </thead>
 <tbody>
 <tr>
-<td><code>CIRCUITFLOW_TOKEN</code></td>
+<td><code>COGERRA_TOKEN</code></td>
 <td>sign-in token (CI, headless)</td>
 </tr>
 <tr>

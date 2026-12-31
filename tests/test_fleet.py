@@ -11,12 +11,12 @@ import urllib.request
 
 import pytest
 
-from circuitflow import FleetManager, RemoteFactory, factory
-from circuitflow.board import MemoryBoard
-from circuitflow.board_server import BoardConfig, BoardServer
-from circuitflow.fleet import (FleetError, apply_fleet_action,
+from cogerra import FleetManager, RemoteFactory, factory
+from cogerra.board import MemoryBoard
+from cogerra.board_server import BoardConfig, BoardServer
+from cogerra.fleet import (FleetError, apply_fleet_action,
                                file_remote_ticket)
-from circuitflow.fleet_server import FleetServer, FleetStore
+from cogerra.fleet_server import FleetServer, FleetStore
 
 
 def wait_for(predicate, timeout=10.0, interval=0.02):
@@ -35,7 +35,7 @@ def _complete(work):
 _complete.__name__ = "build"
 
 
-def _message(title="From elsewhere", external_id="ext-1", from_ref="circuitflow:backend"):
+def _message(title="From elsewhere", external_id="ext-1", from_ref="cogerra:backend"):
     return {"from_ref": from_ref, "external_id": external_id,
             "ticket": {"title": title, "notes": "details"}}
 
@@ -50,7 +50,7 @@ def test_inbox_files_to_backlog_once_and_never_claims_from_there():
     assert second["ticket"]["id"] == first["ticket"]["id"]
     ticket = board.get(first["ticket"]["id"])
     assert ticket["list"] == "Backlog" and ticket["state"] == "queued"
-    assert ticket["fleet"]["from_ref"] == "circuitflow:backend"
+    assert ticket["fleet"]["from_ref"] == "cogerra:backend"
     assert board.ready({}) == []  # Backlog is shelf stock, never claimed
 
 
@@ -66,7 +66,7 @@ def test_file_remote_ticket_seeds_the_sender_tail_as_arrived_rows():
     trail = out["ticket"]["trail"]
     assert trail[0]["event"] == "fleet.file"
     assert [r["event"] for r in trail[1:]] == ["routed", "gate-dispose"]
-    assert all(r.get("origin") == "circuitflow:backend" for r in trail[1:])
+    assert all(r.get("origin") == "cogerra:backend" for r in trail[1:])
 
 
 def test_inbox_rejects_queue_target_and_bad_tickets():
@@ -138,7 +138,7 @@ def test_factory_fleet_endpoints_and_key_auth(board_server):
 
     remote = RemoteFactory(url, "ffk_test_secret")
     info = remote.info()
-    assert info["factory_ref"] == "circuitflow:backend"
+    assert info["factory_ref"] == "cogerra:backend"
     assert info["lane_counts"]["total"] == 1
     assert remote.ticket("T1")["title"] == "Widget"
     with pytest.raises(FleetError) as caught:
@@ -214,7 +214,7 @@ def test_cross_factory_depends_on_gates_the_claim(tmp_path, monkeypatch):
     try:
         mine = MemoryBoard([{"id": "M1", "title": "Client", "state": "queued", "list": "Queued",
                              "status": "Ready", "labels": ["go"],
-                             "depends_on": [{"factory_ref": "circuitflow:backend", "ticket_id": "API-1"}]}])
+                             "depends_on": [{"factory_ref": "cogerra:backend", "ticket_id": "API-1"}]}])
         plant = _plant(mine, tmp_path, "mobile",
                        peers=[{"id": "backend", "url": peer_url, "token_env": "PEER_TOKEN"}])
         assert plant._cross_deps_met(mine.get("M1")) is False
@@ -253,9 +253,9 @@ def test_fleet_manager_enroll_poll_and_flow_handoff(tmp_path):
 
         snapshot = manager.snapshot()
         refs = {f["factory_ref"] for f in snapshot["factories"]}
-        assert refs == {"circuitflow:backend", "circuitflow:mobile"}
+        assert refs == {"cogerra:backend", "cogerra:mobile"}
         # The flow filed the follow-up into Mobile's Backlog, deduped on replay.
-        assert wait_for(lambda: any(t.get("fleet", {}).get("from_ref") == "circuitflow:backend"
+        assert wait_for(lambda: any(t.get("fleet", {}).get("from_ref") == "cogerra:backend"
                                     for t in mobile_board.list()))
         filed = [t for t in mobile_board.list() if t.get("fleet")][0]
         assert filed["list"] == "Backlog"
@@ -264,7 +264,7 @@ def test_fleet_manager_enroll_poll_and_flow_handoff(tmp_path):
 
         # A Fleet Manager action travels back over Mobile's own key.
         operator = plant_m._fleet_descriptor(plant_m.board_url)
-        action = manager.create_action("circuitflow:mobile", "ticket.flag", filed["id"],
+        action = manager.create_action("cogerra:mobile", "ticket.flag", filed["id"],
                                        {"important": True}, actor={"id": "priya"})
         assert action["status"] == "applied"
         assert mobile_board.get(filed["id"])["important"] is True
@@ -289,9 +289,9 @@ def test_fleet_manager_ui_and_connect_handshake(tmp_path):
         with urllib.request.urlopen(req, timeout=5) as response:
             enrolled = json.loads(response.read())
         assert enrolled["ok"] is True
-        assert enrolled["factory_ref"] == "circuitflow:backend"
+        assert enrolled["factory_ref"] == "cogerra:backend"
         saved = config.reload()
-        assert saved["fleetFactoryRef"] == "circuitflow:backend"
+        assert saved["fleetFactoryRef"] == "cogerra:backend"
         credential = tmp_path / "fleet-credential.json"
         assert credential.is_file()
         assert json.loads(credential.read_text())["token"] == issued["token"]
@@ -314,7 +314,7 @@ def test_fleet_manager_ui_and_connect_handshake(tmp_path):
 
         with urllib.request.urlopen(fleet_url + "/api/fleet/snapshot", timeout=5) as response:
             snap = json.loads(response.read())
-        assert [f["factory_ref"] for f in snap["factories"]] == ["circuitflow:backend"]
+        assert [f["factory_ref"] for f in snap["factories"]] == ["cogerra:backend"]
 
         # The shipped client is the real UX: no blocking prompt() dialogs and
         # no full-page reloads anywhere in it.
@@ -332,7 +332,7 @@ def test_fleet_manager_ui_and_connect_handshake(tmp_path):
 
         # The factory enable/disable pair is symmetric.
         req = urllib.request.Request(
-            fleet_url + "/api/fleet/servers/circuitflow%3Abackend/enable",
+            fleet_url + "/api/fleet/servers/cogerra%3Abackend/enable",
             data=b"{}", headers={"Content-Type": "application/json"}, method="POST")
         with urllib.request.urlopen(req, timeout=5) as response:
             assert json.loads(response.read()) == {"ok": True}
@@ -346,14 +346,14 @@ def test_fleet_manager_ui_and_connect_handshake(tmp_path):
 
 def test_fleet_store_mirrors_local_backlog_edits(tmp_path):
     store = FleetStore(tmp_path / "fleet.db")
-    item = store.mirror_ticket("circuitflow:backend",
+    item = store.mirror_ticket("cogerra:backend",
                                {"id": "T9", "title": "Local", "state": "queued", "list": "Backlog"})
     assert item["title"] == "Local"
-    again = store.mirror_ticket("circuitflow:backend",
+    again = store.mirror_ticket("cogerra:backend",
                                 {"id": "T9", "title": "Renamed locally", "state": "queued", "list": "Backlog"})
     assert again["id"] == item["id"] and again["title"] == "Renamed locally"
     # In-flight factory work is not shelf stock: never mirrored as backlog.
-    assert store.mirror_ticket("circuitflow:backend",
+    assert store.mirror_ticket("cogerra:backend",
                                {"id": "T10", "title": "Running", "state": "in-flight", "list": "in-flight"}) is None
     store.close()
 
@@ -373,17 +373,17 @@ def test_strict_backlog_mode_refuses_local_moves_while_disconnected(tmp_path):
 
 def test_postgres_fleet_store_roundtrip():
     import os
-    dsn = os.environ.get("CIRCUITFLOW_TEST_PG_DSN")
+    dsn = os.environ.get("COGERRA_TEST_PG_DSN")
     if not dsn:
-        pytest.skip("set CIRCUITFLOW_TEST_PG_DSN to run the Postgres FleetStore test")
+        pytest.skip("set COGERRA_TEST_PG_DSN to run the Postgres FleetStore test")
     store = FleetStore(dsn)
     try:
         issued = store.issue_key("backend")
         assert store.key_by_token(issued["token"])["factory_id"] == "backend"
         event = {"event_id": "pg-e1", "seq": 1, "kind": "ticket.done", "ticket_id": "T1"}
-        assert store.add_event("circuitflow:backend", event) is True
-        assert store.add_event("circuitflow:backend", event) is False  # deduped
-        assert store.add_message("circuitflow:backend", "T1", "priya", "hi")["id"]
+        assert store.add_event("cogerra:backend", event) is True
+        assert store.add_event("cogerra:backend", event) is False  # deduped
+        assert store.add_message("cogerra:backend", "T1", "priya", "hi")["id"]
     finally:
         store.close()
 
@@ -409,7 +409,7 @@ def test_fleet_manager_refuses_unauthenticated_nonloopback_bind(tmp_path):
 
 
 def test_factory_keys_encrypted_at_rest_when_key_configured(tmp_path, monkeypatch):
-    monkeypatch.setenv("CIRCUITFLOW_FLEET_ENCRYPTION_KEY", "test-master-key")
+    monkeypatch.setenv("COGERRA_FLEET_ENCRYPTION_KEY", "test-master-key")
     manager = FleetManager(store_path=tmp_path / "fleet.db")
     issued = manager.issue_key("backend")
     row = manager.store._one("SELECT token_secret FROM keys WHERE key_id=?", (issued["key_id"],))
@@ -438,16 +438,16 @@ def test_ticket_update_action_and_backlog_assign(tmp_path):
     assert board.get("T1")["title"] == "New" and board.get("T1")["notes"] == "details"
 
     manager = FleetManager(store_path=tmp_path / "fleet.db")
-    item = manager.create_backlog("circuitflow:backend", "Thing", "notes", deliver=False)
+    item = manager.create_backlog("cogerra:backend", "Thing", "notes", deliver=False)
     updated = manager.update_backlog(item["id"], "Thing v2", "better notes")
     assert updated["title"] == "Thing v2"
-    assigned = manager.assign_backlog(item["id"], "circuitflow:mobile")
-    assert assigned["factory_ref"] == "circuitflow:mobile"
+    assigned = manager.assign_backlog(item["id"], "cogerra:mobile")
+    assert assigned["factory_ref"] == "cogerra:mobile"
     manager.stop()
 
 
 def test_notify_fleet_station_reports_event(monkeypatch):
-    from circuitflow.fleet import notify_fleet_station
+    from cogerra.fleet import notify_fleet_station
     sent = {}
 
     class FakeRemote:
@@ -459,17 +459,17 @@ def test_notify_fleet_station_reports_event(monkeypatch):
             sent["events"] = events
             return {"ingested": len(events)}
 
-    monkeypatch.setenv("CIRCUITFLOW_FLEET_URL", "http://fleet.example:8100")
-    monkeypatch.setenv("CIRCUITFLOW_FLEET_TOKEN", "ffk_x")
-    monkeypatch.setattr("circuitflow.fleet.RemoteFactory", FakeRemote)
-    station = notify_fleet_station("circuitflow:backend")
+    monkeypatch.setenv("COGERRA_FLEET_URL", "http://fleet.example:8100")
+    monkeypatch.setenv("COGERRA_FLEET_TOKEN", "ffk_x")
+    monkeypatch.setattr("cogerra.fleet.RemoteFactory", FakeRemote)
+    station = notify_fleet_station("cogerra:backend")
     result = station({"id": "T1", "release_train": "2026.12", "artifacts": {"pr_url": "https://x/pr/1"}})
     assert result["exit"] == "complete"
     event = sent["events"][0]
-    assert event["kind"] == "release.pr_opened" and event["factory_ref"] == "circuitflow:backend"
+    assert event["kind"] == "release.pr_opened" and event["factory_ref"] == "cogerra:backend"
     assert event["release_train"] == "2026.12"
 
-    monkeypatch.delenv("CIRCUITFLOW_FLEET_URL")
+    monkeypatch.delenv("COGERRA_FLEET_URL")
     skipped = station({})
     assert "skipped" in skipped["summary"]
 
@@ -478,17 +478,17 @@ def test_superfactory_master_board_lifecycle(tmp_path):
     manager = FleetManager(store_path=tmp_path / "fleet.db",
                            flow={"edges": [{"from": "backend", "to": "ios", "kind": "hands_off_to", "on": "release.*"}]})
     # The downstream filing the flow would create, still walking.
-    item = manager.create_backlog("circuitflow:ios", "backend release ready (2026.12)", "{}", deliver=False)
+    item = manager.create_backlog("cogerra:ios", "backend release ready (2026.12)", "{}", deliver=False)
     manager.store.set_meta("backlog_train:%s" % item["id"], "2026.12")
     manager.store.set_backlog_ticket(item["id"], "T-1")
-    manager.ingest_event("circuitflow:backend",
+    manager.ingest_event("cogerra:backend",
                          {"event_id": "rel-1", "seq": 1, "kind": "release.pr_opened", "release_train": "2026.12"})
     manager._advance_superfactory()
     board = manager.store.list_board_tickets()
     assert len(board) == 1 and board[0]["list"] == "in-flight"
     assert "2026.12" in board[0]["title"]
     # Downstream mirrors back done -> the master ticket reaches the gate.
-    manager.store.mirror_ticket("circuitflow:ios", {
+    manager.store.mirror_ticket("cogerra:ios", {
         "id": "T-1", "title": "backend release ready (2026.12)", "state": "done", "list": "done",
         "fleet": {"from_ref": "fleet-manager", "external_id": item["id"]}})
     manager._advance_superfactory()
@@ -514,9 +514,9 @@ def test_master_board_crud(tmp_path):
 
 def test_mirror_keeps_fm_title_for_fm_originated_work(tmp_path):
     manager = FleetManager(store_path=tmp_path / "fleet.db")
-    item = manager.create_backlog("circuitflow:ios", "Centre title", "centre notes", deliver=False)
+    item = manager.create_backlog("cogerra:ios", "Centre title", "centre notes", deliver=False)
     manager.store.set_backlog_ticket(item["id"], "T-9")
-    mirrored = manager.store.mirror_ticket("circuitflow:ios", {
+    mirrored = manager.store.mirror_ticket("cogerra:ios", {
         "id": "T-9", "title": "Local overwrite attempt", "notes": "local words",
         "state": "done", "list": "done",
         "fleet": {"from_ref": "fleet-manager", "external_id": item["id"]}})
@@ -562,43 +562,43 @@ def _qa_manager(tmp_path):
     manager = FleetManager(store_path=tmp_path / "fleet.db",
                            flow={"edges": [{"from": "backend", "to": "qa",
                                             "kind": "hands_off_to", "on": "release.*"}]})
-    manager.store.upsert_factory({"factory_ref": "circuitflow:qa", "factory_id": "qa",
+    manager.store.upsert_factory({"factory_ref": "cogerra:qa", "factory_id": "qa",
                                   "execution": "qa", "base_url": "http://qa.invalid",
-                                  "scopes": list(DEFAULT_SCOPES := __import__("circuitflow.fleet", fromlist=["DEFAULT_SCOPES"]).DEFAULT_SCOPES)})
+                                  "scopes": list(DEFAULT_SCOPES := __import__("cogerra.fleet", fromlist=["DEFAULT_SCOPES"]).DEFAULT_SCOPES)})
     epic = manager.store.create_epic("Checkout overhaul", train="2026.12", description="d", acceptance="a")
-    manager.store.upsert_slice(epic["id"], "circuitflow:backend", "v3", "2026.12", "building")
+    manager.store.upsert_slice(epic["id"], "cogerra:backend", "v3", "2026.12", "building")
     return manager, epic
 
 
 def test_epic_qa_gate_pass_and_fail_paths(tmp_path):
     manager, epic = _qa_manager(tmp_path)
-    manager.ingest_event("circuitflow:backend",
+    manager.ingest_event("cogerra:backend",
                          {"event_id": "rel-1", "seq": 1, "kind": "release.pr_opened", "release_train": "2026.12"})
-    qa_items = [b for b in manager.store.list_backlog() if b["factory_ref"] == "circuitflow:qa"]
+    qa_items = [b for b in manager.store.list_backlog() if b["factory_ref"] == "cogerra:qa"]
     assert len(qa_items) == 1
     epic_now = manager.store.get_epic(epic["id"])
     assert epic_now["slices"][0]["stage"] == "qa"
     # QA passes -> slice integrated.
     manager.store.set_backlog_ticket(qa_items[0]["id"], "T-QA1")
-    manager.store.mirror_ticket("circuitflow:qa", {
+    manager.store.mirror_ticket("cogerra:qa", {
         "id": "T-QA1", "title": qa_items[0]["title"], "state": "done", "list": "done",
-        "fleet": {"from_ref": "circuitflow:backend", "external_id": qa_items[0]["id"]}})
+        "fleet": {"from_ref": "cogerra:backend", "external_id": qa_items[0]["id"]}})
     manager._advance_epics()
     assert manager.store.get_epic(epic["id"])["slices"][0]["stage"] == "integrated"
     manager.stop()
 
     manager, epic = _qa_manager(tmp_path / "second")
-    manager.ingest_event("circuitflow:backend",
+    manager.ingest_event("cogerra:backend",
                          {"event_id": "rel-1", "seq": 1, "kind": "release.pr_opened", "release_train": "2026.12"})
-    qa_items = [b for b in manager.store.list_backlog() if b["factory_ref"] == "circuitflow:qa"]
+    qa_items = [b for b in manager.store.list_backlog() if b["factory_ref"] == "cogerra:qa"]
     manager.store.set_backlog_ticket(qa_items[0]["id"], "T-QA2")
-    manager.store.mirror_ticket("circuitflow:qa", {
+    manager.store.mirror_ticket("cogerra:qa", {
         "id": "T-QA2", "title": qa_items[0]["title"], "state": "triage", "list": "triage",
-        "fleet": {"from_ref": "circuitflow:backend", "external_id": qa_items[0]["id"]}})
+        "fleet": {"from_ref": "cogerra:backend", "external_id": qa_items[0]["id"]}})
     manager._advance_epics()
     assert manager.store.get_epic(epic["id"])["slices"][0]["stage"] == "building"
     defects = [b for b in manager.store.list_backlog()
-               if b["factory_ref"] == "circuitflow:backend" and "QA failed" in b["title"]]
+               if b["factory_ref"] == "cogerra:backend" and "QA failed" in b["title"]]
     assert len(defects) == 1
     manager.stop()
 
@@ -606,7 +606,7 @@ def test_epic_qa_gate_pass_and_fail_paths(tmp_path):
 def test_lane_shape_apply_creates_ensure_actions(tmp_path):
     manager = FleetManager(store_path=tmp_path / "fleet.db")
     shape = manager.store.create_lane_shape("Release lanes", ["2026.12", "QA"])
-    result = manager.apply_lane_shape(shape["id"], ["circuitflow:ios"])
+    result = manager.apply_lane_shape(shape["id"], ["cogerra:ios"])
     assert [a["kind"] for a in result["actions"]] == ["lane.ensure", "lane.ensure"]
     assert result["actions"][0]["payload"]["name"] == "2026.12"
     manager.stop()
@@ -614,16 +614,16 @@ def test_lane_shape_apply_creates_ensure_actions(tmp_path):
 
 def test_sync_conflict_creates_master_board_ticket(tmp_path):
     manager = FleetManager(store_path=tmp_path / "fleet.db")
-    item = manager.create_backlog("circuitflow:ios", "Centre title", "centre notes", deliver=False)
+    item = manager.create_backlog("cogerra:ios", "Centre title", "centre notes", deliver=False)
     manager.store.set_backlog_ticket(item["id"], "T-9")
-    manager.store.mirror_ticket("circuitflow:ios", {
+    manager.store.mirror_ticket("cogerra:ios", {
         "id": "T-9", "title": "Local overwrite", "notes": "local words",
         "state": "queued", "list": "Backlog",
         "fleet": {"from_ref": "fleet-manager", "external_id": item["id"]}})
     conflicts = [b for b in manager.store.list_board_tickets() if b["title"].startswith("Sync conflict")]
     assert len(conflicts) == 1 and conflicts[0]["list"] == "triage"
     # Same local text again: no duplicate conflict ticket.
-    manager.store.mirror_ticket("circuitflow:ios", {
+    manager.store.mirror_ticket("cogerra:ios", {
         "id": "T-9", "title": "Local overwrite", "notes": "local words",
         "state": "queued", "list": "Backlog",
         "fleet": {"from_ref": "fleet-manager", "external_id": item["id"]}})
@@ -657,7 +657,7 @@ def test_fleet_stream_sse_first_frame(tmp_path):
 # -- relationships: cross-factory review, deploy targets --------------------------
 
 def test_relationship_normalisation_review_lane_and_deploy_targets():
-    from circuitflow.fleet import (MANAGER_REF, normalise_relationships,
+    from cogerra.fleet import (MANAGER_REF, normalise_relationships,
                                    resolve_deploy_targets, review_lane_name)
     rels = normalise_relationships([
         {"peer": "manager"},                                   # alias -> reserved manager ref
@@ -668,10 +668,10 @@ def test_relationship_normalisation_review_lane_and_deploy_targets():
     assert rels[0] == {"peer": MANAGER_REF, "kind": "review", "on": "done"}
     assert rels[1]["lane"] == "API review" and rels[1]["deploy"] == ["staging"]
     assert rels[2]["kind"] == "handoff" and rels[2]["on"] == ""
-    assert rels[3]["peer"] == "circuitflow:qa" and rels[3]["kind"] == "review"
+    assert rels[3]["peer"] == "cogerra:qa" and rels[3]["kind"] == "review"
     receiver = {"relationships": rels}
-    assert review_lane_name(receiver, "circuitflow:ios") == "API review"
-    assert review_lane_name(receiver, "circuitflow:qa") == "Review from qa"
+    assert review_lane_name(receiver, "cogerra:ios") == "API review"
+    assert review_lane_name(receiver, "cogerra:qa") == "Review from qa"
     assert resolve_deploy_targets({"deploy": ["main"]}) == ["main"]
     # An edge-level override on the filed ticket wins over the factory default.
     assert resolve_deploy_targets({"deploy": ["main"]},
@@ -681,14 +681,14 @@ def test_relationship_normalisation_review_lane_and_deploy_targets():
 def test_review_request_action_lands_on_receiver_lane_idempotently():
     board = MemoryBoard()
     action = {"kind": "ticket.review", "actor": {"id": "fleet-manager"},
-              "payload": {"from_ref": "circuitflow:backend", "lane": "Review from backend",
-                          "origin": {"factory_ref": "circuitflow:backend", "ticket_id": "B-1"},
+              "payload": {"from_ref": "cogerra:backend", "lane": "Review from backend",
+                          "origin": {"factory_ref": "cogerra:backend", "ticket_id": "B-1"},
                           "title": "Backend review: B-1", "deploy": ["staging"]}}
     first = apply_fleet_action(board, action)
     assert first["status"] == "applied" and first["deduped"] is False
     ticket = first["ticket"]
     assert ticket["list"] == "Review from backend"
-    assert ticket["fleet"]["origin"] == {"factory_ref": "circuitflow:backend", "ticket_id": "B-1"}
+    assert ticket["fleet"]["origin"] == {"factory_ref": "cogerra:backend", "ticket_id": "B-1"}
     assert ticket["fleet"]["deploy"] == ["staging"]
     replay = apply_fleet_action(board, action)
     assert replay["deduped"] is True and replay["ticket"]["id"] == ticket["id"]
@@ -697,8 +697,8 @@ def test_review_request_action_lands_on_receiver_lane_idempotently():
 def test_review_lane_seeding_from_relationships(tmp_path):
     config = BoardConfig(tmp_path / "board-config.json")
     config.save({"fleet": {"id": "ios", "relationships": [
-        {"peer": "circuitflow:backend", "kind": "review", "lane": "API review"},
-        {"peer": "circuitflow:android", "kind": "review"}]}})
+        {"peer": "cogerra:backend", "kind": "review", "lane": "API review"},
+        {"peer": "cogerra:android", "kind": "review"}]}})
     names = config.ensure_review_lanes()
     assert "API review" in names and "Review from android" in names
     assert config.ensure_review_lanes() == names  # idempotent, no duplicate lanes
@@ -710,7 +710,7 @@ def test_review_round_trip_parks_sender_and_grant_releases(tmp_path):
     ios_issued = manager.issue_key("ios")["token"]
     backend_board = MemoryBoard([{"id": "B-1", "title": "Payments retry storm",
                                   "state": "review", "list": "Triage",
-                                  "fleet": {"review_pending": "circuitflow:ios"}}])
+                                  "fleet": {"review_pending": "cogerra:ios"}}])
     plant_b = _plant(backend_board, tmp_path / "b", "backend")
     stop_b, thread_b = _serve(plant_b, fleet_token=backend_issued)
     ios_board = MemoryBoard()
@@ -721,9 +721,9 @@ def test_review_round_trip_parks_sender_and_grant_releases(tmp_path):
         manager.register_server(plant_b.board_url, backend_issued)
         manager.register_server(plant_i.board_url, ios_issued)
         # The sender parks a ticket for external approval and reports it up.
-        manager.ingest_event("circuitflow:backend",
+        manager.ingest_event("cogerra:backend",
                              {"event_id": "ev-1", "kind": "review.requested",
-                              "ticket_id": "B-1", "peer": "circuitflow:ios"})
+                              "ticket_id": "B-1", "peer": "cogerra:ios"})
         # The review lands on iOS's seeded lane over iOS's own key.
         assert wait_for(lambda: any(t.get("fleet", {}).get("review") for t in ios_board.list()))
         review_t = [t for t in ios_board.list() if t.get("fleet", {}).get("review")][0]
@@ -736,7 +736,7 @@ def test_review_round_trip_parks_sender_and_grant_releases(tmp_path):
         reviews = manager.snapshot()["reviews"]
         assert reviews and reviews[0]["status"] == "granted"
         trail = [str(row.get("text") or "") for row in backend_board.get("B-1")["trail"]]
-        assert any("Approved by circuitflow:ios" in t for t in trail)
+        assert any("Approved by cogerra:ios" in t for t in trail)
     finally:
         stop_b.set(); stop_i.set()
         thread_b.join(timeout=10); thread_i.join(timeout=10)
@@ -752,7 +752,7 @@ def test_manager_review_lane_grant_releases_sender(tmp_path):
     stop_b, thread_b = _serve(plant_b, fleet_token=backend_issued)
     try:
         manager.register_server(plant_b.board_url, backend_issued)
-        manager.ingest_event("circuitflow:backend",
+        manager.ingest_event("cogerra:backend",
                              {"event_id": "ev-1", "kind": "review.requested",
                               "ticket_id": "B-1", "peer": "manager"})
         lane = [t for t in manager.snapshot()["board"]
@@ -772,7 +772,7 @@ def test_generated_review_station_round_trip(tmp_path):
     exits "review" parks the ticket, reports review.requested up, the
     Fleet Manager routes it to the peer's review lane, and the peer's
     grant releases the parked ticket."""
-    from circuitflow.fleet import send_for_review_station
+    from cogerra.fleet import send_for_review_station
     manager = FleetManager(store_path=tmp_path / "fleet.db")
     backend_issued = manager.issue_key("backend")["token"]
     ios_issued = manager.issue_key("ios")["token"]
@@ -781,7 +781,7 @@ def test_generated_review_station_round_trip(tmp_path):
                                   "labels": ["go"]}])
     plant_b = factory(board=backend_board, project=str(tmp_path / "b"),
                       queue={"status": "Ready", "label": "go"}, lanes=1,
-                      pipeline=[_complete, send_for_review_station("circuitflow:ios")],
+                      pipeline=[_complete, send_for_review_station("cogerra:ios")],
                       fleet={"id": "backend", "system": "backend"})
     stop_b, thread_b = _serve(plant_b, fleet_token=backend_issued)
     ios_board = MemoryBoard()
@@ -795,14 +795,14 @@ def test_generated_review_station_round_trip(tmp_path):
         assert wait_for(lambda: (backend_board.get("T-1") or {}).get("state") == "review")
         parked = backend_board.get("T-1") or {}
         assert parked["state"] == "review"
-        assert (parked.get("fleet") or {}).get("review_pending") == "circuitflow:ios"
+        assert (parked.get("fleet") or {}).get("review_pending") == "cogerra:ios"
         # The plant reported the request up on its own event log.
         events = plant_b._fleet_events.since(0)["events"]
         requested = [e for e in events if e.get("kind") == "review.requested"]
-        assert requested and requested[0]["peer"] == "circuitflow:ios"
+        assert requested and requested[0]["peer"] == "cogerra:ios"
         # Feed that event up: the review lands on iOS's seeded lane.
         for event in requested:
-            manager.ingest_event("circuitflow:backend", event)
+            manager.ingest_event("cogerra:backend", event)
         assert wait_for(lambda: any(t.get("fleet", {}).get("review") for t in ios_board.list()))
         review_t = [t for t in ios_board.list() if t.get("fleet", {}).get("review")][0]
         assert review_t["list"] == "Review from backend"

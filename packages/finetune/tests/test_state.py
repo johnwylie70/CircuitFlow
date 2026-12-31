@@ -5,8 +5,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from circuitflow import state
-from circuitflow_finetune import fine_tune
+from cogerra import state
+from cogerra_finetune import fine_tune
 
 
 def make_csv(tmp_path: Path) -> Path:
@@ -59,7 +59,7 @@ def test_finetune_cli_promote_and_rollback(tmp_path, capsys):
         job.build()
         job.package(target="ollama", out=tmp_path / "out")
         job.package(target="llamacpp", out=tmp_path / "out2")
-        from circuitflow_finetune.__main__ import main
+        from cogerra_finetune.__main__ import main
 
         assert main(["promote", str(tmp_path / "bundle"), "--to", "prod", "--by", "alice"]) == 0
         assert "promoted cli-triage@2" in capsys.readouterr().out

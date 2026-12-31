@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The board — CircuitFlow docs</title>
+<title>The board — Cogerra docs</title>
 <link rel="icon" href="assets/logo-white.png">
 <style>
 *{box-sizing:border-box} html,body{height:100%}
@@ -48,7 +48,7 @@ aside.open ~ #tooclose{display:block}
 </head>
 <body>
 <aside>
-<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="Cogerra logo"><span class="wordmark">Cogerra</span></a>
 <nav>
 <a href="index.html">Docs home</a>
 <h3>Getting started</h3>
@@ -139,8 +139,8 @@ plain functions over any board object — the served board’s UI and your
 code drive one API (full table under <a
 href="#the-board-api-crud-and-move">The board API</a>):</p>
 <div class="sourceCode" id="cb1"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> create_ticket, list_tickets, move_ticket</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.board <span class="im">import</span> SqliteBoard</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra <span class="im">import</span> create_ticket, list_tickets, move_ticket</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.board <span class="im">import</span> SqliteBoard</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>board <span class="op">=</span> SqliteBoard(<span class="st">&quot;factory.db&quot;</span>)              <span class="co"># or MemoryBoard in tests</span></span>
 <span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>ticket <span class="op">=</span> create_ticket(board, {<span class="st">&quot;id&quot;</span>: <span class="st">&quot;WEB-9&quot;</span>, <span class="st">&quot;title&quot;</span>: <span class="st">&quot;Export CSV fix&quot;</span>,</span>
@@ -313,11 +313,11 @@ failure files to Triage</td>
 </table>
 <p>For the timestamped, whole-process story, opt into the debug log —
 <code>configure_logging("DEBUG", filename="…")</code> in code or
-<code>CIRCUITFLOW_LOG=DEBUG</code> in the environment (see <a
+<code>COGERRA_LOG=DEBUG</code> in the environment (see <a
 href="logging.html">Logging</a>)).</p>
 <h2 id="the-board-api-crud-and-move">The board API: CRUD and move</h2>
 <p>The same operations the served board’s UI performs are plain
-functions over any board object (<code>circuitflow.board</code>,
+functions over any board object (<code>cogerra.board</code>,
 re-exported at top level):</p>
 <table>
 <colgroup>
@@ -359,7 +359,7 @@ re-exported at top level):</p>
 </tbody>
 </table>
 <div class="sourceCode" id="cb3"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> create_ticket, move_ticket, board <span class="im">as</span> board_api</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra <span class="im">import</span> create_ticket, move_ticket, board <span class="im">as</span> board_api</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>ticket <span class="op">=</span> create_ticket(my_board, {</span>
 <span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;id&quot;</span>: <span class="st">&quot;WEB-9&quot;</span>, <span class="st">&quot;title&quot;</span>: <span class="st">&quot;Export CSV includes hidden columns&quot;</span>,</span>
@@ -398,11 +398,11 @@ whole Postgres family (RDS, Cloud SQL, Azure Database for PostgreSQL,
 Neon, Supabase’s connection strings), installed as an extra so the core
 stays stdlib-only:</p>
 <div class="sourceCode" id="cb4"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow<span class="pp">[</span><span class="ss">postgres</span><span class="pp">]</span></span></code></pre></div>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install cogerra<span class="pp">[</span><span class="ss">postgres</span><span class="pp">]</span></span></code></pre></div>
 <div class="sourceCode" id="cb5"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.board <span class="im">import</span> PostgresBoard</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.board <span class="im">import</span> PostgresBoard</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>board <span class="op">=</span> PostgresBoard()              <span class="co"># CIRCUITFLOW_BOARD_DATABASE_URL or DATABASE_URL</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>board <span class="op">=</span> PostgresBoard()              <span class="co"># COGERRA_BOARD_DATABASE_URL or DATABASE_URL</span></span>
 <span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>plant <span class="op">=</span> factory(board<span class="op">=</span>board, ...)    <span class="co"># or factory(board=&quot;postgres&quot;, ...) — URL from the env</span></span></code></pre></div>
 <p><code>claim</code> is a single conditional UPDATE there, so two
 plants racing for one ticket cannot both win it. SQLite boards run in

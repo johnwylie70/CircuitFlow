@@ -18,9 +18,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "packages" / "finetune" / "src"))
 
-from circuitflow_finetune import __all__ as PUBLIC_NAMES  # noqa: E402
-from circuitflow_finetune.__main__ import build_parser  # noqa: E402
-import circuitflow_finetune as cf  # noqa: E402
+from cogerra_finetune import __all__ as PUBLIC_NAMES  # noqa: E402
+from cogerra_finetune.__main__ import build_parser  # noqa: E402
+import cogerra_finetune as cf  # noqa: E402
 
 
 def _capture(argv):
@@ -43,8 +43,8 @@ def build_cli_page() -> str:
         "# Fine-tune CLI reference",
         "",
         "Auto-generated from `build_parser()` — run `python3 scripts/build_finetune_reference.py`",
-        "after changing commands. Every command also works as `circuitflow-finetune <cmd>`",
-        "or `python -m circuitflow_finetune <cmd>`, and each accepts `--help`.",
+        "after changing commands. Every command also works as `cogerra-finetune <cmd>`",
+        "or `python -m cogerra_finetune <cmd>`, and each accepts `--help`.",
         "",
         "## Overview",
         "",
@@ -89,10 +89,10 @@ def build_api_page() -> str:
     lines = [
         "# Fine-tune API reference",
         "",
-        "Auto-generated from `circuitflow_finetune.__all__` — run",
+        "Auto-generated from `cogerra_finetune.__all__` — run",
         "`python3 scripts/build_finetune_reference.py` after changing the public API.",
-        "Install with `pip install \"circuitflow[finetune]\"`; import",
-        "`from circuitflow_finetune import fine_tune, download_model, ...`.",
+        "Install with `pip install \"cogerra[finetune]\"`; import",
+        "`from cogerra_finetune import fine_tune, download_model, ...`.",
         "",
         "## Functions",
         "",

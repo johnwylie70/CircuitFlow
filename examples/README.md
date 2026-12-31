@@ -1,6 +1,6 @@
 # Examples
 
-Runnable scripts and deployment templates for CircuitFlow. For copy-pasteable starter programs, see [Examples](../docs/examples.md) and the [Tutorial](../docs/tutorial.md).
+Runnable scripts and deployment templates for Cogerra. For copy-pasteable starter programs, see [Examples](../docs/examples.md) and the [Tutorial](../docs/tutorial.md).
 
 ## Contents
 

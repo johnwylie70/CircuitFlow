@@ -7,9 +7,9 @@ import sys
 
 import pytest
 
-from circuitflow import telemetry
-from circuitflow.models.fake import FakeModel
-from circuitflow.telemetry import (
+from cogerra import telemetry
+from cogerra.models.fake import FakeModel
+from cogerra.telemetry import (
     configure_telemetry,
     current_trace_id,
     histogram,
@@ -99,13 +99,13 @@ def test_configure_span_and_metrics_with_fake_sdk():
     info = configure_telemetry(service_name="test-svc", tracer=tracer, meter=meter, capture_content=True)
     assert is_configured() and info["tracer"] is tracer and info["meter"] is meter
 
-    with span("work", {"circuitflow.test": "yes"}):
+    with span("work", {"cogerra.test": "yes"}):
         histogram("work.duration_ms", 12.5, {"kind": "x"}, unit="ms")
         telemetry.counter("work.calls", 2, {"kind": "x"})
 
     assert len(tracer.spans) == 1
     assert tracer.spans[0].name == "work"
-    assert tracer.spans[0].span.attributes["circuitflow.test"] == "yes"
+    assert tracer.spans[0].span.attributes["cogerra.test"] == "yes"
     assert meter.counters["work.calls"].adds == [(2.0, {"kind": "x"})]
     hist = meter.histograms["work.duration_ms"]
     assert hist.unit == "ms" and hist.records[0][0] == 12.5
@@ -132,9 +132,9 @@ def test_instrument_model_emits_genai_attributes_and_metrics():
     assert attrs["gen_ai.operation.name"] == "chat"
     assert attrs["gen_ai.system"] == "fake"
     assert attrs["gen_ai.request.model"] == "fast"
-    assert "circuitflow.duration_ms" in attrs
-    assert meter.counters["circuitflow.model.calls"].adds[0][1]["status"] == "ok"
-    assert "circuitflow.model.duration_ms" in meter.histograms
+    assert "cogerra.duration_ms" in attrs
+    assert meter.counters["cogerra.model.calls"].adds[0][1]["status"] == "ok"
+    assert "cogerra.model.duration_ms" in meter.histograms
 
 
 def test_model_errors_recorded_in_metrics():
@@ -148,8 +148,8 @@ def test_model_errors_recorded_in_metrics():
     model = instrument_model(Boom(["x"]), provider="fake", model_id="b")
     with pytest.raises(RuntimeError):
         model.complete([{"role": "user", "content": "hi"}])
-    assert meter.counters["circuitflow.model.errors"].adds[0][1]["error"] == "RuntimeError"
-    assert meter.counters["circuitflow.model.calls"].adds[0][1]["status"] == "error"
+    assert meter.counters["cogerra.model.errors"].adds[0][1]["error"] == "RuntimeError"
+    assert meter.counters["cogerra.model.calls"].adds[0][1]["status"] == "error"
 
 
 def _module(tmp_path, source: str, name="tele_target"):
@@ -166,7 +166,7 @@ def test_runner_auto_instruments_root_and_nodes(tmp_path):
     tracer, meter = FakeTracer(), FakeMeter()
     configure_telemetry(tracer=tracer, meter=meter)
     module = _module(tmp_path, '''
-from circuitflow import flow
+from cogerra import flow
 
 def double(v):
     return v * 2
@@ -175,29 +175,29 @@ def double(v):
 def triage(v):
     return double(v) + 1
 ''')
-    from circuitflow.core.runner import run
+    from cogerra.core.runner import run
 
     assert run(module, "triage", (20,)) == 41
     names = [s.name for s in tracer.spans]
-    assert "circuitflow.run" in names
+    assert "cogerra.run" in names
     assert "triage" in names and "double" in names
     node_span = next(s for s in tracer.spans if s.name == "double")
-    assert "circuitflow.duration_ms" in node_span.span.attributes
-    assert "circuitflow.node.duration_ms" in meter.histograms
-    assert meter.counters["circuitflow.node.runs"].adds
+    assert "cogerra.duration_ms" in node_span.span.attributes
+    assert "cogerra.node.duration_ms" in meter.histograms
+    assert meter.counters["cogerra.node.runs"].adds
 
 
 def test_guardrail_blocks_span_and_counter():
     tracer, meter = FakeTracer(), FakeMeter()
     configure_telemetry(tracer=tracer, meter=meter)
-    from circuitflow.guardrails import GuardBlocked, run_guards
+    from cogerra.guardrails import GuardBlocked, run_guards
 
     with pytest.raises(GuardBlocked):
         run_guards([lambda value: "not allowed"], "payload", step="classify", phase="input")
     span_obj = tracer.spans[0]
-    assert span_obj.name == "circuitflow.guardrail"
-    assert span_obj.span.attributes["circuitflow.guardrail.blocked"] is True
-    assert meter.counters["circuitflow.guardrail.blocks"].adds[0][1]["phase"] == "input"
+    assert span_obj.name == "cogerra.guardrail"
+    assert span_obj.span.attributes["cogerra.guardrail.blocked"] is True
+    assert meter.counters["cogerra.guardrail.blocks"].adds[0][1]["phase"] == "input"
 
 
 def test_no_telemetry_is_silent():

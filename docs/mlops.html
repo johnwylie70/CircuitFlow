@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MLOps coverage — CircuitFlow docs</title>
+<title>MLOps coverage — Cogerra docs</title>
 <link rel="icon" href="assets/logo-white.png">
 <style>
 *{box-sizing:border-box} html,body{height:100%}
@@ -48,7 +48,7 @@ aside.open ~ #tooclose{display:block}
 </head>
 <body>
 <aside>
-<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="Cogerra logo"><span class="wordmark">Cogerra</span></a>
 <nav>
 <a href="index.html">Docs home</a>
 <h3>Getting started</h3>
@@ -127,7 +127,7 @@ aside.open ~ #tooclose{display:block}
 <h1 id="mlops-coverage">MLOps coverage</h1>
 <p><strong>MLOps is built in, and nothing is locked in.</strong> You do
 not have to maintain an experiments spreadsheet or remember every
-iteration: CircuitFlow records the version, eval, cost and promotion as
+iteration: Cogerra records the version, eval, cost and promotion as
 a side effect of the calls you already make — in a local SQLite ledger
 with <strong>zero setup</strong> — and every default is a small hook for
 the system you already run.</p>
@@ -149,14 +149,14 @@ where to plug in your own systems.</p>
 <tr>
 <th>Stage</th>
 <th>You write</th>
-<th>CircuitFlow records</th>
+<th>Cogerra records</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>Evaluate</td>
 <td><code>evaluate(agent, cases)</code> or
-<code>circuitflow eval ...</code></td>
+<code>cogerra eval ...</code></td>
 <td>Eval run, pass rate, usage, cost, auto-baseline delta in the
 ledger</td>
 </tr>
@@ -164,7 +164,7 @@ ledger</td>
 <td>Train / finish</td>
 <td><code>job.build()</code> / <code>job.run()</code></td>
 <td>Job bundle (<code>job.json</code>, data card, report, scorecard) in
-<code>.circuitflow/finetune/&lt;name&gt;/</code></td>
+<code>.cogerra/finetune/&lt;name&gt;/</code></td>
 </tr>
 <tr>
 <td>Package</td>
@@ -175,7 +175,7 @@ scorecard, lineage</td>
 <tr>
 <td>Promote</td>
 <td><code>job.promote("prod")</code> or
-<code>circuitflow models promote ...</code></td>
+<code>cogerra models promote ...</code></td>
 <td>Alias pointer + who/when/why history; rollback target kept</td>
 </tr>
 <tr>
@@ -187,14 +187,14 @@ scorecard, lineage</td>
 </tbody>
 </table>
 <p>The ledger lives at
-<strong><code>.circuitflow/state.db</code></strong> (standard-library
-<code>sqlite3</code>; override with <code>CIRCUITFLOW_STATE_DB</code>,
-disable with <code>CIRCUITFLOW_STATE=off</code>). It is an <strong>index
+<strong><code>.cogerra/state.db</code></strong> (standard-library
+<code>sqlite3</code>; override with <code>COGERRA_STATE_DB</code>,
+disable with <code>COGERRA_STATE=off</code>). It is an <strong>index
 and ledger, not the artifact store</strong>: weights,
 <code>manifest.json</code>, scorecards, data cards and lineage stay in
 portable files and git — deleting the database never loses the model or
 its scorecard. Export first if you want to keep the local eval/promotion
-history (<code>circuitflow state export</code>). Plain
+history (<code>cogerra state export</code>). Plain
 <code>python flow.py</code> stays silent; recording failures warn and
 never break a run.</p>
 <h2 id="model-versions-and-promotion">Model versions and promotion</h2>
@@ -202,7 +202,7 @@ never break a run.</p>
 returns it in the result (<code>model_version</code>,
 <code>model_hash</code>):</p>
 <div class="sourceCode" id="cb2"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow_finetune <span class="im">import</span> fine_tune</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra_finetune <span class="im">import</span> fine_tune</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>job <span class="op">=</span> fine_tune(<span class="st">&quot;support-triage&quot;</span>, <span class="st">&quot;evals/support.csv&quot;</span>, recipe<span class="op">=</span><span class="st">&quot;sft&quot;</span>)</span>
 <span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>job.plan()</span>
@@ -212,7 +212,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a hr
 <span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>job.promote(<span class="st">&quot;prod&quot;</span>, by<span class="op">=</span><span class="st">&quot;alice&quot;</span>, note<span class="op">=</span><span class="st">&quot;first release&quot;</span>)</span></code></pre></div>
 <p>Use a versioned binding like any other model binding:</p>
 <div class="sourceCode" id="cb3"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> agent</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra <span class="im">import</span> agent</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="at">@agent</span>(model<span class="op">=</span><span class="st">&quot;support-triage@prod&quot;</span>)</span>
 <span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> route(question: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
@@ -223,27 +223,27 @@ the same small <code>StateStore</code> protocol as everything else, so
 <code>@agent(model="name@prod")</code> works locally with zero
 setup.</p>
 <div class="sourceCode" id="cb4"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> models list</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> models show support-triage@2</span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> models promote support-triage@2 <span class="at">--to</span> prod <span class="at">--by</span> alice <span class="at">--note</span> <span class="st">&quot;v2 passes gate&quot;</span></span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> models history support-triage</span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> models rollback support-triage <span class="at">--to</span> prod <span class="at">--by</span> bob <span class="at">--note</span> <span class="st">&quot;regression&quot;</span></span></code></pre></div>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> models list</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> models show support-triage@2</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> models promote support-triage@2 <span class="at">--to</span> prod <span class="at">--by</span> alice <span class="at">--note</span> <span class="st">&quot;v2 passes gate&quot;</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> models history support-triage</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> models rollback support-triage <span class="at">--to</span> prod <span class="at">--by</span> bob <span class="at">--note</span> <span class="st">&quot;regression&quot;</span></span></code></pre></div>
 <p>Promotion keeps the previous version as the rollback target;
 promotion and rollback events are recorded with <code>by</code>,
 <code>note</code> and timestamp. The same commands exist on the
 fine-tune CLI for a bundle:</p>
 <div class="sourceCode" id="cb5"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune promote .circuitflow/finetune/support-triage <span class="at">--to</span> prod <span class="at">--by</span> alice</span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune rollback .circuitflow/finetune/support-triage <span class="at">--to</span> prod</span></code></pre></div>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> finetune promote .cogerra/finetune/support-triage <span class="at">--to</span> prod <span class="at">--by</span> alice</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> finetune rollback .cogerra/finetune/support-triage <span class="at">--to</span> prod</span></code></pre></div>
 <h2 id="pricing-and-automatic-eval-cost">Pricing and automatic eval
 cost</h2>
 <p>A bundled price table ships in the package and is seeded into the
 ledger on first use. It holds <strong>estimates</strong> with an
 effective date; override a model locally or per project:</p>
 <div class="sourceCode" id="cb6"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> pricing list</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> pricing show gpt-4o-mini</span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> pricing set acme/internal-7b <span class="at">--input</span> 0.20 <span class="at">--output</span> 0.60 <span class="dt">\</span></span>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> pricing list</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> pricing show gpt-4o-mini</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> pricing set acme/internal-7b <span class="at">--input</span> 0.20 <span class="at">--output</span> 0.60 <span class="dt">\</span></span>
 <span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--source</span> <span class="st">&quot;2026 rate card&quot;</span> <span class="at">--effective-date</span> 2026-01-01</span></code></pre></div>
 <div class="sourceCode" id="cb7"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>CONFIG <span class="op">=</span> {</span>
@@ -259,35 +259,46 @@ priced from the ledger/CONFIG table, so <code>evaluate(...)</code> fills
 logs a one-time warning naming the model and the fix. For a dynamic
 billing system, register a source:</p>
 <div class="sourceCode" id="cb8"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> state</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra <span class="im">import</span> state</span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>state.register_price_source(<span class="kw">lambda</span> model, binding<span class="op">=</span><span class="va">None</span>: my_rate_card.lookup(model))</span></code></pre></div>
 <h2 id="eval-history-and-automatic-baselines">Eval history and automatic
 baselines</h2>
 <p>Every <code>evaluate(...)</code>, <code>evaluate_async(...)</code>
-and <code>circuitflow eval</code> run is recorded with the exact model
+and <code>cogerra eval</code> run is recorded with the exact model
 ref (resolved to <code>name@version</code> when versioned), pass rate,
 usage, cost and duration. Re-running the same eval name (the
 <code>metadata={"name": ...}</code> or CLI target
 <code>file:entry</code>) automatically finds the previous run and
 reports the delta plus fixed/regressed cases:</p>
-<pre class="text"><code>✓ 42/42 passed (100.0%) · +4.0 pts vs eval_7f3a · $0.0012 · eval_1c9b · .circuitflow/state.db</code></pre>
+<pre class="text"><code>✓ 42/42 passed (100.0%) · +4.0 pts vs eval_7f3a · $0.0012 · eval_1c9b · .cogerra/state.db</code></pre>
 <p><code>report.metadata</code> gains <code>eval_id</code>, and when a
 previous run exists <code>baseline_id</code> and
 <code>baseline_delta</code>. The CLI <code>--baseline path.json</code>
 still works for an explicit baseline. <code>evaluate_repeated</code>
 records one summary, not one row per repetition.</p>
+<p><strong>Compact by default.</strong> The ledger stores the run
+summary plus per-case outcomes only (<code>name</code>,
+<code>passed</code>, <code>score</code>) — enough for exact
+fixed/regressed diffs without copying dataset inputs, expected answers,
+actual outputs or judge details into SQLite for every run. Large evals
+therefore keep a small row in <code>.cogerra/state.db</code>; the
+ledger still grows by one compact row per run. Keep full reports as
+files with <code>--output report.json</code> /
+<code>report.save(...)</code>, or opt in to storing the complete report
+in SQLite with <code>state.configure_state(full_reports=True)</code> or
+<code>COGERRA_STATE_FULL_REPORTS=1</code>.</p>
 <h2 id="cli-receipts-and-inspectability">CLI receipts and
 inspectability</h2>
 <p>Stateful commands print a short receipt; <code>--json</code> remains
 clean JSON for CI:</p>
-<pre class="text"><code>✓ promoted support-triage@2 → prod · previous @1 kept for rollback · .circuitflow/state.db
-✓ set acme/internal-7b · input 0.2 / output 0.6 USD per 1,000,000 · .circuitflow/state.db</code></pre>
+<pre class="text"><code>✓ promoted support-triage@2 → prod · previous @1 kept for rollback · .cogerra/state.db
+✓ set acme/internal-7b · input 0.2 / output 0.6 USD per 1,000,000 · .cogerra/state.db</code></pre>
 <p>Inspect or export the ledger directly:</p>
 <div class="sourceCode" id="cb11"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> state show              <span class="co"># path, counts, aliases</span></span>
-<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> state export <span class="at">--json</span>     <span class="co"># models, versions, evals, prices</span></span>
-<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="ex">sqlite3</span> .circuitflow/state.db <span class="st">&#39;.tables&#39;</span></span></code></pre></div>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> state show              <span class="co"># path, counts, aliases</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> state export <span class="at">--json</span>     <span class="co"># models, versions, evals, prices</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="ex">sqlite3</span> .cogerra/state.db <span class="st">&#39;.tables&#39;</span></span></code></pre></div>
 <h2 id="extend-and-integrate">Extend and integrate</h2>
 <table>
 <colgroup>
@@ -305,7 +316,7 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb11-1"><a href=
 <tbody>
 <tr>
 <td>State &amp; registry</td>
-<td>SQLite <code>.circuitflow/state.db</code></td>
+<td>SQLite <code>.cogerra/state.db</code></td>
 <td><code>state.configure_state(store=my_store)</code> with any object
 implementing the <code>StateStore</code> protocol (Postgres, HTTP,
 MLflow, your platform)</td>
@@ -330,9 +341,16 @@ MLflow/W&amp;B/your warehouse</td>
 <tr>
 <td>Turn tracking off</td>
 <td>On by default</td>
-<td><code>CIRCUITFLOW_STATE=off</code> or
+<td><code>COGERRA_STATE=off</code> or
 <code>state.configure_state(enabled=False)</code> — flows and
 fine-tuning still work</td>
+</tr>
+<tr>
+<td>Full eval reports in DB</td>
+<td>Compact summary + per-case outcomes</td>
+<td><code>COGERRA_STATE_FULL_REPORTS=1</code> or
+<code>state.configure_state(full_reports=True)</code>; otherwise write
+full reports to files with <code>--output</code></td>
 </tr>
 <tr>
 <td>Missing capability</td>

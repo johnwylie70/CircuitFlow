@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Flows — CircuitFlow docs</title>
+<title>Flows — Cogerra docs</title>
 <link rel="icon" href="assets/logo-white.png">
 <style>
 *{box-sizing:border-box} html,body{height:100%}
@@ -48,7 +48,7 @@ aside.open ~ #tooclose{display:block}
 </head>
 <body>
 <aside>
-<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="Cogerra logo"><span class="wordmark">Cogerra</span></a>
 <nav>
 <a href="index.html">Docs home</a>
 <h3>Getting started</h3>
@@ -131,7 +131,7 @@ loop, and <code>return</code> ends execution. Because <code>@flow</code>
 adds no runtime wrapper, <code>python triage.py</code> executes the
 exact code you wrote.</p>
 <div class="sourceCode" id="cb1"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> agent, flow</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra <span class="im">import</span> agent, flow</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="at">@agent</span>(model<span class="op">=</span><span class="st">&quot;fast&quot;</span>)</span>
@@ -177,14 +177,14 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a hr
 mark the function with <code>@proc</code> instead (see <a
 href="procedures.html">Procedures</a>).</p>
 <h2 id="retries">Retries</h2>
-<p>Use <code>circuitflow.retry(step, judge, work)</code> for bounded
+<p>Use <code>cogerra.retry(step, judge, work)</code> for bounded
 critique-and-retry loops. On each pass, <code>judge</code> checks the
 result; if it rejects, its findings are passed into the next attempt
 (<code>work["feedback"] = findings</code>) up to
 <code>max_attempts</code> (default <code>3</code>). Exhaustion raises
 <code>RetryExhausted</code> carrying the last result.</p>
 <div class="sourceCode" id="cb3"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> retry</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra <span class="im">import</span> retry</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>draft <span class="op">=</span> retry(write, critique, state, max_attempts<span class="op">=</span><span class="dv">3</span>)</span>
 <span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="co"># critique(result) -&gt; {&quot;passed&quot;: bool, &quot;findings&quot;: str}</span></span></code></pre></div>
@@ -193,7 +193,7 @@ lane.</p>
 <h2 id="workflow-dialects-in-circuitry-studio">Workflow dialects in
 Circuitry Studio</h2>
 <p>In Circuitry Studio, the code view includes a dialect picker
-supporting <strong>CircuitFlow</strong>, <strong>LangGraph</strong>,
+supporting <strong>Cogerra</strong>, <strong>LangGraph</strong>,
 <strong>Google ADK</strong>, <strong>Microsoft Agent Framework</strong>,
 <strong>OpenAI Agents SDK</strong>, <strong>IBM BeeAI</strong>,
 <strong>CrewAI</strong>, <strong>LlamaIndex</strong>, and
@@ -204,29 +204,29 @@ updates the canvas:</p>
 <ul>
 <li><strong>LangGraph:</strong> <code>StateGraph</code> with node
 functions and conditional edges
-(<code>pip install circuitflow[langgraph]</code>).</li>
+(<code>pip install cogerra[langgraph]</code>).</li>
 <li><strong>Google ADK:</strong> <code>@node</code> functions over
 <code>ctx.state</code> in a <code>Workflow</code> with explicit
-<code>Edge</code>s (<code>pip install circuitflow[adk]</code>).</li>
+<code>Edge</code>s (<code>pip install cogerra[adk]</code>).</li>
 <li><strong>Microsoft Agent Framework:</strong> <code>Executor</code>
 steps transforming typed messages in a <code>WorkflowBuilder</code>
-(<code>pip install circuitflow[maf]</code>).</li>
+(<code>pip install cogerra[maf]</code>).</li>
 <li><strong>OpenAI Agents SDK:</strong> One agent per step whose tool
 runs the step, sequenced in <code>run()</code>
-(<code>pip install circuitflow[openai]</code>).</li>
+(<code>pip install cogerra[openai]</code>).</li>
 <li><strong>IBM BeeAI:</strong> Step functions over a Pydantic
 <code>State</code>, routing by returned step name
-(<code>pip install circuitflow[beeai]</code>; Python
+(<code>pip install cogerra[beeai]</code>; Python
 <code>&gt;=3.11,&lt;3.14</code>).</li>
 <li><strong>CrewAI:</strong> Router methods on a
 <code>Flow[State]</code> subclass
-(<code>pip install circuitflow[crewai]</code>; Python
+(<code>pip install cogerra[crewai]</code>; Python
 <code>&gt;=3.10,&lt;3.14</code>).</li>
 <li><strong>LlamaIndex:</strong> <code>@step</code> methods routing via
-event types (<code>pip install circuitflow[llama]</code>).</li>
+event types (<code>pip install cogerra[llama]</code>).</li>
 <li><strong>Strands:</strong> Executor classes on a
 <code>GraphBuilder</code> with state-conditioned edges
-(<code>pip install circuitflow[strands]</code>).</li>
+(<code>pip install cogerra[strands]</code>).</li>
 </ul>
 <p>Loops execute natively in each runtime, and agent steps wire directly
 to <code>CONFIG</code> model bindings.</p>
@@ -234,7 +234,7 @@ to <code>CONFIG</code> model bindings.</p>
 <ul>
 <li><strong>Breakpoints:</strong> Step-through breakpoint debugging of
 Python flows is available in Circuitry Studio. When running standalone,
-<code>circuitflow run</code> streams per-node NDJSON events, records
+<code>cogerra run</code> streams per-node NDJSON events, records
 runs for <code>runs</code>/<code>inspect</code>, and supports pausing
 and resuming parked runs (see <a href="enterprise.html">In production</a>
 and <a href="cli.html">CLI reference</a>).</li>

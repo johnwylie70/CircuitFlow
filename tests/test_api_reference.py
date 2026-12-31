@@ -7,10 +7,10 @@ import pkgutil
 import re
 from pathlib import Path
 
-import circuitflow
-import circuitflow.evalkit
-import circuitflow.guardrails
-import circuitflow.telemetry
+import cogerra
+import cogerra.evalkit
+import cogerra.guardrails
+import cogerra.telemetry
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -32,15 +32,15 @@ def test_api_reference_files_exist():
 def test_every_public_module_export_is_in_api_reference():
     text = _api_text()
     missing = []
-    for n in getattr(circuitflow, "__all__", []):
+    for n in getattr(cogerra, "__all__", []):
         if n not in text:
-            missing.append(("circuitflow", n))
-    for info in sorted(pkgutil.iter_modules(circuitflow.__path__), key=lambda m: m.name):
+            missing.append(("cogerra", n))
+    for info in sorted(pkgutil.iter_modules(cogerra.__path__), key=lambda m: m.name):
         name = info.name
         if name.startswith("_") or name in {"__main__", "fleet_ui"}:
             continue
         try:
-            module = importlib.import_module("circuitflow." + name)
+            module = importlib.import_module("cogerra." + name)
         except Exception:
             continue
         for n in getattr(module, "__all__", []) or []:

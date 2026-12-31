@@ -8,10 +8,10 @@ generated around it.
 
 | Recipe | Shape of work |
 |---|---|
-| [`triage_factory.py`](https://github.com/johnwylie70/CircuitFlow/blob/main/recipes/triage_factory.py) | one repo, ticket queue → plan/build/validate/review → human gate → release steps |
-| [`qa_lab.py`](https://github.com/johnwylie70/CircuitFlow/blob/main/recipes/qa_lab.py) | validation-only plant: reviewers walk the protocol, verdicts ride the trail |
-| [`release_train.py`](https://github.com/johnwylie70/CircuitFlow/blob/main/recipes/release_train.py) | several repos coordinated by the Fleet Manager, train sign-off at the end |
-| [`spec_split.py`](https://github.com/johnwylie70/CircuitFlow/blob/main/recipes/spec_split.py) | specs on the board split into ordered child tickets, claimed in dependency order |
+| [`triage_factory.py`](https://github.com/johnwylie70/Cogerra/blob/main/recipes/triage_factory.py) | one repo, ticket queue → plan/build/validate/review → human gate → release steps |
+| [`qa_lab.py`](https://github.com/johnwylie70/Cogerra/blob/main/recipes/qa_lab.py) | validation-only plant: reviewers walk the protocol, verdicts ride the trail |
+| [`release_train.py`](https://github.com/johnwylie70/Cogerra/blob/main/recipes/release_train.py) | several repos coordinated by the Fleet Manager, train sign-off at the end |
+| [`spec_split.py`](https://github.com/johnwylie70/Cogerra/blob/main/recipes/spec_split.py) | specs on the board split into ordered child tickets, claimed in dependency order |
 
 [The ticket's journey](journey.md) tells the story these declarations
 automate; [Factory](factory.md) and [Fleet Manager](fleet.md) are the

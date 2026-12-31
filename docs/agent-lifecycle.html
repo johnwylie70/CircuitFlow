@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Taking an agent to production — CircuitFlow docs</title>
+<title>Taking an agent to production — Cogerra docs</title>
 <link rel="icon" href="assets/logo-white.png">
 <style>
 *{box-sizing:border-box} html,body{height:100%}
@@ -48,7 +48,7 @@ aside.open ~ #tooclose{display:block}
 </head>
 <body>
 <aside>
-<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="Cogerra logo"><span class="wordmark">Cogerra</span></a>
 <nav>
 <a href="index.html">Docs home</a>
 <h3>Getting started</h3>
@@ -252,7 +252,7 @@ cases that matter; track pass@k and flake rate.</li>
 href="checking-agent-safety.html">Checking your agent is safe</a> probes
 and guardrail scoring (<code>guardrail_eval</code>).</li>
 <li><strong>CI gate</strong> — save a baseline, run
-<code>circuitflow eval ... --baseline ... --fail-under ... --fail-on-regression</code>
+<code>cogerra eval ... --baseline ... --fail-under ... --fail-on-regression</code>
 on every change, and archive JSON/JUnit reports as release evidence.
 <code>examples/triage/evals.yml</code> is a starting workflow.</li>
 </ol>
@@ -275,13 +275,13 @@ to draft answers to unlabeled customer questions, have a human
 review/correct them, and promote the reviewed answers into the benchmark
 for the internal/private model:</p>
 <ol type="1">
-<li><code>circuitflow eval frontier_agent.py --entry answer_customer_question --inputs examples/triage/new-questions.txt --output reports/frontier-review.csv</code>
+<li><code>cogerra eval frontier_agent.py --entry answer_customer_question --inputs examples/triage/new-questions.txt --output reports/frontier-review.csv</code>
 (also <code>.jsonl</code>, <code>.json</code>, <code>.md</code>;
 <code>generate(...)</code> in Python).</li>
 <li>Reviewer edits the sheet: <code>verified=yes</code> when the
 generated answer is correct, <code>corrected</code> with the right
 answer when it is not.</li>
-<li><code>circuitflow eval internal_agent.py --entry answer_customer_question --review reports/frontier-review.csv --output reports/internal-model.json</code>
+<li><code>cogerra eval internal_agent.py --entry answer_customer_question --review reports/frontier-review.csv --output reports/internal-model.json</code>
 (<code>load_review(...)</code> in Python) — benchmark the internal model
 against the human-approved answers, and compare with the frontier
 model’s report.</li>
@@ -387,7 +387,7 @@ prompts/models in <code>CONFIG["models"]</code> and select via
 config/env; the file and its baseline stay the same.</li>
 </ul>
 <p>Shadow/canary traffic routing and feature flags live in your
-application or platform layer; CircuitFlow supplies the deterministic
+application or platform layer; Cogerra supplies the deterministic
 evaluation, trace telemetry, budgets/fallbacks, guardrails and human
 pause mechanics that tell you whether to promote or roll back.</p>
 <hr />
@@ -473,7 +473,7 @@ your approved store.</li>
 </ul>
 <p>Sketch of an online-evaluation worker (application-side pattern):</p>
 <div class="sourceCode" id="cb2"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.evalkit <span class="im">import</span> evaluate, llm_judge, save_cases</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.evalkit <span class="im">import</span> evaluate, llm_judge, save_cases</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="co"># called on a sampled production record inside your trusted boundary</span></span>
 <span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> score_production_sample(question, answer, trace_id):</span>

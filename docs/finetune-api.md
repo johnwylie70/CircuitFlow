@@ -1,9 +1,9 @@
 # Fine-tune API reference
 
-Auto-generated from `circuitflow_finetune.__all__` — run
+Auto-generated from `cogerra_finetune.__all__` — run
 `python3 scripts/build_finetune_reference.py` after changing the public API.
-Install with `pip install "circuitflow[finetune]"`; import
-`from circuitflow_finetune import fine_tune, download_model, ...`.
+Install with `pip install "cogerra[finetune]"`; import
+`from cogerra_finetune import fine_tune, download_model, ...`.
 
 ## Functions
 
@@ -362,7 +362,7 @@ Find models by id pattern in the local catalog and/or Hugging Face Hub.
 ### `build_chat_site`
 
 ```python
-build_chat_site(model_dir: 'Any', *, title: 'str' = 'CircuitFlow model chat', system_prompt: 'Optional[str]' = None, model_file: 'Optional[str]' = None, vendor: 'bool' = False, log: 'Optional[Callable[[str], None]]' = None) -> 'Path'
+build_chat_site(model_dir: 'Any', *, title: 'str' = 'Cogerra model chat', system_prompt: 'Optional[str]' = None, model_file: 'Optional[str]' = None, vendor: 'bool' = False, log: 'Optional[Callable[[str], None]]' = None) -> 'Path'
 ```
 
 Write ``index.html`` (reference wllama chat) into a deployed model folder.

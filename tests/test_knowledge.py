@@ -6,8 +6,8 @@ import json
 
 import pytest
 
-from circuitflow import agent, knowledge
-from circuitflow.knowledge import (
+from cogerra import agent, knowledge
+from cogerra.knowledge import (
     Chunk,
     HttpStore,
     Knowledge,
@@ -20,7 +20,7 @@ from circuitflow.knowledge import (
     resolve,
     search_tool,
 )
-from circuitflow.models.base import Reply, ToolCall
+from cogerra.models.base import Reply, ToolCall
 from support import ScriptedModel, serve
 
 
@@ -182,7 +182,7 @@ def test_prefetch_can_be_forced_or_refused():
 def test_a_store_can_be_named_in_the_files_config():
     store = FakeStore()
     source = (
-        "from circuitflow import agent\n"
+        "from cogerra import agent\n"
         "@agent(model=MODEL, knowledge=['Product FAQ'])\n"
         "def answer(ticket: dict) -> str:\n"
         "    'Answer from knowledge.'\n"

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Guardrails — CircuitFlow docs</title>
+<title>Guardrails — Cogerra docs</title>
 <link rel="icon" href="assets/logo-white.png">
 <style>
 *{box-sizing:border-box} html,body{height:100%}
@@ -48,7 +48,7 @@ aside.open ~ #tooclose{display:block}
 </head>
 <body>
 <aside>
-<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="Cogerra logo"><span class="wordmark">Cogerra</span></a>
 <nav>
 <a href="index.html">Docs home</a>
 <h3>Getting started</h3>
@@ -137,8 +137,8 @@ buggy guard is your bug, loudly, not a silent pass.</p>
 unchanged: a pydantic schema, a moderation client, a regex
 deny-list.</p>
 <div class="sourceCode" id="cb1"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> agent</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.evalkit <span class="im">import</span> detect_secrets</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra <span class="im">import</span> agent</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.evalkit <span class="im">import</span> detect_secrets</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> reject_secrets(text):</span>
 <span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    findings <span class="op">=</span> detect_secrets(text)</span>
@@ -159,8 +159,8 @@ tool result returning to the model.</li>
 — manually, in your own code or a factory hook; first block raises,
 otherwise the value passes through unchanged.</li>
 </ul>
-<p>Every block is traced (<code>circuitflow.guardrail</code> span) and
-counted (<code>circuitflow.guardrail.blocks</code>), so guard activity
+<p>Every block is traced (<code>cogerra.guardrail</code> span) and
+counted (<code>cogerra.guardrail.blocks</code>), so guard activity
 shows up in the same telemetry as the rest of a run — see <a
 href="observability.html">Observability</a>.</p>
 <h2 id="built-in-detectors">Built-in detectors</h2>

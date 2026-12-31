@@ -23,14 +23,14 @@ python examples/triage/triage.py
 ## Evaluate it (offline, no key)
 
 ```bash
-circuitflow eval examples/triage/triage.py \
+cogerra eval examples/triage/triage.py \
   --entry route_customer_question \
   --dataset examples/triage/customer-questions.jsonl \
   --output examples/triage/baseline.json \
   --fail-under 1.0
 
 # next change: compare against the baseline and fail CI on regressions
-circuitflow eval examples/triage/triage.py \
+cogerra eval examples/triage/triage.py \
   --entry route_customer_question \
   --dataset examples/triage/customer-questions.jsonl \
   --baseline examples/triage/baseline.json \
@@ -43,7 +43,7 @@ circuitflow eval examples/triage/triage.py \
    your preferred format (`.csv`, `.jsonl`, `.json`, `.md` by extension):
 
    ```bash
-   circuitflow eval examples/triage/triage.py \
+   cogerra eval examples/triage/triage.py \
      --entry route_customer_question \
      --inputs examples/triage/new-questions.txt \
      --output examples/triage/reports/frontier-review.csv
@@ -54,7 +54,7 @@ circuitflow eval examples/triage/triage.py \
 3. Benchmark the internal/private model against the reviewed answers:
 
    ```bash
-   circuitflow eval examples/triage/triage.py \
+   cogerra eval examples/triage/triage.py \
      --entry route_customer_question \
      --review examples/triage/reports/frontier-review.csv \
      --output examples/triage/reports/internal-model.json
@@ -67,14 +67,14 @@ In Python: `generate(...)` → `GenerationReport.save(...)` → `load_review(...
 ## See a trace in the terminal
 
 ```bash
-pip install "circuitflow[otel]"
-CIRCUITFLOW_OTEL=console python examples/triage/triage.py
+pip install "cogerra[otel]"
+COGERRA_OTEL=console python examples/triage/triage.py
 ```
 
 To send the same spans to an OTLP collector/backend instead:
 
 ```bash
-CIRCUITFLOW_OTEL=http://localhost:4318 python examples/triage/triage.py
+COGERRA_OTEL=http://localhost:4318 python examples/triage/triage.py
 ```
 
 ## In Circuitry Studio (optional)

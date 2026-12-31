@@ -35,7 +35,7 @@ Without Studio they are just comments.
 
 ## Everyday processing
 
-Standard library only — `pip install circuitflow` covers all of it.
+Standard library only — `pip install cogerra` covers all of it.
 
 | Node | Python |
 |---|---|
@@ -85,13 +85,13 @@ join, not a scheduler.
 Heavier work lives in its own module behind one pip extra each.
 Nothing is imported until its function is called, and calling one
 without its extra fails naming the exact
-`pip install circuitflow[...]` — `import circuitflow` itself stays
+`pip install cogerra[...]` — `import cogerra` itself stays
 standard-library-only. One entry per family:
 
-### Vision — OCR and background removal (`vision`, `circuitflow[vision]`)
+### Vision — OCR and background removal (`vision`, `cogerra[vision]`)
 
 ```python
-from circuitflow import vision
+from cogerra import vision
 
 page = vision.ocr(image_bytes)        # {"text": …, "lines": [{"text", "score", "box"}]}
 cutout = vision.remove_background(image_bytes)   # subject cut out, PNG result back
@@ -101,10 +101,10 @@ RapidOCR + snipbg, pip-only; pytesseract/rembg are used instead when
 they are installed. The first background-removal run downloads its
 model once (~170 MB, cached).
 
-### Image Ops (`imgops`, `circuitflow[images]`)
+### Image Ops (`imgops`, `cogerra[images]`)
 
 ```python
-from circuitflow import imgops
+from cogerra import imgops
 
 small = imgops.resize(image_bytes, width=800)
 turned = imgops.rotate(image_bytes, 90)
@@ -123,18 +123,18 @@ ops use OpenCV where installed, pure numpy where not.
 ### Documents — PDF, vector graphics, reports (`pdf`, `tovec`, `report`)
 
 ```python
-from circuitflow import pdf, report, tovec
+from cogerra import pdf, report, tovec
 
-pdf_bytes = pdf.render("<h1>Invoice 7</h1><p>…</p>")     # circuitflow[docs]
-svg = tovec.to_svg(png_bytes)                            # circuitflow[tovec]
+pdf_bytes = pdf.render("<h1>Invoice 7</h1><p>…</p>")     # cogerra[docs]
+svg = tovec.to_svg(png_bytes)                            # cogerra[tovec]
 doc = report(rows, model="fast", template="executive-summary")
 # doc: {"value": text, "name": "report.md", "outputExt", "outputMimeType"}
 ```
 
-### Database beyond sqlite (`database`, `circuitflow[db]`)
+### Database beyond sqlite (`database`, `cogerra[db]`)
 
 ```python
-from circuitflow import database
+from cogerra import database
 
 rows = database.query("SELECT id, title FROM tickets WHERE status = :s",
                       {"s": "open"}, engine="postgres", dsn=dsn, retries=2)
@@ -148,7 +148,7 @@ stdlib-only with no extra.
 ### Send Message (`notify`, standard library)
 
 ```python
-from circuitflow import notify
+from cogerra import notify
 
 notify.send("Import finished: %d rows" % len(rows), channel="slack")
 notify.send("Deploy failed", channel="email", to="ops@example.com")
@@ -163,7 +163,7 @@ Design the call in Studio, export it, and it lands as one integration
 object described by the service's OpenAPI manifest:
 
 ```python
-from circuitflow.plugin import load_plugin
+from cogerra.plugin import load_plugin
 
 api = load_plugin("openapi.json", token_env="SERVICE_API_KEY")   # a Plugin
 issue = api.get_issue(issue_id=42)                               # operations are callables
@@ -176,7 +176,7 @@ Every operation name comes from the manifest's `operationId`s.
 ### Vector stores with a real backend (`stores`, extras per engine)
 
 ```python
-from circuitflow.stores import chroma_store, pgvector_store, qdrant_store, register_engines
+from cogerra.stores import chroma_store, pgvector_store, qdrant_store, register_engines
 
 store = chroma_store("Product FAQ", documents=[...], path="kb/")   # a ChromaStore: local, embeds for you
 store = qdrant_store("Product FAQ", url="http://localhost:6333", embed=my_embedder)
@@ -184,9 +184,9 @@ store = pgvector_store("Product FAQ", dsn="postgresql://…/kb", embed=my_embedd
 found = store.search("returns", top_k=3)     # same Chunk shape from all three
 ```
 
-Chroma (`circuitflow[stores]`) is the zero-infra default and embeds
-for you; Qdrant (`circuitflow[qdrant]`, local file or your server) and
-pgvector (`circuitflow[pgvector]`, your Postgres plus the vector
+Chroma (`cogerra[stores]`) is the zero-infra default and embeds
+for you; Qdrant (`cogerra[qdrant]`, local file or your server) and
+pgvector (`cogerra[pgvector]`, your Postgres plus the vector
 extension) take pre-vectorized documents or an `embed=` callable —
 they store vectors, they don't make them. Or register all three once
 with `register_engines()` and name the engine in CONFIG
@@ -197,7 +197,7 @@ same way via `register_engine` (see [Knowledge](knowledge.md)).
 ### Webhook serving (`serve`)
 
 ```python
-from circuitflow.serve import build_app        # FastAPI (circuitflow[serve])
+from cogerra.serve import build_app        # FastAPI (cogerra[serve])
 # webhook_app = the one-flow form · serve() runs it under uvicorn
 # Flask: flask_app / serve_flask · Django: django_view / django_urls
 # Starlette: starlette_app · No extra: lambda_handler · stdlib_handler / serve_stdlib

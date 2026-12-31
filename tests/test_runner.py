@@ -8,11 +8,11 @@ import sys
 
 import pytest
 
-import circuitflow
-from circuitflow.__main__ import main
-from circuitflow.core.agentctx import attached_context
-from circuitflow.core.runner import FlowCancelled, run
-from circuitflow.knowledge import MemoryStore
+import cogerra
+from cogerra.__main__ import main
+from cogerra.core.agentctx import attached_context
+from cogerra.core.runner import FlowCancelled, run
+from cogerra.knowledge import MemoryStore
 
 
 def _module(tmp_path, source: str, name="target"):
@@ -26,7 +26,7 @@ def _module(tmp_path, source: str, name="target"):
 
 
 FLOW_SOURCE = '''
-from circuitflow import flow
+from cogerra import flow
 
 def classify(v):
     return v * 2
@@ -138,7 +138,7 @@ def test_cli_new_scaffolds_runnable_flow(tmp_path, capsys):
     proc = subprocess.run(
         [sys.executable, str(created / "flow.py")],
         capture_output=True, text=True, timeout=60,
-        env={"PYTHONPATH": str(__import__("pathlib").Path(circuitflow.__file__).parent.parent),
+        env={"PYTHONPATH": str(__import__("pathlib").Path(cogerra.__file__).parent.parent),
              "PATH": "/usr/bin:/bin"})
     assert proc.returncode == 0, proc.stderr
     assert "paged" in proc.stdout

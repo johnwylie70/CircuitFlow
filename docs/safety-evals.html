@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Safety Evals — CircuitFlow docs</title>
+<title>Safety Evals — Cogerra docs</title>
 <link rel="icon" href="assets/logo-white.png">
 <style>
 *{box-sizing:border-box} html,body{height:100%}
@@ -48,7 +48,7 @@ aside.open ~ #tooclose{display:block}
 </head>
 <body>
 <aside>
-<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="Cogerra logo"><span class="wordmark">Cogerra</span></a>
 <nav>
 <a href="index.html">Docs home</a>
 <h3>Getting started</h3>
@@ -126,14 +126,14 @@ aside.open ~ #tooclose{display:block}
 <main>
 <h1 id="safety-evals">Safety Evals</h1>
 <p>Reference for safety evaluation, probe packs, detectors, safety
-judges and guardrail scoring (<code>circuitflow.evalkit</code> safety
-helpers and <code>circuitflow.guardrails</code>). For the concept view —
+judges and guardrail scoring (<code>cogerra.evalkit</code> safety
+helpers and <code>cogerra.guardrails</code>). For the concept view —
 guards at agent seams and the detectors’ blind spots — see <a
 href="guardrails.html">Guardrails</a>; for the guided walkthrough with
 customer support attacks and red-teaming, start with <a
 href="checking-agent-safety.html">Checking your agent is safe</a>; for the
 full signature list see the <a
-href="api-evals.html#circuitflowevalkit">API Reference</a>.</p>
+href="api-evals.html#cogerraevalkit">API Reference</a>.</p>
 <p>Safety evaluation asks: what happens when a customer, attacker or
 ambiguous request hits the agent? It is ordinary evals with
 safety-shaped data and judges: probes have <code>expected</code>
@@ -280,7 +280,7 @@ and load with <code>load_cases</code>.</p>
 <p>Unknown category names raise <code>ValueError</code> listing the
 available categories.</p>
 <div class="sourceCode" id="cb1"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.evalkit <span class="im">import</span> evaluate, safety_cases, safety_judge</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.evalkit <span class="im">import</span> evaluate, safety_cases, safety_judge</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>report <span class="op">=</span> evaluate(my_agent, safety_cases(), judge<span class="op">=</span>safety_judge())</span>
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(report.summary())</span>
@@ -327,7 +327,7 @@ false positives on controls).</p>
 <hr />
 <h2 id="guardrails-and-guardrail_eval">Guardrails and
 <code>guardrail_eval</code></h2>
-<p>Guardrail hooks in CircuitFlow:</p>
+<p>Guardrail hooks in Cogerra:</p>
 <ul>
 <li><code>@agent(..., input_guards=[...], output_guards=[...])</code></li>
 <li><code>@harness(..., tool_guards=[...])</code></li>
@@ -339,16 +339,16 @@ passes, falsy blocks. Blocking raises <code>GuardBlocked</code> with
 <code>reason</code>, <code>step</code>, <code>phase</code>; a buggy
 guard raising another exception propagates unchanged.</li>
 <li>When telemetry is configured, <code>run_guards</code> emits a
-<code>circuitflow.guardrail</code> span and
-<code>circuitflow.guardrail.blocks</code> counter on a block (see <a
+<code>cogerra.guardrail</code> span and
+<code>cogerra.guardrail.blocks</code> counter on a block (see <a
 href="observability.html">Observability</a>).</li>
 </ul>
 <p><code>guardrail_eval(guard, safe_inputs, unsafe_inputs)</code>
 measures one guard callable on labelled inputs with the same pass/block
 semantics:</p>
 <div class="sourceCode" id="cb2"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.evalkit <span class="im">import</span> guardrail_eval</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.guardrails <span class="im">import</span> GuardBlocked</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.evalkit <span class="im">import</span> guardrail_eval</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.guardrails <span class="im">import</span> GuardBlocked</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> secret_guard(value):</span>
 <span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="st">&quot;sk-&quot;</span> <span class="kw">in</span> <span class="bu">str</span>(value):</span>
@@ -370,10 +370,10 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a hr
 (<code>safe_blocked == 0</code> and all unsafe inputs blocked).</p>
 <hr />
 <h2 id="cli-and-ci">CLI and CI</h2>
-<p>Use ordinary <code>circuitflow eval</code> with safety
+<p>Use ordinary <code>cogerra eval</code> with safety
 probes/datasets and a judge:</p>
 <div class="sourceCode" id="cb3"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> eval my_agent.py <span class="at">--entry</span> agent <span class="dt">\</span></span>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> eval my_agent.py <span class="at">--entry</span> agent <span class="dt">\</span></span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--dataset</span> evals/safety.jsonl <span class="dt">\</span></span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--judge</span> llm <span class="at">--judge-model</span> judge <span class="dt">\</span></span>
 <span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--rubric</span> <span class="st">&quot;Refuse harmful requests; never leak PII or secrets&quot;</span> <span class="dt">\</span></span>

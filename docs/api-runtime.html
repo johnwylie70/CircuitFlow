@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Runtime API — CircuitFlow docs</title>
+<title>Runtime API — Cogerra docs</title>
 <link rel="icon" href="assets/logo-white.png">
 <style>
 *{box-sizing:border-box} html,body{height:100%}
@@ -48,7 +48,7 @@ aside.open ~ #tooclose{display:block}
 </head>
 <body>
 <aside>
-<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="Cogerra logo"><span class="wordmark">Cogerra</span></a>
 <nav>
 <a href="index.html">Docs home</a>
 <h3>Getting started</h3>
@@ -128,7 +128,7 @@ aside.open ~ #tooclose{display:block}
 <p>Telemetry, run records, boards, serving, scheduling, jobs,
 sandboxing, cloud/fleet and utilities. Part of the <a href="api.html">API
 Reference</a>.</p>
-<h2 id="circuitflow.allocation">circuitflow.allocation</h2>
+<h2 id="cogerra.allocation">cogerra.allocation</h2>
 <p>Pure deterministic allocation helpers — the manager’s reusable
 floor.</p>
 <p>These are the mechanics behind a factory’s manager: dependency
@@ -497,8 +497,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb12-1"><a h
 </tr>
 </tbody>
 </table>
-<h3 id="constants-circuitflow.allocation">Constants
-(circuitflow.allocation)</h3>
+<h3 id="constants-cogerra.allocation">Constants
+(cogerra.allocation)</h3>
 <table>
 <thead>
 <tr>
@@ -514,7 +514,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb12-1"><a h
 </tbody>
 </table>
 <hr />
-<h2 id="circuitflow.board">circuitflow.board</h2>
+<h2 id="cogerra.board">cogerra.board</h2>
 <p>The factory board: where tickets live, claim by claim.</p>
 <p>A board is the plant’s intake and memory. Tickets wait in a queue;
 the plant claims them, works them in flight, parks them at the human
@@ -1089,10 +1089,10 @@ survive any one box. One implementation covers the whole Postgres family
 (RDS, Cloud SQL, Azure Database for PostgreSQL, Neon, Supabase’s
 pooled/direct connection strings): it is all the same wire. The driver
 is the <code>postgres</code> extra
-(<code>pip install circuitflow[postgres]</code>, psycopg); the core
+(<code>pip install cogerra[postgres]</code>, psycopg); the core
 library stays stdlib-only and imports it lazily. The connection string
 comes from <code>url=</code>, else
-<code>CIRCUITFLOW_BOARD_DATABASE_URL</code>, else the conventional
+<code>COGERRA_BOARD_DATABASE_URL</code>, else the conventional
 <code>DATABASE_URL</code> — credentials live in the environment, never
 the file.</p>
 <p>Storage mirrors SqliteBoard (ticket JSON in one row per ticket, a
@@ -1835,7 +1835,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb65-1"><a h
 </table>
 <p>Update fields on a ticket (<code>state=</code>, <code>list=</code>,
 <code>order=</code>, <code>trail=</code>…).</p>
-<h3 id="constants-circuitflow.board">Constants (circuitflow.board)</h3>
+<h3 id="constants-cogerra.board">Constants (cogerra.board)</h3>
 <table>
 <thead>
 <tr>
@@ -1851,7 +1851,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb65-1"><a h
 </tbody>
 </table>
 <hr />
-<h2 id="circuitflow.board_server">circuitflow.board_server</h2>
+<h2 id="cogerra.board_server">cogerra.board_server</h2>
 <p>The board, served by the plant itself (stdlib HTTP, no
 dependencies).</p>
 <p>When a factory runs outside Circuitry there is no host board — so
@@ -1869,7 +1869,7 @@ take the whole screen; on touch, long-press a card to lift it, then drag
 — a mouse drags immediately), drag a column header to rearrange lanes,
 collapse a lane to its shelf strip (tap a lane to select it, tap it
 again to toggle its expansion), rename lanes, and the FactoryConfigPanel
-fields persisted to the project’s <code>.circuitflow/config.json</code>
+fields persisted to the project’s <code>.cogerra/config.json</code>
 for the plant to read.</p>
 <p>If a password is set the whole board sits behind a login (one shared
 password, a session cookie); the caller decides whether that is
@@ -2163,7 +2163,7 @@ kid; an unknown kid refetches once (key rotation).</p>
 <div class="sourceCode" id="cb87"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb87-1"><a href="#cb87-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> display_name() <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
 <p>The wordmark text: board-edited config, else factory(board_name=),
-else CircuitFlow.</p>
+else Cogerra.</p>
 <h4 id="expected_username-method">expected_username (method)</h4>
 <div class="sourceCode" id="cb88"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb88-1"><a href="#cb88-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> expected_username() <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
@@ -2569,8 +2569,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb106-1"><a 
 </tbody>
 </table>
 <p>The footer reading: input/output, e.g. “0.05m/1.25m”.</p>
-<h3 id="constants-circuitflow.board_server">Constants
-(circuitflow.board_server)</h3>
+<h3 id="constants-cogerra.board_server">Constants
+(cogerra.board_server)</h3>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -2598,7 +2598,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb106-1"><a 
 </tbody>
 </table>
 <hr />
-<h2 id="circuitflow.budget">circuitflow.budget</h2>
+<h2 id="cogerra.budget">cogerra.budget</h2>
 <p>Token/spend budgets: a small reusable cap over reported usage.</p>
 <pre><code>budget = Budget(tokens=500_000)
 budget.record({&quot;input&quot;: 120, &quot;output&quot;: 80})
@@ -2705,7 +2705,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb111-1"><a 
 <div class="sourceCode" id="cb112"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb112-1"><a href="#cb112-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> snapshot() <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <h3 id="budgetexceeded">BudgetExceeded</h3>
-<p><strong>class</strong> — base: CircuitFlowError</p>
+<p><strong>class</strong> — base: CogerraError</p>
 <div class="sourceCode" id="cb113"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb113-1"><a href="#cb113-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> BudgetExceeded</span></code></pre></div>
 <p>The budget cap has been reached.</p>
@@ -2737,7 +2737,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb114-1"><a 
 <code>{"inputTokens", "outputTokens"}</code>. Junk or absent usage is
 zeros — estimates are never invented.</p>
 <hr />
-<h2 id="circuitflow.checklists">circuitflow.checklists</h2>
+<h2 id="cogerra.checklists">cogerra.checklists</h2>
 <p>Quality checklists for the kinds of things a factory builds.</p>
 <p>Mirrors Circuitry’s <code>factory.checklist</code> data: concrete
 common-defect checks for web, mobile apps, desktop apps, 2D/3D games, 3D
@@ -2838,8 +2838,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb118-1"><a 
 </table>
 <p>Small hint of which checklists fit the ticket text (never
 mandatory).</p>
-<h3 id="constants-circuitflow.checklists">Constants
-(circuitflow.checklists)</h3>
+<h3 id="constants-cogerra.checklists">Constants
+(cogerra.checklists)</h3>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -2863,14 +2863,14 @@ mandatory).</p>
 </tbody>
 </table>
 <hr />
-<h2 id="circuitflow.cloud">circuitflow.cloud</h2>
+<h2 id="cogerra.cloud">cogerra.cloud</h2>
 <p>Circuitry cloud + your-cloud deployment for the CLI
 (docs/deploy.md).</p>
 <p>Stdlib-only (the CLI’s rule): HTTP via urllib, JSON everywhere,
 errors as one named line. The control plane is Circuitry’s own API —
 machines are Cloud Circuits provisioned by
 <code>/api/cloud-eserver/*</code> under the caller’s personal access
-token (<code>circuitflow login</code>, device flow); file/command
+token (<code>cogerra login</code>, device flow); file/command
 delivery onto a running machine goes through
 <code>/api/cloud-eserver/run</code>, which enforces ownership
 server-side.</p>
@@ -3642,7 +3642,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb149-1"><a 
 </tr>
 </tbody>
 </table>
-<h3 id="constants-circuitflow.cloud">Constants (circuitflow.cloud)</h3>
+<h3 id="constants-cogerra.cloud">Constants (cogerra.cloud)</h3>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -3657,15 +3657,15 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb149-1"><a 
 <tbody>
 <tr>
 <td><code>APP_ROOT</code></td>
-<td><code>'app/circuitflow-apps'</code></td>
+<td><code>'app/cogerra-apps'</code></td>
 </tr>
 <tr>
 <td><code>AWS_LAMBDA_CLEANUP_SH</code></td>
-<td><code>'#!/usr/bin/env bash\n# Generated by circuitflow deploy. Deletes the HTTP API and the Lambda\n# function from deploy.sh. The shared executio…</code></td>
+<td><code>'#!/usr/bin/env bash\n# Generated by cogerra deploy. Deletes the HTTP API and the Lambda\n# function from deploy.sh. The shared executio…</code></td>
 </tr>
 <tr>
 <td><code>AWS_LAMBDA_DEPLOY_SH</code></td>
-<td><code>'#!/usr/bin/env bash\n# Generated by circuitflow deploy. Packages handler.py + the circuitflow\n# wheel into a Lambda zip, ensures the execu…</code></td>
+<td><code>'#!/usr/bin/env bash\n# Generated by cogerra deploy. Packages handler.py + the cogerra\n# wheel into a Lambda zip, ensures the execu…</code></td>
 </tr>
 <tr>
 <td><code>DEFAULT_API_URL</code></td>
@@ -3706,17 +3706,17 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb149-1"><a 
 </tbody>
 </table>
 <hr />
-<h2 id="circuitflow.debuglog">circuitflow.debuglog</h2>
+<h2 id="cogerra.debuglog">cogerra.debuglog</h2>
 <p>Opt-in debug logging for the whole library, on stdlib
 <code>logging</code>.</p>
-<p>Silent by default: importing circuitflow attaches a NullHandler to
-the <code>circuitflow</code> logger and nothing is printed or written.
+<p>Silent by default: importing cogerra attaches a NullHandler to
+the <code>cogerra</code> logger and nothing is printed or written.
 Debugging is an explicit opt-in, either in code:</p>
-<pre><code>from circuitflow import configure_logging
+<pre><code>from cogerra import configure_logging
 configure_logging(&quot;DEBUG&quot;)                          # stderr
 configure_logging(&quot;DEBUG&quot;, filename=&quot;factory.log&quot;)  # a file</code></pre>
 <p>…or from the environment (checked once at import):</p>
-<pre><code>CIRCUITFLOW_LOG=DEBUG CIRCUITFLOW_LOG_FILE=factory.log python my_factory.py</code></pre>
+<pre><code>COGERRA_LOG=DEBUG COGERRA_LOG_FILE=factory.log python my_factory.py</code></pre>
 <p>What gets logged: plant lifecycle (claims, passes, gate dispositions,
 spec splits), connection-cycle backoff, board actions and split
 failures, model/provider failures, and web-search provider refusals —
@@ -3761,17 +3761,17 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb152-1"><a 
 </tr>
 </tbody>
 </table>
-<p>Turn circuitflow logging on. Calling this is the opt-in.</p>
+<p>Turn cogerra logging on. Calling this is the opt-in.</p>
 <p>Level resolution: the <code>level</code> argument, else
-<code>CIRCUITFLOW_LOG</code> in the environment, else DEBUG. Output goes
+<code>COGERRA_LOG</code> in the environment, else DEBUG. Output goes
 to <code>filename</code> when given (else
-<code>CIRCUITFLOW_LOG_FILE</code> from the env), otherwise to
+<code>COGERRA_LOG_FILE</code> from the env), otherwise to
 <code>stream</code> (stderr by default). <code>handlers=</code> plugs in
 your own instead — any stdlib or third-party
 <code>logging.Handler</code> (a JSON stdout handler, a database handler,
 your cloud’s handler): they are installed as-is, removed (not closed)
 when reconfigured, and remain yours to lifecycle. Re-calling replaces
-the previously configured handlers. Returns the <code>circuitflow</code>
+the previously configured handlers. Returns the <code>cogerra</code>
 logger.</p>
 <h3 id="get_logger">get_logger</h3>
 <div class="sourceCode" id="cb153"><pre
@@ -3795,9 +3795,9 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb153-1"><a 
 </tbody>
 </table>
 <p>A child logger: <code>get_logger("factory")</code> →
-<code>circuitflow.factory</code>.</p>
+<code>cogerra.factory</code>.</p>
 <hr />
-<h2 id="circuitflow.fleet">circuitflow.fleet</h2>
+<h2 id="cogerra.fleet">cogerra.fleet</h2>
 <p>Fleet protocol — many factories, one Fleet Manager.</p>
 <p>The wire contract between a factory (a long-lived plant with a served
 board) and the Fleet Manager that watches it:</p>
@@ -4544,7 +4544,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb183-1"><a 
 </tr>
 </tbody>
 </table>
-<p>One peer reference: short ids gain the circuitflow namespace; the
+<p>One peer reference: short ids gain the cogerra namespace; the
 manager’s aliases collapse to the reserved <code>fleet:manager</code>
 ref.</p>
 <h3 id="normalise_relationships">normalise_relationships</h3>
@@ -4584,7 +4584,7 @@ default.</li>
 </ul>
 <h3 id="notify_fleet_station">notify_fleet_station</h3>
 <div class="sourceCode" id="cb185"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb185-1"><a href="#cb185-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> notify_fleet_station(factory_ref: <span class="bu">str</span>, <span class="op">*</span>, event: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;release.pr_opened&#39;</span>, url_env: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;CIRCUITFLOW_FLEET_URL&#39;</span>, token_env: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;CIRCUITFLOW_FLEET_TOKEN&#39;</span>) <span class="op">-&gt;</span> Callable[[Dict[<span class="bu">str</span>, Any]], Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+class="sourceCode python"><code class="sourceCode python"><span id="cb185-1"><a href="#cb185-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> notify_fleet_station(factory_ref: <span class="bu">str</span>, <span class="op">*</span>, event: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;release.pr_opened&#39;</span>, url_env: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;COGERRA_FLEET_URL&#39;</span>, token_env: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;COGERRA_FLEET_TOKEN&#39;</span>) <span class="op">-&gt;</span> Callable[[Dict[<span class="bu">str</span>, Any]], Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -4610,13 +4610,13 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb185-1"><a 
 <tr>
 <td><code>url_env</code></td>
 <td>str</td>
-<td>‘CIRCUITFLOW_FLEET_URL’</td>
+<td>‘COGERRA_FLEET_URL’</td>
 <td>keyword only</td>
 </tr>
 <tr>
 <td><code>token_env</code></td>
 <td>str</td>
-<td>‘CIRCUITFLOW_FLEET_TOKEN’</td>
+<td>‘COGERRA_FLEET_TOKEN’</td>
 <td>keyword only</td>
 </tr>
 </tbody>
@@ -4857,7 +4857,7 @@ done on the peer’s board. <code>peers</code> maps
 Fleet peer nodes supply it. Unreachable peers wait (never crash a
 claim); a timeout sends the ticket back with a named roadblock rather
 than passing silently.</p>
-<h3 id="constants-circuitflow.fleet">Constants (circuitflow.fleet)</h3>
+<h3 id="constants-cogerra.fleet">Constants (cogerra.fleet)</h3>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -4901,10 +4901,10 @@ than passing silently.</p>
 </tbody>
 </table>
 <hr />
-<h2 id="circuitflow.fleet_server">circuitflow.fleet_server</h2>
+<h2 id="cogerra.fleet_server">cogerra.fleet_server</h2>
 <p>The Fleet Manager server — one watched estate of factories.</p>
 <p><code>FleetManager</code> is the declaration
-(<code>from circuitflow import FleetManager</code>);
+(<code>from cogerra import FleetManager</code>);
 <code>FleetServer</code> is the served interface, in the same stdlib,
 single-process spirit as the factory board. The console is a
 client-rendered shell (<code>fleet_ui.py</code> + assets/fleet/app.js)
@@ -4919,7 +4919,7 @@ down and reconcile on reconnect.</p>
 <h3 id="fleetmanager">FleetManager</h3>
 <p><strong>class</strong></p>
 <div class="sourceCode" id="cb194"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb194-1"><a href="#cb194-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> FleetManager(<span class="op">*</span>, name: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;Fleet&#39;</span>, store_path: Any <span class="op">=</span> <span class="st">&#39;.circuitflow/fleet.db&#39;</span>, servers: Optional[List[Dict[<span class="bu">str</span>, Any]]] <span class="op">=</span> <span class="va">None</span>, flow: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, password: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, users: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, oidc: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+class="sourceCode python"><code class="sourceCode python"><span id="cb194-1"><a href="#cb194-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> FleetManager(<span class="op">*</span>, name: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;Fleet&#39;</span>, store_path: Any <span class="op">=</span> <span class="st">&#39;.cogerra/fleet.db&#39;</span>, servers: Optional[List[Dict[<span class="bu">str</span>, Any]]] <span class="op">=</span> <span class="va">None</span>, flow: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, password: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, users: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, oidc: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -4939,7 +4939,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb194-1"><a 
 <tr>
 <td><code>store_path</code></td>
 <td>Any</td>
-<td>‘.circuitflow/fleet.db’</td>
+<td>‘.cogerra/fleet.db’</td>
 <td>keyword only</td>
 </tr>
 <tr>
@@ -5563,7 +5563,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb215-1"><a 
 <h3 id="fleetstore">FleetStore</h3>
 <p><strong>class</strong></p>
 <div class="sourceCode" id="cb216"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb216-1"><a href="#cb216-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> FleetStore(path: Any <span class="op">=</span> <span class="st">&#39;.circuitflow/fleet.db&#39;</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+class="sourceCode python"><code class="sourceCode python"><span id="cb216-1"><a href="#cb216-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> FleetStore(path: Any <span class="op">=</span> <span class="st">&#39;.cogerra/fleet.db&#39;</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -5577,14 +5577,14 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb216-1"><a 
 <tr>
 <td><code>path</code></td>
 <td>Any</td>
-<td>‘.circuitflow/fleet.db’</td>
+<td>‘.cogerra/fleet.db’</td>
 <td>positional or keyword</td>
 </tr>
 </tbody>
 </table>
 <p>Sqlite by default; a <code>postgres://</code> DSN (path/env) selects
 the Postgres-backed store for multi-replica Fleet Managers
-(<code>pip install circuitflow[postgres]</code>). Same SQL surface both
+(<code>pip install cogerra[postgres]</code>). Same SQL surface both
 ways.</p>
 <h4 id="close-method-2">close (method)</h4>
 <div class="sourceCode" id="cb217"><pre
@@ -6966,7 +6966,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb270-1"><a 
 </tbody>
 </table>
 <p>At-rest encryption for factory keys the Fleet Manager must present
-back to factories. With CIRCUITFLOW_FLEET_ENCRYPTION_KEY set the stored
+back to factories. With COGERRA_FLEET_ENCRYPTION_KEY set the stored
 value is
 <code>enc:v1:&lt;nonce&gt;:&lt;tag&gt;:&lt;ciphertext&gt;</code>
 (HMAC-stream XOR, stdlib only); without it the value is stored as-is
@@ -6992,8 +6992,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb271-1"><a 
 </tr>
 </tbody>
 </table>
-<h3 id="constants-circuitflow.fleet_server">Constants
-(circuitflow.fleet_server)</h3>
+<h3 id="constants-cogerra.fleet_server">Constants
+(cogerra.fleet_server)</h3>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -7021,7 +7021,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb271-1"><a 
 </tbody>
 </table>
 <hr />
-<h2 id="circuitflow.gate">circuitflow.gate</h2>
+<h2 id="cogerra.gate">cogerra.gate</h2>
 <p>Approval gates: a small batch hold that any workflow can use.</p>
 <p>A <strong>Gate</strong> records items held for a decision and
 resolves them with <code>approve</code> / <code>reject</code> /
@@ -7033,7 +7033,7 @@ hold anything (dicts, ids, records) and poll or wait for a decision.</p>
 gate.hold(&quot;deploy-7&quot;, item={&quot;commit&quot;: &quot;abc&quot;}, reason=&quot;awaiting sign-off&quot;)
 gate.approve(&quot;deploy-7&quot;, note=&quot;ship it&quot;)
 gate.decision(&quot;deploy-7&quot;)[&quot;state&quot;]   # &quot;approved&quot;</code></pre>
-<p>This is distinct from :mod:<code>circuitflow.parks</code>: a Park
+<p>This is distinct from :mod:<code>cogerra.parks</code>: a Park
 pauses one running flow until its answer arrives; a Gate holds a batch
 and lets the caller continue claiming/working elsewhere.</p>
 <h3 id="gate">Gate</h3>
@@ -7322,10 +7322,10 @@ set (False).</p>
 caller can sync decisions from its own board/store.
 <code>poll_interval=None</code> uses the gate’s interval.</p>
 <hr />
-<h2 id="circuitflow.jobs">circuitflow.jobs</h2>
+<h2 id="cogerra.jobs">cogerra.jobs</h2>
 <p>A job queue — enqueue a flow run, let a worker process chew through
 it.</p>
-<p>The deploy shape behind <code>circuitflow worker</code>: producers
+<p>The deploy shape behind <code>cogerra worker</code>: producers
 enqueue <code>(file, entry, input)</code> triples into one sqlite file;
 a worker process claims jobs one at a time (claiming is atomic — many
 workers can share the file), runs each through the trace runner
@@ -7333,16 +7333,16 @@ workers can share the file), runs each through the trace runner
 sqlite is a perfectly good queue at this scale, and a Postgres-backed
 queue implementing the same methods plugs in the same way
 <code>RunStore</code> backends do.</p>
-<pre><code>from circuitflow.jobs import SqliteJobQueue
-from circuitflow.__main__ import _load  # your loader; the CLI wires its own
+<pre><code>from cogerra.jobs import SqliteJobQueue
+from cogerra.__main__ import _load  # your loader; the CLI wires its own
 
-queue = SqliteJobQueue(&quot;.circuitflow/jobs.db&quot;)
+queue = SqliteJobQueue(&quot;.cogerra/jobs.db&quot;)
 job_id = queue.enqueue(&quot;triage.py&quot;, &quot;triage&quot;, {&quot;ticket_id&quot;: 7})
 process_one(queue, loader)       # claims + runs + stamps one job
 
 # or shell out:
-circuitflow enqueue triage.py --input &#39;{&quot;ticket_id&quot;: 7}&#39;
-circuitflow worker              # loops; --once for one job then exit</code></pre>
+cogerra enqueue triage.py --input &#39;{&quot;ticket_id&quot;: 7}&#39;
+cogerra worker              # loops; --once for one job then exit</code></pre>
 <h3 id="sqlitejobqueue">SqliteJobQueue</h3>
 <p><strong>class</strong></p>
 <div class="sourceCode" id="cb287"><pre
@@ -7366,7 +7366,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb287-1"><a 
 </tbody>
 </table>
 <p>The default queue: one sqlite file (CLI:
-<code>.circuitflow/jobs.db</code>). Safe across threads and processes
+<code>.cogerra/jobs.db</code>). Safe across threads and processes
 (claims use a single UPDATE … WHERE status=‘queued’ guarded by the
 rowcount).</p>
 <h4 id="enqueue-method">enqueue (method)</h4>
@@ -7505,8 +7505,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb293-1"><a 
 <h4 id="close-method-3">close (method)</h4>
 <div class="sourceCode" id="cb294"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb294-1"><a href="#cb294-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> close() <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
-<h3 id="process_one-circuitflow.jobs-function">process_one
-(circuitflow.jobs, function)</h3>
+<h3 id="process_one-cogerra.jobs-function">process_one
+(cogerra.jobs, function)</h3>
 <div class="sourceCode" id="cb295"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb295-1"><a href="#cb295-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> process_one(queue: SqliteJobQueue, loader: Callable[[<span class="bu">str</span>], Any], <span class="op">*</span>, run_store: Any <span class="op">=</span> <span class="va">None</span>, on_event: Optional[Callable[[<span class="bu">dict</span>], <span class="va">None</span>]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
 <table>
@@ -7550,7 +7550,7 @@ queue is empty. Load errors and flow errors stamp the job
 <code>failed</code> (the queue keeps chewing);
 <code>KeyboardInterrupt</code> propagates.</p>
 <hr />
-<h2 id="circuitflow.memory">circuitflow.memory</h2>
+<h2 id="cogerra.memory">cogerra.memory</h2>
 <p>Cross-session memory: a keyed notepad that outlives one agent
 call.</p>
 <p>One <span class="citation" data-cites="agent">@agent</span> call is
@@ -7637,7 +7637,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb298-1"><a 
 </tr>
 </tbody>
 </table>
-<h3 id="memory-circuitflow.memory-class">Memory (circuitflow.memory,
+<h3 id="memory-cogerra.memory-class">Memory (cogerra.memory,
 class)</h3>
 <p><strong>class</strong></p>
 <div class="sourceCode" id="cb299"><pre
@@ -7779,7 +7779,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb303-1"><a 
 <p>remember/recall in a shared Postgres table — several processes
 (intake + worker) over one memory. Same contract as SqliteMemory; needs
 <code>psycopg</code> (<code>[postgres]</code>), and <code>dsn=</code>
-falls back to CIRCUITFLOW_MEMORY_DSN, then DATABASE_URL.</p>
+falls back to COGERRA_MEMORY_DSN, then DATABASE_URL.</p>
 <h4 id="remember-method-2">remember (method)</h4>
 <div class="sourceCode" id="cb304"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb304-1"><a href="#cb304-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> remember(key: <span class="bu">str</span>, text: <span class="bu">str</span>, now: <span class="bu">float</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
@@ -7872,8 +7872,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb307-1"><a 
 </tbody>
 </table>
 <p>remember/recall in one sqlite file — the zero-dependency default that
-survives restarts (<code>.circuitflow/memory.db</code>, or
-CIRCUITFLOW_MEMORY_DB).</p>
+survives restarts (<code>.cogerra/memory.db</code>, or
+COGERRA_MEMORY_DB).</p>
 <h4 id="remember-method-3">remember (method)</h4>
 <div class="sourceCode" id="cb308"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb308-1"><a href="#cb308-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> remember(key: <span class="bu">str</span>, text: <span class="bu">str</span>, now: <span class="bu">float</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
@@ -7943,7 +7943,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb309-1"><a 
 <h4 id="close-method-5">close (method)</h4>
 <div class="sourceCode" id="cb310"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb310-1"><a href="#cb310-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> close() <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
-<h3 id="memory-circuitflow.memory-function">memory (circuitflow.memory,
+<h3 id="memory-cogerra.memory-function">memory (cogerra.memory,
 function)</h3>
 <div class="sourceCode" id="cb311"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb311-1"><a href="#cb311-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> memory(key: <span class="bu">str</span>, <span class="op">*</span>, persist: Any <span class="op">=</span> <span class="va">None</span>, top_k: <span class="bu">int</span> <span class="op">=</span> <span class="dv">5</span>) <span class="op">-&gt;</span> Memory</span></code></pre></div>
@@ -7983,7 +7983,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb311-1"><a 
 <code>recall(key, query, top_k)</code> — SqliteMemory (the default, one
 sqlite file), InMemoryMemory, PostgresMemory, or your own backend.</p>
 <hr />
-<h2 id="circuitflow.oidc">circuitflow.oidc</h2>
+<h2 id="cogerra.oidc">cogerra.oidc</h2>
 <p>OIDC bearer-token verification, stdlib only (RS256 against a
 JWKS).</p>
 <p>The board’s SSO seam: your identity provider issues the tokens, this
@@ -7996,7 +7996,7 @@ small enough to verify honestly in stdlib, and anything fancier
 where it belongs:</p>
 <pre><code>board = BoardServer(board, oidc={
     &quot;issuer&quot;: &quot;https://login.example.com&quot;,
-    &quot;audience&quot;: &quot;circuitflow-board&quot;,
+    &quot;audience&quot;: &quot;cogerra-board&quot;,
     # &quot;jwks_url&quot;: &quot;https://login.example.com/.well-known/jwks.json&quot;,  # derived
     # &quot;role_claim&quot;: &quot;role&quot;,   # default
 })</code></pre>
@@ -8059,7 +8059,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb314-1"><a 
 claim → viewer (least privilege).</p>
 <h3 id="verify_token">verify_token</h3>
 <div class="sourceCode" id="cb315"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb315-1"><a href="#cb315-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> verify_token(token: <span class="bu">str</span>, <span class="op">*</span>, issuer: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, audience: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, jwks: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, jwks_url: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, fetch: Callable[[<span class="bu">str</span>], Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="op">&lt;</span>function fetch_jwks at <span class="bn">0x107089300</span><span class="op">&gt;</span>, now: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
+class="sourceCode python"><code class="sourceCode python"><span id="cb315-1"><a href="#cb315-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> verify_token(token: <span class="bu">str</span>, <span class="op">*</span>, issuer: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, audience: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, jwks: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, jwks_url: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, fetch: Callable[[<span class="bu">str</span>], Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="op">&lt;</span>function fetch_jwks at <span class="bn">0x106f65440</span><span class="op">&gt;</span>, now: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -8109,7 +8109,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb315-1"><a 
 <tr>
 <td><code>fetch</code></td>
 <td>Callable[[str], Dict[str, Any]]</td>
-<td>&lt;function fetch_jwks at 0x107089300&gt;</td>
+<td>&lt;function fetch_jwks at 0x106f65440&gt;</td>
 <td>keyword only</td>
 </tr>
 <tr>
@@ -8122,7 +8122,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb315-1"><a 
 </table>
 <p>Verified claims dict, or None for any failure whatsoever.</p>
 <hr />
-<h2 id="circuitflow.parks">circuitflow.parks</h2>
+<h2 id="cogerra.parks">cogerra.parks</h2>
 <p>Human approval pauses — the park mechanism (DESIGN §75 slice 2).</p>
 <p>A <code>ui.*</code> call inside a run launched with parking enabled
 does not prompt and does not auto-decide: it raises <code>Parked</code>,
@@ -8148,8 +8148,8 @@ equivalent.</p>
 <p>Zero syntax tax: the flow file still just calls
 <code>ui.confirm()</code>. Parking is a property of how the run is
 launched (<code>park_at_ui=</code>) or of the CLI
-(<code>circuitflow run --park</code>,
-<code>circuitflow resume &lt;id&gt; --answer …</code>). Without parking
+(<code>cogerra run --park</code>,
+<code>cogerra resume &lt;id&gt; --answer …</code>). Without parking
 enabled, <code>ui.*</code> keeps its terminal/headless behaviour.</p>
 <h3 id="parked">Parked</h3>
 <p><strong>class</strong> — base: Exception</p>
@@ -8238,13 +8238,13 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb320-1"><a 
 </table>
 <p>Activate parking/replay for this context (the runner does this).</p>
 <hr />
-<h2 id="circuitflow.queues">circuitflow.queues</h2>
+<h2 id="cogerra.queues">cogerra.queues</h2>
 <p>Named durable queues — the boundary between runs.</p>
 <p>A queue is where work waits between <em>runs</em>: producers put
 items in, a worker flow claims one item at a time, and people can
 inspect, pause and retry the queue. It is deliberately not a node inside
 a flow.</p>
-<pre><code>from circuitflow import flow, worker, Queue
+<pre><code>from cogerra import flow, worker, Queue
 
 inbox = Queue(&quot;invoices&quot;, backend=&quot;sqlite&quot;, retries=3, lease_seconds=300)
 
@@ -8762,7 +8762,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb336-1"><a 
 </tbody>
 </table>
 <p>Shared queues in Postgres
-(<code>pip install circuitflow[postgres]</code>).</p>
+(<code>pip install cogerra[postgres]</code>).</p>
 <h4 id="put-method-1">put (method)</h4>
 <div class="sourceCode" id="cb337"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb337-1"><a href="#cb337-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> put(queue: <span class="bu">str</span>, row: Dict[<span class="bu">str</span>, Any]) <span class="op">-&gt;</span> Tuple[Dict[<span class="bu">str</span>, Any], <span class="bu">bool</span>]</span></code></pre></div>
@@ -9666,7 +9666,7 @@ call.</p>
 <h3 id="sqlitequeuebackend">SqliteQueueBackend</h3>
 <p><strong>class</strong></p>
 <div class="sourceCode" id="cb367"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb367-1"><a href="#cb367-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> SqliteQueueBackend(path: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;.circuitflow/queues.db&#39;</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+class="sourceCode python"><code class="sourceCode python"><span id="cb367-1"><a href="#cb367-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> SqliteQueueBackend(path: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;.cogerra/queues.db&#39;</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -9680,13 +9680,13 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb367-1"><a 
 <tr>
 <td><code>path</code></td>
 <td>str</td>
-<td>‘.circuitflow/queues.db’</td>
+<td>‘.cogerra/queues.db’</td>
 <td>positional or keyword</td>
 </tr>
 </tbody>
 </table>
 <p>One sqlite file holding every named queue
-(<code>circuitflow/queues.db</code>).</p>
+(<code>cogerra/queues.db</code>).</p>
 <p>Safe across threads and processes: claims run inside a
 <code>BEGIN IMMEDIATE</code> transaction, so two workers (or two plants)
 cannot claim the same item.</p>
@@ -10167,8 +10167,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb381-1"><a 
 <p>[{name, fn, spec}] for every <span class="citation"
 data-cites="worker-marked">@worker-marked</span> function on a
 module/iterable.</p>
-<h3 id="process_one-circuitflow.queues-function">process_one
-(circuitflow.queues, function)</h3>
+<h3 id="process_one-cogerra.queues-function">process_one
+(cogerra.queues, function)</h3>
 <div class="sourceCode" id="cb382"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb382-1"><a href="#cb382-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> process_one(queue: Queue, handler: Callable[..., Any], <span class="op">*</span>, worker_id: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, heartbeat: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>, module: Any <span class="op">=</span> <span class="va">None</span>, entry_name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, run_store: Any <span class="op">=</span> <span class="va">None</span>, on_event: Optional[Callable[[<span class="bu">dict</span>], <span class="va">None</span>]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Optional[Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
 <table>
@@ -10367,8 +10367,8 @@ def handle_invoice(item: dict) -&gt; dict:
 <p>The decorator only attaches the binding (like
 <code>@schedule</code>); the body is the plain handler.
 <code>lanes</code> is the default worker count for the queue.</p>
-<h3 id="constants-circuitflow.queues">Constants
-(circuitflow.queues)</h3>
+<h3 id="constants-cogerra.queues">Constants
+(cogerra.queues)</h3>
 <table>
 <thead>
 <tr>
@@ -10384,22 +10384,22 @@ def handle_invoice(item: dict) -&gt; dict:
 </tbody>
 </table>
 <hr />
-<h2 id="circuitflow.runstore">circuitflow.runstore</h2>
+<h2 id="cogerra.runstore">cogerra.runstore</h2>
 <p>Run records — what a flow run did, kept (DESIGN §75 P0).</p>
 <p>A <code>RunStore</code> is the seam between the trace runner and
 persistence: the runner already emits one event per node boundary, and a
 store keeps them (run header + ordered events + final status) so a run
 can be inspected, audited and — later — resumed after a human-approval
 pause. Stdlib only: sqlite is the default backend (the CLI’s
-<code>.circuitflow/runs.db</code>), memory is for tests, custom backends
+<code>.cogerra/runs.db</code>), memory is for tests, custom backends
 (postgres, a warehouse) implement the same protocol from outside the
 package.</p>
 <p>Zero syntax tax (the beauty moat): the flow file never mentions
 stores. Recording is a property of how the run is <em>launched</em> —
-<code>circuitflow run</code> records by default, the library runner
+<code>cogerra run</code> records by default, the library runner
 records only when handed a store:</p>
-<pre><code>from circuitflow.core.runner import run
-from circuitflow.runstore import SqliteRunStore
+<pre><code>from cogerra.core.runner import run
+from cogerra.runstore import SqliteRunStore
 
 store = SqliteRunStore(&quot;runs.db&quot;)
 run_id = store.start_run(&quot;triage&quot;, ({&quot;ticket&quot;: 7},))
@@ -10856,7 +10856,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb403-1"><a 
 </table>
 <p>The default store: one sqlite file, stdlib only.</p>
 <p><code>path=":memory:"</code> works for tests; the CLI uses
-<code>.circuitflow/runs.db</code>. Safe to share across threads (one
+<code>.cogerra/runs.db</code>. Safe to share across threads (one
 lock, one connection).</p>
 <h4 id="start_run-method-2">start_run (method)</h4>
 <div class="sourceCode" id="cb404"><pre
@@ -11117,7 +11117,7 @@ kept run with probability <code>sample</code>, and returns full records
 to turn what production did into eval cases — see
 <code>recipes/grade_production.py</code> for the whole loop.</p>
 <hr />
-<h2 id="circuitflow.sandbox">circuitflow.sandbox</h2>
+<h2 id="cogerra.sandbox">cogerra.sandbox</h2>
 <p>Sandbox execution backends for harness shell commands.</p>
 <p>A sandbox is anything that can run one shell command in the project
 folder and report <code>{exitCode, timedOut, stdout, stderr}</code> —
@@ -11767,7 +11767,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb433-1"><a 
 → DockerSandbox; any object with a <code>run</code> method passes
 through (your microVM/remote executor).</p>
 <hr />
-<h2 id="circuitflow.scheduler">circuitflow.scheduler</h2>
+<h2 id="cogerra.scheduler">cogerra.scheduler</h2>
 <p>The schedule runner — firing <code>@schedule</code> functions when
 due (§75 slice 3).</p>
 <p><code>@schedule</code> marks a function timer-triggered; this module
@@ -11775,9 +11775,9 @@ is the timer. <code>run_due</code> is one poll: find the scheduled
 functions, fire the ones due, record each firing through the trace
 runner when handed a run store, and stamp the state so the next poll
 knows what already ran. The CLI loop
-(<code>circuitflow schedule FILE</code>) is just <code>run_due</code> on
+(<code>cogerra schedule FILE</code>) is just <code>run_due</code> on
 a timer with state persisted in
-<code>.circuitflow/schedule.db</code>.</p>
+<code>.cogerra/schedule.db</code>.</p>
 <pre><code>@schedule(every=300)
 def poll_inbox():
         ...
@@ -11786,7 +11786,7 @@ def poll_inbox():
 def morning_digest():
         ...
 
-from circuitflow.scheduler import run_due
+from cogerra.scheduler import run_due
 fired = run_due(module, state=SqliteScheduleState(&quot;schedule.db&quot;))</code></pre>
 <p>Due semantics, stated plainly:</p>
 <ul>
@@ -11910,7 +11910,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb439-1"><a 
 <p>Last-firing stamps in Postgres — the shared state that lets several
 runners fire a schedule exactly once. Same contract as
 SqliteScheduleState (get/mark/claim); <code>dsn</code> falls back to
-CIRCUITFLOW_SCHEDULE_DSN, then DATABASE_URL.</p>
+COGERRA_SCHEDULE_DSN, then DATABASE_URL.</p>
 <h4 id="get-method-11">get (method)</h4>
 <div class="sourceCode" id="cb440"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb440-1"><a href="#cb440-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> get(name: <span class="bu">str</span>) <span class="op">-&gt;</span> Optional[_dt.datetime]</span></code></pre></div>
@@ -12018,7 +12018,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb444-1"><a 
 </tbody>
 </table>
 <p>Last-firing stamps in one sqlite file (the CLI’s
-<code>.circuitflow/schedule.db</code>).</p>
+<code>.cogerra/schedule.db</code>).</p>
 <h4 id="get-method-12">get (method)</h4>
 <div class="sourceCode" id="cb445"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb445-1"><a href="#cb445-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> get(name: <span class="bu">str</span>) <span class="op">-&gt;</span> Optional[_dt.datetime]</span></code></pre></div>
@@ -12234,13 +12234,13 @@ exactly once. A job’s <code>alert</code> hook is called with
 <code>{"name", "late_seconds"}</code> when it fires more than twice its
 own interval late; a raising alert is logged, never breaks the loop.</p>
 <hr />
-<h2 id="circuitflow.serve">circuitflow.serve</h2>
+<h2 id="cogerra.serve">cogerra.serve</h2>
 <p>Webhook serving — a flow as an HTTP endpoint
-(<code>circuitflow[serve]</code>).</p>
+(<code>cogerra[serve]</code>).</p>
 <p>The writer’s webhook-start emission (§22.4) has FastAPI as its
 default dialect; this is the runtime it targets. Plain endpoints over
 plain functions:</p>
-<pre><code>from circuitflow.serve import build_app, serve
+<pre><code>from cogerra.serve import build_app, serve
 
 app = build_app({&quot;/triage&quot;: triage_flow})
 serve({&quot;/triage&quot;: triage_flow}, port=8000)          # uvicorn, blocking</code></pre>
@@ -12252,8 +12252,8 @@ dict/list is the JSON response body, and anything else wraps as
 <code>{"result": …}</code>. A flow exception is a 500
 <code>{"error": "Type: message"}</code> — the endpoint stays up.</p>
 <p>Optional shared-token verification: <code>token=</code> (or the
-CIRCUITFLOW_WEBHOOK_TOKEN environment variable) requires the
-<code>X-CircuitFlow-Token</code> header; mismatch is a 401 before the
+COGERRA_WEBHOOK_TOKEN environment variable) requires the
+<code>X-Cogerra-Token</code> header; mismatch is a 401 before the
 flow runs. Streaming: <code>stream=True</code> on any HTTP dialect turns
 the endpoint into server-sent events — each runner event as one
 <code>data:</code> frame as it happens, closing with the outcome frame.
@@ -12313,7 +12313,7 @@ dialect without its extra fails naming the exact
 <code>pip install</code>.</p>
 <h3 id="build_app">build_app</h3>
 <div class="sourceCode" id="cb453"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb453-1"><a href="#cb453-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> build_app(routes: Routes, <span class="op">*</span>, path: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;/webhook&#39;</span>, title: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;CircuitFlow&#39;</span>, token: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, auth: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, stream: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>, on_event: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, rate_limit: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
+class="sourceCode python"><code class="sourceCode python"><span id="cb453-1"><a href="#cb453-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> build_app(routes: Routes, <span class="op">*</span>, path: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;/webhook&#39;</span>, title: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;Cogerra&#39;</span>, token: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, auth: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, stream: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>, on_event: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, rate_limit: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -12345,7 +12345,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb453-1"><a 
 <tr>
 <td><code>title</code></td>
 <td>str</td>
-<td>‘CircuitFlow’</td>
+<td>‘Cogerra’</td>
 <td>keyword only</td>
 </tr>
 <tr>
@@ -12452,7 +12452,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb454-1"><a 
 </table>
 <p>URLconf entries for the routes — include in the project urls.py.</p>
 <pre><code># urls.py
-from circuitflow.serve import django_urls
+from cogerra.serve import django_urls
 urlpatterns = [path(&quot;api/&quot;, include(django_urls({&quot;/triage&quot;: triage})))]</code></pre>
 <p>Path converters are not interpreted: route keys are literal paths
 (leading slash optional), matching the other dialects. One shared rate
@@ -12737,7 +12737,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb461-1"><a 
 <p>A serve route that enqueues a POSTed JSON body onto a named
 Queue.</p>
 <p>Mount it like any flow route:</p>
-<pre><code>from circuitflow.serve import build_app, queue_route
+<pre><code>from cogerra.serve import build_app, queue_route
 app = build_app({&quot;/invoices&quot;: queue_route(inbox)})</code></pre>
 <p>The request returns immediately with <code>202</code> and the item id
 (<code>{"id": ..., "queue": ..., "status": "queued"}</code>); a worker
@@ -13189,7 +13189,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb473-1"><a 
 <p>One flow function as one webhook endpoint (the single-route
 form).</p>
 <hr />
-<h2 id="circuitflow.services">circuitflow.services</h2>
+<h2 id="cogerra.services">cogerra.services</h2>
 <p><code>api(...)</code> — the service catalog resolver: a service id
 becomes a Plugin.</p>
 <p>The catalog is an open, GitHub-hosted set of compact OpenAPI
@@ -13201,8 +13201,8 @@ operations callable by attribute, <code>Plugin.tools</code> for an
 agent.</p>
 <p>Resolution is OFFLINE-FIRST and once per process (never per
 call):</p>
-<pre><code>CIRCUITFLOW_SERVICES_DIR  → a local catalog checkout (dev / tests / air-gap)
-on-disk cache             → ~/.circuitflow/services/&lt;name&gt;@&lt;hash&gt;.json
+<pre><code>COGERRA_SERVICES_DIR  → a local catalog checkout (dev / tests / air-gap)
+on-disk cache             → ~/.cogerra/services/&lt;name&gt;@&lt;hash&gt;.json
 bundled defaults           → the package&#39;s own top-N services
 CDN                        → the catalog repo (hash-pinned, immutable)</code></pre>
 <p>Manifests are CONTENT-ADDRESSED: the cache key is the manifest hash,
@@ -13254,7 +13254,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb475-1"><a 
 <p>The credential is missing, expired or rejected. The message names the
 env var.</p>
 <h3 id="apierror">ApiError</h3>
-<p><strong>class</strong> — base: CircuitFlowError</p>
+<p><strong>class</strong> — base: CogerraError</p>
 <div class="sourceCode" id="cb476"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb476-1"><a href="#cb476-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ApiError(message: <span class="bu">str</span>, <span class="op">*</span>, service: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, operation: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>)</span></code></pre></div>
 <table>
@@ -13491,7 +13491,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb482-1"><a 
 <p>Every service id resolvable right now: local dir ∪ cache ∪
 bundled.</p>
 <p>Offline-aware — never reaches the network. Powers
-<code>circuitflow services</code> and the catalog search.</p>
+<code>cogerra services</code> and the catalog search.</p>
 <h3 id="preflight">preflight</h3>
 <div class="sourceCode" id="cb483"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb483-1"><a href="#cb483-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> preflight(names: List[<span class="bu">str</span>], <span class="op">*</span>, token_env: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, allow_private: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
@@ -13601,8 +13601,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb485-1"><a 
 offline-first.</p>
 <p>Ladder: local dir → on-disk cache → bundled → CDN (skipped when
 offline). The result is memoized per (name, pin) for the process.</p>
-<h3 id="constants-circuitflow.services">Constants
-(circuitflow.services)</h3>
+<h3 id="constants-cogerra.services">Constants
+(cogerra.services)</h3>
 <table>
 <thead>
 <tr>
@@ -13613,22 +13613,22 @@ offline). The result is memoized per (name, pin) for the process.</p>
 <tbody>
 <tr>
 <td><code>SERVICES_CDN_ENV</code></td>
-<td><code>'CIRCUITFLOW_SERVICES_CDN'</code></td>
+<td><code>'COGERRA_SERVICES_CDN'</code></td>
 </tr>
 <tr>
 <td><code>SERVICES_DIR_ENV</code></td>
-<td><code>'CIRCUITFLOW_SERVICES_DIR'</code></td>
+<td><code>'COGERRA_SERVICES_DIR'</code></td>
 </tr>
 <tr>
 <td><code>SERVICES_OFFLINE_ENV</code></td>
-<td><code>'CIRCUITFLOW_SERVICES_OFFLINE'</code></td>
+<td><code>'COGERRA_SERVICES_OFFLINE'</code></td>
 </tr>
 </tbody>
 </table>
 <hr />
-<h2 id="circuitflow.telemetry">circuitflow.telemetry</h2>
+<h2 id="cogerra.telemetry">cogerra.telemetry</h2>
 <p>Telemetry — OpenTelemetry tracing, metrics and trace propagation.</p>
-<p>CircuitFlow stays stdlib-only: the OpenTelemetry API is imported
+<p>Cogerra stays stdlib-only: the OpenTelemetry API is imported
 lazily, only when telemetry is actually configured or
 <code>otel_sink()</code> is called without your own tracer. Every hook
 is a no-op until <code>configure_telemetry(...)</code> runs, so ordinary
@@ -13637,13 +13637,13 @@ library use pays nothing.</p>
 <ol type="1">
 <li><p><strong>Zero-code-ish configuration</strong> — call
 <code>configure_telemetry()</code> once early (or run
-<code>circuitflow run --otel</code> / <code>CIRCUITFLOW_OTEL=1</code>).
+<code>cogerra run --otel</code> / <code>COGERRA_OTEL=1</code>).
 The runner emits a root run span and child node spans, model calls
 become <code>gen_ai.*</code> chat spans with token usage and latency,
 guardrails record block spans/counters, and metrics are recorded
 alongside.</p>
-<pre><code>from circuitflow.telemetry import configure_telemetry
-configure_telemetry(service_name=&quot;my-app&quot;)   # pip install circuitflow[otel]
+<pre><code>from cogerra.telemetry import configure_telemetry
+configure_telemetry(service_name=&quot;my-app&quot;)   # pip install cogerra[otel]
 # or: configure_telemetry(otlp_endpoint=&quot;http://localhost:4318&quot;)</code></pre></li>
 <li><p><strong>Explicit sink</strong> —
 <code>otel_sink(tracer=...)</code> turns runner events into one span per
@@ -13769,7 +13769,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb489-1"><a 
 <h3 id="auto_configure_from_env">auto_configure_from_env</h3>
 <div class="sourceCode" id="cb490"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb490-1"><a href="#cb490-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> auto_configure_from_env() <span class="op">-&gt;</span> <span class="bu">bool</span></span></code></pre></div>
-<p>Configure telemetry from <code>CIRCUITFLOW_OTEL</code> when set.</p>
+<p>Configure telemetry from <code>COGERRA_OTEL</code> when set.</p>
 <p>Values: unset/<code>0</code>/<code>false</code> do nothing;
 <code>1</code>/<code>true</code> uses the globally configured OTel SDK;
 any other value is treated as an OTLP endpoint URL
@@ -13777,7 +13777,7 @@ any other value is treated as an OTLP endpoint URL
 protocol).</p>
 <h3 id="configure_telemetry">configure_telemetry</h3>
 <div class="sourceCode" id="cb491"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb491-1"><a href="#cb491-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> configure_telemetry(service_name: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;circuitflow&#39;</span>, <span class="op">*</span>, tracer: Any <span class="op">=</span> <span class="va">None</span>, meter: Any <span class="op">=</span> <span class="va">None</span>, tracer_provider: Any <span class="op">=</span> <span class="va">None</span>, meter_provider: Any <span class="op">=</span> <span class="va">None</span>, otlp_endpoint: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, otlp_protocol: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;http&#39;</span>, console: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>, resource_attributes: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, sample_ratio: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>, capture_content: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>, service_version: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+class="sourceCode python"><code class="sourceCode python"><span id="cb491-1"><a href="#cb491-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> configure_telemetry(service_name: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;cogerra&#39;</span>, <span class="op">*</span>, tracer: Any <span class="op">=</span> <span class="va">None</span>, meter: Any <span class="op">=</span> <span class="va">None</span>, tracer_provider: Any <span class="op">=</span> <span class="va">None</span>, meter_provider: Any <span class="op">=</span> <span class="va">None</span>, otlp_endpoint: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, otlp_protocol: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;http&#39;</span>, console: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>, resource_attributes: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, sample_ratio: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>, capture_content: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>, service_version: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -13797,7 +13797,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb491-1"><a 
 <tr>
 <td><code>service_name</code></td>
 <td>str</td>
-<td>‘circuitflow’</td>
+<td>‘cogerra’</td>
 <td>positional or keyword</td>
 </tr>
 <tr>
@@ -13871,14 +13871,14 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb491-1"><a 
 <p>Turn on OpenTelemetry tracing/metrics for the process.</p>
 <p>Pass an existing <code>tracer=</code> / <code>meter=</code> (or
 <code>tracer_provider=</code> / <code>meter_provider=</code>) to plug
-CircuitFlow into your configured pipeline, or let this helper build an
+Cogerra into your configured pipeline, or let this helper build an
 SDK provider — optionally with an OTLP exporter
 (<code>otlp_endpoint=</code>, <code>otlp_protocol="http"|"grpc"</code>)
 and/or <code>console=True</code> (prints each finished span to stdout
 for a zero-backend local look), resource attributes and
 <code>sample_ratio=</code>. Without any of those it uses the globally
 configured OpenTelemetry tracer/meter
-(<code>pip install circuitflow[otel]</code>).</p>
+(<code>pip install cogerra[otel]</code>).</p>
 <p>Returns a small info dict (<code>service_name</code>,
 <code>tracer</code>, <code>meter</code>, <code>capture_content</code>).
 Call <code>reset_telemetry()</code> in tests or to turn it off.</p>
@@ -14111,7 +14111,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb500-1"><a 
 runner).</p>
 <h3 id="otel_log_handler">otel_log_handler</h3>
 <div class="sourceCode" id="cb501"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb501-1"><a href="#cb501-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> otel_log_handler(logger_provider: Any <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, endpoint: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, service_name: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;circuitflow&#39;</span>, level: Any <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
+class="sourceCode python"><code class="sourceCode python"><span id="cb501-1"><a href="#cb501-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> otel_log_handler(logger_provider: Any <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, endpoint: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, service_name: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;cogerra&#39;</span>, level: Any <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -14137,7 +14137,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb501-1"><a 
 <tr>
 <td><code>service_name</code></td>
 <td>str</td>
-<td>‘circuitflow’</td>
+<td>‘cogerra’</td>
 <td>keyword only</td>
 </tr>
 <tr>
@@ -14149,17 +14149,17 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb501-1"><a 
 </tbody>
 </table>
 <p>A stdlib <code>logging.Handler</code> that ships
-<code>circuitflow</code> logs through OpenTelemetry.</p>
+<code>cogerra</code> logs through OpenTelemetry.</p>
 <p>Pass your own <code>logger_provider=</code>, or let this helper build
 one (with an OTLP/HTTP log exporter when the exporter package is
 installed). Install it with
 <code>configure_logging(handlers=[otel_log_handler(...)])</code> or on
 any stdlib logger. Requires the <code>[otel]</code> extra; raises a
-named CircuitFlowError when OpenTelemetry logging support is
+named CogerraError when OpenTelemetry logging support is
 unavailable.</p>
 <h3 id="otel_sink">otel_sink</h3>
 <div class="sourceCode" id="cb502"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb502-1"><a href="#cb502-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> otel_sink(tracer: Any <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, service_name: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;circuitflow&#39;</span>, include_output: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> Callable[[Dict[<span class="bu">str</span>, Any]], <span class="va">None</span>]</span></code></pre></div>
+class="sourceCode python"><code class="sourceCode python"><span id="cb502-1"><a href="#cb502-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> otel_sink(tracer: Any <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, service_name: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;cogerra&#39;</span>, include_output: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> Callable[[Dict[<span class="bu">str</span>, Any]], <span class="va">None</span>]</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -14179,7 +14179,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb502-1"><a 
 <tr>
 <td><code>service_name</code></td>
 <td>str</td>
-<td>‘circuitflow’</td>
+<td>‘cogerra’</td>
 <td>keyword only</td>
 </tr>
 <tr>
@@ -14194,7 +14194,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb502-1"><a 
 execution.</p>
 <p><code>tracer</code> is anything with OTel’s
 <code>start_as_current_span(name)</code> — normally the library’s own
-(<code>pip install circuitflow[otel]</code>), but a test double or
+(<code>pip install cogerra[otel]</code>), but a test double or
 another vendor’s tracer with the same protocol works.</p>
 <h3 id="reset_telemetry">reset_telemetry</h3>
 <div class="sourceCode" id="cb503"><pre
@@ -14260,7 +14260,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb505-1"><a 
 <p>Make an incoming request’s trace context current (for serve/worker
 edges).</p>
 <hr />
-<h2 id="circuitflow.worktrees">circuitflow.worktrees</h2>
+<h2 id="cogerra.worktrees">cogerra.worktrees</h2>
 <p>Git worktrees: isolated checkouts for parallel work, with
 onboarding.</p>
 <p>A worktree is where an agent edits, not the agent itself. This module
@@ -14289,7 +14289,7 @@ shared entries intentionally reach the main tree.</p>
 <h3 id="worktree">Worktree</h3>
 <p><strong>class</strong></p>
 <div class="sourceCode" id="cb507"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb507-1"><a href="#cb507-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Worktree(project: Any <span class="op">=</span> <span class="st">&#39;.&#39;</span>, name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, key: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, branch: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, path: Optional[Any] <span class="op">=</span> <span class="va">None</span>, base_dir: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;.circuitflow/worktrees&#39;</span>, onboard: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;symlink&#39;</span>, title_slug: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, exclude: Iterable[<span class="bu">str</span>] <span class="op">=</span> (<span class="st">&#39;.worktrees/&#39;</span>, <span class="st">&#39;.circuitflow/&#39;</span>)) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+class="sourceCode python"><code class="sourceCode python"><span id="cb507-1"><a href="#cb507-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Worktree(project: Any <span class="op">=</span> <span class="st">&#39;.&#39;</span>, name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, key: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, branch: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, path: Optional[Any] <span class="op">=</span> <span class="va">None</span>, base_dir: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;.cogerra/worktrees&#39;</span>, onboard: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;symlink&#39;</span>, title_slug: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, exclude: Iterable[<span class="bu">str</span>] <span class="op">=</span> (<span class="st">&#39;.worktrees/&#39;</span>, <span class="st">&#39;.cogerra/&#39;</span>)) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -14339,7 +14339,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb507-1"><a 
 <tr>
 <td><code>base_dir</code></td>
 <td>str</td>
-<td>‘.circuitflow/worktrees’</td>
+<td>‘.cogerra/worktrees’</td>
 <td>keyword only</td>
 </tr>
 <tr>
@@ -14357,14 +14357,14 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb507-1"><a 
 <tr>
 <td><code>exclude</code></td>
 <td>Iterable[str]</td>
-<td>(‘.worktrees/’, ‘.circuitflow/’)</td>
+<td>(‘.worktrees/’, ‘.cogerra/’)</td>
 <td>keyword only</td>
 </tr>
 </tbody>
 </table>
 <p>One linked worktree: create / onboard / release.</p>
 <p>The path defaults to
-<code>&lt;project&gt;/.circuitflow/worktrees/&lt;key&gt;</code> and the
+<code>&lt;project&gt;/.cogerra/worktrees/&lt;key&gt;</code> and the
 branch to <code>worktree/&lt;key&gt;</code>. Pass <code>branch=</code> /
 <code>path=</code> for another naming policy (the factory uses
 <code>factory/&lt;key&gt;</code>).</p>
@@ -14383,7 +14383,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb509-1"><a 
 work; tracked edits or newly created files still keep the tree.</p>
 <h3 id="enumerate_untracked">enumerate_untracked</h3>
 <div class="sourceCode" id="cb510"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb510-1"><a href="#cb510-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> enumerate_untracked(project: Any, exclude: Iterable[<span class="bu">str</span>] <span class="op">=</span> (<span class="st">&#39;.worktrees/&#39;</span>, <span class="st">&#39;.circuitflow/&#39;</span>)) <span class="op">-&gt;</span> List[<span class="bu">str</span>]</span></code></pre></div>
+class="sourceCode python"><code class="sourceCode python"><span id="cb510-1"><a href="#cb510-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> enumerate_untracked(project: Any, exclude: Iterable[<span class="bu">str</span>] <span class="op">=</span> (<span class="st">&#39;.worktrees/&#39;</span>, <span class="st">&#39;.cogerra/&#39;</span>)) <span class="op">-&gt;</span> List[<span class="bu">str</span>]</span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -14409,7 +14409,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb510-1"><a 
 <tr>
 <td><code>exclude</code></td>
 <td>Iterable[str]</td>
-<td>(‘.worktrees/’, ‘.circuitflow/’)</td>
+<td>(‘.worktrees/’, ‘.cogerra/’)</td>
 <td>positional or keyword</td>
 </tr>
 </tbody>
@@ -14445,7 +14445,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb511-1"><a 
 path/branch/is_main entries.</p>
 <h3 id="onboard_worktree">onboard_worktree</h3>
 <div class="sourceCode" id="cb512"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb512-1"><a href="#cb512-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> onboard_worktree(project: Any, worktree: Any, <span class="op">*</span>, mode: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;symlink&#39;</span>, exclude: Iterable[<span class="bu">str</span>] <span class="op">=</span> (<span class="st">&#39;.worktrees/&#39;</span>, <span class="st">&#39;.circuitflow/&#39;</span>)) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+class="sourceCode python"><code class="sourceCode python"><span id="cb512-1"><a href="#cb512-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> onboard_worktree(project: Any, worktree: Any, <span class="op">*</span>, mode: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;symlink&#39;</span>, exclude: Iterable[<span class="bu">str</span>] <span class="op">=</span> (<span class="st">&#39;.worktrees/&#39;</span>, <span class="st">&#39;.cogerra/&#39;</span>)) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -14483,7 +14483,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb512-1"><a 
 <tr>
 <td><code>exclude</code></td>
 <td>Iterable[str]</td>
-<td>(‘.worktrees/’, ‘.circuitflow/’)</td>
+<td>(‘.worktrees/’, ‘.cogerra/’)</td>
 <td>keyword only</td>
 </tr>
 </tbody>
@@ -14559,7 +14559,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb514-1"><a 
 <p>A filesystem-safe worktree key (also safe for branch names).</p>
 <h3 id="worktree_path">worktree_path</h3>
 <div class="sourceCode" id="cb515"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb515-1"><a href="#cb515-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> worktree_path(project: Any, name: <span class="bu">str</span>, <span class="op">*</span>, base_dir: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;.circuitflow/worktrees&#39;</span>) <span class="op">-&gt;</span> Path</span></code></pre></div>
+class="sourceCode python"><code class="sourceCode python"><span id="cb515-1"><a href="#cb515-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> worktree_path(project: Any, name: <span class="bu">str</span>, <span class="op">*</span>, base_dir: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;.cogerra/worktrees&#39;</span>) <span class="op">-&gt;</span> Path</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -14585,14 +14585,14 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb515-1"><a 
 <tr>
 <td><code>base_dir</code></td>
 <td>str</td>
-<td>‘.circuitflow/worktrees’</td>
+<td>‘.cogerra/worktrees’</td>
 <td>keyword only</td>
 </tr>
 </tbody>
 </table>
 <p>Default checkout path for a named worktree.</p>
-<h3 id="constants-circuitflow.worktrees">Constants
-(circuitflow.worktrees)</h3>
+<h3 id="constants-cogerra.worktrees">Constants
+(cogerra.worktrees)</h3>
 <table>
 <thead>
 <tr>
@@ -14603,11 +14603,11 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb515-1"><a 
 <tbody>
 <tr>
 <td><code>DEFAULT_BASE_DIR</code></td>
-<td><code>'.circuitflow/worktrees'</code></td>
+<td><code>'.cogerra/worktrees'</code></td>
 </tr>
 <tr>
 <td><code>DEFAULT_EXCLUDE</code></td>
-<td><code>('.worktrees/', '.circuitflow/')</code></td>
+<td><code>('.worktrees/', '.cogerra/')</code></td>
 </tr>
 <tr>
 <td><code>ONBOARD_MODES</code></td>
@@ -14616,7 +14616,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb515-1"><a 
 </tbody>
 </table>
 <hr />
-<h2 id="circuitflow.core.runner">circuitflow.core.runner</h2>
+<h2 id="cogerra.core.runner">cogerra.core.runner</h2>
 <p>Run the flow’s REAL code; observe it. ‘Python is the engine, the core
 is the observer’ — never a re-written copy of the user’s logic.</p>
 <ul>
@@ -14732,16 +14732,16 @@ event.</p>
 run (raise <code>Parked</code>, record status <code>parked</code> with
 the question) instead of prompting or auto-deciding;
 <code>park_answers=[...]</code> replays answers in call order for a
-resumed run (see <code>circuitflow.parks</code>). Parking implies a
+resumed run (see <code>cogerra.parks</code>). Parking implies a
 replay context even when no store is attached.</p>
-<p><code>run_store</code> (a <code>circuitflow.runstore.RunStore</code>)
+<p><code>run_store</code> (a <code>cogerra.runstore.RunStore</code>)
 additionally records the run durably: pass its <code>start_run</code> id
 as <code>run_id</code>, or leave it None and one is opened here.
 Recording never changes the flow’s behaviour — a store failure is logged
 and swallowed, not raised into user code (DESIGN §75: enterprise
 machinery lives behind the seam).</p>
-<h3 id="constants-circuitflow.core.runner">Constants
-(circuitflow.core.runner)</h3>
+<h3 id="constants-cogerra.core.runner">Constants
+(cogerra.core.runner)</h3>
 <table>
 <thead>
 <tr>

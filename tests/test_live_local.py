@@ -1,12 +1,12 @@
 """The real thing: a call to the model server on the LAN.
 
-Skipped unless `CIRCUITFLOW_LIVE_URL` is set, e.g.
+Skipped unless `COGERRA_LIVE_URL` is set, e.g.
 
-    CIRCUITFLOW_LIVE_URL=http://localhost:8080/v1 \\
-    CIRCUITFLOW_LIVE_MODEL=qwen4-35b-a3b-ud-q4_k_xl \\
+    COGERRA_LIVE_URL=http://localhost:8080/v1 \\
+    COGERRA_LIVE_MODEL=qwen4-35b-a3b-ud-q4_k_xl \\
     python -m pytest tests/test_live_local.py
 
-`CIRCUITFLOW_LIVE_PROVIDER` chooses the wire — `openai` for a Strata /
+`COGERRA_LIVE_PROVIDER` chooses the wire — `openai` for a Strata /
 LM Studio / vLLM server (the default when the URL ends in `/v1`), `ollama`
 for a native Ollama host. The free local model proves the wire, the agent
 loop and tool calls without spending anything or making CI depend on the
@@ -19,16 +19,16 @@ import os
 
 import pytest
 
-from circuitflow import agent, models
+from cogerra import agent, models
 
-URL = os.environ.get("CIRCUITFLOW_LIVE_URL", "")
-MODEL = os.environ.get("CIRCUITFLOW_LIVE_MODEL", "qwen4")
+URL = os.environ.get("COGERRA_LIVE_URL", "")
+MODEL = os.environ.get("COGERRA_LIVE_MODEL", "qwen4")
 PROVIDER = os.environ.get(
-    "CIRCUITFLOW_LIVE_PROVIDER", "openai" if URL.rstrip("/").endswith("/v1") else "ollama"
+    "COGERRA_LIVE_PROVIDER", "openai" if URL.rstrip("/").endswith("/v1") else "ollama"
 )
 
 pytestmark = pytest.mark.skipif(
-    not URL, reason="set CIRCUITFLOW_LIVE_URL=host:port to run the live model test"
+    not URL, reason="set COGERRA_LIVE_URL=host:port to run the live model test"
 )
 
 

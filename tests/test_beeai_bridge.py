@@ -1,4 +1,4 @@
-"""The IBM BeeAI bridge: CircuitFlow stations as BeeAI workflow steps, a
+"""The IBM BeeAI bridge: Cogerra stations as BeeAI workflow steps, a
 BeeAI workflow as a factory lane body. Real beeai-framework when installed
 (the `beeai` extra, Python >=3.11,<3.14); the routing helper is tested
 without it."""
@@ -9,9 +9,9 @@ import sys
 
 import pytest
 
-from circuitflow import factory
-from circuitflow.beeai import END, NEXT, route_for_exit
-from circuitflow.board import MemoryBoard
+from cogerra import factory
+from cogerra.beeai import END, NEXT, route_for_exit
+from cogerra.board import MemoryBoard
 
 
 def fake(name, fn):
@@ -30,11 +30,11 @@ def test_route_for_exit_shares_the_loopback_semantics():
 
 
 def test_missing_beeai_names_the_extra(monkeypatch):
-    from circuitflow.beeai import build_lane_workflow
-    from circuitflow.models.base import CircuitFlowError
+    from cogerra.beeai import build_lane_workflow
+    from cogerra.models.base import CogerraError
 
     monkeypatch.setitem(sys.modules, "beeai_framework.workflows", None)
-    with pytest.raises(CircuitFlowError, match=r"circuitflow\[beeai\]"):
+    with pytest.raises(CogerraError, match=r"cogerra\[beeai\]"):
         build_lane_workflow(["build"])
 
 
@@ -56,7 +56,7 @@ def _lane_fakes(order, validate_results):
 
 def test_build_lane_workflow_loops_back_by_step_name():
     pytest.importorskip("beeai_framework")
-    from circuitflow.beeai import build_lane_workflow, run_lane_workflow
+    from cogerra.beeai import build_lane_workflow, run_lane_workflow
 
     order: list = []
     steps = _lane_fakes(order, [{"exit": "send_back", "findings": "again"},
@@ -72,7 +72,7 @@ def test_build_lane_workflow_loops_back_by_step_name():
 
 def test_build_lane_workflow_exhaustion_ends_with_send_back_exit():
     pytest.importorskip("beeai_framework")
-    from circuitflow.beeai import build_lane_workflow, run_lane_workflow
+    from cogerra.beeai import build_lane_workflow, run_lane_workflow
 
     order: list = []
     steps = _lane_fakes(order, [{"exit": "send_back", "findings": "always"}])
@@ -85,7 +85,7 @@ def test_build_lane_workflow_exhaustion_ends_with_send_back_exit():
 
 def test_build_lane_workflow_give_up_stops_the_walk():
     pytest.importorskip("beeai_framework")
-    from circuitflow.beeai import build_lane_workflow, run_lane_workflow
+    from cogerra.beeai import build_lane_workflow, run_lane_workflow
 
     order: list = []
     steps = _lane_fakes(order, [{"exit": "complete"}])
@@ -103,7 +103,7 @@ def test_build_lane_workflow_give_up_stops_the_walk():
 
 def test_lane_workflow_as_factory_body_uses_the_stations_proxy():
     pytest.importorskip("beeai_framework")
-    from circuitflow.beeai import build_lane_workflow, run_lane_workflow
+    from cogerra.beeai import build_lane_workflow, run_lane_workflow
 
     board = MemoryBoard([{"id": "T1", "title": "Ticket", "status": "Ready",
                           "labels": ["factory-ready"]}])
@@ -131,8 +131,8 @@ def test_handwritten_workflow_with_editable_step_functions():
     pytest.importorskip("beeai_framework")
     from beeai_framework.workflows import Workflow
 
-    from circuitflow.beeai import LaneState, apply_station_result, run_lane_workflow
-    from circuitflow import stations
+    from cogerra.beeai import LaneState, apply_station_result, run_lane_workflow
+    from cogerra import stations
 
     board = MemoryBoard([{"id": "T1", "title": "Ticket", "status": "Ready",
                           "labels": ["factory-ready"]}])

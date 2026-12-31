@@ -85,7 +85,7 @@ Use [Evaluating your agent](evaluating-agents.md) to build the suite:
    and flake rate.
 5. **Safety suite** — [Checking your agent is safe](checking-agent-safety.md) probes and
    guardrail scoring (`guardrail_eval`).
-6. **CI gate** — save a baseline, run `circuitflow eval ... --baseline ...
+6. **CI gate** — save a baseline, run `cogerra eval ... --baseline ...
    --fail-under ... --fail-on-regression` on every change, and archive
    JSON/JUnit reports as release evidence. `examples/triage/evals.yml` is a
    starting workflow.
@@ -106,11 +106,11 @@ If the team does not have labeled answers yet, use a frontier model to draft
 answers to unlabeled customer questions, have a human review/correct them, and
 promote the reviewed answers into the benchmark for the internal/private model:
 
-1. `circuitflow eval frontier_agent.py --entry answer_customer_question --inputs examples/triage/new-questions.txt --output reports/frontier-review.csv`
+1. `cogerra eval frontier_agent.py --entry answer_customer_question --inputs examples/triage/new-questions.txt --output reports/frontier-review.csv`
    (also `.jsonl`, `.json`, `.md`; `generate(...)` in Python).
 2. Reviewer edits the sheet: `verified=yes` when the generated answer is
    correct, `corrected` with the right answer when it is not.
-3. `circuitflow eval internal_agent.py --entry answer_customer_question --review reports/frontier-review.csv --output reports/internal-model.json`
+3. `cogerra eval internal_agent.py --entry answer_customer_question --review reports/frontier-review.csv --output reports/internal-model.json`
    (`load_review(...)` in Python) — benchmark the internal model against the
    human-approved answers, and compare with the frontier model's report.
 4. Commit the reviewed cases as a versioned golden dataset
@@ -162,7 +162,7 @@ Roll out behind controls rather than switching all traffic at once:
   the same.
 
 Shadow/canary traffic routing and feature flags live in your application or
-platform layer; CircuitFlow supplies the deterministic evaluation, trace
+platform layer; Cogerra supplies the deterministic evaluation, trace
 telemetry, budgets/fallbacks, guardrails and human pause mechanics that tell
 you whether to promote or roll back.
 
@@ -218,7 +218,7 @@ the reply was correct. For that, sample and score:
 Sketch of an online-evaluation worker (application-side pattern):
 
 ```python
-from circuitflow.evalkit import evaluate, llm_judge, save_cases
+from cogerra.evalkit import evaluate, llm_judge, save_cases
 
 # called on a sampled production record inside your trusted boundary
 def score_production_sample(question, answer, trace_id):

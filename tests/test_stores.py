@@ -6,13 +6,13 @@ import sys
 
 import pytest
 
-from circuitflow import stores, vectorstore
-from circuitflow.models.base import CircuitFlowError
+from cogerra import stores, vectorstore
+from cogerra.models.base import CogerraError
 
 
 def test_missing_chromadb_names_the_extra(monkeypatch):
     monkeypatch.setitem(sys.modules, "chromadb", None)
-    with pytest.raises(CircuitFlowError, match=r"circuitflow\[stores\]"):
+    with pytest.raises(CogerraError, match=r"cogerra\[stores\]"):
         stores.chroma_store("kb", path="/tmp/nowhere")
 
 
@@ -40,7 +40,7 @@ def test_chroma_via_config_engine(tmp_path):
     assert "shipping" in out["context"]
 
     # and through CONFIG resolution, the declarative path:
-    from circuitflow.knowledge import resolve
+    from cogerra.knowledge import resolve
     knowledge = resolve("cfg2", {"stores": {"cfg2": {
         "engine": "chroma", "path": str(tmp_path / "cfg2"),
         "documents": ["warranty covers two years"]}}})
@@ -53,8 +53,8 @@ import types as _types
 
 import pytest as _pytest  # noqa: E402
 
-from circuitflow.models.base import CircuitFlowError as _CFError
-from circuitflow.stores import pgvector_store, qdrant_store, register_engines
+from cogerra.models.base import CogerraError as _CFError
+from cogerra.stores import pgvector_store, qdrant_store, register_engines
 
 
 def _install_qdrant_stub(monkeypatch):
@@ -129,7 +129,7 @@ def test_qdrant_strings_without_embed_say_so(monkeypatch):
 
 def test_qdrant_missing_extra_names_it(monkeypatch):
     monkeypatch.setitem(sys.modules, "qdrant_client", None)
-    with _pytest.raises(_CFError, match=r"circuitflow\[qdrant\]"):
+    with _pytest.raises(_CFError, match=r"cogerra\[qdrant\]"):
         qdrant_store("FAQ", documents=[("t", [1.0])])
 
 
@@ -187,7 +187,7 @@ def test_pgvector_store_sql(monkeypatch):
 
 def test_pgvector_missing_extra_names_it(monkeypatch):
     monkeypatch.setitem(sys.modules, "psycopg", None)
-    with _pytest.raises(_CFError, match=r"circuitflow\[pgvector\]"):
+    with _pytest.raises(_CFError, match=r"cogerra\[pgvector\]"):
         pgvector_store("FAQ", dsn="postgresql://unused/db",
                        documents=[("t", [1.0])])
 
@@ -195,7 +195,7 @@ def test_pgvector_missing_extra_names_it(monkeypatch):
 def test_register_engines_resolves_qdrant_from_config(monkeypatch):
     _install_qdrant_stub(monkeypatch)
     register_engines()
-    from circuitflow.knowledge import _from_config
+    from cogerra.knowledge import _from_config
 
     vectors = {"returns policy": [1.0, 0.0]}
     config = {"stores": {"FAQ": {

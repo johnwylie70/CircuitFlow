@@ -1,4 +1,4 @@
-"""The CrewAI bridge: CircuitFlow stations as CrewAI Flow router methods,
+"""The CrewAI bridge: Cogerra stations as CrewAI Flow router methods,
 a CrewAI flow as a factory lane body. Real crewai when installed (the
 `crewai` extra, Python >=3.10,<3.14); the routing helper is tested
 without it."""
@@ -9,9 +9,9 @@ import sys
 
 import pytest
 
-from circuitflow import factory
-from circuitflow.board import MemoryBoard
-from circuitflow.crewai import END_LABEL, route_for_exit
+from cogerra import factory
+from cogerra.board import MemoryBoard
+from cogerra.crewai import END_LABEL, route_for_exit
 
 
 def fake(name, fn):
@@ -30,11 +30,11 @@ def test_route_for_exit_shares_the_loopback_semantics():
 
 
 def test_missing_crewai_names_the_extra(monkeypatch):
-    from circuitflow.crewai import build_lane_workflow
-    from circuitflow.models.base import CircuitFlowError
+    from cogerra.crewai import build_lane_workflow
+    from cogerra.models.base import CogerraError
 
     monkeypatch.setitem(sys.modules, "crewai.flow.flow", None)
-    with pytest.raises(CircuitFlowError, match=r"circuitflow\[crewai\]"):
+    with pytest.raises(CogerraError, match=r"cogerra\[crewai\]"):
         build_lane_workflow(["build"])
 
 
@@ -56,7 +56,7 @@ def _lane_fakes(order, validate_results):
 
 def test_build_lane_workflow_loops_back_by_label():
     pytest.importorskip("crewai")
-    from circuitflow.crewai import build_lane_workflow, run_lane_workflow
+    from cogerra.crewai import build_lane_workflow, run_lane_workflow
 
     order: list = []
     steps = _lane_fakes(order, [{"exit": "send_back", "findings": "again"},
@@ -72,7 +72,7 @@ def test_build_lane_workflow_loops_back_by_label():
 
 def test_build_lane_workflow_exhaustion_ends_with_send_back_exit():
     pytest.importorskip("crewai")
-    from circuitflow.crewai import build_lane_workflow, run_lane_workflow
+    from cogerra.crewai import build_lane_workflow, run_lane_workflow
 
     order: list = []
     steps = _lane_fakes(order, [{"exit": "send_back", "findings": "always"}])
@@ -85,7 +85,7 @@ def test_build_lane_workflow_exhaustion_ends_with_send_back_exit():
 
 def test_build_lane_workflow_give_up_stops_the_walk():
     pytest.importorskip("crewai")
-    from circuitflow.crewai import build_lane_workflow, run_lane_workflow
+    from cogerra.crewai import build_lane_workflow, run_lane_workflow
 
     order: list = []
     steps = _lane_fakes(order, [{"exit": "complete"}])
@@ -103,7 +103,7 @@ def test_build_lane_workflow_give_up_stops_the_walk():
 
 def test_lane_workflow_as_factory_body_uses_the_stations_proxy():
     pytest.importorskip("crewai")
-    from circuitflow.crewai import build_lane_workflow, run_lane_workflow
+    from cogerra.crewai import build_lane_workflow, run_lane_workflow
 
     board = MemoryBoard([{"id": "T1", "title": "Ticket", "status": "Ready",
                           "labels": ["factory-ready"]}])
@@ -131,8 +131,8 @@ def test_handwritten_flow_with_editable_methods():
     pytest.importorskip("crewai")
     from crewai.flow.flow import Flow, router, start
 
-    from circuitflow import stations
-    from circuitflow.crewai import LaneState, apply_station_result, run_lane_workflow
+    from cogerra import stations
+    from cogerra.crewai import LaneState, apply_station_result, run_lane_workflow
 
     board = MemoryBoard([{"id": "T1", "title": "Ticket", "status": "Ready",
                           "labels": ["factory-ready"]}])

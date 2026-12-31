@@ -8,8 +8,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
-from circuitflow.models.base import CircuitFlowError
-from circuitflow.voice import (OpenAICompatSynthesizer,
+from cogerra.models.base import CogerraError
+from cogerra.voice import (OpenAICompatSynthesizer,
                                OpenAICompatTranscriber, VoiceSession,
                                voice_from_config)
 
@@ -89,14 +89,14 @@ def test_voice_from_config(monkeypatch):
 
 def test_transcriber_failure_is_named():
     stt = OpenAICompatTranscriber(base_url="http://127.0.0.1:9/v1")
-    with pytest.raises(CircuitFlowError, match="transcription failed"):
+    with pytest.raises(CogerraError, match="transcription failed"):
         stt.transcribe(b"x")
 
 
 def test_deepgram_adapters(speech_server):
     # Reuse the stub: it answers transcriptions with {"text": ...}; Deepgram's
     # shape differs, so stub its parser via a dedicated server below instead.
-    from circuitflow.voice import DeepgramSynthesizer, DeepgramTranscriber
+    from cogerra.voice import DeepgramSynthesizer, DeepgramTranscriber
 
     assert DeepgramTranscriber(key_env="nope").api_key is None
     assert DeepgramSynthesizer().model == "aura-2-thalia-en"
@@ -132,7 +132,7 @@ def test_deepgram_wire_over_stub():
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     base = "http://127.0.0.1:%d" % httpd.server_address[1]
     try:
-        from circuitflow.voice import DeepgramSynthesizer, DeepgramTranscriber
+        from cogerra.voice import DeepgramSynthesizer, DeepgramTranscriber
 
         stt = DeepgramTranscriber(base_url=base, api_key="dg-key")
         assert stt.transcribe(b"audio-bytes") == "deepgram heard this"
@@ -173,7 +173,7 @@ def test_elevenlabs_wire_over_stub():
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     base = "http://127.0.0.1:%d" % httpd.server_address[1]
     try:
-        from circuitflow.voice import ElevenLabsSynthesizer, ElevenLabsTranscriber
+        from cogerra.voice import ElevenLabsSynthesizer, ElevenLabsTranscriber
 
         stt = ElevenLabsTranscriber(base_url=base, api_key="el-key")
         assert stt.transcribe(b"audio-bytes") == "eleven heard"
@@ -186,7 +186,7 @@ def test_elevenlabs_wire_over_stub():
 
 
 def test_voice_session_as_flow_step_and_route(speech_server):
-    from circuitflow.voice import voice_route
+    from cogerra.voice import voice_route
 
     session = VoiceSession(
         lambda text: "paged" if "down" in text else "ok",
@@ -208,13 +208,13 @@ def test_voice_session_as_flow_step_and_route(speech_server):
     assert out["transcript"] == "checkout is down"
     assert base64.b64decode(out["audio_b64"]) == b"FAKE-MP3-AUDIO-BYTES"
 
-    with pytest.raises(CircuitFlowError, match="audio_b64"):
+    with pytest.raises(CogerraError, match="audio_b64"):
         route({})
 
 
 def test_intent_step_and_flow_branching():
-    from circuitflow import flow, models
-    from circuitflow.voice import VoiceSession, make_intent_step
+    from cogerra import flow, models
+    from cogerra.voice import VoiceSession, make_intent_step
 
     replies = iter([
         '{"intent": "command", "topic": "restart", "answer": null}',
@@ -265,9 +265,9 @@ def test_intent_step_and_flow_branching():
 
 
 def test_voice_agent_calls_tools_and_speaks_result():
-    from circuitflow import models
-    from circuitflow.models.base import Reply, ToolCall
-    from circuitflow.voice import VoiceAgent, voice_agent
+    from cogerra import models
+    from cogerra.models.base import Reply, ToolCall
+    from cogerra.voice import VoiceAgent, voice_agent
 
     calls = []
 
@@ -317,7 +317,7 @@ def test_voice_agent_calls_tools_and_speaks_result():
 
 
 def test_utterance_assembler_turn_taking():
-    from circuitflow.voice import UtteranceAssembler
+    from cogerra.voice import UtteranceAssembler
 
     a = UtteranceAssembler(pause_ms=700)
     assert a.feed("I want to restart", pause_after_ms=120) is None
@@ -330,7 +330,7 @@ def test_utterance_assembler_turn_taking():
 
 
 def test_session_feed_waits_for_complete_utterance():
-    from circuitflow.voice import VoiceSession
+    from cogerra.voice import VoiceSession
 
     class StubTranscriber:
         def transcribe(self, audio, mime="audio/wav"):
@@ -351,10 +351,10 @@ def test_session_feed_waits_for_complete_utterance():
 
 
 def test_voice_agent_brief_context_and_web_ability():
-    import circuitflow.websearch as websearch_mod
-    from circuitflow import models
-    from circuitflow.models.base import Reply, ToolCall
-    from circuitflow.voice import voice_agent
+    import cogerra.websearch as websearch_mod
+    from cogerra import models
+    from cogerra.models.base import Reply, ToolCall
+    from cogerra.voice import voice_agent
 
     searched = []
 
@@ -390,9 +390,9 @@ def test_voice_agent_brief_context_and_web_ability():
 
 
 def test_voice_agent_flow_as_tool():
-    from circuitflow import flow, models
-    from circuitflow.models.base import Reply, ToolCall
-    from circuitflow.voice import voice_agent
+    from cogerra import flow, models
+    from cogerra.models.base import Reply, ToolCall
+    from cogerra.voice import voice_agent
 
     executed = []
 
@@ -418,7 +418,7 @@ def test_voice_agent_flow_as_tool():
 
 
 def test_session_nudges_once_on_long_pause_mid_utterance():
-    from circuitflow.voice import VoiceSession
+    from cogerra.voice import VoiceSession
 
     class StubTranscriber:
         def transcribe(self, audio, mime="audio/wav"):
@@ -445,8 +445,8 @@ def test_session_nudges_once_on_long_pause_mid_utterance():
 
 
 def test_voice_agent_default_prompt_refuses_half_finished():
-    from circuitflow import models
-    from circuitflow.voice import voice_agent
+    from cogerra import models
+    from cogerra.voice import voice_agent
 
     seen = []
 
@@ -464,7 +464,7 @@ def test_voice_agent_default_prompt_refuses_half_finished():
 
 
 def test_voice_event_route_remote_events():
-    from circuitflow.voice import VoiceSession, voice_event_route
+    from cogerra.voice import VoiceSession, voice_event_route
 
     class StubSynth:
         def synthesize(self, text):
@@ -484,14 +484,14 @@ def test_voice_event_route_remote_events():
 def test_local_backends_name_their_extra(monkeypatch):
     import sys as _sys
 
-    from circuitflow.voice import LocalWhisperTranscriber, listen_local
+    from cogerra.voice import LocalWhisperTranscriber, listen_local
 
     monkeypatch.setitem(_sys.modules, "faster_whisper", None)
-    with pytest.raises(CircuitFlowError, match=r"circuitflow\[voice-local\]"):
+    with pytest.raises(CogerraError, match=r"cogerra\[voice-local\]"):
         LocalWhisperTranscriber()
 
     monkeypatch.setitem(_sys.modules, "sounddevice", None)
-    with pytest.raises(CircuitFlowError, match=r"circuitflow\[voice-local\]"):
+    with pytest.raises(CogerraError, match=r"cogerra\[voice-local\]"):
         listen_local(object())
 
 
@@ -499,8 +499,8 @@ def test_voice_adapters_classify_http_errors():
     import io
     import urllib.error
 
-    from circuitflow.models.base import AuthError
-    from circuitflow.voice import _raise_classified
+    from cogerra.models.base import AuthError
+    from cogerra.voice import _raise_classified
 
     err = urllib.error.HTTPError(
         "https://api.openai.com/v1/audio/speech", 401, "Unauthorized",
@@ -510,7 +510,7 @@ def test_voice_adapters_classify_http_errors():
 
 
 def test_session_greeting_and_route():
-    from circuitflow.voice import VoiceSession, voice_event_route
+    from cogerra.voice import VoiceSession, voice_event_route
 
     class StubSynth:
         def synthesize(self, text):
@@ -535,7 +535,7 @@ def test_session_greeting_and_route():
 
 
 def test_session_finish_flushes_pending_utterance():
-    from circuitflow.voice import VoiceSession
+    from cogerra.voice import VoiceSession
 
     class StubSynth:
         def synthesize(self, text):
@@ -556,7 +556,7 @@ def test_listen_local_diagnostics_and_live_turn(monkeypatch):
     import sys as _sys
     import types as _types
 
-    from circuitflow.voice import VoiceSession, listen_local
+    from cogerra.voice import VoiceSession, listen_local
 
     def tone(amplitude, frames):
         return bytes(_array.array("h", [amplitude] * frames))
@@ -615,7 +615,7 @@ def test_listen_local_preroll_includes_audio_before_speech(monkeypatch):
     import sys as _sys
     import types as _types
 
-    from circuitflow.voice import VoiceSession, listen_local
+    from cogerra.voice import VoiceSession, listen_local
 
     def tone(amplitude, frames):
         return bytes(_array.array("h", [amplitude] * frames))
@@ -667,7 +667,7 @@ def test_listen_local_gates_mic_during_playback(monkeypatch):
     import time as _time
     import types as _types
 
-    from circuitflow.voice import VoiceSession, listen_local
+    from cogerra.voice import VoiceSession, listen_local
 
     def tone(amplitude, frames=1600):
         return bytes(_array.array("h", [amplitude] * frames))
@@ -741,7 +741,7 @@ def test_listen_local_on_turn_accepts_handler_list(monkeypatch):
     import sys as _sys
     import types as _types
 
-    from circuitflow.voice import VoiceSession, listen_local
+    from cogerra.voice import VoiceSession, listen_local
 
     def tone(amplitude, frames=1600):
         return bytes(_array.array("h", [amplitude] * frames))
@@ -789,7 +789,7 @@ def test_listen_local_on_turn_accepts_handler_list(monkeypatch):
 
 def test_voice_demo_graph_inventory():
     # The demo as the CLI sees it: voice_turn is the entry flow.
-    from circuitflow.__main__ import _inventory, _load
+    from cogerra.__main__ import _inventory, _load
 
     module = _load("examples/voice_demo.py")
     inv = _inventory(module)

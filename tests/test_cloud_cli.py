@@ -8,14 +8,14 @@ import stat
 
 import pytest
 
-from circuitflow import cloud
+from cogerra import cloud
 
 
 @pytest.fixture()
 def creds_file(tmp_path, monkeypatch):
-    path = tmp_path / ".circuitflow" / "credentials.json"
-    monkeypatch.setenv("CIRCUITFLOW_CREDS", str(path))
-    monkeypatch.delenv("CIRCUITFLOW_TOKEN", raising=False)
+    path = tmp_path / ".cogerra" / "credentials.json"
+    monkeypatch.setenv("COGERRA_CREDS", str(path))
+    monkeypatch.delenv("COGERRA_TOKEN", raising=False)
     return path
 
 
@@ -31,7 +31,7 @@ def test_creds_roundtrip_and_permissions(creds_file):
 
 def test_env_token_wins_over_file(creds_file, monkeypatch):
     cloud.save_creds({"token": "cft_file"})
-    monkeypatch.setenv("CIRCUITFLOW_TOKEN", "cft_env")
+    monkeypatch.setenv("COGERRA_TOKEN", "cft_env")
     assert cloud.current_token() == "cft_env"
 
 
@@ -59,7 +59,7 @@ def test_login_polls_until_approved(creds_file, monkeypatch):
 
 
 FLOW_SRC = '''
-from circuitflow import flow
+from cogerra import flow
 
 
 @flow
@@ -117,7 +117,7 @@ def test_provider_deploy_gcp_dockerfile(flow_file, tmp_path):
 
 def test_provider_deploy_factory_kubernetes_pvc(tmp_path):
     factory = tmp_path / "my_factory.py"
-    factory.write_text("from circuitflow import factory\nf = factory(project='.')\n", encoding="utf-8")
+    factory.write_text("from cogerra import factory\nf = factory(project='.')\n", encoding="utf-8")
     out = tmp_path / "out"
     result = cloud.provider_deploy(
         "factory", str(factory), "kubernetes", out=str(out), dry_run=True)
@@ -146,7 +146,7 @@ def fake_api_factory(monkeypatch, captured):
 def test_resolve_machine_by_name_and_ambiguity(monkeypatch, creds_file):
     captured = []
     fake_api_factory(monkeypatch, captured)
-    monkeypatch.setenv("CIRCUITFLOW_TOKEN", "cft_test")
+    monkeypatch.setenv("COGERRA_TOKEN", "cft_test")
     assert cloud.resolve_machine("builds")["instanceId"] == "ces-u-builds"
     assert cloud.resolve_machine(None)["name"] == "builds"  # only one machine
 
@@ -154,9 +154,9 @@ def test_resolve_machine_by_name_and_ambiguity(monkeypatch, creds_file):
 def test_deploy_factory_to_machine_payload(tmp_path, monkeypatch, creds_file):
     captured = []
     fake_api_factory(monkeypatch, captured)
-    monkeypatch.setenv("CIRCUITFLOW_TOKEN", "cft_test")
+    monkeypatch.setenv("COGERRA_TOKEN", "cft_test")
     factory = tmp_path / "my_factory.py"
-    factory.write_text("from circuitflow import factory\nf = factory(project='.')\n", encoding="utf-8")
+    factory.write_text("from cogerra import factory\nf = factory(project='.')\n", encoding="utf-8")
     out = cloud.deploy_to_machine("factory", str(factory), "builds")
     assert out["url"] == "https://app.example"
     run_body = [b for (_m, p, b) in captured if p.endswith("/run")][-1]
@@ -169,7 +169,7 @@ def test_deploy_factory_to_machine_payload(tmp_path, monkeypatch, creds_file):
 
 
 def test_secrets_set_rejects_bad_names(monkeypatch, creds_file):
-    monkeypatch.setenv("CIRCUITFLOW_TOKEN", "cft_test")
+    monkeypatch.setenv("COGERRA_TOKEN", "cft_test")
     with pytest.raises(cloud.CliError):
         cloud.secrets_set("builds", "not a name!", "x")
 
@@ -177,7 +177,7 @@ def test_secrets_set_rejects_bad_names(monkeypatch, creds_file):
 def test_machine_create_passes_disk(monkeypatch, creds_file):
     captured = []
     fake_api_factory(monkeypatch, captured)
-    monkeypatch.setenv("CIRCUITFLOW_TOKEN", "cft_test")
+    monkeypatch.setenv("COGERRA_TOKEN", "cft_test")
     # provision is not in fake_api_factory's routes; route it here.
     base_fake = cloud._request
 
@@ -195,7 +195,7 @@ def test_machine_create_passes_disk(monkeypatch, creds_file):
 
 
 def test_usage_account_and_single_machine(monkeypatch, creds_file):
-    monkeypatch.setenv("CIRCUITFLOW_TOKEN", "cft_test")
+    monkeypatch.setenv("COGERRA_TOKEN", "cft_test")
     spend = {"timeUsd": 1.5, "storageUsd": 0.25, "dataUsd": 0.0, "totalUsd": 1.75,
              "runningMs": 3600000, "retainedMonthlyUsd": 0.4, "vcpus": 2, "diskGb": 100,
              "costs": {"runningIdleUsdPerHour": 0.424}}
@@ -246,7 +246,7 @@ def test_login_revokes_replaced_token(creds_file, monkeypatch):
 
 def test_logout_warns_on_env_token_and_failed_revoke(creds_file, monkeypatch):
     cloud.save_creds({"token": "cft_file"})
-    monkeypatch.setenv("CIRCUITFLOW_TOKEN", "cft_env")
+    monkeypatch.setenv("COGERRA_TOKEN", "cft_env")
 
     def fake_request(method, path, body=None, token=None, base=None):
         raise cloud.CliError("network down")
@@ -255,7 +255,7 @@ def test_logout_warns_on_env_token_and_failed_revoke(creds_file, monkeypatch):
     out = cloud.logout()
     assert out["revoked"] == []
     assert any("environment token" in w for w in out["warnings"])
-    assert any("CIRCUITFLOW_TOKEN is set" in w for w in out["warnings"])
+    assert any("COGERRA_TOKEN is set" in w for w in out["warnings"])
     assert cloud.load_creds() == {}
 
 
@@ -271,14 +271,14 @@ def test_save_creds_repairs_dir_permissions(creds_file):
 
 def test_api_base_local_override_precedence(creds_file, monkeypatch):
     cloud.save_creds({"token": "t", "api_url": "https://staging.example"})
-    monkeypatch.delenv("CIRCUITFLOW_API_URL", raising=False)
-    monkeypatch.delenv("CIRCUITFLOW_LOCAL", raising=False)
+    monkeypatch.delenv("COGERRA_API_URL", raising=False)
+    monkeypatch.delenv("COGERRA_LOCAL", raising=False)
     assert cloud.api_base() == "https://staging.example"
-    monkeypatch.setenv("CIRCUITFLOW_LOCAL", "1")
+    monkeypatch.setenv("COGERRA_LOCAL", "1")
     assert cloud.api_base() == "http://localhost:3001"
-    monkeypatch.setenv("CIRCUITFLOW_LOCAL", "http://localhost:3017/wt")
+    monkeypatch.setenv("COGERRA_LOCAL", "http://localhost:3017/wt")
     assert cloud.api_base() == "http://localhost:3017/wt"
-    monkeypatch.setenv("CIRCUITFLOW_API_URL", "https://elsewhere.example/")
+    monkeypatch.setenv("COGERRA_API_URL", "https://elsewhere.example/")
     assert cloud.api_base() == "https://elsewhere.example"
 
 
@@ -292,7 +292,7 @@ def test_login_does_not_persist_localhost_api_url(creds_file, monkeypatch):
 
     monkeypatch.setattr(cloud, "_request", fake_request)
     monkeypatch.setattr(cloud.time, "sleep", lambda _s: None)
-    monkeypatch.setenv("CIRCUITFLOW_LOCAL", "1")
+    monkeypatch.setenv("COGERRA_LOCAL", "1")
     out = cloud.login(no_browser=True)
     assert out["api_url"] == "http://localhost:3001"  # where it signed in…
     assert cloud.load_creds()["api_url"] == cloud.DEFAULT_API_URL  # …not persisted
@@ -303,7 +303,7 @@ def test_print_token_from_file_and_env(creds_file, monkeypatch):
         cloud.print_token()
     cloud.save_creds({"token": "cft_file"})
     assert cloud.print_token() == "cft_file"
-    monkeypatch.setenv("CIRCUITFLOW_TOKEN", "cft_env")
+    monkeypatch.setenv("COGERRA_TOKEN", "cft_env")
     assert cloud.print_token() == "cft_env"
 
 
@@ -344,7 +344,7 @@ def test_provider_gcp_factory_job_commands(tmp_path, monkeypatch):
         ("gcloud", "config", "get-value", "project"): "my-proj",
     }))
     factory = tmp_path / "my_factory.py"
-    factory.write_text("from circuitflow import factory\nf = factory(project='.')\n", encoding="utf-8")
+    factory.write_text("from cogerra import factory\nf = factory(project='.')\n", encoding="utf-8")
     result = cloud.provider_deploy("factory", str(factory), "gcp", region="eu-west-2",
                                    job=True, project="p1", out=str(tmp_path / "out"), dry_run=True)
     assert result["mode"] == "job"
@@ -377,7 +377,7 @@ def test_provider_aws_missing_roles_warns_all_three(flow_file, tmp_path, monkeyp
 def test_provider_kubernetes_yaml_parses(tmp_path):
     import yaml  # noqa: PLC0415 - test-only import guard below
     factory = tmp_path / "my_factory.py"
-    factory.write_text("from circuitflow import factory\nf = factory(project='.')\n", encoding="utf-8")
+    factory.write_text("from cogerra import factory\nf = factory(project='.')\n", encoding="utf-8")
     out = tmp_path / "out"
     cloud.provider_deploy("factory", str(factory), "kubernetes", out=str(out), dry_run=True)
     docs = list(yaml.safe_load_all((out / "k8s.yaml").read_text(encoding="utf-8")))
@@ -386,7 +386,7 @@ def test_provider_kubernetes_yaml_parses(tmp_path):
 
 
 def test_require_token_message(creds_file, monkeypatch):
-    monkeypatch.delenv("CIRCUITFLOW_TOKEN", raising=False)
+    monkeypatch.delenv("COGERRA_TOKEN", raising=False)
     with pytest.raises(cloud.CliError) as excinfo:
         cloud.require_token()
-    assert "circuitflow login" in str(excinfo.value)
+    assert "cogerra login" in str(excinfo.value)

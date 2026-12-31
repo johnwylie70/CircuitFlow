@@ -6,14 +6,14 @@ import ast
 import sys
 from pathlib import Path
 
-import circuitflow
-from circuitflow import agent, flow, harness, models, proc, tool
+import cogerra
+from cogerra import agent, flow, harness, models, proc, tool
 
-SOURCE = Path(circuitflow.__file__).parent
+SOURCE = Path(cogerra.__file__).parent
 
 
 def test_the_public_names_exist():
-    assert circuitflow.__all__ == [
+    assert cogerra.__all__ == [
         "flow", "agent", "harness", "factory", "station", "manager", "stations", "merge_station_result",
         "FleetManager", "RemoteFactory",
         "retry", "RetryExhausted", "tool", "proc", "Queue", "worker",
@@ -29,8 +29,8 @@ def test_the_public_names_exist():
         "env", "schedule", "next_run", "store", "api", "memory",
         "allocation", "board", "budget", "knowledge", "models", "imgops", "database", "notify", "vision", "tovec", "pdf", "serve", "report", "stores", "plugin", "runstore", "parks", "scheduler", "telemetry", "evalkit", "jobs", "queues", "gate", "worktrees", "sandbox", "guardrails", "voice", "skills", "services", "state", "__version__",
     ]
-    for name in circuitflow.__all__:
-        assert hasattr(circuitflow, name)
+    for name in cogerra.__all__:
+        assert hasattr(cogerra, name)
 
 
 def test_flow_is_an_inert_marker():
@@ -39,7 +39,7 @@ def test_flow_is_an_inert_marker():
         return ticket
 
     assert triage({"id": 1}) == {"id": 1}
-    assert triage.__circuitflow_flow__ == {"name": "triage"}
+    assert triage.__cogerra_flow__ == {"name": "triage"}
 
 
 def test_tool_marks_the_function():
@@ -48,15 +48,15 @@ def test_tool_marks_the_function():
         return []
 
     assert search("x") == []
-    assert search.__circuitflow_tool__["name"] == "search"
+    assert search.__cogerra_tool__["name"] == "search"
 
 
 def test_core_imports_only_the_standard_library():
     # What executes at import time must be stdlib-only. Function-local
     # imports are the optional-extras pattern (e.g. psycopg inside
     # PostgresBoard.__init__, behind the `postgres` extra): importing
-    # circuitflow never reaches them, so they are not core imports.
-    allowed = set(getattr(sys, "stdlib_module_names", set())) | {"circuitflow"}
+    # cogerra never reaches them, so they are not core imports.
+    allowed = set(getattr(sys, "stdlib_module_names", set())) | {"cogerra"}
     offenders = []
 
     def visit(node):
@@ -79,19 +79,19 @@ def test_core_imports_only_the_standard_library():
     assert offenders == [], "third-party imports in the lib: %s" % offenders
 
 
-def test_importing_circuitflow_pulls_no_third_party():
+def test_importing_cogerra_pulls_no_third_party():
     # The promise in behaviour, not just AST: importing the package (and
     # its Tier-2 submodules) loads no backend. Backends arrive only when
     # their node family is used — then either the extra is installed or
-    # the call fails naming `pip install circuitflow[<extra>]`.
+    # the call fails naming `pip install cogerra[<extra>]`.
     import os
     import subprocess
 
     code = (
-        "import sys, circuitflow\n"
-        "missing = [n for n in circuitflow.__all__ if not hasattr(circuitflow, n)]\n"
+        "import sys, cogerra\n"
+        "missing = [n for n in cogerra.__all__ if not hasattr(cogerra, n)]\n"
         "assert not missing, missing\n"
-        "from circuitflow import imgops, vision, database, pdf, tovec, notify\n"
+        "from cogerra import imgops, vision, database, pdf, tovec, notify\n"
         "bad = [m for m in ('PIL', 'cv2', 'numpy', 'onnxruntime', 'sqlalchemy',"
         " 'weasyprint', 'vtracer', 'snipbg', 'rapidocr', 'pytesseract', 'rembg')"
         " if m in sys.modules]\n"
@@ -112,7 +112,7 @@ def test_version_matches_pyproject():
     from pathlib import Path as _P
 
     pyproject = tomllib.loads((_P(__file__).parent.parent / "pyproject.toml").read_text())
-    assert circuitflow.__version__ == pyproject["project"]["version"]
+    assert cogerra.__version__ == pyproject["project"]["version"]
 
 
 def test_models_exposes_the_adapters():

@@ -13,8 +13,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
-from circuitflow import database, notify, pdf, tovec, vision
-from circuitflow.models.base import CircuitFlowError
+from cogerra import database, notify, pdf, tovec, vision
+from cogerra.models.base import CogerraError
 
 
 # ── database ────────────────────────────────────────────────────────────────
@@ -31,7 +31,7 @@ def test_sqlite_query_and_execute(tmp_path):
 
 
 def test_non_sqlite_needs_dsn():
-    with pytest.raises(CircuitFlowError, match="dsn"):
+    with pytest.raises(CogerraError, match="dsn"):
         database.query("SELECT 1", engine="postgres")
 
 
@@ -67,12 +67,12 @@ def test_notify_slack_webhook(webhook):
 
 def test_notify_missing_credentials_name_the_env(monkeypatch):
     monkeypatch.delenv("SLACK_WEBHOOK_URL", raising=False)
-    with pytest.raises(CircuitFlowError, match="SLACK_WEBHOOK_URL"):
+    with pytest.raises(CogerraError, match="SLACK_WEBHOOK_URL"):
         notify.send("hi", channel="slack")
     monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
-    with pytest.raises(CircuitFlowError, match="TELEGRAM_BOT_TOKEN"):
+    with pytest.raises(CogerraError, match="TELEGRAM_BOT_TOKEN"):
         notify.send("hi", channel="telegram", chat_id="42")
-    with pytest.raises(CircuitFlowError, match="unsupported channel"):
+    with pytest.raises(CogerraError, match="unsupported channel"):
         notify.send("hi", channel="carrier-pigeon")
 
 
@@ -138,12 +138,12 @@ def test_vision_missing_backend_names_extra(monkeypatch):
     monkeypatch.setitem(sys.modules, "snipbg", None)
     monkeypatch.setitem(sys.modules, "rembg", None)
     from PIL import Image
-    with pytest.raises(CircuitFlowError, match=r"circuitflow\[vision\]"):
+    with pytest.raises(CogerraError, match=r"cogerra\[vision\]"):
         vision.remove_background(Image.new("RGB", (8, 8)))
     monkeypatch.setitem(sys.modules, "rapidocr", None)
     monkeypatch.setitem(sys.modules, "pytesseract", None)
     monkeypatch.setattr(vision, "_engine", None)
-    with pytest.raises(CircuitFlowError, match=r"circuitflow\[vision\]"):
+    with pytest.raises(CogerraError, match=r"cogerra\[vision\]"):
         vision.ocr(Image.new("RGB", (8, 8)))
 
 
@@ -152,7 +152,7 @@ def test_vision_missing_backend_names_extra(monkeypatch):
 def test_pdf_missing_backend_names_extra():
     if importlib.util.find_spec("weasyprint") is not None:
         pytest.skip("weasyprint installed; named-error path not applicable")
-    with pytest.raises(CircuitFlowError, match=r"circuitflow\[docs\]"):
+    with pytest.raises(CogerraError, match=r"cogerra\[docs\]"):
         pdf.render("<p>hi</p>")
 
 

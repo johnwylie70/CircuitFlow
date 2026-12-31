@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from circuitflow import harness
-from circuitflow.models.base import CircuitFlowError, Reply, ToolCall
+from cogerra import harness
+from cogerra.models.base import CogerraError, Reply, ToolCall
 from support import ScriptedModel
 
 
@@ -17,7 +17,7 @@ def build_module(tmp_path, model, **options):
     """A flow file's namespace, so brief/project resolve relative to it."""
     parameters = ", ".join("%s=%r" % (key, value) for key, value in options.items())
     source = (
-        "from circuitflow import harness\n\n"
+        "from cogerra import harness\n\n"
         "@harness(model=MODEL%s)\n" % ((", " + parameters) if parameters else "")
         + "def build(ticket: dict) -> dict:\n"
         + "    'Build the ticket.'\n"
@@ -43,7 +43,7 @@ def test_the_brief_file_is_the_prompt(tmp_path):
 
 def test_a_missing_brief_file_fails_and_names_the_path(tmp_path):
     model = ScriptedModel(complete())
-    with pytest.raises(CircuitFlowError, match="briefs/nope.md"):
+    with pytest.raises(CogerraError, match="briefs/nope.md"):
         build_module(tmp_path, model, brief_file="briefs/nope.md")
 
 
@@ -56,7 +56,7 @@ def test_the_docstring_can_be_the_brief(tmp_path):
 
 def test_no_brief_at_all_is_refused():
     model = ScriptedModel(complete())
-    with pytest.raises(CircuitFlowError, match="needs a brief"):
+    with pytest.raises(CogerraError, match="needs a brief"):
 
         @harness(model=model, tools=[])
         def build(ticket: dict) -> dict:
@@ -94,7 +94,7 @@ def test_the_decorator_records_what_was_granted(tmp_path):
     build = build_module(
         tmp_path, model, brief="Build.", tools=["files"], exits=["complete", "send_back"]
     )
-    recorded = build.__circuitflow_harness__
+    recorded = build.__cogerra_harness__
     assert recorded["tools"] == ["read", "write", "list", "search"]
     assert recorded["exits"] == ["complete", "send_back"]
     assert recorded["project"] == str(tmp_path)

@@ -1,6 +1,6 @@
 # Portable models
 
-A fine-tuned model in CircuitFlow is a **portable artifact, not a hosted
+A fine-tuned model in Cogerra is a **portable artifact, not a hosted
 endpoint**. Training produces one bundle; `deploy` fans it out to wherever the
 model needs to run — a server rack, a laptop, a container, a small box, or a
 browser tab.
@@ -40,7 +40,7 @@ server. SSH/cloud deployment is not automated yet — package and copy/upload.
 | `ollama` | Ollama | local dev, a team box | imports GGUF; native API already supported |
 | `llamacpp` | `llama.cpp` server | any CPU server, container, small on-device box | single binary; OpenAI-compatible; quantised q4–q8 |
 | `wasm` | llama.cpp compiled to WASM (`wllama`), WebGPU where available | browser, offline, embedded demos | reuses Circuitry's existing WASM runtime; static assets, no server |
-| `in-process` | `llama-cpp-python` / transformers embedded | a CircuitFlow app with nothing else deployed | no network hop, no service to run |
+| `in-process` | `llama-cpp-python` / transformers embedded | a Cogerra app with nothing else deployed | no network hop, no service to run |
 
 Choose the package target at packaging time, not training time — the same
 artifact feeds all of them:
@@ -89,7 +89,7 @@ models/support-triage/
   below the gate, bump to q5/q8 or keep it server-side; the metadata says which
   one you're looking at.
 
-The loader exposes the same chat/complete surface CircuitFlow's model layer
+The loader exposes the same chat/complete surface Cogerra's model layer
 expects, so a flow running in Pyodide/WASM Python can call a portable model
 like any other provider.
 
@@ -128,7 +128,7 @@ instead of failing in the field.
 ## Why this is a differentiator
 
 Most fine-tuning stacks stop at a checkpoint on a hosted endpoint. A tuned
-CircuitFlow model is a folder you can copy: weights, tokenizer, manifest,
+Cogerra model is a folder you can copy: weights, tokenizer, manifest,
 scorecard. It runs wherever the work is — including devices with no server and
 networks with no internet — and the eval gate that proved it is attached to
 it.

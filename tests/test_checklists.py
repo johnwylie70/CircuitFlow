@@ -1,4 +1,4 @@
-from circuitflow.checklists import (
+from cogerra.checklists import (
     FACTORY_CHECKLISTS, checklist_result, render_checklist,
     resolve_checklist, suggest_checklists,
 )

@@ -1,6 +1,6 @@
 # API Reference
 
-Complete reference for CircuitFlow's public Python API, generated from the
+Complete reference for Cogerra's public Python API, generated from the
 package source and docstrings by `scripts/build_api_reference.py`.
 Start with the task-oriented guides for explanations and runnable examples;
 use these pages for exact names, signatures, parameters, return annotations
@@ -17,107 +17,107 @@ The reference is split by area:
 
 ## Top-level package
 
-`import circuitflow` / `from circuitflow import ...` exposes the primary
+`import cogerra` / `from cogerra import ...` exposes the primary
 decorators and runtime objects below. Each links to its defining module and
 full signature in the detail pages.
 
 | Name | Kind | Module |
 |---|---|---|
-| `flow` | function | [circuitflow.flow](api-core.md#circuitflowflow) |
-| `agent` | function | [circuitflow.agent](api-core.md#circuitflowagent) |
-| `harness` | function | [circuitflow.harness.api](api-core.md#circuitflowharnessapi) |
-| `factory` | function | [circuitflow.factory](api-core.md#circuitflowfactory) |
-| `station` | function | [circuitflow.stations](api-core.md#circuitflowstations) |
-| `manager` | function | [circuitflow.factory](api-core.md#circuitflowfactory) |
-| `stations` | StationsProxy | [circuitflow.factory](api-core.md#circuitflowfactory) |
-| `merge_station_result` | function | [circuitflow.factory](api-core.md#circuitflowfactory) |
-| `FleetManager` | class | [circuitflow.fleet_server](api-runtime.md#circuitflowfleet_server) |
-| `RemoteFactory` | class | [circuitflow.fleet](api-runtime.md#circuitflowfleet) |
-| `retry` | function | [circuitflow.flow](api-core.md#circuitflowflow) |
-| `RetryExhausted` | class | [circuitflow.flow](api-core.md#circuitflowflow) |
-| `tool` | function | [circuitflow.tools](api-core.md#circuitflowtools) |
-| `proc` | function | [circuitflow.procs](api-core.md#circuitflowprocs) |
-| `Queue` | class | [circuitflow.queues](api-runtime.md#circuitflowqueues) |
-| `worker` | function | [circuitflow.queues](api-runtime.md#circuitflowqueues) |
-| `Worktree` | class | [circuitflow.worktrees](api-runtime.md#circuitflowworktrees) |
-| `Budget` | class | [circuitflow.budget](api-runtime.md#circuitflowbudget) |
-| `BudgetExceeded` | class | [circuitflow.budget](api-runtime.md#circuitflowbudget) |
-| `Gate` | class | [circuitflow.gate](api-runtime.md#circuitflowgate) |
-| `feature_groups` | function | [circuitflow.allocation](api-runtime.md#circuitflowallocation) |
-| `allocation_plan` | function | [circuitflow.allocation](api-runtime.md#circuitflowallocation) |
-| `validate_plan` | function | [circuitflow.allocation](api-runtime.md#circuitflowallocation) |
-| `create_ticket` | function | [circuitflow.board](api-runtime.md#circuitflowboard) |
-| `get_ticket` | function | [circuitflow.board](api-runtime.md#circuitflowboard) |
-| `list_tickets` | function | [circuitflow.board](api-runtime.md#circuitflowboard) |
-| `update_ticket` | function | [circuitflow.board](api-runtime.md#circuitflowboard) |
-| `delete_ticket` | function | [circuitflow.board](api-runtime.md#circuitflowboard) |
-| `move_ticket` | function | [circuitflow.board](api-runtime.md#circuitflowboard) |
-| `configure_logging` | function | [circuitflow.debuglog](api-runtime.md#circuitflowdebuglog) |
-| `LaneState` | class | [circuitflow.langgraph](api-core.md#circuitflowlanggraph) |
-| `build_lane_graph` | function | [circuitflow.langgraph](api-core.md#circuitflowlanggraph) |
-| `route_loopback` | function | [circuitflow.langgraph](api-core.md#circuitflowlanggraph) |
-| `run_lane_graph` | function | [circuitflow.langgraph](api-core.md#circuitflowlanggraph) |
-| `station_node` | function | [circuitflow.langgraph](api-core.md#circuitflowlanggraph) |
-| `stop_or_next` | function | [circuitflow.langgraph](api-core.md#circuitflowlanggraph) |
-| `GraphRunner` | class | [circuitflow.graphrunner](api-core.md#circuitflowgraphrunner) |
-| `run_graph` | function | [circuitflow.graphrunner](api-core.md#circuitflowgraphrunner) |
-| `arun_graph` | function | [circuitflow.graphrunner](api-core.md#circuitflowgraphrunner) |
-| `async_station_node` | function | [circuitflow.graphrunner](api-core.md#circuitflowgraphrunner) |
-| `build_lane_workflow` | function | [circuitflow.adk](api-core.md#circuitflowadk) |
-| `run_lane_workflow` | function | [circuitflow.adk](api-core.md#circuitflowadk) |
-| `station_event` | function | [circuitflow.adk](api-core.md#circuitflowadk) |
-| `build_lane_agents` | function | [circuitflow.openai_agents](api-core.md#circuitflowopenai_agents) |
-| `run_lane_agents` | function | [circuitflow.openai_agents](api-core.md#circuitflowopenai_agents) |
-| `set_default_model` | function | [circuitflow.openai_agents](api-core.md#circuitflowopenai_agents) |
-| `stash_result` | function | [circuitflow.openai_agents](api-core.md#circuitflowopenai_agents) |
-| `station_agent` | function | [circuitflow.openai_agents](api-core.md#circuitflowopenai_agents) |
-| `station_tool` | function | [circuitflow.openai_agents](api-core.md#circuitflowopenai_agents) |
-| `http` | _Http | [circuitflow.nodefns](api-core.md#circuitflownodefns) |
-| `gather` | function | [circuitflow.nodefns](api-core.md#circuitflownodefns) |
-| `wait` | _Wait | [circuitflow.nodefns](api-core.md#circuitflownodefns) |
-| `file` | _File | [circuitflow.nodefns](api-core.md#circuitflownodefns) |
-| `files` | _Files | [circuitflow.nodefns](api-core.md#circuitflownodefns) |
-| `save` | _Save | [circuitflow.nodefns](api-core.md#circuitflownodefns) |
-| `ui` | _Ui | [circuitflow.nodefns](api-core.md#circuitflownodefns) |
-| `vectorstore` | _Vectorstore | [circuitflow.nodefns](api-core.md#circuitflownodefns) |
-| `mcp` | _Mcp | [circuitflow.nodefns](api-core.md#circuitflownodefns) |
-| `env` | function | [circuitflow.nodefns](api-core.md#circuitflownodefns) |
-| `schedule` | function | [circuitflow.nodefns](api-core.md#circuitflownodefns) |
-| `next_run` | function | [circuitflow.nodefns](api-core.md#circuitflownodefns) |
-| `store` | function | [circuitflow.nodefns](api-core.md#circuitflownodefns) |
-| `api` | function | [circuitflow.services](api-runtime.md#circuitflowservices) |
-| `memory` | function | [circuitflow.memory](api-runtime.md#circuitflowmemory) |
-| `allocation` | module | [circuitflow.allocation](api-runtime.md#circuitflowallocation) |
-| `board` | module | [circuitflow.board](api-runtime.md#circuitflowboard) |
-| `budget` | module | [circuitflow.budget](api-runtime.md#circuitflowbudget) |
-| `knowledge` | module | [circuitflow.knowledge](api-models.md#circuitflowknowledge) |
-| `models` | module | [circuitflow.models](api-models.md#circuitflowmodels) |
-| `imgops` | module | [circuitflow.imgops](api-models.md#circuitflowimgops) |
-| `database` | module | [circuitflow.database](api-models.md#circuitflowdatabase) |
-| `notify` | module | [circuitflow.notify](api-models.md#circuitflownotify) |
-| `vision` | module | [circuitflow.vision](api-models.md#circuitflowvision) |
-| `tovec` | module | [circuitflow.tovec](api-models.md#circuitflowtovec) |
-| `pdf` | module | [circuitflow.pdf](api-models.md#circuitflowpdf) |
-| `serve` | module | [circuitflow.serve](api-runtime.md#circuitflowserve) |
-| `report` | module | [circuitflow.report](api-models.md#circuitflowreport) |
-| `stores` | module | [circuitflow.stores](api-models.md#circuitflowstores) |
-| `plugin` | module | [circuitflow.plugin](api-models.md#circuitflowplugin) |
-| `runstore` | module | [circuitflow.runstore](api-runtime.md#circuitflowrunstore) |
-| `parks` | module | [circuitflow.parks](api-runtime.md#circuitflowparks) |
-| `scheduler` | module | [circuitflow.scheduler](api-runtime.md#circuitflowscheduler) |
-| `telemetry` | module | [circuitflow.telemetry](api-runtime.md#circuitflowtelemetry) |
-| `evalkit` | module | [circuitflow.evalkit](api-evals.md#circuitflowevalkit) |
-| `jobs` | module | [circuitflow.jobs](api-runtime.md#circuitflowjobs) |
-| `queues` | module | [circuitflow.queues](api-runtime.md#circuitflowqueues) |
-| `gate` | module | [circuitflow.gate](api-runtime.md#circuitflowgate) |
-| `worktrees` | module | [circuitflow.worktrees](api-runtime.md#circuitflowworktrees) |
-| `sandbox` | module | [circuitflow.sandbox](api-runtime.md#circuitflowsandbox) |
-| `guardrails` | module | [circuitflow.guardrails](api-evals.md#circuitflowguardrails) |
-| `voice` | module | [circuitflow.voice](api-models.md#circuitflowvoice) |
-| `skills` | module | [circuitflow.skills](api-core.md#circuitflowskills) |
-| `services` | module | [circuitflow.services](api-runtime.md#circuitflowservices) |
-| `state` | module | [circuitflow.state](api-models.md#circuitflowstate) |
-| `__version__` | str | [circuitflow](#top-level-package) |
+| `flow` | function | [cogerra.flow](api-core.md#cogerraflow) |
+| `agent` | function | [cogerra.agent](api-core.md#cogerraagent) |
+| `harness` | function | [cogerra.harness.api](api-core.md#cogerraharnessapi) |
+| `factory` | function | [cogerra.factory](api-core.md#cogerrafactory) |
+| `station` | function | [cogerra.stations](api-core.md#cogerrastations) |
+| `manager` | function | [cogerra.factory](api-core.md#cogerrafactory) |
+| `stations` | StationsProxy | [cogerra.factory](api-core.md#cogerrafactory) |
+| `merge_station_result` | function | [cogerra.factory](api-core.md#cogerrafactory) |
+| `FleetManager` | class | [cogerra.fleet_server](api-runtime.md#cogerrafleet_server) |
+| `RemoteFactory` | class | [cogerra.fleet](api-runtime.md#cogerrafleet) |
+| `retry` | function | [cogerra.flow](api-core.md#cogerraflow) |
+| `RetryExhausted` | class | [cogerra.flow](api-core.md#cogerraflow) |
+| `tool` | function | [cogerra.tools](api-core.md#cogerratools) |
+| `proc` | function | [cogerra.procs](api-core.md#cogerraprocs) |
+| `Queue` | class | [cogerra.queues](api-runtime.md#cogerraqueues) |
+| `worker` | function | [cogerra.queues](api-runtime.md#cogerraqueues) |
+| `Worktree` | class | [cogerra.worktrees](api-runtime.md#cogerraworktrees) |
+| `Budget` | class | [cogerra.budget](api-runtime.md#cogerrabudget) |
+| `BudgetExceeded` | class | [cogerra.budget](api-runtime.md#cogerrabudget) |
+| `Gate` | class | [cogerra.gate](api-runtime.md#cogerragate) |
+| `feature_groups` | function | [cogerra.allocation](api-runtime.md#cogerraallocation) |
+| `allocation_plan` | function | [cogerra.allocation](api-runtime.md#cogerraallocation) |
+| `validate_plan` | function | [cogerra.allocation](api-runtime.md#cogerraallocation) |
+| `create_ticket` | function | [cogerra.board](api-runtime.md#cogerraboard) |
+| `get_ticket` | function | [cogerra.board](api-runtime.md#cogerraboard) |
+| `list_tickets` | function | [cogerra.board](api-runtime.md#cogerraboard) |
+| `update_ticket` | function | [cogerra.board](api-runtime.md#cogerraboard) |
+| `delete_ticket` | function | [cogerra.board](api-runtime.md#cogerraboard) |
+| `move_ticket` | function | [cogerra.board](api-runtime.md#cogerraboard) |
+| `configure_logging` | function | [cogerra.debuglog](api-runtime.md#cogerradebuglog) |
+| `LaneState` | class | [cogerra.langgraph](api-core.md#cogerralanggraph) |
+| `build_lane_graph` | function | [cogerra.langgraph](api-core.md#cogerralanggraph) |
+| `route_loopback` | function | [cogerra.langgraph](api-core.md#cogerralanggraph) |
+| `run_lane_graph` | function | [cogerra.langgraph](api-core.md#cogerralanggraph) |
+| `station_node` | function | [cogerra.langgraph](api-core.md#cogerralanggraph) |
+| `stop_or_next` | function | [cogerra.langgraph](api-core.md#cogerralanggraph) |
+| `GraphRunner` | class | [cogerra.graphrunner](api-core.md#cogerragraphrunner) |
+| `run_graph` | function | [cogerra.graphrunner](api-core.md#cogerragraphrunner) |
+| `arun_graph` | function | [cogerra.graphrunner](api-core.md#cogerragraphrunner) |
+| `async_station_node` | function | [cogerra.graphrunner](api-core.md#cogerragraphrunner) |
+| `build_lane_workflow` | function | [cogerra.adk](api-core.md#cogerraadk) |
+| `run_lane_workflow` | function | [cogerra.adk](api-core.md#cogerraadk) |
+| `station_event` | function | [cogerra.adk](api-core.md#cogerraadk) |
+| `build_lane_agents` | function | [cogerra.openai_agents](api-core.md#cogerraopenai_agents) |
+| `run_lane_agents` | function | [cogerra.openai_agents](api-core.md#cogerraopenai_agents) |
+| `set_default_model` | function | [cogerra.openai_agents](api-core.md#cogerraopenai_agents) |
+| `stash_result` | function | [cogerra.openai_agents](api-core.md#cogerraopenai_agents) |
+| `station_agent` | function | [cogerra.openai_agents](api-core.md#cogerraopenai_agents) |
+| `station_tool` | function | [cogerra.openai_agents](api-core.md#cogerraopenai_agents) |
+| `http` | _Http | [cogerra.nodefns](api-core.md#cogerranodefns) |
+| `gather` | function | [cogerra.nodefns](api-core.md#cogerranodefns) |
+| `wait` | _Wait | [cogerra.nodefns](api-core.md#cogerranodefns) |
+| `file` | _File | [cogerra.nodefns](api-core.md#cogerranodefns) |
+| `files` | _Files | [cogerra.nodefns](api-core.md#cogerranodefns) |
+| `save` | _Save | [cogerra.nodefns](api-core.md#cogerranodefns) |
+| `ui` | _Ui | [cogerra.nodefns](api-core.md#cogerranodefns) |
+| `vectorstore` | _Vectorstore | [cogerra.nodefns](api-core.md#cogerranodefns) |
+| `mcp` | _Mcp | [cogerra.nodefns](api-core.md#cogerranodefns) |
+| `env` | function | [cogerra.nodefns](api-core.md#cogerranodefns) |
+| `schedule` | function | [cogerra.nodefns](api-core.md#cogerranodefns) |
+| `next_run` | function | [cogerra.nodefns](api-core.md#cogerranodefns) |
+| `store` | function | [cogerra.nodefns](api-core.md#cogerranodefns) |
+| `api` | function | [cogerra.services](api-runtime.md#cogerraservices) |
+| `memory` | function | [cogerra.memory](api-runtime.md#cogerramemory) |
+| `allocation` | module | [cogerra.allocation](api-runtime.md#cogerraallocation) |
+| `board` | module | [cogerra.board](api-runtime.md#cogerraboard) |
+| `budget` | module | [cogerra.budget](api-runtime.md#cogerrabudget) |
+| `knowledge` | module | [cogerra.knowledge](api-models.md#cogerraknowledge) |
+| `models` | module | [cogerra.models](api-models.md#cogerramodels) |
+| `imgops` | module | [cogerra.imgops](api-models.md#cogerraimgops) |
+| `database` | module | [cogerra.database](api-models.md#cogerradatabase) |
+| `notify` | module | [cogerra.notify](api-models.md#cogerranotify) |
+| `vision` | module | [cogerra.vision](api-models.md#cogerravision) |
+| `tovec` | module | [cogerra.tovec](api-models.md#cogerratovec) |
+| `pdf` | module | [cogerra.pdf](api-models.md#cogerrapdf) |
+| `serve` | module | [cogerra.serve](api-runtime.md#cogerraserve) |
+| `report` | module | [cogerra.report](api-models.md#cogerrareport) |
+| `stores` | module | [cogerra.stores](api-models.md#cogerrastores) |
+| `plugin` | module | [cogerra.plugin](api-models.md#cogerraplugin) |
+| `runstore` | module | [cogerra.runstore](api-runtime.md#cogerrarunstore) |
+| `parks` | module | [cogerra.parks](api-runtime.md#cogerraparks) |
+| `scheduler` | module | [cogerra.scheduler](api-runtime.md#cogerrascheduler) |
+| `telemetry` | module | [cogerra.telemetry](api-runtime.md#cogerratelemetry) |
+| `evalkit` | module | [cogerra.evalkit](api-evals.md#cogerraevalkit) |
+| `jobs` | module | [cogerra.jobs](api-runtime.md#cogerrajobs) |
+| `queues` | module | [cogerra.queues](api-runtime.md#cogerraqueues) |
+| `gate` | module | [cogerra.gate](api-runtime.md#cogerragate) |
+| `worktrees` | module | [cogerra.worktrees](api-runtime.md#cogerraworktrees) |
+| `sandbox` | module | [cogerra.sandbox](api-runtime.md#cogerrasandbox) |
+| `guardrails` | module | [cogerra.guardrails](api-evals.md#cogerraguardrails) |
+| `voice` | module | [cogerra.voice](api-models.md#cogerravoice) |
+| `skills` | module | [cogerra.skills](api-core.md#cogerraskills) |
+| `services` | module | [cogerra.services](api-runtime.md#cogerraservices) |
+| `state` | module | [cogerra.state](api-models.md#cogerrastate) |
+| `__version__` | str | [cogerra](#top-level-package) |
 
 ## Configuration and environment
 
@@ -129,14 +129,14 @@ environment variables (credentials are never stored in code). Key references:
   conventional environment variable names.
 - **Knowledge stores:** [Knowledge](knowledge.md) — `CONFIG["stores"]` engines.
 - **Web search:** [Models](models.md#web-search) — `CONFIG["search"]` and
-  `CIRCUITFLOW_SEARCH_*` variables.
+  `COGERRA_SEARCH_*` variables.
 - **HTTP/retries:** [In production](enterprise.md#reliability-kwargs) — call-site
   `retries`/`timeout`/`idempotency_key` and `CONFIG["http"]`.
 - **Runtime environment:** [In production](enterprise.md) and the per-page
-  references (`CIRCUITFLOW_RUN_DB`, `CIRCUITFLOW_LOG`, `CIRCUITFLOW_OTEL`,
-  `CIRCUITFLOW_BOARD_*`, `JIRA_*`, `GH_TOKEN`, ...).
+  references (`COGERRA_RUN_DB`, `COGERRA_LOG`, `COGERRA_OTEL`,
+  `COGERRA_BOARD_*`, `JIRA_*`, `GH_TOKEN`, ...).
 - **Telemetry:** [Observability](observability.md) — `configure_telemetry` options
-  and `CIRCUITFLOW_OTEL` / `OTEL_*` environment variables.
+  and `COGERRA_OTEL` / `OTEL_*` environment variables.
 
 ## Stability
 

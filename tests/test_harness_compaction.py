@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from circuitflow.harness import (
+from cogerra.harness import (
     COMPACT_AT,
     MAX_FAILURES,
     apply_compaction,

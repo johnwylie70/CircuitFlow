@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import pytest
 
-from circuitflow import harness
-from circuitflow.harness import Session
-from circuitflow.harness.exit import resolve_definitions
-from circuitflow.knowledge import Chunk
-from circuitflow.models.base import Reply, ToolCall
-from circuitflow.tools import Tool
+from cogerra import harness
+from cogerra.harness import Session
+from cogerra.harness.exit import resolve_definitions
+from cogerra.knowledge import Chunk
+from cogerra.models.base import Reply, ToolCall
+from cogerra.tools import Tool
 from support import ScriptedModel
 
 
@@ -40,7 +40,7 @@ def test_a_harness_is_told_about_its_store_and_gets_the_tool(tmp_path):
     model = ScriptedModel(call("search_faq", {"query": "returns"}), call("complete", {"summary": "30 days"}))
     namespace = module(
         tmp_path,
-        "from circuitflow import harness\n"
+        "from cogerra import harness\n"
         "@harness(model=MODEL, brief='Answer from the shop knowledge.', knowledge=['FAQ'], "
         "tools=[], exits=['complete'])\n"
         "def build(ticket: dict) -> dict:\n"
@@ -75,7 +75,7 @@ def test_a_delegated_harness_gets_passages_instead_of_tools(tmp_path):
     model = CliLike()
     namespace = module(
         tmp_path,
-        "from circuitflow import harness\n"
+        "from cogerra import harness\n"
         "@harness(model=MODEL, brief='Answer from knowledge.', knowledge=['FAQ'], tools=[])\n"
         "def build(ticket: dict) -> dict:\n"
         "    pass\n",
@@ -98,7 +98,7 @@ def test_a_harness_exposes_the_procs_in_its_module(tmp_path):
     namespace = module(
         tmp_path,
         "SEEN = []\n"
-        "from circuitflow import harness, proc\n"
+        "from cogerra import harness, proc\n"
         "@proc(description='Look up an order.')\n"
         "def lookup_order(orderId: str) -> dict:\n"
         "    SEEN.append(orderId)\n"
@@ -133,7 +133,7 @@ def test_a_harness_takes_an_explicit_tool_schema(tmp_path):
         "TOOL": tool,
     }
     exec(
-        "from circuitflow import harness\n"
+        "from cogerra import harness\n"
         "@harness(model=MODEL, brief='Use the tool.', tools=[TOOL], exits=['complete'])\n"
         "def build(ticket: dict) -> dict:\n"
         "    pass\n",

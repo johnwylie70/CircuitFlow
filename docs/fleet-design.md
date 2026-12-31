@@ -2,7 +2,7 @@
 
 *An architecture and workflow guide for engineering teams adopting software factories.*
 
-**CircuitFlow** helps organizations turn specs and tickets into reviewed, shipped software across multiple teams and repositories. Each team runs its own **factory**; the **Fleet Manager** coordinates work, handoffs, and releases across all of them.
+**Cogerra** helps organizations turn specs and tickets into reviewed, shipped software across multiple teams and repositories. Each team runs its own **factory**; the **Fleet Manager** coordinates work, handoffs, and releases across all of them.
 
 Teams adopt it for control over three things:
 
@@ -10,7 +10,7 @@ Teams adopt it for control over three things:
 - **Product** — how specs, epics, and per-platform slices are organized and tracked.
 - **Release** — how changes from separate teams are gated, verified, and shipped together on a release train.
 
-Everything is **plain, customizable Python** (`pip install circuitflow`) that your team owns and extends. If you prefer visual design, **Circuitry Studio** generates the exact same Python files from a canvas—and parses your edits back two-way.
+Everything is **plain, customizable Python** (`pip install cogerra`) that your team owns and extends. If you prefer visual design, **Circuitry Studio** generates the exact same Python files from a canvas—and parses your edits back two-way.
 
 > **Reading order:** Start here for the concepts, team topologies, and scenarios. Then read the [Fleet Manager guide](fleet.md) to configure keys, permissions, and infrastructure.
 
@@ -70,8 +70,8 @@ You define a factory in Python with `factory(...)`—or draw the nodes in Circui
 ```python
 import os
 import uuid
-from circuitflow import factory
-from circuitflow.fleet import RemoteFactory
+from cogerra import factory
+from cogerra.fleet import RemoteFactory
 
 CONFIG = {
     "models": {
@@ -87,11 +87,11 @@ CONFIG = {
 
 def notify_fleet(work: dict) -> dict:
     """Post-gate step: report a release PR to the Fleet Manager."""
-    url = os.environ.get("CIRCUITFLOW_FLEET_URL", "")
+    url = os.environ.get("COGERRA_FLEET_URL", "")
     if not url:
-        return {"exit": "complete", "summary": "fleet notify skipped (CIRCUITFLOW_FLEET_URL unset)"}
+        return {"exit": "complete", "summary": "fleet notify skipped (COGERRA_FLEET_URL unset)"}
     try:
-        client = RemoteFactory(url, os.environ.get("CIRCUITFLOW_FLEET_TOKEN") or None)
+        client = RemoteFactory(url, os.environ.get("COGERRA_FLEET_TOKEN") or None)
         client.report_events([{
             "event_id": str(uuid.uuid4()),
             "kind": "release.pr_opened",
@@ -141,7 +141,7 @@ The Fleet Manager declares the factories in your estate and the typed edges conn
 
 ```python
 import os
-from circuitflow import FleetManager
+from cogerra import FleetManager
 
 fleet = FleetManager(
     name="Platform Engineering",
@@ -208,8 +208,8 @@ You can attach trigger and deploy metadata to fleet edges, and use `send_for_rev
 
 ```python
 import os
-from circuitflow import FleetManager
-from circuitflow.fleet import send_for_review_station
+from cogerra import FleetManager
+from cogerra.fleet import send_for_review_station
 
 fleet = FleetManager(
     name="Platform Engineering",
@@ -232,7 +232,7 @@ fleet = FleetManager(
 
 
 def send_for_review(work: dict) -> dict:
-    return send_for_review_station("circuitflow:web", lane="API review")(work)
+    return send_for_review_station("cogerra:web", lane="API review")(work)
 ```
 
 Whether you edit this Python by hand or draw it in Circuitry Studio, the file is the single source of truth—peers, relationships, and deploy targets round-trip cleanly between code and canvas.

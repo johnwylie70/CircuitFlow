@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>API Reference — CircuitFlow docs</title>
+<title>API Reference — Cogerra docs</title>
 <link rel="icon" href="assets/logo-white.png">
 <style>
 *{box-sizing:border-box} html,body{height:100%}
@@ -48,7 +48,7 @@ aside.open ~ #tooclose{display:block}
 </head>
 <body>
 <aside>
-<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="Cogerra logo"><span class="wordmark">Cogerra</span></a>
 <nav>
 <a href="index.html">Docs home</a>
 <h3>Getting started</h3>
@@ -125,7 +125,7 @@ aside.open ~ #tooclose{display:block}
 <div id="tocbar"><button id="tocbtn" aria-label="Table of contents" onclick="document.querySelector('aside').classList.toggle('open')">&#9776;</button></div>
 <main>
 <h1 id="api-reference">API Reference</h1>
-<p>Complete reference for CircuitFlow’s public Python API, generated
+<p>Complete reference for Cogerra’s public Python API, generated
 from the package source and docstrings by
 <code>scripts/build_api_reference.py</code>. Start with the
 task-oriented guides for explanations and runnable examples; use these
@@ -166,8 +166,8 @@ sandboxing, cloud/fleet and utilities</td>
 </tbody>
 </table>
 <h2 id="top-level-package">Top-level package</h2>
-<p><code>import circuitflow</code> /
-<code>from circuitflow import ...</code> exposes the primary decorators
+<p><code>import cogerra</code> /
+<code>from cogerra import ...</code> exposes the primary decorators
 and runtime objects below. Each links to its defining module and full
 signature in the detail pages.</p>
 <table>
@@ -187,544 +187,544 @@ signature in the detail pages.</p>
 <tr>
 <td><code>flow</code></td>
 <td>function</td>
-<td><a href="api-core.html#circuitflowflow">circuitflow.flow</a></td>
+<td><a href="api-core.html#cogerraflow">cogerra.flow</a></td>
 </tr>
 <tr>
 <td><code>agent</code></td>
 <td>function</td>
-<td><a href="api-core.html#circuitflowagent">circuitflow.agent</a></td>
+<td><a href="api-core.html#cogerraagent">cogerra.agent</a></td>
 </tr>
 <tr>
 <td><code>harness</code></td>
 <td>function</td>
 <td><a
-href="api-core.html#circuitflowharnessapi">circuitflow.harness.api</a></td>
+href="api-core.html#cogerraharnessapi">cogerra.harness.api</a></td>
 </tr>
 <tr>
 <td><code>factory</code></td>
 <td>function</td>
 <td><a
-href="api-core.html#circuitflowfactory">circuitflow.factory</a></td>
+href="api-core.html#cogerrafactory">cogerra.factory</a></td>
 </tr>
 <tr>
 <td><code>station</code></td>
 <td>function</td>
 <td><a
-href="api-core.html#circuitflowstations">circuitflow.stations</a></td>
+href="api-core.html#cogerrastations">cogerra.stations</a></td>
 </tr>
 <tr>
 <td><code>manager</code></td>
 <td>function</td>
 <td><a
-href="api-core.html#circuitflowfactory">circuitflow.factory</a></td>
+href="api-core.html#cogerrafactory">cogerra.factory</a></td>
 </tr>
 <tr>
 <td><code>stations</code></td>
 <td>StationsProxy</td>
 <td><a
-href="api-core.html#circuitflowfactory">circuitflow.factory</a></td>
+href="api-core.html#cogerrafactory">cogerra.factory</a></td>
 </tr>
 <tr>
 <td><code>merge_station_result</code></td>
 <td>function</td>
 <td><a
-href="api-core.html#circuitflowfactory">circuitflow.factory</a></td>
+href="api-core.html#cogerrafactory">cogerra.factory</a></td>
 </tr>
 <tr>
 <td><code>FleetManager</code></td>
 <td>class</td>
 <td><a
-href="api-runtime.html#circuitflowfleet_server">circuitflow.fleet_server</a></td>
+href="api-runtime.html#cogerrafleet_server">cogerra.fleet_server</a></td>
 </tr>
 <tr>
 <td><code>RemoteFactory</code></td>
 <td>class</td>
-<td><a href="api-runtime.html#circuitflowfleet">circuitflow.fleet</a></td>
+<td><a href="api-runtime.html#cogerrafleet">cogerra.fleet</a></td>
 </tr>
 <tr>
 <td><code>retry</code></td>
 <td>function</td>
-<td><a href="api-core.html#circuitflowflow">circuitflow.flow</a></td>
+<td><a href="api-core.html#cogerraflow">cogerra.flow</a></td>
 </tr>
 <tr>
 <td><code>RetryExhausted</code></td>
 <td>class</td>
-<td><a href="api-core.html#circuitflowflow">circuitflow.flow</a></td>
+<td><a href="api-core.html#cogerraflow">cogerra.flow</a></td>
 </tr>
 <tr>
 <td><code>tool</code></td>
 <td>function</td>
-<td><a href="api-core.html#circuitflowtools">circuitflow.tools</a></td>
+<td><a href="api-core.html#cogerratools">cogerra.tools</a></td>
 </tr>
 <tr>
 <td><code>proc</code></td>
 <td>function</td>
-<td><a href="api-core.html#circuitflowprocs">circuitflow.procs</a></td>
+<td><a href="api-core.html#cogerraprocs">cogerra.procs</a></td>
 </tr>
 <tr>
 <td><code>Queue</code></td>
 <td>class</td>
 <td><a
-href="api-runtime.html#circuitflowqueues">circuitflow.queues</a></td>
+href="api-runtime.html#cogerraqueues">cogerra.queues</a></td>
 </tr>
 <tr>
 <td><code>worker</code></td>
 <td>function</td>
 <td><a
-href="api-runtime.html#circuitflowqueues">circuitflow.queues</a></td>
+href="api-runtime.html#cogerraqueues">cogerra.queues</a></td>
 </tr>
 <tr>
 <td><code>Worktree</code></td>
 <td>class</td>
 <td><a
-href="api-runtime.html#circuitflowworktrees">circuitflow.worktrees</a></td>
+href="api-runtime.html#cogerraworktrees">cogerra.worktrees</a></td>
 </tr>
 <tr>
 <td><code>Budget</code></td>
 <td>class</td>
 <td><a
-href="api-runtime.html#circuitflowbudget">circuitflow.budget</a></td>
+href="api-runtime.html#cogerrabudget">cogerra.budget</a></td>
 </tr>
 <tr>
 <td><code>BudgetExceeded</code></td>
 <td>class</td>
 <td><a
-href="api-runtime.html#circuitflowbudget">circuitflow.budget</a></td>
+href="api-runtime.html#cogerrabudget">cogerra.budget</a></td>
 </tr>
 <tr>
 <td><code>Gate</code></td>
 <td>class</td>
-<td><a href="api-runtime.html#circuitflowgate">circuitflow.gate</a></td>
+<td><a href="api-runtime.html#cogerragate">cogerra.gate</a></td>
 </tr>
 <tr>
 <td><code>feature_groups</code></td>
 <td>function</td>
 <td><a
-href="api-runtime.html#circuitflowallocation">circuitflow.allocation</a></td>
+href="api-runtime.html#cogerraallocation">cogerra.allocation</a></td>
 </tr>
 <tr>
 <td><code>allocation_plan</code></td>
 <td>function</td>
 <td><a
-href="api-runtime.html#circuitflowallocation">circuitflow.allocation</a></td>
+href="api-runtime.html#cogerraallocation">cogerra.allocation</a></td>
 </tr>
 <tr>
 <td><code>validate_plan</code></td>
 <td>function</td>
 <td><a
-href="api-runtime.html#circuitflowallocation">circuitflow.allocation</a></td>
+href="api-runtime.html#cogerraallocation">cogerra.allocation</a></td>
 </tr>
 <tr>
 <td><code>create_ticket</code></td>
 <td>function</td>
-<td><a href="api-runtime.html#circuitflowboard">circuitflow.board</a></td>
+<td><a href="api-runtime.html#cogerraboard">cogerra.board</a></td>
 </tr>
 <tr>
 <td><code>get_ticket</code></td>
 <td>function</td>
-<td><a href="api-runtime.html#circuitflowboard">circuitflow.board</a></td>
+<td><a href="api-runtime.html#cogerraboard">cogerra.board</a></td>
 </tr>
 <tr>
 <td><code>list_tickets</code></td>
 <td>function</td>
-<td><a href="api-runtime.html#circuitflowboard">circuitflow.board</a></td>
+<td><a href="api-runtime.html#cogerraboard">cogerra.board</a></td>
 </tr>
 <tr>
 <td><code>update_ticket</code></td>
 <td>function</td>
-<td><a href="api-runtime.html#circuitflowboard">circuitflow.board</a></td>
+<td><a href="api-runtime.html#cogerraboard">cogerra.board</a></td>
 </tr>
 <tr>
 <td><code>delete_ticket</code></td>
 <td>function</td>
-<td><a href="api-runtime.html#circuitflowboard">circuitflow.board</a></td>
+<td><a href="api-runtime.html#cogerraboard">cogerra.board</a></td>
 </tr>
 <tr>
 <td><code>move_ticket</code></td>
 <td>function</td>
-<td><a href="api-runtime.html#circuitflowboard">circuitflow.board</a></td>
+<td><a href="api-runtime.html#cogerraboard">cogerra.board</a></td>
 </tr>
 <tr>
 <td><code>configure_logging</code></td>
 <td>function</td>
 <td><a
-href="api-runtime.html#circuitflowdebuglog">circuitflow.debuglog</a></td>
+href="api-runtime.html#cogerradebuglog">cogerra.debuglog</a></td>
 </tr>
 <tr>
 <td><code>LaneState</code></td>
 <td>class</td>
 <td><a
-href="api-core.html#circuitflowlanggraph">circuitflow.langgraph</a></td>
+href="api-core.html#cogerralanggraph">cogerra.langgraph</a></td>
 </tr>
 <tr>
 <td><code>build_lane_graph</code></td>
 <td>function</td>
 <td><a
-href="api-core.html#circuitflowlanggraph">circuitflow.langgraph</a></td>
+href="api-core.html#cogerralanggraph">cogerra.langgraph</a></td>
 </tr>
 <tr>
 <td><code>route_loopback</code></td>
 <td>function</td>
 <td><a
-href="api-core.html#circuitflowlanggraph">circuitflow.langgraph</a></td>
+href="api-core.html#cogerralanggraph">cogerra.langgraph</a></td>
 </tr>
 <tr>
 <td><code>run_lane_graph</code></td>
 <td>function</td>
 <td><a
-href="api-core.html#circuitflowlanggraph">circuitflow.langgraph</a></td>
+href="api-core.html#cogerralanggraph">cogerra.langgraph</a></td>
 </tr>
 <tr>
 <td><code>station_node</code></td>
 <td>function</td>
 <td><a
-href="api-core.html#circuitflowlanggraph">circuitflow.langgraph</a></td>
+href="api-core.html#cogerralanggraph">cogerra.langgraph</a></td>
 </tr>
 <tr>
 <td><code>stop_or_next</code></td>
 <td>function</td>
 <td><a
-href="api-core.html#circuitflowlanggraph">circuitflow.langgraph</a></td>
+href="api-core.html#cogerralanggraph">cogerra.langgraph</a></td>
 </tr>
 <tr>
 <td><code>GraphRunner</code></td>
 <td>class</td>
 <td><a
-href="api-core.html#circuitflowgraphrunner">circuitflow.graphrunner</a></td>
+href="api-core.html#cogerragraphrunner">cogerra.graphrunner</a></td>
 </tr>
 <tr>
 <td><code>run_graph</code></td>
 <td>function</td>
 <td><a
-href="api-core.html#circuitflowgraphrunner">circuitflow.graphrunner</a></td>
+href="api-core.html#cogerragraphrunner">cogerra.graphrunner</a></td>
 </tr>
 <tr>
 <td><code>arun_graph</code></td>
 <td>function</td>
 <td><a
-href="api-core.html#circuitflowgraphrunner">circuitflow.graphrunner</a></td>
+href="api-core.html#cogerragraphrunner">cogerra.graphrunner</a></td>
 </tr>
 <tr>
 <td><code>async_station_node</code></td>
 <td>function</td>
 <td><a
-href="api-core.html#circuitflowgraphrunner">circuitflow.graphrunner</a></td>
+href="api-core.html#cogerragraphrunner">cogerra.graphrunner</a></td>
 </tr>
 <tr>
 <td><code>build_lane_workflow</code></td>
 <td>function</td>
-<td><a href="api-core.html#circuitflowadk">circuitflow.adk</a></td>
+<td><a href="api-core.html#cogerraadk">cogerra.adk</a></td>
 </tr>
 <tr>
 <td><code>run_lane_workflow</code></td>
 <td>function</td>
-<td><a href="api-core.html#circuitflowadk">circuitflow.adk</a></td>
+<td><a href="api-core.html#cogerraadk">cogerra.adk</a></td>
 </tr>
 <tr>
 <td><code>station_event</code></td>
 <td>function</td>
-<td><a href="api-core.html#circuitflowadk">circuitflow.adk</a></td>
+<td><a href="api-core.html#cogerraadk">cogerra.adk</a></td>
 </tr>
 <tr>
 <td><code>build_lane_agents</code></td>
 <td>function</td>
 <td><a
-href="api-core.html#circuitflowopenai_agents">circuitflow.openai_agents</a></td>
+href="api-core.html#cogerraopenai_agents">cogerra.openai_agents</a></td>
 </tr>
 <tr>
 <td><code>run_lane_agents</code></td>
 <td>function</td>
 <td><a
-href="api-core.html#circuitflowopenai_agents">circuitflow.openai_agents</a></td>
+href="api-core.html#cogerraopenai_agents">cogerra.openai_agents</a></td>
 </tr>
 <tr>
 <td><code>set_default_model</code></td>
 <td>function</td>
 <td><a
-href="api-core.html#circuitflowopenai_agents">circuitflow.openai_agents</a></td>
+href="api-core.html#cogerraopenai_agents">cogerra.openai_agents</a></td>
 </tr>
 <tr>
 <td><code>stash_result</code></td>
 <td>function</td>
 <td><a
-href="api-core.html#circuitflowopenai_agents">circuitflow.openai_agents</a></td>
+href="api-core.html#cogerraopenai_agents">cogerra.openai_agents</a></td>
 </tr>
 <tr>
 <td><code>station_agent</code></td>
 <td>function</td>
 <td><a
-href="api-core.html#circuitflowopenai_agents">circuitflow.openai_agents</a></td>
+href="api-core.html#cogerraopenai_agents">cogerra.openai_agents</a></td>
 </tr>
 <tr>
 <td><code>station_tool</code></td>
 <td>function</td>
 <td><a
-href="api-core.html#circuitflowopenai_agents">circuitflow.openai_agents</a></td>
+href="api-core.html#cogerraopenai_agents">cogerra.openai_agents</a></td>
 </tr>
 <tr>
 <td><code>http</code></td>
 <td>_Http</td>
 <td><a
-href="api-core.html#circuitflownodefns">circuitflow.nodefns</a></td>
+href="api-core.html#cogerranodefns">cogerra.nodefns</a></td>
 </tr>
 <tr>
 <td><code>gather</code></td>
 <td>function</td>
 <td><a
-href="api-core.html#circuitflownodefns">circuitflow.nodefns</a></td>
+href="api-core.html#cogerranodefns">cogerra.nodefns</a></td>
 </tr>
 <tr>
 <td><code>wait</code></td>
 <td>_Wait</td>
 <td><a
-href="api-core.html#circuitflownodefns">circuitflow.nodefns</a></td>
+href="api-core.html#cogerranodefns">cogerra.nodefns</a></td>
 </tr>
 <tr>
 <td><code>file</code></td>
 <td>_File</td>
 <td><a
-href="api-core.html#circuitflownodefns">circuitflow.nodefns</a></td>
+href="api-core.html#cogerranodefns">cogerra.nodefns</a></td>
 </tr>
 <tr>
 <td><code>files</code></td>
 <td>_Files</td>
 <td><a
-href="api-core.html#circuitflownodefns">circuitflow.nodefns</a></td>
+href="api-core.html#cogerranodefns">cogerra.nodefns</a></td>
 </tr>
 <tr>
 <td><code>save</code></td>
 <td>_Save</td>
 <td><a
-href="api-core.html#circuitflownodefns">circuitflow.nodefns</a></td>
+href="api-core.html#cogerranodefns">cogerra.nodefns</a></td>
 </tr>
 <tr>
 <td><code>ui</code></td>
 <td>_Ui</td>
 <td><a
-href="api-core.html#circuitflownodefns">circuitflow.nodefns</a></td>
+href="api-core.html#cogerranodefns">cogerra.nodefns</a></td>
 </tr>
 <tr>
 <td><code>vectorstore</code></td>
 <td>_Vectorstore</td>
 <td><a
-href="api-core.html#circuitflownodefns">circuitflow.nodefns</a></td>
+href="api-core.html#cogerranodefns">cogerra.nodefns</a></td>
 </tr>
 <tr>
 <td><code>mcp</code></td>
 <td>_Mcp</td>
 <td><a
-href="api-core.html#circuitflownodefns">circuitflow.nodefns</a></td>
+href="api-core.html#cogerranodefns">cogerra.nodefns</a></td>
 </tr>
 <tr>
 <td><code>env</code></td>
 <td>function</td>
 <td><a
-href="api-core.html#circuitflownodefns">circuitflow.nodefns</a></td>
+href="api-core.html#cogerranodefns">cogerra.nodefns</a></td>
 </tr>
 <tr>
 <td><code>schedule</code></td>
 <td>function</td>
 <td><a
-href="api-core.html#circuitflownodefns">circuitflow.nodefns</a></td>
+href="api-core.html#cogerranodefns">cogerra.nodefns</a></td>
 </tr>
 <tr>
 <td><code>next_run</code></td>
 <td>function</td>
 <td><a
-href="api-core.html#circuitflownodefns">circuitflow.nodefns</a></td>
+href="api-core.html#cogerranodefns">cogerra.nodefns</a></td>
 </tr>
 <tr>
 <td><code>store</code></td>
 <td>function</td>
 <td><a
-href="api-core.html#circuitflownodefns">circuitflow.nodefns</a></td>
+href="api-core.html#cogerranodefns">cogerra.nodefns</a></td>
 </tr>
 <tr>
 <td><code>api</code></td>
 <td>function</td>
 <td><a
-href="api-runtime.html#circuitflowservices">circuitflow.services</a></td>
+href="api-runtime.html#cogerraservices">cogerra.services</a></td>
 </tr>
 <tr>
 <td><code>memory</code></td>
 <td>function</td>
 <td><a
-href="api-runtime.html#circuitflowmemory">circuitflow.memory</a></td>
+href="api-runtime.html#cogerramemory">cogerra.memory</a></td>
 </tr>
 <tr>
 <td><code>allocation</code></td>
 <td>module</td>
 <td><a
-href="api-runtime.html#circuitflowallocation">circuitflow.allocation</a></td>
+href="api-runtime.html#cogerraallocation">cogerra.allocation</a></td>
 </tr>
 <tr>
 <td><code>board</code></td>
 <td>module</td>
-<td><a href="api-runtime.html#circuitflowboard">circuitflow.board</a></td>
+<td><a href="api-runtime.html#cogerraboard">cogerra.board</a></td>
 </tr>
 <tr>
 <td><code>budget</code></td>
 <td>module</td>
 <td><a
-href="api-runtime.html#circuitflowbudget">circuitflow.budget</a></td>
+href="api-runtime.html#cogerrabudget">cogerra.budget</a></td>
 </tr>
 <tr>
 <td><code>knowledge</code></td>
 <td>module</td>
 <td><a
-href="api-models.html#circuitflowknowledge">circuitflow.knowledge</a></td>
+href="api-models.html#cogerraknowledge">cogerra.knowledge</a></td>
 </tr>
 <tr>
 <td><code>models</code></td>
 <td>module</td>
 <td><a
-href="api-models.html#circuitflowmodels">circuitflow.models</a></td>
+href="api-models.html#cogerramodels">cogerra.models</a></td>
 </tr>
 <tr>
 <td><code>imgops</code></td>
 <td>module</td>
 <td><a
-href="api-models.html#circuitflowimgops">circuitflow.imgops</a></td>
+href="api-models.html#cogerraimgops">cogerra.imgops</a></td>
 </tr>
 <tr>
 <td><code>database</code></td>
 <td>module</td>
 <td><a
-href="api-models.html#circuitflowdatabase">circuitflow.database</a></td>
+href="api-models.html#cogerradatabase">cogerra.database</a></td>
 </tr>
 <tr>
 <td><code>notify</code></td>
 <td>module</td>
 <td><a
-href="api-models.html#circuitflownotify">circuitflow.notify</a></td>
+href="api-models.html#cogerranotify">cogerra.notify</a></td>
 </tr>
 <tr>
 <td><code>vision</code></td>
 <td>module</td>
 <td><a
-href="api-models.html#circuitflowvision">circuitflow.vision</a></td>
+href="api-models.html#cogerravision">cogerra.vision</a></td>
 </tr>
 <tr>
 <td><code>tovec</code></td>
 <td>module</td>
-<td><a href="api-models.html#circuitflowtovec">circuitflow.tovec</a></td>
+<td><a href="api-models.html#cogerratovec">cogerra.tovec</a></td>
 </tr>
 <tr>
 <td><code>pdf</code></td>
 <td>module</td>
-<td><a href="api-models.html#circuitflowpdf">circuitflow.pdf</a></td>
+<td><a href="api-models.html#cogerrapdf">cogerra.pdf</a></td>
 </tr>
 <tr>
 <td><code>serve</code></td>
 <td>module</td>
-<td><a href="api-runtime.html#circuitflowserve">circuitflow.serve</a></td>
+<td><a href="api-runtime.html#cogerraserve">cogerra.serve</a></td>
 </tr>
 <tr>
 <td><code>report</code></td>
 <td>module</td>
 <td><a
-href="api-models.html#circuitflowreport">circuitflow.report</a></td>
+href="api-models.html#cogerrareport">cogerra.report</a></td>
 </tr>
 <tr>
 <td><code>stores</code></td>
 <td>module</td>
 <td><a
-href="api-models.html#circuitflowstores">circuitflow.stores</a></td>
+href="api-models.html#cogerrastores">cogerra.stores</a></td>
 </tr>
 <tr>
 <td><code>plugin</code></td>
 <td>module</td>
 <td><a
-href="api-models.html#circuitflowplugin">circuitflow.plugin</a></td>
+href="api-models.html#cogerraplugin">cogerra.plugin</a></td>
 </tr>
 <tr>
 <td><code>runstore</code></td>
 <td>module</td>
 <td><a
-href="api-runtime.html#circuitflowrunstore">circuitflow.runstore</a></td>
+href="api-runtime.html#cogerrarunstore">cogerra.runstore</a></td>
 </tr>
 <tr>
 <td><code>parks</code></td>
 <td>module</td>
-<td><a href="api-runtime.html#circuitflowparks">circuitflow.parks</a></td>
+<td><a href="api-runtime.html#cogerraparks">cogerra.parks</a></td>
 </tr>
 <tr>
 <td><code>scheduler</code></td>
 <td>module</td>
 <td><a
-href="api-runtime.html#circuitflowscheduler">circuitflow.scheduler</a></td>
+href="api-runtime.html#cogerrascheduler">cogerra.scheduler</a></td>
 </tr>
 <tr>
 <td><code>telemetry</code></td>
 <td>module</td>
 <td><a
-href="api-runtime.html#circuitflowtelemetry">circuitflow.telemetry</a></td>
+href="api-runtime.html#cogerratelemetry">cogerra.telemetry</a></td>
 </tr>
 <tr>
 <td><code>evalkit</code></td>
 <td>module</td>
 <td><a
-href="api-evals.html#circuitflowevalkit">circuitflow.evalkit</a></td>
+href="api-evals.html#cogerraevalkit">cogerra.evalkit</a></td>
 </tr>
 <tr>
 <td><code>jobs</code></td>
 <td>module</td>
-<td><a href="api-runtime.html#circuitflowjobs">circuitflow.jobs</a></td>
+<td><a href="api-runtime.html#cogerrajobs">cogerra.jobs</a></td>
 </tr>
 <tr>
 <td><code>queues</code></td>
 <td>module</td>
 <td><a
-href="api-runtime.html#circuitflowqueues">circuitflow.queues</a></td>
+href="api-runtime.html#cogerraqueues">cogerra.queues</a></td>
 </tr>
 <tr>
 <td><code>gate</code></td>
 <td>module</td>
-<td><a href="api-runtime.html#circuitflowgate">circuitflow.gate</a></td>
+<td><a href="api-runtime.html#cogerragate">cogerra.gate</a></td>
 </tr>
 <tr>
 <td><code>worktrees</code></td>
 <td>module</td>
 <td><a
-href="api-runtime.html#circuitflowworktrees">circuitflow.worktrees</a></td>
+href="api-runtime.html#cogerraworktrees">cogerra.worktrees</a></td>
 </tr>
 <tr>
 <td><code>sandbox</code></td>
 <td>module</td>
 <td><a
-href="api-runtime.html#circuitflowsandbox">circuitflow.sandbox</a></td>
+href="api-runtime.html#cogerrasandbox">cogerra.sandbox</a></td>
 </tr>
 <tr>
 <td><code>guardrails</code></td>
 <td>module</td>
 <td><a
-href="api-evals.html#circuitflowguardrails">circuitflow.guardrails</a></td>
+href="api-evals.html#cogerraguardrails">cogerra.guardrails</a></td>
 </tr>
 <tr>
 <td><code>voice</code></td>
 <td>module</td>
-<td><a href="api-models.html#circuitflowvoice">circuitflow.voice</a></td>
+<td><a href="api-models.html#cogerravoice">cogerra.voice</a></td>
 </tr>
 <tr>
 <td><code>skills</code></td>
 <td>module</td>
-<td><a href="api-core.html#circuitflowskills">circuitflow.skills</a></td>
+<td><a href="api-core.html#cogerraskills">cogerra.skills</a></td>
 </tr>
 <tr>
 <td><code>services</code></td>
 <td>module</td>
 <td><a
-href="api-runtime.html#circuitflowservices">circuitflow.services</a></td>
+href="api-runtime.html#cogerraservices">cogerra.services</a></td>
 </tr>
 <tr>
 <td><code>state</code></td>
 <td>module</td>
-<td><a href="api-models.html#circuitflowstate">circuitflow.state</a></td>
+<td><a href="api-models.html#cogerrastate">cogerra.state</a></td>
 </tr>
 <tr>
 <td><code>__version__</code></td>
 <td>str</td>
-<td><a href="#top-level-package">circuitflow</a></td>
+<td><a href="#top-level-package">cogerra</a></td>
 </tr>
 </tbody>
 </table>
@@ -743,20 +743,20 @@ href="knowledge.html">Knowledge</a> — <code>CONFIG["stores"]</code>
 engines.</li>
 <li><strong>Web search:</strong> <a
 href="models.html#web-search">Models</a> — <code>CONFIG["search"]</code>
-and <code>CIRCUITFLOW_SEARCH_*</code> variables.</li>
+and <code>COGERRA_SEARCH_*</code> variables.</li>
 <li><strong>HTTP/retries:</strong> <a
 href="enterprise.html#reliability-kwargs">In production</a> — call-site
 <code>retries</code>/<code>timeout</code>/<code>idempotency_key</code>
 and <code>CONFIG["http"]</code>.</li>
 <li><strong>Runtime environment:</strong> <a href="enterprise.html">In
 production</a> and the per-page references
-(<code>CIRCUITFLOW_RUN_DB</code>, <code>CIRCUITFLOW_LOG</code>,
-<code>CIRCUITFLOW_OTEL</code>, <code>CIRCUITFLOW_BOARD_*</code>,
+(<code>COGERRA_RUN_DB</code>, <code>COGERRA_LOG</code>,
+<code>COGERRA_OTEL</code>, <code>COGERRA_BOARD_*</code>,
 <code>JIRA_*</code>, <code>GH_TOKEN</code>, …).</li>
 <li><strong>Telemetry:</strong> <a
 href="observability.html">Observability</a> —
 <code>configure_telemetry</code> options and
-<code>CIRCUITFLOW_OTEL</code> / <code>OTEL_*</code> environment
+<code>COGERRA_OTEL</code> / <code>OTEL_*</code> environment
 variables.</li>
 </ul>
 <h2 id="stability">Stability</h2>

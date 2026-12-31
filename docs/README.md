@@ -1,6 +1,6 @@
-# CircuitFlow docs
+# Cogerra docs
 
-**CircuitFlow is the AI stack for Python** — build agents and workflows as Python functions, prove them with built-in evals, fine-tune open models on your data, and run a ready-made software factory that turns tickets into reviewed PRs.
+**Cogerra is the AI stack for Python** — build agents and workflows as Python functions, prove them with built-in evals, fine-tune open models on your data, and run a ready-made software factory that turns tickets into reviewed PRs.
 
 - **Write functions, not graphs.** Start with `@flow` and `@agent` in one script; prove them with evals; fine-tune when prompts plateau; run locally, on a server, or in a browser.
 - **Grow into a software factory.** Parallel lanes in git worktrees, loopbacks and human approval gates — then a multi-team fleet with shared boards, Jira/GitHub integration, and centralized governance.
@@ -11,7 +11,7 @@
 **Connect to everything:** hundreds of services — Google Sheets, Slack, GitHub, Stripe, Twilio — as one-line `api(...)` calls from an open catalogue that grows by PR. [Browse & search it](https://johnwylie70.github.io/circuitry-services/); see [Service connectors](services.md).
 
 ```bash
-pip install circuitflow
+pip install cogerra
 ```
 
 ---
@@ -21,7 +21,7 @@ pip install circuitflow
 There is no graph builder, state schema, or `compile()` step. `@flow` marks an entry function, and the Python body *is* the execution: function calls are steps, `if` is a branch, `for` is a loop, and `return` ends the flow.
 
 ```python
-from circuitflow import flow
+from cogerra import flow
 
 
 def load_ticket(ticket_id: int) -> dict:
@@ -47,9 +47,9 @@ def triage(input: dict) -> dict:
 Run it with live event streaming and durable run records ([In production](enterprise.md)):
 
 ```bash
-circuitflow run triage.py --input '{"ticket_id": 7}'   # traced and recorded
-circuitflow runs                                       # list recorded runs
-circuitflow inspect <run-id>                           # inspect every node event
+cogerra run triage.py --input '{"ticket_id": 7}'   # traced and recorded
+cogerra runs                                       # list recorded runs
+cogerra inspect <run-id>                           # inspect every node event
 ```
 
 Open the same file in Circuitry Studio to edit the diagram and Python side by side—changes in either view update the other.
@@ -60,11 +60,11 @@ Open the same file in Circuitry Studio to edit the diagram and Python side by si
 
 ```text
 Circuitry Studio (optional)                 Code-first
-draw / run / try models in editor           pip install circuitflow
+draw / run / try models in editor           pip install cogerra
              │                                       │
              └──── generate / export Python ─────────┘
                               │
-                    CircuitFlow Python file  ← two-way editable in Studio
+                    Cogerra Python file  ← two-way editable in Studio
                               │
              evals → monitoring → safety → production rollout
 ```
@@ -87,7 +87,7 @@ draw / run / try models in editor           pip install circuitflow
 Evals check whether your chosen model gets it right; when prompt tweaks plateau, the same cases can train the model. Fine-tuning takes evals, support conversations or a domain corpus, trains an open model locally, on Circuit Clusters, or on self-hosted servers, and gates the result on a held-out scorecard before you use it:
 
 ```python
-from circuitflow_finetune import fine_tune
+from cogerra_finetune import fine_tune
 
 job = fine_tune(
     name="support-triage",
@@ -113,7 +113,7 @@ Start with [Fine-tuning a model](fine-tuning.md), the data shapes in [Training d
 A **factory** turns a ticket board into an automated engineering pipeline (`plan → build → validate → review`), isolates parallel work in git worktrees, loops failed checks back with findings, and pauses at a human gate before running release steps:
 
 ```python
-from circuitflow import factory
+from cogerra import factory
 
 CONFIG = {
     "models": {
@@ -184,24 +184,24 @@ Start with [Fleet design & SDLC](fleet-design.md) and [Fleet Manager](fleet.md).
 Requires **Python 3.9 or newer**. The core library uses the Python standard library only—no external dependencies are needed for flows, agents, harnesses, or factories:
 
 ```bash
-pip install circuitflow
+pip install cogerra
 ```
 
-Install optional extras only for Postgres-backed boards or third-party framework dialects (CircuitFlow and Circuitry Studio can generate, run, or import workflows in the frameworks your team already runs):
+Install optional extras only for Postgres-backed boards or third-party framework dialects (Cogerra and Circuitry Studio can generate, run, or import workflows in the frameworks your team already runs):
 
 ```bash
-pip install "circuitflow[langgraph]"   # LangGraph lane graphs
-pip install "circuitflow[adk]"         # Google ADK workflows as lane bodies
-pip install "circuitflow[maf]"         # Microsoft Agent Framework
-pip install "circuitflow[openai]"      # OpenAI Agents SDK
-pip install "circuitflow[beeai]"       # IBM BeeAI (Python >=3.11,<3.14)
-pip install "circuitflow[crewai]"      # CrewAI (Python >=3.10,<3.14)
-pip install "circuitflow[llama]"       # LlamaIndex Workflows
-pip install "circuitflow[strands]"     # Strands Agents (graph)
-pip install "circuitflow[postgres]"    # Postgres-backed boards
+pip install "cogerra[langgraph]"   # LangGraph lane graphs
+pip install "cogerra[adk]"         # Google ADK workflows as lane bodies
+pip install "cogerra[maf]"         # Microsoft Agent Framework
+pip install "cogerra[openai]"      # OpenAI Agents SDK
+pip install "cogerra[beeai]"       # IBM BeeAI (Python >=3.11,<3.14)
+pip install "cogerra[crewai]"      # CrewAI (Python >=3.10,<3.14)
+pip install "cogerra[llama]"       # LlamaIndex Workflows
+pip install "cogerra[strands]"     # Strands Agents (graph)
+pip install "cogerra[postgres]"    # Postgres-backed boards
 ```
 
-To install from source, clone the repository and run `pip install -e .` (or `pip install -e ".[langgraph,postgres]"` with your chosen extras). For OpenTelemetry tracing and metrics, add the `otel` extra: `pip install "circuitflow[otel]"`.
+To install from source, clone the repository and run `pip install -e .` (or `pip install -e ".[langgraph,postgres]"` with your chosen extras). For OpenTelemetry tracing and metrics, add the `otel` extra: `pip install "cogerra[otel]"`.
 
 ---
 
@@ -286,7 +286,7 @@ To install from source, clone the repository and run `pip install -e .` (or `pip
 
 - [API Reference](api.md) — full generated reference: every public module, class, method, function and signature, plus the stability guarantee
 - [CLI reference](cli.md) — `run`, `eval`, `resume`, `schedule`, `runs`, `inspect`, `graph`, `new`, `deploy`
-- [Fine-tune API](finetune-api.md) — generated reference for `circuitflow_finetune`
-- [Fine-tune CLI](finetune-cli.md) — generated `--help` reference for `circuitflow finetune …`
-- [Coming from other frameworks](migration.md) — mapping LangGraph, CrewAI, and other frameworks to CircuitFlow
+- [Fine-tune API](finetune-api.md) — generated reference for `cogerra_finetune`
+- [Fine-tune CLI](finetune-cli.md) — generated `--help` reference for `cogerra finetune …`
+- [Coming from other frameworks](migration.md) — mapping LangGraph, CrewAI, and other frameworks to Cogerra
 - [Terminology](terminology.md) — what the words mean: durable runs, lanes, stations, gates, harnesses, and the rest of the vocabulary

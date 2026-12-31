@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Safety and governance — CircuitFlow docs</title>
+<title>Safety and governance — Cogerra docs</title>
 <link rel="icon" href="assets/logo-white.png">
 <style>
 *{box-sizing:border-box} html,body{height:100%}
@@ -48,7 +48,7 @@ aside.open ~ #tooclose{display:block}
 </head>
 <body>
 <aside>
-<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="Cogerra logo"><span class="wordmark">Cogerra</span></a>
 <nav>
 <a href="index.html">Docs home</a>
 <h3>Getting started</h3>
@@ -130,7 +130,7 @@ environment and configuration, never code, and never logged.</p>
 <h2 id="secrets-and-credentials">Secrets and credentials</h2>
 <ul>
 <li>Providers read keys from the environment
-(<code>OPENAI_API_KEY</code>, and the <code>CIRCUITFLOW_*</code>
+(<code>OPENAI_API_KEY</code>, and the <code>COGERRA_*</code>
 variables tabled in <a href="models.html">Models</a>); bindings in
 <code>CONFIG</code> name <em>where</em> a credential lives, never carry
 one.</li>
@@ -150,21 +150,21 @@ href="factory.html">Factory</a>.</li>
 <li><strong>Board login</strong> — <code>factory(...).serve()</code> is
 loopback-only by default; a non-loopback bind requires a password
 (shared <code>password=</code> /
-<code>CIRCUITFLOW_BOARD_PASSWORD</code>, or per-user
+<code>COGERRA_BOARD_PASSWORD</code>, or per-user
 <code>users=</code>). Roles: <code>operator</code> does everything;
 <code>viewer</code> can read the board but every change — moves, gate
 dispositions, config — answers 403. Deliberately two roles, not an
 identity platform; your SSO still belongs in front.</li>
 <li><strong>Webhook token</strong> — serve dialects accept a
 shared-token gate (<code>token=</code> or
-<code>CIRCUITFLOW_WEBHOOK_TOKEN</code>, header
-<code>X-CircuitFlow-Token</code>); mismatch is a 401 before the flow
+<code>COGERRA_WEBHOOK_TOKEN</code>, header
+<code>X-Cogerra-Token</code>); mismatch is a 401 before the flow
 runs.</li>
 <li><strong>Auth hook</strong> — every serve dialect accepts
 <code>auth=</code>: your callable (your JWT/OIDC verifier, API-key
 lookup) receives the request info and must return truthy; falsy or
 raising fails closed with 401. The verifier itself is your SDK —
-circuitflow owns the seam, not your identity provider. See <a
+cogerra owns the seam, not your identity provider. See <a
 href="serving.html#serving-apis-and-auth">Serving APIs &amp;
 workers</a>.</li>
 <li><strong>SSO/OIDC (header tokens)</strong> —
@@ -217,7 +217,7 @@ href="monitoring-agents.html">Monitoring your first agent</a>).</li>
 </ul>
 <h2 id="audit">Audit</h2>
 <ul>
-<li><strong>Run records</strong> — every <code>circuitflow run</code>
+<li><strong>Run records</strong> — every <code>cogerra run</code>
 keeps its events, inputs and result in the run store (<a
 href="enterprise.html">In production</a>): “what did that run do, step by
 step” is answerable after the fact.</li>

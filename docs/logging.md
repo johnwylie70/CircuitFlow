@@ -3,7 +3,7 @@
 Silent by default. Turn it on in one line:
 
 ```python
-from circuitflow import configure_logging
+from cogerra import configure_logging
 
 configure_logging("DEBUG")   # stderr: plant lifecycle, claims, gate holds,
                              # station finishes, retry verdicts, failures
@@ -21,7 +21,7 @@ configure_logging("DEBUG", filename="factory.log")
 From the environment only (no code change — e.g. in a container):
 
 ```bash
-CIRCUITFLOW_LOG=INFO CIRCUITFLOW_LOG_FILE=/var/log/factory.log python my_factory.py
+COGERRA_LOG=INFO COGERRA_LOG_FILE=/var/log/factory.log python my_factory.py
 ```
 
 ## JSON lines to stdout (containers, log shippers)
@@ -31,7 +31,7 @@ import json
 import logging
 import sys
 
-from circuitflow import configure_logging
+from cogerra import configure_logging
 
 
 class JsonFormatter(logging.Formatter):
@@ -57,11 +57,11 @@ Any `logging.Handler` plugs in — this one is complete and runnable:
 import logging
 import sqlite3
 
-from circuitflow import configure_logging
+from cogerra import configure_logging
 
 conn = sqlite3.connect("logs.db", check_same_thread=False)
 conn.execute(
-    "CREATE TABLE IF NOT EXISTS circuitflow_log "
+    "CREATE TABLE IF NOT EXISTS cogerra_log "
     "(level TEXT, logger TEXT, message TEXT)"
 )
 
@@ -69,7 +69,7 @@ conn.execute(
 class SqliteHandler(logging.Handler):
     def emit(self, record):
         conn.execute(
-            "INSERT INTO circuitflow_log VALUES (?, ?, ?)",
+            "INSERT INTO cogerra_log VALUES (?, ?, ?)",
             (record.levelname, record.name, record.getMessage()),
         )
         conn.commit()
@@ -88,7 +88,7 @@ Stdlib only — POSTs each record to your ingest endpoint:
 ```python
 import logging.handlers
 
-from circuitflow import configure_logging
+from cogerra import configure_logging
 
 handler = logging.handlers.HTTPHandler(
     "logs.example.com", "/ingest", method="POST", secure=True
@@ -98,7 +98,7 @@ configure_logging("INFO", handlers=[handler])
 
 ## To your cloud (your SDK, your choice)
 
-CircuitFlow needs none of these installed; if you already run one of
+Cogerra needs none of these installed; if you already run one of
 these stacks, its handler plugs into the same `handlers=` seam:
 
 AWS CloudWatch — `pip install watchtower`:
@@ -106,10 +106,10 @@ AWS CloudWatch — `pip install watchtower`:
 ```python
 import watchtower
 
-from circuitflow import configure_logging
+from cogerra import configure_logging
 
 configure_logging("INFO", handlers=[
-    watchtower.CloudWatchLogHandler(log_group="circuitflow")])
+    watchtower.CloudWatchLogHandler(log_group="cogerra")])
 ```
 
 Google Cloud Logging — `pip install google-cloud-logging`:
@@ -118,7 +118,7 @@ Google Cloud Logging — `pip install google-cloud-logging`:
 from google.cloud import logging as gclogging
 from google.cloud.logging.handlers import CloudLoggingHandler
 
-from circuitflow import configure_logging
+from cogerra import configure_logging
 
 configure_logging("INFO", handlers=[
     CloudLoggingHandler(gclogging.Client())])
@@ -133,7 +133,7 @@ import logging
 
 from azure.eventhub import EventHubProducerClient
 
-from circuitflow import configure_logging
+from cogerra import configure_logging
 
 
 class EventHubHandler(logging.Handler):
@@ -147,7 +147,7 @@ class EventHubHandler(logging.Handler):
             self._client.send_batch(batch)
 
 
-configure_logging("INFO", handlers=[EventHubHandler(cs, "circuitflow")])
+configure_logging("INFO", handlers=[EventHubHandler(cs, "cogerra")])
 ```
 
 Or skip `configure_logging` entirely — it is plain Python logging:
@@ -155,8 +155,8 @@ Or skip `configure_logging` entirely — it is plain Python logging:
 ```python
 import logging
 
-logging.getLogger("circuitflow").addHandler(logging.StreamHandler())
-logging.getLogger("circuitflow").setLevel(logging.DEBUG)
+logging.getLogger("cogerra").addHandler(logging.StreamHandler())
+logging.getLogger("cogerra").setLevel(logging.DEBUG)
 ```
 
 ## OpenTelemetry, cloud and SIEM sinks
@@ -165,16 +165,16 @@ logging.getLogger("circuitflow").setLevel(logging.DEBUG)
 SIEM log pipelines plug in without extra code:
 
 ```python
-from circuitflow import configure_logging
-from circuitflow.telemetry import otel_log_handler
+from cogerra import configure_logging
+from cogerra.telemetry import otel_log_handler
 
 configure_logging("INFO", handlers=[otel_log_handler(service_name="my-factory")])
 # or swap in watchtower.CloudWatchLogHandler, google-cloud-logging,
 # azure-eventhub, your Datadog/Splunk/Elastic handler, SysLogHandler, HTTPHandler...
 ```
 
-`otel_log_handler` bridges `circuitflow` logs through OpenTelemetry
-(`pip install circuitflow[otel]`, OTLP/HTTP exporter included). See
+`otel_log_handler` bridges `cogerra` logs through OpenTelemetry
+(`pip install cogerra[otel]`, OTLP/HTTP exporter included). See
 [Monitoring your first agent](monitoring-agents.md) and
 [Integrations](integrations.md#logging-siem-and-cloud-log-sinks)
 for the system matrix.
@@ -182,12 +182,12 @@ for the system matrix.
 ## Reference
 
 `configure_logging(level=None, *, filename=None, stream=None, handlers=None)`
-→ returns the `circuitflow` logger.
+→ returns the `cogerra` logger.
 
 | Argument | Meaning |
 |---|---|
-| `level` | `DEBUG`/`INFO`/`WARNING`/`ERROR` name or int; default `$CIRCUITFLOW_LOG`, else `DEBUG` |
-| `filename` | write to this file; default `$CIRCUITFLOW_LOG_FILE` |
+| `level` | `DEBUG`/`INFO`/`WARNING`/`ERROR` name or int; default `$COGERRA_LOG`, else `DEBUG` |
+| `filename` | write to this file; default `$COGERRA_LOG_FILE` |
 | `stream` | write to this stream (stderr by default) |
 | `handlers` | your own `logging.Handler` list, installed as-is (removed, never closed by us, on reconfigure) |
 

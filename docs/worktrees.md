@@ -2,15 +2,15 @@
 
 A **worktree** is a separate checkout of the same git repository in another
 folder, on its own branch — where an agent or worker can edit without
-colliding with parallel work. `circuitflow.Worktree` is the reusable lifecycle
+colliding with parallel work. `cogerra.Worktree` is the reusable lifecycle
 primitive behind factory lanes, usable directly from any flow, queue worker or
 plain Python script.
 
 ```python
-from circuitflow import Worktree
+from cogerra import Worktree
 
 with Worktree(".", "fix-123", title_slug="Fix the checkout") as tree:
-    print(tree.path)     # /repo/.circuitflow/worktrees/fix-123
+    print(tree.path)     # /repo/.cogerra/worktrees/fix-123
     print(tree.branch)   # worktree/fix-123
     # agents/commands run inside tree.path
 # clean trees are removed on exit; the branch stays
@@ -51,7 +51,7 @@ caches and generated assets are untracked/ignored state in the main checkout,
 so a fresh tree would otherwise need a full install before it can run.
 `Worktree` materializes those entries once, at creation, using
 `git ls-files --others --directory` (ignored entries included) and skips
-`.worktrees/` and `.circuitflow/`.
+`.worktrees/` and `.cogerra/`.
 
 | `onboard=` | Behaviour |
 |---|---|

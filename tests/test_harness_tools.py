@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from circuitflow.harness.tools import (
+from cogerra.harness.tools import (
     Workspace,
     build_tools,
     expand_grants,
@@ -96,7 +96,7 @@ def test_an_unknown_grant_says_what_exists(workspace):
 
 
 def test_every_tool_schema_carries_its_real_name_and_description(workspace):
-    from circuitflow.agent import tool_schema
+    from cogerra.agent import tool_schema
 
     for name, handler in build_tools(workspace, ["files", "shell"]).items():
         schema = tool_schema(handler)

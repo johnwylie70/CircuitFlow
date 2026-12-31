@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Evaluating your agent — CircuitFlow docs</title>
+<title>Evaluating your agent — Cogerra docs</title>
 <link rel="icon" href="assets/logo-white.png">
 <style>
 *{box-sizing:border-box} html,body{height:100%}
@@ -48,7 +48,7 @@ aside.open ~ #tooclose{display:block}
 </head>
 <body>
 <aside>
-<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="Cogerra logo"><span class="wordmark">Cogerra</span></a>
 <nav>
 <a href="index.html">Docs home</a>
 <h3>Getting started</h3>
@@ -205,8 +205,8 @@ while <em>shipping</em> stayed green.</p>
 <code>FakeModel</code> keeps the first run offline and fast; swap the
 binding in <code>CONFIG</code> when you want a real model.</p>
 <div class="sourceCode" id="cb2"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> agent</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.evalkit <span class="im">import</span> evaluate, load_cases, normalized_judge</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra <span class="im">import</span> agent</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.evalkit <span class="im">import</span> evaluate, load_cases, normalized_judge</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>CONFIG <span class="op">=</span> {<span class="st">&quot;models&quot;</span>: {<span class="st">&quot;fast&quot;</span>: {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;fake&quot;</span>, <span class="st">&quot;replies&quot;</span>: [<span class="st">&quot;track_order&quot;</span>]}}}</span>
 <span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a></span>
@@ -223,7 +223,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a hr
 <p>The same run from the command line, including a failing exit code for
 CI:</p>
 <div class="sourceCode" id="cb3"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> eval examples/triage/triage.py <span class="dt">\</span></span>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> eval examples/triage/triage.py <span class="dt">\</span></span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--entry</span> route_customer_question <span class="dt">\</span></span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--dataset</span> examples/triage/customer-questions.jsonl <span class="dt">\</span></span>
 <span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--output</span> examples/triage/reports/baseline.json <span class="dt">\</span></span>
@@ -243,7 +243,7 @@ kinds of evals — choose by what your agent returns</h2>
 <tr>
 <th>If your agent returns…</th>
 <th>Use</th>
-<th>CircuitFlow pieces</th>
+<th>Cogerra pieces</th>
 </tr>
 </thead>
 <tbody>
@@ -326,7 +326,7 @@ against a written rubric. <code>llm_judge</code> sends expected/actual
 and the rubric to a model and parses a JSON verdict
 <code>{score, passed, reason, confidence}</code>:</p>
 <div class="sourceCode" id="cb6"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.evalkit <span class="im">import</span> evaluate, llm_judge, load_cases</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.evalkit <span class="im">import</span> evaluate, llm_judge, load_cases</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>rubric <span class="op">=</span> <span class="bu">open</span>(<span class="st">&quot;examples/triage/customer-answer-rubric.md&quot;</span>).read()</span>
 <span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>judge <span class="op">=</span> llm_judge(<span class="st">&quot;judge&quot;</span>, rubric, threshold<span class="op">=</span><span class="fl">0.8</span>)   <span class="co"># binding in CONFIG</span></span>
@@ -380,8 +380,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a hr
 <code>CliModel("claude-code", model_id="claude-opus-5-5", effort="high")</code>:</li>
 </ul>
 <div class="sourceCode" id="cb8"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.models <span class="im">import</span> CliModel</span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.evalkit <span class="im">import</span> llm_judge</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.models <span class="im">import</span> CliModel</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.evalkit <span class="im">import</span> llm_judge</span>
 <span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>judge_model <span class="op">=</span> CliModel(<span class="st">&quot;claude-code&quot;</span>, model_id<span class="op">=</span><span class="st">&quot;claude-opus-5-5&quot;</span>, effort<span class="op">=</span><span class="st">&quot;high&quot;</span>)</span>
 <span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>judge <span class="op">=</span> llm_judge(judge_model, rubric, threshold<span class="op">=</span><span class="fl">0.8</span>)</span></code></pre></div>
@@ -394,7 +394,7 @@ client.</li>
 literal model id) and <code>--rubric</code> accepts either inline text
 or a path to a rubric file:</p>
 <div class="sourceCode" id="cb9"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> eval agent.py <span class="at">--entry</span> answer_customer_question <span class="dt">\</span></span>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> eval agent.py <span class="at">--entry</span> answer_customer_question <span class="dt">\</span></span>
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--dataset</span> evals/customer-questions.jsonl <span class="dt">\</span></span>
 <span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--judge</span> llm <span class="at">--judge-model</span> cli-judge <span class="dt">\</span></span>
 <span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--rubric</span> examples/triage/customer-answer-rubric.md <span class="dt">\</span></span>
@@ -425,7 +425,7 @@ works for both pass/fail and scored reports.</p>
 <p>A single pass can hide a flaky agent. <code>evaluate_repeated</code>
 runs every case N times and reports mixed outcomes and pass@k:</p>
 <div class="sourceCode" id="cb11"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.evalkit <span class="im">import</span> evaluate_repeated</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.evalkit <span class="im">import</span> evaluate_repeated</span>
 <span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>rel <span class="op">=</span> evaluate_repeated(route_customer_question, cases, repeats<span class="op">=</span><span class="dv">5</span>, judge<span class="op">=</span>judge)</span>
 <span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(rel.summary())</span>
@@ -460,7 +460,7 @@ workflow is to use a <strong>frontier model</strong> to draft answers to
 real customer questions, have a person check/correct them, and then use
 those reviewed answers as the benchmark for a smaller
 <strong>internal/private model</strong>.</p>
-<p>CircuitFlow makes that loop a few calls:</p>
+<p>Cogerra makes that loop a few calls:</p>
 <ol type="1">
 <li><strong>Generate candidate outputs</strong> on unlabeled questions
 with <code>generate</code>.</li>
@@ -474,7 +474,7 @@ dataset and compare it with the frontier model’s report/baseline.</li>
 </ol>
 <h3 id="python">Python</h3>
 <div class="sourceCode" id="cb13"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.evalkit <span class="im">import</span> (</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.evalkit <span class="im">import</span> (</span>
 <span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>    generate, load_inputs, load_review, save_cases, evaluate, Report,</span>
 <span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a></span>
@@ -500,14 +500,14 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb13-1"><a h
 <h3 id="cli">CLI</h3>
 <div class="sourceCode" id="cb14"><pre
 class="sourceCode bash"><code class="sourceCode bash"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Step 1 — frontier model → review sheet (csv / jsonl / json / md by extension)</span></span>
-<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> eval frontier_agent.py <span class="at">--entry</span> answer_customer_question <span class="dt">\</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> eval frontier_agent.py <span class="at">--entry</span> answer_customer_question <span class="dt">\</span></span>
 <span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--inputs</span> examples/triage/new-questions.txt <span class="dt">\</span></span>
 <span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--output</span> reports/frontier-review.csv</span>
 <span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Step 2 — reviewer edits CSV: verified=yes (or no), corrected=&lt;better answer&gt;</span></span>
 <span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Step 3 — internal model against reviewed benchmark</span></span>
-<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> eval internal_agent.py <span class="at">--entry</span> answer_customer_question <span class="dt">\</span></span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> eval internal_agent.py <span class="at">--entry</span> answer_customer_question <span class="dt">\</span></span>
 <span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">--review</span> reports/frontier-review.csv <span class="dt">\</span></span>
 <span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">--output</span> reports/internal-model.json <span class="at">--fail-under</span> 0.9</span></code></pre></div>
 <p>How review promotion works (<code>load_review</code>):</p>
@@ -548,7 +548,7 @@ formats: <code>save</code>/<code>write_*</code> support
 <h2 id="datasets-formats-growth-and-privacy">5. Datasets — formats,
 growth and privacy</h2>
 <div class="sourceCode" id="cb15"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.evalkit <span class="im">import</span> load_cases, save_cases</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.evalkit <span class="im">import</span> load_cases, save_cases</span>
 <span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>cases <span class="op">=</span> load_cases(<span class="st">&quot;evals/customer-questions.jsonl&quot;</span>)</span>
 <span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>save_cases(<span class="st">&quot;evals/customer-questions.json&quot;</span>, cases)</span></code></pre></div>
@@ -585,13 +585,13 @@ policy allows it.</li>
 <h2 id="from-laptop-to-ci-gate">6. From laptop to CI gate</h2>
 <p>Save a baseline report, then compare every change against it:</p>
 <div class="sourceCode" id="cb16"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> eval examples/triage/triage.py <span class="dt">\</span></span>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> eval examples/triage/triage.py <span class="dt">\</span></span>
 <span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--entry</span> route_customer_question <span class="dt">\</span></span>
 <span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--dataset</span> examples/triage/customer-questions.jsonl <span class="dt">\</span></span>
 <span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--output</span> reports/baseline.json <span class="at">--fail-under</span> 1.0</span>
 <span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a><span class="co"># after changing a prompt/model:</span></span>
-<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> eval examples/triage/triage.py <span class="dt">\</span></span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> eval examples/triage/triage.py <span class="dt">\</span></span>
 <span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">--entry</span> route_customer_question <span class="dt">\</span></span>
 <span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">--dataset</span> examples/triage/customer-questions.jsonl <span class="dt">\</span></span>
 <span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">--baseline</span> reports/baseline.json <span class="at">--fail-under</span> 0.95 <span class="at">--fail-on-regression</span> <span class="dt">\</span></span>
@@ -685,7 +685,7 @@ accepted answers to labeled cases</td>
 baseline through review; dataset changes are versioned and have an
 owner.</p>
 <p>While iterating, you do not need to manage baseline files by hand:
-every eval run is auto-recorded in <code>.circuitflow/state.db</code>,
+every eval run is auto-recorded in <code>.cogerra/state.db</code>,
 and rerunning the same suite name compares automatically with the
 previous run (fixed/regressed cases). The hands-on walkthrough —
 including fine-tuning when prompts plateau and promote/rollback — is <a

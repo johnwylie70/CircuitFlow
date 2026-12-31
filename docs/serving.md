@@ -9,7 +9,7 @@ flow is written.
 ## Serving APIs and auth
 
 You can serve a flow as an HTTP endpoint in six dialects
-(`circuitflow.serve`; see [Node functions](nodes.md)), and every one
+(`cogerra.serve`; see [Node functions](nodes.md)), and every one
 of them takes the same `auth=` hook: your callable receives
 `{"method", "path", "headers", "body"}` and answers truthy to let the
 request through. Answer falsy or raise, and it fails closed with 401.
@@ -32,7 +32,7 @@ dialect and the endpoint answers with server-sent events — one
 outcome:
 
 ```python
-from circuitflow.serve import build_app
+from cogerra.serve import build_app
 
 # A (module, entry) route streams real node events:
 app = build_app({"/triage": (triage_module, "triage")}, stream=True)
@@ -56,15 +56,15 @@ Budget and fallback wrappers pass streaming through unchanged.
 
 ## Bundling for deployment
 
-When a flow is ready to ship, `circuitflow bundle` writes a small
+When a flow is ready to ship, `cogerra bundle` writes a small
 deploy directory — a copy of your flow file, a generated entrypoint
 for the dialect you picked, requirements, and a README. Plain files
 you own:
 
 ```bash
-circuitflow bundle triage.py --target fastapi --out deploy/
+cogerra bundle triage.py --target fastapi --out deploy/
 # deploy/{triage.py, app.py, requirements.txt, README.md}
-circuitflow bundle triage.py --target lambda  --out deploy/
+cogerra bundle triage.py --target lambda  --out deploy/
 # deploy/{triage.py, handler.py, requirements.txt, README.md}
 ```
 
@@ -78,11 +78,11 @@ An API route is a natural intake seam for long-running work: the request
 enqueues an item and answers `202` with an item id, while a worker flow claims
 and runs it — the named-queue model (sources → queue → worker) described on
 [Queues & workers](queues.md). The flow file stays plain Python either way.
-`queue_route(inbox)` from `circuitflow.serve` builds that route for any serve
+`queue_route(inbox)` from `cogerra.serve` builds that route for any serve
 dialect:
 
 ```python
-from circuitflow.serve import build_app, queue_route
+from cogerra.serve import build_app, queue_route
 
 app = build_app({"/invoices": queue_route(inbox)})   # 202 {"id", "queue", "status": "queued"}
 ```

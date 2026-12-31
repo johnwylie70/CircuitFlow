@@ -16,10 +16,10 @@ from pathlib import Path
 
 import pytest
 
-from circuitflow import RetryExhausted, factory, manager, retry, station
-from circuitflow.board import MemoryBoard, SqliteBoard
-from circuitflow.models.base import Reply, ToolCall
-from circuitflow.stations import ROLES, make_station, move_to_lane_station
+from cogerra import RetryExhausted, factory, manager, retry, station
+from cogerra.board import MemoryBoard, SqliteBoard
+from cogerra.models.base import Reply, ToolCall
+from cogerra.stations import ROLES, make_station, move_to_lane_station
 from support import ScriptedModel
 
 
@@ -195,7 +195,7 @@ def test_station_docstring_is_the_extra_instruction(tmp_path):
         Reply(text="", tool_calls=[ToolCall(id="c1", name="complete", arguments={"summary": "ok"})])
     )
     source = (
-        "from circuitflow import station\n\n"
+        "from cogerra import station\n\n"
         "@station(role='validate', model=MODEL)\n"
         "def validate(work: dict) -> dict:\n"
         "    'Always run the fast suite first.'\n"
@@ -337,7 +337,7 @@ def test_error_exit_files_to_triage_with_the_message_verbatim(tmp_path):
 
 
 def test_provider_outage_rides_the_connection_cycle_not_triage(tmp_path):
-    from circuitflow.models.base import ProviderDown
+    from cogerra.models.base import ProviderDown
 
     board = MemoryBoard([ticket("T1")])
     calls = {"n": 0}
@@ -362,7 +362,7 @@ def test_provider_outage_rides_the_connection_cycle_not_triage(tmp_path):
 
 
 def test_model_quirk_retries_once_then_triages(tmp_path):
-    from circuitflow.models.base import ModelReplyError
+    from cogerra.models.base import ModelReplyError
 
     board = MemoryBoard([ticket("T1")])
     calls = {"n": 0}
@@ -455,7 +455,7 @@ def test_serve_claims_new_tickets_while_a_pass_is_parked_at_the_gate():
 # -- persistence + worktrees -----------------------------------------------------
 
 def test_sqlite_board_survives_reopen_and_the_plant_uses_it(tmp_path):
-    path = tmp_path / ".circuitflow" / "board.sqlite3"
+    path = tmp_path / ".cogerra" / "board.sqlite3"
     board = SqliteBoard(path, [ticket()])
     plant = factory(board=board, project=str(tmp_path), queue=QUEUE, lanes=1,
                     pipeline=[fake("build", complete())],
@@ -513,7 +513,7 @@ def test_worktree_onboards_untracked_entries_as_symlinks_by_default(tmp_path):
     (tmp_path / "scratch.txt").write_text("untracked work")
 
     board = MemoryBoard([ticket("T1")])
-    wt_path = tmp_path / ".circuitflow" / "worktrees" / "T1"
+    wt_path = tmp_path / ".cogerra" / "worktrees" / "T1"
     seen = {}
 
     def build(work):
@@ -552,7 +552,7 @@ def test_worktree_onboarding_can_opt_out_of_symlinks(tmp_path):
     (tmp_path / "scratch.txt").write_text("untracked work")
 
     board = MemoryBoard([ticket("T1")])
-    wt_path = tmp_path / ".circuitflow" / "worktrees" / "T1"
+    wt_path = tmp_path / ".cogerra" / "worktrees" / "T1"
 
     def build(work):
         (wt_path / "agent.txt").write_text("uncommitted agent work")
@@ -682,7 +682,7 @@ def test_plain_callable_station_receives_project_and_drives_the_loopback(tmp_pat
 
 
 def test_longform_stations_global_proxy_needs_a_lane():
-    from circuitflow import stations
+    from cogerra import stations
     with pytest.raises(RuntimeError, match="only available inside a factory lane"):
         stations.build({})
 
@@ -717,7 +717,7 @@ def test_longform_body_trail_survives_to_the_board(tmp_path):
 
 
 def test_merge_station_result_threads_envelope_artifacts_and_plan():
-    from circuitflow import merge_station_result
+    from cogerra import merge_station_result
 
     work = {"id": "T1", "title": "Task", "trail": []}
     planned = merge_station_result(
@@ -844,7 +844,7 @@ def test_served_board_login_password_set_in_code(tmp_path):
         assert session_cookies and session_cookies[0].expires > time.time() + 2_000_000  # ~30 days, persistent
         with opener.open(plant.board_url, timeout=5) as response:
             page = response.read().decode()
-            assert "CircuitFlow" in page and "wordmark" in page
+            assert "Cogerra" in page and "wordmark" in page
     finally:
         stop.set()
         thread.join(timeout=10)
@@ -990,7 +990,7 @@ def test_served_board_config_panel_saves_renames_and_connects_provider_lanes(tmp
         request = urllib.request.Request(plant.board_url + "/config", data=form, method="POST")
         with _get(request) as response:
             assert "Saved" in response.read().decode()
-        saved = json.loads((tmp_path / ".circuitflow" / "config.json").read_text())
+        saved = json.loads((tmp_path / ".cogerra" / "config.json").read_text())
         assert saved["loopbackRetries"] == 5
         assert saved["worktreeOnboard"] == "cow"
         assert plant._worktree_onboard() == "cow"
@@ -1014,7 +1014,7 @@ def test_served_board_config_panel_saves_renames_and_connects_provider_lanes(tmp
 
 
 def test_board_server_move_semantics():
-    from circuitflow.board_server import BoardServer
+    from cogerra.board_server import BoardServer
 
     board = MemoryBoard([ticket("T1"), ticket("T2")])
     server = BoardServer(board)
@@ -1033,8 +1033,8 @@ def test_board_server_move_semantics():
 def test_loopback_bound_can_come_from_the_board_config(tmp_path):
     import json
 
-    (tmp_path / ".circuitflow").mkdir(parents=True)
-    (tmp_path / ".circuitflow" / "config.json").write_text(json.dumps({"loopbackRetries": 1}))
+    (tmp_path / ".cogerra").mkdir(parents=True)
+    (tmp_path / ".cogerra" / "config.json").write_text(json.dumps({"loopbackRetries": 1}))
     board = MemoryBoard([ticket()])
     calls = {"build": 0}
 
@@ -1190,7 +1190,7 @@ def test_served_board_list_mode_theme_and_lane_tap(tmp_path):
 
 
 def test_move_to_column_promotes_a_mirror_issue():
-    from circuitflow.board_server import BoardServer
+    from cogerra.board_server import BoardServer
 
     board = MemoryBoard([
         {"id": "GH7", "title": "From GitHub", "list": "github", "state": "queued",
@@ -1235,7 +1235,7 @@ def test_served_board_empty_states_match_circuitry(tmp_path):
 
 
 def test_served_board_identity_logo_and_board_name(tmp_path):
-    from circuitflow.board_server import BoardServer
+    from cogerra.board_server import BoardServer
 
     board = MemoryBoard([ticket("T1")])
     server = BoardServer(board, board_name="Release Factory")
@@ -1256,8 +1256,8 @@ def test_served_board_identity_logo_and_board_name(tmp_path):
     plant = factory(board=board, project=".", queue=QUEUE, lanes=1,
                     pipeline=[fake("build", complete())], board_name="Release Factory")
     assert plant.describe()["board_name"] == "Release Factory"
-    # Default identity is CircuitFlow.
-    assert BoardServer(board).display_name() == "CircuitFlow"
+    # Default identity is Cogerra.
+    assert BoardServer(board).display_name() == "Cogerra"
 
 
 def test_served_board_preview_panel_details_report_comment_and_update(tmp_path):
@@ -1394,7 +1394,7 @@ def test_served_board_ticket_drag_reorders_within_and_across_lanes(tmp_path):
 
 
 def test_factory_model_name_resolves_through_the_declaration_config(tmp_path):
-    from circuitflow.models.cli import CliModel
+    from cogerra.models.cli import CliModel
     plant = factory(board=MemoryBoard(), project=str(tmp_path), queue=QUEUE, lanes=1,
                     pipeline=[fake("build", complete())], model="claude-code",
                     config={"models": {"claude-code": {
@@ -1407,7 +1407,7 @@ def test_factory_model_name_resolves_through_the_declaration_config(tmp_path):
     # claude-code defaults are Opus 5.5 at high effort
     bare = factory(board=MemoryBoard(), project=str(tmp_path), queue=QUEUE, lanes=1,
                    pipeline=[fake("build", complete())], model="claude-code")
-    from circuitflow.models import make
+    from cogerra.models import make
     assert make(bare._effective_model()).effort == "high"
 
 
@@ -1577,7 +1577,7 @@ def test_spec_split_button_files_backlog_jobs_with_dependencies(tmp_path):
 
 
 def test_spec_split_brief_file_overrides_the_builtin(tmp_path):
-    from circuitflow.models.base import Reply as _Reply
+    from cogerra.models.base import Reply as _Reply
 
     class CaptureModel:
         name = "capture"
@@ -1606,7 +1606,7 @@ def test_spec_split_brief_file_overrides_the_builtin(tmp_path):
     assert "CUSTOM SPLIT BRIEF MARKER" in system
 
     # and the built-in brief (no file) carries the research-first clause
-    from circuitflow.factory import SPEC_SPLIT_BRIEF
+    from cogerra.factory import SPEC_SPLIT_BRIEF
     assert "RESEARCH FIRST" in SPEC_SPLIT_BRIEF and "depends_on" in SPEC_SPLIT_BRIEF
 
 
@@ -1638,7 +1638,7 @@ def test_spec_split_failure_records_trail_and_redirects_with_error(tmp_path):
 
 
 def test_board_surfaces_recent_search_failures(tmp_path, monkeypatch):
-    from circuitflow import websearch
+    from cogerra import websearch
 
     websearch._reset_state()
     monkeypatch.setattr(websearch, "_fetch", lambda *a, **k: (403, "blocked", ""))
@@ -1703,8 +1703,8 @@ def test_serve_can_start_paused(tmp_path):
 
 def test_factory_code_config_equivalents_with_panel_precedence(tmp_path):
     import json as _json
-    (tmp_path / ".circuitflow").mkdir(parents=True)
-    (tmp_path / ".circuitflow" / "config.json").write_text(_json.dumps({
+    (tmp_path / ".cogerra").mkdir(parents=True)
+    (tmp_path / ".cogerra" / "config.json").write_text(_json.dumps({
         "model": "panel-model", "loopbackRetries": 1, "houseRules": "panel rules",
     }))
     seen = []
@@ -1726,7 +1726,7 @@ def test_factory_code_config_equivalents_with_panel_precedence(tmp_path):
 
 
 def test_session_wall_clock_cap():
-    from circuitflow.harness.session import Session, SessionTimeout
+    from cogerra.harness.session import Session, SessionTimeout
 
     session = Session(ScriptedModel(), "brief", duration=-1)
     with pytest.raises(SessionTimeout):
@@ -1788,7 +1788,7 @@ def test_board_username_from_code_config_is_enforced_at_login(tmp_path):
 def test_promoted_mirror_issue_is_claimable_from_queued(tmp_path):
     # Circuitry parity: dragging an issue onto Queued creates a ticket the
     # plant claims next poll (queue status/label stamped at promotion).
-    from circuitflow.board_server import BoardServer
+    from cogerra.board_server import BoardServer
 
     board = MemoryBoard([
         {"id": "GH-7", "title": "From GitHub", "list": "github", "state": "queued",
@@ -1813,14 +1813,14 @@ def test_github_jira_code_config_seeds_the_project_config(tmp_path):
                     github={"enabled": True, "repo": "orbitly/platform"},
                     jira={"enabled": True, "site": "orbitly.atlassian.net", "project": "ORB"})
     plant._start()
-    saved = _json.loads((tmp_path / ".circuitflow" / "config.json").read_text())
+    saved = _json.loads((tmp_path / ".cogerra" / "config.json").read_text())
     assert saved["integrations"]["github"]["repo"] == "orbitly/platform"
     assert saved["integrations"]["jira"]["project"] == "ORB"
     assert plant.describe()["config"]["integrations"]["github"]["enabled"] is True
 
 
 def test_default_manager_groups_features_one_per_lane():
-    from circuitflow.factory import DefaultManager
+    from cogerra.factory import DefaultManager
 
     ready = [
         ticket("A", parent_id="SPEC-1"), ticket("B", parent_id="SPEC-1"),
@@ -2001,7 +2001,7 @@ def test_station_board_tools_search_the_board(tmp_path):
         Reply(text="", tool_calls=[ToolCall(id="c2", name="complete", arguments={"summary": "searched"})]),
     )
     source = (
-        "from circuitflow import station\n\n"
+        "from cogerra import station\n\n"
         "@station(role='build', model=MODEL)\n"
         "def build(work: dict) -> dict:\n"
         "    'Build it.'\n"
@@ -2020,7 +2020,7 @@ def test_station_board_tools_search_the_board(tmp_path):
 def test_candidate_clusters_scaffold_attention():
     # Parity with Circuitry's candidateClusters: rare shared tokens cluster,
     # stopwords/ubiquitous words do not.
-    from circuitflow.factory import _candidate_clusters
+    from cogerra.factory import _candidate_clusters
 
     clusters = _candidate_clusters([
         ticket("n1", title="Task alpha", notes="issues auth tokens at sign-in"),
@@ -2082,9 +2082,9 @@ def test_manager_overlay_cannot_break_a_settled_floor_chain(tmp_path):
 
 
 def test_board_crud_and_move_api(tmp_path):
-    from circuitflow import (create_ticket, delete_ticket, get_ticket, list_tickets,
+    from cogerra import (create_ticket, delete_ticket, get_ticket, list_tickets,
                              move_ticket, update_ticket)
-    from circuitflow.board import SqliteBoard as _SqliteBoard
+    from cogerra.board import SqliteBoard as _SqliteBoard
 
     for board in (MemoryBoard(), _SqliteBoard(tmp_path / "b.sqlite3")):
         create_ticket(board, ticket("A"))
@@ -2108,7 +2108,7 @@ def test_board_crud_and_move_api(tmp_path):
 
 
 def test_move_ticket_falls_back_to_update_without_board_move():
-    from circuitflow.board import move_ticket
+    from cogerra.board import move_ticket
 
     class LegacyBoard(MemoryBoard):
         move = None  # no move surface: the helper must fall back to update
@@ -2200,7 +2200,7 @@ def test_line_manager_reallocates_an_allocation_roadblock_internally(tmp_path):
     # A give_up caused by allocation (wrong branch checked out) goes back
     # to Queued under the manager — the user never sees Triage — and the
     # next pass completes it.
-    from circuitflow.factory import _classify_roadblock
+    from cogerra.factory import _classify_roadblock
 
     assert _classify_roadblock("the wrong branch is checked out", "build")["action"] == "reallocate"
     assert _classify_roadblock("provider 503, connection timed out", "plan")["class"] == "infra"
@@ -2234,7 +2234,7 @@ def test_capability_probe_reports_visual_availability_honestly(tmp_path, monkeyp
     # A deployed plant must not assume a browser: the probe reports the
     # chromium/playwright/tool-grant truth, describe() carries it, and a
     # review station on a browser-less plant is told to pass on visual.
-    from circuitflow.factory import _probe_capabilities
+    from cogerra.factory import _probe_capabilities
 
     caps = _probe_capabilities(models={"model": "strata", "utility_model": "strata", "fallback_model": None})
     assert {"browser_binary", "playwright", "station_browser_tools", "visual_review_available", "models"} <= set(caps)
@@ -2254,7 +2254,7 @@ def test_capability_probe_reports_visual_availability_honestly(tmp_path, monkeyp
         return {"exit": "complete", "summary": "no visual surface"}
 
     import importlib
-    factory_module = importlib.import_module("circuitflow.factory")
+    factory_module = importlib.import_module("cogerra.factory")
     monkeypatch.setattr(factory_module, "_probe_capabilities", lambda models=None: {
         "browser_binary": None, "playwright": False, "station_browser_tools": True,
         "visual_review_available": False, "models": models or {},
@@ -2376,7 +2376,7 @@ def test_lease_falls_back_to_the_spec_ledger_footprint(tmp_path):
 
 
 def test_token_usage_format():
-    from circuitflow.board_server import format_token_count, format_token_usage
+    from cogerra.board_server import format_token_count, format_token_usage
     assert format_token_count(50_000) == "0.05m"
     assert format_token_count(1_250_000) == "1.25m"
     assert format_token_usage({"input": 50_000, "output": 1_250_000}) == "0.05m/1.25m"
@@ -2394,7 +2394,7 @@ def test_factory_records_station_token_usage(tmp_path):
                     pipeline=[fake("build", build)])
     plant.once()
     assert plant.token_usage() == {"input": 50_000, "output": 1_250_000}
-    saved = json.loads((tmp_path / ".circuitflow" / "config.json").read_text())
+    saved = json.loads((tmp_path / ".cogerra" / "config.json").read_text())
     assert saved["tokenUsage"] == {"input": 50_000, "output": 1_250_000}
     # A second plant on the same project resumes the tally, not zeroes it.
     plant2 = factory(board=MemoryBoard([ticket("T2")]), project=str(tmp_path), queue=QUEUE,
@@ -2404,8 +2404,8 @@ def test_factory_records_station_token_usage(tmp_path):
 
 
 def test_served_board_token_footer_shows_when_enabled(tmp_path):
-    (tmp_path / ".circuitflow").mkdir(parents=True)
-    (tmp_path / ".circuitflow" / "config.json").write_text(json.dumps({
+    (tmp_path / ".cogerra").mkdir(parents=True)
+    (tmp_path / ".cogerra" / "config.json").write_text(json.dumps({
         "showTokenUsage": True,
         "tokenUsage": {"input": 50_000, "output": 1_250_000},
     }))
@@ -2434,7 +2434,7 @@ def test_served_board_refuses_a_non_loopback_bind_without_a_password(tmp_path):
 
 
 def test_budget_tokens_stops_claiming_until_raised(tmp_path, monkeypatch):
-    monkeypatch.chdir(tmp_path)  # the usage tally persists under .circuitflow/
+    monkeypatch.chdir(tmp_path)  # the usage tally persists under .cogerra/
     board = MemoryBoard([ticket()])
     plant = factory(board=board, project=".", queue=QUEUE, lanes=1,
                     pipeline=[fake("plan", complete())],

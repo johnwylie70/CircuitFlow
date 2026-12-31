@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from circuitflow.models.base import CircuitFlowError
-from circuitflow.telemetry import inject_events, otel_sink
+from cogerra.models.base import CogerraError
+from cogerra.telemetry import inject_events, otel_sink
 
 
 class FakeSpan:
@@ -48,9 +48,9 @@ def test_sink_makes_one_span_per_node_execution():
     assert len(tracer.spans) == 1
     span = tracer.spans[0]
     assert span.name == "triage"
-    assert span.span.attributes["circuitflow.status"] == "done"
+    assert span.span.attributes["cogerra.status"] == "done"
     # Redaction on by default: the output never reaches the span.
-    assert "circuitflow.output" not in span.span.attributes
+    assert "cogerra.output" not in span.span.attributes
     assert span.closed_with == (None, None)
 
 
@@ -60,7 +60,7 @@ def test_sink_include_output_is_opt_in():
     sink({"nodeId": "n", "status": "running"})
     sink({"nodeId": "n", "status": "error", "output": "ValueError: bad"})
     span = tracer.spans[0]
-    assert span.span.attributes["circuitflow.output"] == "'ValueError: bad'"
+    assert span.span.attributes["cogerra.output"] == "'ValueError: bad'"
     assert span.closed_with[0] is RuntimeError
 
 
@@ -78,18 +78,18 @@ def test_inject_events_replays_a_recorded_run():
 
 
 def test_missing_otel_names_the_extra():
-    import circuitflow.telemetry as telemetry
+    import cogerra.telemetry as telemetry
 
     original = telemetry._default_tracer
 
     def broken(service_name):
-        raise CircuitFlowError(
-            "telemetry needs OpenTelemetry — pip install circuitflow[otel] "
+        raise CogerraError(
+            "telemetry needs OpenTelemetry — pip install cogerra[otel] "
             "(or pass your own tracer=)")
 
     telemetry._default_tracer = broken
     try:
-        with pytest.raises(CircuitFlowError, match=r"circuitflow\[otel\]"):
+        with pytest.raises(CogerraError, match=r"cogerra\[otel\]"):
             otel_sink()
     finally:
         telemetry._default_tracer = original

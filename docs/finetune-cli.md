@@ -1,13 +1,13 @@
 # Fine-tune CLI reference
 
 Auto-generated from `build_parser()` — run `python3 scripts/build_finetune_reference.py`
-after changing commands. Every command also works as `circuitflow-finetune <cmd>`
-or `python -m circuitflow_finetune <cmd>`, and each accepts `--help`.
+after changing commands. Every command also works as `cogerra-finetune <cmd>`
+or `python -m cogerra_finetune <cmd>`, and each accepts `--help`.
 
 ## Overview
 
 ```text
-usage: circuitflow-finetune [-h] [--version]
+usage: cogerra-finetune [-h] [--version]
                             {data,show,plan,run,status,eval,package,promote,rollback,deploy,download,hub-check,chat,serve,export,search,targets,install,doctor} ...
 
 Fine-tune an open model on your data — records, bundle, scorecard, deploy.
@@ -53,7 +53,7 @@ options:
 build typed training records from a source
 
 ```text
-usage: circuitflow-finetune data [-h]
+usage: cogerra-finetune data [-h]
                                  [--kind {evals,files,conversations,corpus}]
                                  [--out OUT] [--holdout HOLDOUT] [--val VAL]
                                  [--seed SEED] [--name NAME] [--system SYSTEM]
@@ -87,7 +87,7 @@ options:
 print the data card for a records JSONL file
 
 ```text
-usage: circuitflow-finetune show [-h] path
+usage: cogerra-finetune show [-h] path
 
 positional arguments:
   path
@@ -101,7 +101,7 @@ options:
 build the data bundle and print the plan
 
 ```text
-usage: circuitflow-finetune plan [-h] --name NAME --data DATA
+usage: cogerra-finetune plan [-h] --name NAME --data DATA
                                  [--kind {evals,files,conversations,corpus}]
                                  [--base BASE] [--recipe {sft,domain,dpo}]
                                  [--eval EVAL] [--target TARGET]
@@ -129,7 +129,7 @@ options:
   --train-on TRAIN_ON
   --max-chars MAX_CHARS
   --bundle BUNDLE       bundle directory (default
-                        .circuitflow/finetune/<name>)
+                        .cogerra/finetune/<name>)
 ```
 
 ## `run`
@@ -137,7 +137,7 @@ options:
 train a bundle
 
 ```text
-usage: circuitflow-finetune run [-h] [--target TARGET] bundle
+usage: cogerra-finetune run [-h] [--target TARGET] bundle
 
 positional arguments:
   bundle
@@ -152,7 +152,7 @@ options:
 show a bundle's job and training status
 
 ```text
-usage: circuitflow-finetune status [-h] bundle
+usage: cogerra-finetune status [-h] bundle
 
 positional arguments:
   bundle
@@ -166,7 +166,7 @@ options:
 score a served model on the bundle's held-out cases
 
 ```text
-usage: circuitflow-finetune eval [-h] [--tuned-url TUNED_URL]
+usage: cogerra-finetune eval [-h] [--tuned-url TUNED_URL]
                                  [--tuned-model TUNED_MODEL]
                                  [--base-url BASE_URL]
                                  [--base-model BASE_MODEL] [--api-key API_KEY]
@@ -191,7 +191,7 @@ options:
 write deployment artifacts (model files/scripts) into a folder
 
 ```text
-usage: circuitflow-finetune package [-h]
+usage: cogerra-finetune package [-h]
                                     [--target {ollama,llamacpp,vllm,transformers,merged,wasm,in-process}]
                                     [--quant QUANT] [--out OUT] [--chat]
                                     [--title TITLE]
@@ -219,7 +219,7 @@ options:
 point a model alias (prod, staging, ...) at a packaged version
 
 ```text
-usage: circuitflow-finetune promote [-h] [--to TO] [--version VERSION]
+usage: cogerra-finetune promote [-h] [--to TO] [--version VERSION]
                                     [--by BY] [--note NOTE] [--json]
                                     bundle
 
@@ -240,7 +240,7 @@ options:
 move a model alias back to its previous version
 
 ```text
-usage: circuitflow-finetune rollback [-h] [--to TO] [--by BY] [--note NOTE]
+usage: cogerra-finetune rollback [-h] [--to TO] [--by BY] [--note NOTE]
                                      [--json]
                                      bundle
 
@@ -260,7 +260,7 @@ options:
 deploy a packaged model: Hugging Face Hub or a local server
 
 ```text
-usage: circuitflow-finetune deploy [-h] [--to {huggingface,local}]
+usage: cogerra-finetune deploy [-h] [--to {huggingface,local}]
                                    [--repo REPO]
                                    [--kind {adapter,merged,gguf}]
                                    [--quant QUANT] [--private] [--public]
@@ -289,7 +289,7 @@ options:
 download a reference model or a GGUF file from Hugging Face
 
 ```text
-usage: circuitflow-finetune download [-h] [--dest DEST] [--revision REVISION]
+usage: cogerra-finetune download [-h] [--dest DEST] [--revision REVISION]
                                      [--file FILE] [--gguf GGUF]
                                      [--token TOKEN]
                                      repo
@@ -311,7 +311,7 @@ options:
 read-only Hugging Face connection check (no uploads)
 
 ```text
-usage: circuitflow-finetune hub-check [-h] [--token TOKEN] [--repo REPO]
+usage: cogerra-finetune hub-check [-h] [--token TOKEN] [--repo REPO]
 
 options:
   -h, --help     show this help message and exit
@@ -324,7 +324,7 @@ options:
 build and serve the reference browser chat for a deployed model folder
 
 ```text
-usage: circuitflow-finetune chat [-h] [--bundle BUNDLE] [--build]
+usage: cogerra-finetune chat [-h] [--bundle BUNDLE] [--build]
                                  [--title TITLE] [--host HOST] [--port PORT]
                                  [site]
 
@@ -345,7 +345,7 @@ options:
 run the tuned model on a local OpenAI-compatible server
 
 ```text
-usage: circuitflow-finetune serve [-h]
+usage: cogerra-finetune serve [-h]
                                   [--runtime {auto,mlx,llamacpp,vllm,transformers,ollama}]
                                   [--base] [--model MODEL] [--host HOST]
                                   [--port PORT] [--timeout TIMEOUT]
@@ -369,7 +369,7 @@ options:
 export quantized variants (GGUF / MLX) and optionally score them
 
 ```text
-usage: circuitflow-finetune export [-h] [--quant QUANT] [--evaluate]
+usage: cogerra-finetune export [-h] [--quant QUANT] [--evaluate]
                                    [--llama-dir LLAMA_DIR] [--no-install]
                                    [--max-tokens MAX_TOKENS]
                                    bundle
@@ -393,7 +393,7 @@ options:
 search open models in the catalog and Hugging Face (wildcards like qwen3*)
 
 ```text
-usage: circuitflow-finetune search [-h] [--source {auto,catalog,huggingface}]
+usage: cogerra-finetune search [-h] [--source {auto,catalog,huggingface}]
                                    [--limit LIMIT] [--json]
                                    query
 
@@ -412,7 +412,7 @@ options:
 show compute, deploy targets and model candidates
 
 ```text
-usage: circuitflow-finetune targets [-h]
+usage: cogerra-finetune targets [-h]
 
 options:
   -h, --help  show this help message and exit
@@ -423,7 +423,7 @@ options:
 detect and install what this machine needs (use --what to choose)
 
 ```text
-usage: circuitflow-finetune install [-h]
+usage: cogerra-finetune install [-h]
                                     [--what {auto,mlx,hf,llamacpp,ollama,vllm}]
 
 options:
@@ -436,7 +436,7 @@ options:
 show what this machine can run and install
 
 ```text
-usage: circuitflow-finetune doctor [-h]
+usage: cogerra-finetune doctor [-h]
 
 options:
   -h, --help  show this help message and exit

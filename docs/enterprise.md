@@ -50,8 +50,8 @@ Fake the model by binding, evaluate by cases — no credential, no
 network, nothing hosted:
 
 ```python
-from circuitflow import agent, models
-from circuitflow.evalkit import evaluate
+from cogerra import agent, models
+from cogerra.evalkit import evaluate
 
 CONFIG = {"models": {"fast": {"provider": "fake", "replies": ["urgent", "normal"]}}}
 models.configure(CONFIG)
@@ -79,7 +79,7 @@ The evaluation kit goes further: JSON/JSONL/CSV datasets, per-tag and
 classification metrics (precision/recall/F1/confusion matrix), latency
 and usage/cost hooks, repeated runs with `pass@k` and flake rate,
 baseline report diffs with CI gates, and safety probes/guardrail
-scoring. `circuitflow eval` runs a callable over a dataset and exits
+scoring. `cogerra eval` runs a callable over a dataset and exits
 0/1. Full guide: [Evaluating your agent](evaluating-agents.md) ·
 [Checking your agent is safe](checking-agent-safety.md).
 
@@ -90,8 +90,8 @@ emit OpenTelemetry traces and metrics when configured — in whatever
 trace backend you already run:
 
 ```python
-from circuitflow.telemetry import configure_telemetry
-configure_telemetry(service_name="my-app")            # pip install circuitflow[otel]
+from cogerra.telemetry import configure_telemetry
+configure_telemetry(service_name="my-app")            # pip install cogerra[otel]
 # or: configure_telemetry(otlp_endpoint="http://localhost:4318")
 ```
 
@@ -101,6 +101,6 @@ calls/errors/tokens/durations/node runs/guardrail blocks/eval pass rates.
 Redaction is on by default: spans carry ids, statuses, timings, token
 counts and model names, never prompts, outputs or credentials
 (`capture_content=True` opts in). The CLI accepts `--otel`, and
-`CIRCUITFLOW_OTEL` enables configuration from the environment. Full
+`COGERRA_OTEL` enables configuration from the environment. Full
 guide: [Monitoring your first agent](monitoring-agents.md) ·
 [Integrations](integrations.md).

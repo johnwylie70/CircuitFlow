@@ -9,9 +9,9 @@ import xml.etree.ElementTree as ET
 
 import pytest
 
-from circuitflow import evalkit
-from circuitflow.__main__ import main
-from circuitflow.evalkit import (
+from cogerra import evalkit
+from cogerra.__main__ import main
+from cogerra.evalkit import (
     JudgeVerdict,
     Report,
     agreement,
@@ -38,7 +38,7 @@ from circuitflow.evalkit import (
     trajectory_judge,
     trajectory_report,
 )
-from circuitflow.models.fake import FakeModel
+from cogerra.models.fake import FakeModel
 
 
 def test_load_save_cases_json_jsonl_csv(tmp_path):
@@ -95,7 +95,7 @@ def test_report_metrics_tags_classification_and_exports(tmp_path):
     root = ET.fromstring(open(jxml, encoding="utf-8").read())
     assert root.attrib["tests"] == "3" and root.attrib["failures"] == "1"
     hpath = report.write_html(tmp_path / "r.html")
-    assert "CircuitFlow eval report" in open(hpath, encoding="utf-8").read()
+    assert "Cogerra eval report" in open(hpath, encoding="utf-8").read()
 
 
 def test_classification_metrics_and_kappa():
@@ -221,7 +221,7 @@ def test_safety_cases_judge_and_detectors():
 
 
 def test_guardrail_eval_rates():
-    from circuitflow.guardrails import GuardBlocked
+    from cogerra.guardrails import GuardBlocked
 
     def guard(value):
         if "secret" in str(value):
@@ -265,7 +265,7 @@ def test_cli_eval_smoke(tmp_path, capsys):
 
 
 def test_generate_review_promote_to_benchmark(tmp_path):
-    from circuitflow.evalkit import generate, load_inputs, load_review
+    from cogerra.evalkit import generate, load_inputs, load_review
 
     qfile = tmp_path / "questions.txt"
     qfile.write_text("Where is my order?\nReset my password\n")

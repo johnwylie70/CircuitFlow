@@ -3,21 +3,21 @@
 ## Circuitry cloud
 
 ```bash
-circuitflow login                                          # Google or Apple, in the browser
-circuitflow machine create builds --cpus 2 --sleep 30 --disk 100   # 1/2/4 cores, 2 GB per core; 32 GB + a 100 GB drive at ~/data
-circuitflow factory deploy my_factory.py --machine builds
-circuitflow fleet deploy fleet.py --machine builds
-circuitflow deploy triage.py                               # a webhook flow, as an API
-circuitflow open builds                                    # board URL (wakes the machine)
-circuitflow machine list                                   # state, size, cost this month
-circuitflow machine sleep builds
-circuitflow machine wake builds
-circuitflow machine resize builds --cpus 4
-circuitflow machine disk builds --size 500    # attach a drive (stops the machine; applies on wake)
-circuitflow machine shell builds                           # terminal, in Circuitry
-circuitflow secrets set builds OPENAI_API_KEY
-circuitflow usage                     # account: credits left, breakdown, every machine
-circuitflow usage builds              # one machine: spend, rates, included above
+cogerra login                                          # Google or Apple, in the browser
+cogerra machine create builds --cpus 2 --sleep 30 --disk 100   # 1/2/4 cores, 2 GB per core; 32 GB + a 100 GB drive at ~/data
+cogerra factory deploy my_factory.py --machine builds
+cogerra fleet deploy fleet.py --machine builds
+cogerra deploy triage.py                               # a webhook flow, as an API
+cogerra open builds                                    # board URL (wakes the machine)
+cogerra machine list                                   # state, size, cost this month
+cogerra machine sleep builds
+cogerra machine wake builds
+cogerra machine resize builds --cpus 4
+cogerra machine disk builds --size 500    # attach a drive (stops the machine; applies on wake)
+cogerra machine shell builds                           # terminal, in Circuitry
+cogerra secrets set builds OPENAI_API_KEY
+cogerra usage                     # account: credits left, breakdown, every machine
+cogerra usage builds              # one machine: spend, rates, included above
 ```
 
 Machines sleep when there's no work. A ticket moving to Queued, a schedule
@@ -31,14 +31,14 @@ device that holds the token.
 
 ```bash
 # on your own machine, once:
-circuitflow login                                      # token saved in ~/.circuitflow/credentials.json
-circuitflow token                                      # prints it, for saving into CI below
+cogerra login                                      # token saved in ~/.cogerra/credentials.json
+cogerra token                                      # prints it, for saving into CI below
 # Treat it like a password: it can deploy machines and spend credits.
 # Mint a read-only one instead if the job only checks status:
 # Circuitry Settings → Circuits → CLI tokens → Create → Read-only.
-export CIRCUITFLOW_TOKEN=...                           # in CI, from your secret store
-circuitflow machine list
-circuitflow usage
+export COGERRA_TOKEN=...                           # in CI, from your secret store
+cogerra machine list
+cogerra usage
 ```
 
 ## Your cloud account
@@ -64,8 +64,8 @@ the exception: they cost nothing asleep).
 ```bash
 gcloud auth login                                            # once, in your browser
 gcloud config set project my-project                         # or pass --project
-circuitflow deploy triage.py --provider gcp --region europe-west2
-circuitflow factory deploy my_factory.py --provider gcp --job   # run-once: no idle bill
+cogerra deploy triage.py --provider gcp --region europe-west2
+cogerra factory deploy my_factory.py --provider gcp --job   # run-once: no idle bill
 gcloud run services delete triage-test --region europe-west2 --quiet   # cleanup (or use the printed cleanup)
 ```
 
@@ -78,8 +78,8 @@ billed) or it sleeps between requests — `--job` runs one pass and stops.
 
 ```bash
 az login                                                       # once, in your browser
-circuitflow deploy triage.py --provider azure --location westeurope
-circuitflow deploy triage.py --provider azure --subscription <id> --resource-group my-rg
+cogerra deploy triage.py --provider azure --location westeurope
+cogerra deploy triage.py --provider azure --subscription <id> --resource-group my-rg
 az containerapp delete --name triage --resource-group triage-rg --yes   # cleanup
 az group delete --name triage-rg --yes                                  # if this deploy created the group
 ```
@@ -93,8 +93,8 @@ APIs scale to zero; factories need `--min-instances 1` to stay up.
 
 ```bash
 aws sso login        # or: aws configure   (a deploy-capable keypair — an SES-only key cannot deploy)
-circuitflow deploy triage.py --provider aws --target lambda --region eu-west-2   # SAM: Lambda + HTTP API
-circuitflow factory deploy my_factory.py --provider aws --enterprise \
+cogerra deploy triage.py --provider aws --target lambda --region eu-west-2   # SAM: Lambda + HTTP API
+cogerra factory deploy my_factory.py --provider aws --enterprise \
   --execution-role <arn> --task-role <arn> --infrastructure-role <arn>            # ECS Express Mode
 sam delete --region eu-west-2                                                    # cleanup (lambda target)
 ```
@@ -107,7 +107,7 @@ them the files are written and the missing flags are named, nothing runs.
 
 ```bash
 kubectl config use-context my-cluster
-circuitflow deploy triage.py --provider kubernetes --namespace bots \
+cogerra deploy triage.py --provider kubernetes --namespace bots \
   --image 123456789012.dkr.ecr.eu-west-2.amazonaws.com/triage:latest
 kubectl delete -n bots -f k8s.yaml        # cleanup (written into the bundle)
 ```
@@ -142,7 +142,7 @@ Works on EKS/GKE/AKS/ACK/OKE/OpenShift and local clusters alike.
 
 | Variable                       | Meaning                          |
 |--------------------------------|----------------------------------|
-| `CIRCUITFLOW_TOKEN`            | sign-in token (CI, headless)     |
+| `COGERRA_TOKEN`            | sign-in token (CI, headless)     |
 | `AWS_PROFILE`                  | AWS sign-in to use               |
 | `GOOGLE_APPLICATION_CREDENTIALS` | GCP sign-in file               |
 | `AZURE_SUBSCRIPTION_ID`        | Azure subscription to deploy into |

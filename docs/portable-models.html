@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Portable models — CircuitFlow docs</title>
+<title>Portable models — Cogerra docs</title>
 <link rel="icon" href="assets/logo-white.png">
 <style>
 *{box-sizing:border-box} html,body{height:100%}
@@ -48,7 +48,7 @@ aside.open ~ #tooclose{display:block}
 </head>
 <body>
 <aside>
-<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="Cogerra logo"><span class="wordmark">Cogerra</span></a>
 <nav>
 <a href="index.html">Docs home</a>
 <h3>Getting started</h3>
@@ -125,7 +125,7 @@ aside.open ~ #tooclose{display:block}
 <div id="tocbar"><button id="tocbtn" aria-label="Table of contents" onclick="document.querySelector('aside').classList.toggle('open')">&#9776;</button></div>
 <main>
 <h1 id="portable-models">Portable models</h1>
-<p>A fine-tuned model in CircuitFlow is a <strong>portable artifact, not
+<p>A fine-tuned model in Cogerra is a <strong>portable artifact, not
 a hosted endpoint</strong>. Training produces one bundle;
 <code>deploy</code> fans it out to wherever the model needs to run — a
 server rack, a laptop, a container, a small box, or a browser tab.</p>
@@ -220,7 +220,7 @@ server</td>
 <tr>
 <td><code>in-process</code></td>
 <td><code>llama-cpp-python</code> / transformers embedded</td>
-<td>a CircuitFlow app with nothing else deployed</td>
+<td>a Cogerra app with nothing else deployed</td>
 <td>no network hop, no service to run</td>
 </tr>
 </tbody>
@@ -265,7 +265,7 @@ can be re-run on the exported artifact and the result travels in
 <code>manifest.json</code>. If q4 drops below the gate, bump to q5/q8 or
 keep it server-side; the metadata says which one you’re looking at.</li>
 </ul>
-<p>The loader exposes the same chat/complete surface CircuitFlow’s model
+<p>The loader exposes the same chat/complete surface Cogerra’s model
 layer expects, so a flow running in Pyodide/WASM Python can call a
 portable model like any other provider.</p>
 <hr />
@@ -296,7 +296,7 @@ explicit instead of failing in the field.</p>
 <hr />
 <h2 id="why-this-is-a-differentiator">Why this is a differentiator</h2>
 <p>Most fine-tuning stacks stop at a checkpoint on a hosted endpoint. A
-tuned CircuitFlow model is a folder you can copy: weights, tokenizer,
+tuned Cogerra model is a folder you can copy: weights, tokenizer,
 manifest, scorecard. It runs wherever the work is — including devices
 with no server and networks with no internet — and the eval gate that
 proved it is attached to it.</p>

@@ -1,7 +1,7 @@
 # MLOps coverage
 
 **MLOps is built in, and nothing is locked in.** You do not have to maintain an
-experiments spreadsheet or remember every iteration: CircuitFlow records the
+experiments spreadsheet or remember every iteration: Cogerra records the
 version, eval, cost and promotion as a side effect of the calls you already
 make — in a local SQLite ledger with **zero setup** — and every default is a
 small hook for the system you already run.
@@ -18,20 +18,20 @@ inspected, and where to plug in your own systems.
 
 ## What is automatic
 
-| Stage | You write | CircuitFlow records |
+| Stage | You write | Cogerra records |
 |---|---|---|
-| Evaluate | `evaluate(agent, cases)` or `circuitflow eval ...` | Eval run, pass rate, usage, cost, auto-baseline delta in the ledger |
-| Train / finish | `job.build()` / `job.run()` | Job bundle (`job.json`, data card, report, scorecard) in `.circuitflow/finetune/<name>/` |
+| Evaluate | `evaluate(agent, cases)` or `cogerra eval ...` | Eval run, pass rate, usage, cost, auto-baseline delta in the ledger |
+| Train / finish | `job.build()` / `job.run()` | Job bundle (`job.json`, data card, report, scorecard) in `.cogerra/finetune/<name>/` |
 | Package | `job.package(...)` | Immutable model version: content hash, manifest path, binding entry, scorecard, lineage |
-| Promote | `job.promote("prod")` or `circuitflow models promote ...` | Alias pointer + who/when/why history; rollback target kept |
+| Promote | `job.promote("prod")` or `cogerra models promote ...` | Alias pointer + who/when/why history; rollback target kept |
 | Serve / bind | `@agent(model="name@prod")` or `name@2` | Exact version resolution shown by `models show`/`models list` |
 
-The ledger lives at **`.circuitflow/state.db`** (standard-library `sqlite3`;
-override with `CIRCUITFLOW_STATE_DB`, disable with `CIRCUITFLOW_STATE=off`).
+The ledger lives at **`.cogerra/state.db`** (standard-library `sqlite3`;
+override with `COGERRA_STATE_DB`, disable with `COGERRA_STATE=off`).
 It is an **index and ledger, not the artifact store**: weights, `manifest.json`,
 scorecards, data cards and lineage stay in portable files and git — deleting
 the database never loses the model or its scorecard. Export first if you want
-to keep the local eval/promotion history (`circuitflow state export`). Plain
+to keep the local eval/promotion history (`cogerra state export`). Plain
 `python flow.py` stays silent; recording failures warn and never break a run.
 
 ## Model versions and promotion
@@ -40,7 +40,7 @@ to keep the local eval/promotion history (`circuitflow state export`). Plain
 result (`model_version`, `model_hash`):
 
 ```python
-from circuitflow_finetune import fine_tune
+from cogerra_finetune import fine_tune
 
 job = fine_tune("support-triage", "evals/support.csv", recipe="sft")
 job.plan()
@@ -53,7 +53,7 @@ job.promote("prod", by="alice", note="first release")
 Use a versioned binding like any other model binding:
 
 ```python
-from circuitflow import agent
+from cogerra import agent
 
 @agent(model="support-triage@prod")
 def route(question: str) -> str:
@@ -65,11 +65,11 @@ runs. Alias and version resolution use the same small `StateStore` protocol as
 everything else, so `@agent(model="name@prod")` works locally with zero setup.
 
 ```bash
-circuitflow models list
-circuitflow models show support-triage@2
-circuitflow models promote support-triage@2 --to prod --by alice --note "v2 passes gate"
-circuitflow models history support-triage
-circuitflow models rollback support-triage --to prod --by bob --note "regression"
+cogerra models list
+cogerra models show support-triage@2
+cogerra models promote support-triage@2 --to prod --by alice --note "v2 passes gate"
+cogerra models history support-triage
+cogerra models rollback support-triage --to prod --by bob --note "regression"
 ```
 
 Promotion keeps the previous version as the rollback target; promotion and
@@ -77,8 +77,8 @@ rollback events are recorded with `by`, `note` and timestamp. The same
 commands exist on the fine-tune CLI for a bundle:
 
 ```bash
-circuitflow finetune promote .circuitflow/finetune/support-triage --to prod --by alice
-circuitflow finetune rollback .circuitflow/finetune/support-triage --to prod
+cogerra finetune promote .cogerra/finetune/support-triage --to prod --by alice
+cogerra finetune rollback .cogerra/finetune/support-triage --to prod
 ```
 
 ## Pricing and automatic eval cost
@@ -88,9 +88,9 @@ first use. It holds **estimates** with an effective date; override a model
 locally or per project:
 
 ```bash
-circuitflow pricing list
-circuitflow pricing show gpt-4o-mini
-circuitflow pricing set acme/internal-7b --input 0.20 --output 0.60 \
+cogerra pricing list
+cogerra pricing show gpt-4o-mini
+cogerra pricing set acme/internal-7b --input 0.20 --output 0.60 \
   --source "2026 rate card" --effective-date 2026-01-01
 ```
 
@@ -109,21 +109,21 @@ the ledger/CONFIG table, so `evaluate(...)` fills `report.usage` and
 the model and the fix. For a dynamic billing system, register a source:
 
 ```python
-from circuitflow import state
+from cogerra import state
 
 state.register_price_source(lambda model, binding=None: my_rate_card.lookup(model))
 ```
 
 ## Eval history and automatic baselines
 
-Every `evaluate(...)`, `evaluate_async(...)` and `circuitflow eval` run is
+Every `evaluate(...)`, `evaluate_async(...)` and `cogerra eval` run is
 recorded with the exact model ref (resolved to `name@version` when versioned),
 pass rate, usage, cost and duration. Re-running the same eval name (the
 `metadata={"name": ...}` or CLI target `file:entry`) automatically finds the
 previous run and reports the delta plus fixed/regressed cases:
 
 ```text
-✓ 42/42 passed (100.0%) · +4.0 pts vs eval_7f3a · $0.0012 · eval_1c9b · .circuitflow/state.db
+✓ 42/42 passed (100.0%) · +4.0 pts vs eval_7f3a · $0.0012 · eval_1c9b · .cogerra/state.db
 ```
 
 `report.metadata` gains `eval_id`, and when a previous run exists `baseline_id`
@@ -131,32 +131,43 @@ and `baseline_delta`. The CLI `--baseline path.json` still works for an
 explicit baseline. `evaluate_repeated` records one summary, not one row per
 repetition.
 
+**Compact by default.** The ledger stores the run summary plus per-case
+outcomes only (`name`, `passed`, `score`) — enough for exact fixed/regressed
+diffs without copying dataset inputs, expected answers, actual outputs or
+judge details into SQLite for every run. Large evals therefore keep a small
+row in `.cogerra/state.db`; the ledger still grows by one compact row per
+run. Keep full reports as files with `--output report.json` / `report.save(...)`,
+or opt in to storing the complete report in SQLite with
+`state.configure_state(full_reports=True)` or
+`COGERRA_STATE_FULL_REPORTS=1`.
+
 ## CLI receipts and inspectability
 
 Stateful commands print a short receipt; `--json` remains clean JSON for CI:
 
 ```text
-✓ promoted support-triage@2 → prod · previous @1 kept for rollback · .circuitflow/state.db
-✓ set acme/internal-7b · input 0.2 / output 0.6 USD per 1,000,000 · .circuitflow/state.db
+✓ promoted support-triage@2 → prod · previous @1 kept for rollback · .cogerra/state.db
+✓ set acme/internal-7b · input 0.2 / output 0.6 USD per 1,000,000 · .cogerra/state.db
 ```
 
 Inspect or export the ledger directly:
 
 ```bash
-circuitflow state show              # path, counts, aliases
-circuitflow state export --json     # models, versions, evals, prices
-sqlite3 .circuitflow/state.db '.tables'
+cogerra state show              # path, counts, aliases
+cogerra state export --json     # models, versions, evals, prices
+sqlite3 .cogerra/state.db '.tables'
 ```
 
 ## Extend and integrate
 
 | Need | Default | Hook / bring your own |
 |---|---|---|
-| State & registry | SQLite `.circuitflow/state.db` | `state.configure_state(store=my_store)` with any object implementing the `StateStore` protocol (Postgres, HTTP, MLflow, your platform) |
+| State & registry | SQLite `.cogerra/state.db` | `state.configure_state(store=my_store)` with any object implementing the `StateStore` protocol (Postgres, HTTP, MLflow, your platform) |
 | Pricing | Bundled estimates + SQLite/CONFIG overrides | `state.register_price_source(fn)` calling your billing/rate-card service |
 | Lifecycle sync | Local ledger | `state.register_hook("eval" \| "model.registered" \| "model.promoted" \| "model.rolled_back", fn)` |
 | Export / backup | SQLite file, `state export` JSON | Copy the file or subscribe with a hook to mirror into MLflow/W&B/your warehouse |
-| Turn tracking off | On by default | `CIRCUITFLOW_STATE=off` or `state.configure_state(enabled=False)` — flows and fine-tuning still work |
+| Turn tracking off | On by default | `COGERRA_STATE=off` or `state.configure_state(enabled=False)` — flows and fine-tuning still work |
+| Full eval reports in DB | Compact summary + per-case outcomes | `COGERRA_STATE_FULL_REPORTS=1` or `state.configure_state(full_reports=True)`; otherwise write full reports to files with `--output` |
 | Missing capability | — | Implement `StateStore`/price source/hook; no fork required |
 
 Hooks are observers: a failing hook logs a warning and never blocks an eval,

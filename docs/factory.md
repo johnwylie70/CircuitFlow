@@ -11,7 +11,7 @@ Use `factory(...)` for a standard role-based pipeline, or `@factory` when you wa
 ## Quickstart
 
 ```python
-from circuitflow import factory
+from cogerra import factory
 
 release_factory = factory(
     board="local",
@@ -90,7 +90,7 @@ Naming a role string in `pipeline=[...]` or `then=[...]` loads that role's defau
 Add `@station` only when a role needs project-specific instructions, a different model, or Python hooks:
 
 ```python
-from circuitflow import station
+from cogerra import station
 
 
 @station(role="review", model="opencode")
@@ -139,7 +139,7 @@ run in that worktree in both shortform pipelines and longform `@factory` lanes.
 Use the `@factory` decorator when per-ticket routing between stations needs custom Python branching instead of a fixed `pipeline` list:
 
 ```python
-from circuitflow import factory
+from cogerra import factory
 
 
 @factory(board="local", queue={"status": "Ready for Factory"}, gate="human", name="release")
@@ -156,7 +156,7 @@ def release_lane(ticket: dict, stations) -> dict:
 release = release_lane   # @factory returns the plant object; call release.serve()
 ```
 
-In longform mode, the runtime still owns intake, manager allocation, worktrees, the gate, `then=[...]` batch steps, and reporting—only the per-ticket lane body is yours. (`stations` can be passed as the second parameter or imported via `from circuitflow import stations`.)
+In longform mode, the runtime still owns intake, manager allocation, worktrees, the gate, `then=[...]` batch steps, and reporting—only the per-ticket lane body is yours. (`stations` can be passed as the second parameter or imported via `from cogerra import stations`.)
 
 ---
 
@@ -185,11 +185,11 @@ where finance wants a number on the wall — the idea and the why live in
 When `serve()` runs with a local or Postgres board, it also serves the interactive Kanban board in your browser (default `http://127.0.0.1:8000`).
 
 - **Code declaration** sets the defaults and structural wiring (`pipeline`, `queue`, `gate`, `board`, `lanes`).
-- **Board config panel** (the gear icon, saved to `.circuitflow/config.json`) overrides operational settings at runtime—such as `board_name`, `lane_names`, `loopback_retries`, `house_rules`, `worktree_onboard`, and test strategies—without restarting the process.
+- **Board config panel** (the gear icon, saved to `.cogerra/config.json`) overrides operational settings at runtime—such as `board_name`, `lane_names`, `loopback_retries`, `house_rules`, `worktree_onboard`, and test strategies—without restarting the process.
 
 ### Serving options & authentication
 
-`serve()` accepts `host`, `port`, `password` (or `CIRCUITFLOW_BOARD_PASSWORD`), `users`, `oidc`, `board_ui` (`True`/`False` to force UI on or run headless), `poll_interval`, `start_paused`, and `stop_event`.
+`serve()` accepts `host`, `port`, `password` (or `COGERRA_BOARD_PASSWORD`), `users`, `oidc`, `board_ui` (`True`/`False` to force UI on or run headless), `poll_interval`, `start_paused`, and `stop_event`.
 
 - Without `password`, `users`, or `oidc`, `serve()` binds to loopback (`127.0.0.1`) only and refuses non-loopback binds.
 - For team deployments, pass per-user roles (`serve(users={"alice": ("…", "operator"), "bob": ("…", "viewer")})`) or OIDC bearer verification (`serve(oidc={"issuer": "…", "audience": "…"})`). See [Safety and governance](safety.md).
@@ -208,7 +208,7 @@ Every factory has a **manager** that decides lane allocation, worktree grouping,
 To customize scheduling policy or enforce deterministic-only scheduling (ideal for CI), declare `@manager`:
 
 ```python
-from circuitflow import manager
+from cogerra import manager
 
 
 @manager(model="fast", brief_file="manager/policy.md")
@@ -232,10 +232,10 @@ On the served board, **Create backlog tickets** runs a planning harness over a s
 
 ## Using other frameworks inside a lane
 
-You can run graphs from **LangGraph**, **Google ADK**, **IBM BeeAI**, **CrewAI**, **LlamaIndex Workflows**, **Strands**, or any custom async/sync graph runner directly inside a factory lane—while keeping CircuitFlow's board, worktrees, human gate, and post-gate steps around it:
+You can run graphs from **LangGraph**, **Google ADK**, **IBM BeeAI**, **CrewAI**, **LlamaIndex Workflows**, **Strands**, or any custom async/sync graph runner directly inside a factory lane—while keeping Cogerra's board, worktrees, human gate, and post-gate steps around it:
 
 ```python
-from circuitflow import factory, run_graph
+from cogerra import factory, run_graph
 
 
 @factory(board="local", gate="human", name="release")

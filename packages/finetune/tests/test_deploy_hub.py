@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from circuitflow_finetune import FineTuneJob, fine_tune, push_to_hub
+from cogerra_finetune import FineTuneJob, fine_tune, push_to_hub
 
 
 def fake_hf(calls):
@@ -120,8 +120,8 @@ def test_job_deploy_huggingface_local_and_unimplemented(tmp_path, monkeypatch):
 
 
 def test_check_hf_connection_read_only(monkeypatch, tmp_path):
-    from circuitflow_finetune import check_hf_connection
-    from circuitflow_finetune import hub as hub_mod
+    from cogerra_finetune import check_hf_connection
+    from cogerra_finetune import hub as hub_mod
     from http import HTTPStatus
 
     calls = []
@@ -164,7 +164,7 @@ def test_check_hf_connection_read_only(monkeypatch, tmp_path):
 
 
 def test_cli_hub_check_exit_codes(monkeypatch, capsys):
-    from circuitflow_finetune.__main__ import main
+    from cogerra_finetune.__main__ import main
 
     monkeypatch.delenv("HF_TOKEN", raising=False)
     assert main(["hub-check"]) == 1

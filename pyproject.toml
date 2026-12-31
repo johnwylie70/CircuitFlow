@@ -3,8 +3,8 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "circuitflow"
-version = "1.6.0"
+name = "cogerra"
+version = "1.7.0"
 description = "The AI stack for Python: agents, workflows, evals, fine-tuned models, and a ready-made software factory."
 readme = "README.md"
 requires-python = ">=3.9"
@@ -39,16 +39,18 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://www.circuitry.dev/circuitflow"
-Documentation = "https://www.circuitry.dev/circuitflow/docs"
-Fine-tuning = "https://www.circuitry.dev/circuitflow/fine-tuning"
-Guide = "https://www.circuitry.dev/circuitflow/hf-to-browser"
-Source = "https://github.com/johnwylie70/CircuitFlow"
-Issues = "https://github.com/johnwylie70/CircuitFlow/issues"
-Changelog = "https://github.com/johnwylie70/CircuitFlow/blob/main/CHANGELOG.md"
+Homepage = "https://www.circuitry.dev/cogerra"
+Documentation = "https://www.circuitry.dev/cogerra/docs"
+Fine-tuning = "https://www.circuitry.dev/cogerra/fine-tuning"
+Guide = "https://www.circuitry.dev/cogerra/hf-to-browser"
+Source = "https://github.com/johnwylie70/Cogerra"
+Issues = "https://github.com/johnwylie70/Cogerra/issues"
+Changelog = "https://github.com/johnwylie70/Cogerra/blob/main/CHANGELOG.md"
 
 [project.scripts]
-circuitflow = "circuitflow.__main__:main"
+cogerra = "cogerra.__main__:main"
+# Legacy command name kept as an alias during the rename.
+circuitflow = "cogerra.__main__:main"
 
 [project.optional-dependencies]
 test = ["pytest>=7", "Pillow>=10", "pyyaml>=6", "langgraph", "numpy>=1.24"]
@@ -75,15 +77,15 @@ qdrant = ["qdrant-client"]
 pgvector = ["psycopg[binary]>=3.1"]
 otel = ["opentelemetry-api", "opentelemetry-sdk", "opentelemetry-exporter-otlp-proto-http"]
 voice-local = ["sounddevice", "faster-whisper"]
-finetune = ["circuitflow-finetune>=0.1.0"]
-finetune-mlx = ["circuitflow-finetune>=0.1.0", "mlx", "mlx-lm"]
-finetune-cuda = ["circuitflow-finetune>=0.1.0", "torch", "transformers", "datasets", "peft", "trl", "accelerate", "bitsandbytes"]
+finetune = ["cogerra-finetune>=0.1.0"]
+finetune-mlx = ["cogerra-finetune>=0.1.0", "mlx", "mlx-lm"]
+finetune-cuda = ["cogerra-finetune>=0.1.0", "torch", "transformers", "datasets", "peft", "trl", "accelerate", "bitsandbytes"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-circuitflow = ["py.typed", "assets/logo-white.png", "assets/jira.png",
+cogerra = ["py.typed", "assets/logo-white.png", "assets/jira.png",
                "assets/fleet/app.css", "assets/fleet/app.js",
                "assets/model_prices.json"]
 

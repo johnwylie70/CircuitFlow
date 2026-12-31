@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import pytest
 
-from circuitflow import agent
-from circuitflow.agent import tool_schema
-from circuitflow.models import CircuitFlowError, ModelNotFound, ModelReplyError
-from circuitflow.models.base import Reply, StepLimit, ToolCall
+from cogerra import agent
+from cogerra.agent import tool_schema
+from cogerra.models import CogerraError, ModelNotFound, ModelReplyError
+from cogerra.models.base import Reply, StepLimit, ToolCall
 from support import ScriptedModel, chat_reply, serve
 
 
@@ -139,7 +139,7 @@ def test_the_step_limit_stops_a_looping_agent():
 
 
 def test_an_agent_without_a_prompt_is_refused():
-    with pytest.raises(CircuitFlowError, match="docstring"):
+    with pytest.raises(CogerraError, match="docstring"):
         agent(model=ScriptedModel())(lambda ticket: None)
 
 
@@ -173,7 +173,7 @@ def test_no_configured_model_says_what_to_add():
 
 def test_a_files_own_config_resolves_its_binding():
     source = (
-        "from circuitflow import agent\n"
+        "from cogerra import agent\n"
         "CONFIG = {'models': {'default': {'base_url': %r, 'model': 'qwen4'}}}\n"
         "@agent()\n"
         "def classify(ticket: dict) -> str:\n"
@@ -186,7 +186,7 @@ def test_a_files_own_config_resolves_its_binding():
 
 
 def test_agent_prompt_file(tmp_path):
-    from circuitflow import models
+    from cogerra import models
 
     (tmp_path / "classify.md").write_text("PROMPT FROM FILE", encoding="utf-8")
     calls = []
@@ -199,7 +199,7 @@ def test_agent_prompt_file(tmp_path):
     # Write a tiny module so prompt_file resolves beside it.
     module_file = tmp_path / "steps.py"
     module_file.write_text(
-        "from circuitflow import agent\n\n\n"
+        "from cogerra import agent\n\n\n"
         "@agent(model='fast', prompt_file='classify.md')\n"
         "def classify(ticket: str) -> str:\n"
         "    'docstring prompt'\n",

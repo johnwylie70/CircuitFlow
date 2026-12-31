@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fine-tune CLI — CircuitFlow docs</title>
+<title>Fine-tune CLI — Cogerra docs</title>
 <link rel="icon" href="assets/logo-white.png">
 <style>
 *{box-sizing:border-box} html,body{height:100%}
@@ -48,7 +48,7 @@ aside.open ~ #tooclose{display:block}
 </head>
 <body>
 <aside>
-<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="Cogerra logo"><span class="wordmark">Cogerra</span></a>
 <nav>
 <a href="index.html">Docs home</a>
 <h3>Getting started</h3>
@@ -128,11 +128,11 @@ aside.open ~ #tooclose{display:block}
 <p>Auto-generated from <code>build_parser()</code> — run
 <code>python3 scripts/build_finetune_reference.py</code> after changing
 commands. Every command also works as
-<code>circuitflow-finetune &lt;cmd&gt;</code> or
-<code>python -m circuitflow_finetune &lt;cmd&gt;</code>, and each
+<code>cogerra-finetune &lt;cmd&gt;</code> or
+<code>python -m cogerra_finetune &lt;cmd&gt;</code>, and each
 accepts <code>--help</code>.</p>
 <h2 id="overview">Overview</h2>
-<pre class="text"><code>usage: circuitflow-finetune [-h] [--version]
+<pre class="text"><code>usage: cogerra-finetune [-h] [--version]
                             {data,show,plan,run,status,eval,package,promote,rollback,deploy,download,hub-check,chat,serve,export,search,targets,install,doctor} ...
 
 Fine-tune an open model on your data — records, bundle, scorecard, deploy.
@@ -173,7 +173,7 @@ options:
   --version             show program&#39;s version number and exit</code></pre>
 <h2 id="data"><code>data</code></h2>
 <p>build typed training records from a source</p>
-<pre class="text"><code>usage: circuitflow-finetune data [-h]
+<pre class="text"><code>usage: cogerra-finetune data [-h]
                                  [--kind {evals,files,conversations,corpus}]
                                  [--out OUT] [--holdout HOLDOUT] [--val VAL]
                                  [--seed SEED] [--name NAME] [--system SYSTEM]
@@ -202,7 +202,7 @@ options:
   --samples SAMPLES</code></pre>
 <h2 id="show"><code>show</code></h2>
 <p>print the data card for a records JSONL file</p>
-<pre class="text"><code>usage: circuitflow-finetune show [-h] path
+<pre class="text"><code>usage: cogerra-finetune show [-h] path
 
 positional arguments:
   path
@@ -211,7 +211,7 @@ options:
   -h, --help  show this help message and exit</code></pre>
 <h2 id="plan"><code>plan</code></h2>
 <p>build the data bundle and print the plan</p>
-<pre class="text"><code>usage: circuitflow-finetune plan [-h] --name NAME --data DATA
+<pre class="text"><code>usage: cogerra-finetune plan [-h] --name NAME --data DATA
                                  [--kind {evals,files,conversations,corpus}]
                                  [--base BASE] [--recipe {sft,domain,dpo}]
                                  [--eval EVAL] [--target TARGET]
@@ -239,10 +239,10 @@ options:
   --train-on TRAIN_ON
   --max-chars MAX_CHARS
   --bundle BUNDLE       bundle directory (default
-                        .circuitflow/finetune/&lt;name&gt;)</code></pre>
+                        .cogerra/finetune/&lt;name&gt;)</code></pre>
 <h2 id="run"><code>run</code></h2>
 <p>train a bundle</p>
-<pre class="text"><code>usage: circuitflow-finetune run [-h] [--target TARGET] bundle
+<pre class="text"><code>usage: cogerra-finetune run [-h] [--target TARGET] bundle
 
 positional arguments:
   bundle
@@ -252,7 +252,7 @@ options:
   --target TARGET  override the bundle&#39;s target</code></pre>
 <h2 id="status"><code>status</code></h2>
 <p>show a bundle’s job and training status</p>
-<pre class="text"><code>usage: circuitflow-finetune status [-h] bundle
+<pre class="text"><code>usage: cogerra-finetune status [-h] bundle
 
 positional arguments:
   bundle
@@ -261,7 +261,7 @@ options:
   -h, --help  show this help message and exit</code></pre>
 <h2 id="eval"><code>eval</code></h2>
 <p>score a served model on the bundle’s held-out cases</p>
-<pre class="text"><code>usage: circuitflow-finetune eval [-h] [--tuned-url TUNED_URL]
+<pre class="text"><code>usage: cogerra-finetune eval [-h] [--tuned-url TUNED_URL]
                                  [--tuned-model TUNED_MODEL]
                                  [--base-url BASE_URL]
                                  [--base-model BASE_MODEL] [--api-key API_KEY]
@@ -281,7 +281,7 @@ options:
   --margin MARGIN</code></pre>
 <h2 id="package"><code>package</code></h2>
 <p>write deployment artifacts (model files/scripts) into a folder</p>
-<pre class="text"><code>usage: circuitflow-finetune package [-h]
+<pre class="text"><code>usage: cogerra-finetune package [-h]
                                     [--target {ollama,llamacpp,vllm,transformers,merged,wasm,in-process}]
                                     [--quant QUANT] [--out OUT] [--chat]
                                     [--title TITLE]
@@ -304,7 +304,7 @@ options:
   --vendor-wllama       wasm chat: vendor the wllama runtime for offline use</code></pre>
 <h2 id="promote"><code>promote</code></h2>
 <p>point a model alias (prod, staging, …) at a packaged version</p>
-<pre class="text"><code>usage: circuitflow-finetune promote [-h] [--to TO] [--version VERSION]
+<pre class="text"><code>usage: cogerra-finetune promote [-h] [--to TO] [--version VERSION]
                                     [--by BY] [--note NOTE] [--json]
                                     bundle
 
@@ -320,7 +320,7 @@ options:
   --json</code></pre>
 <h2 id="rollback"><code>rollback</code></h2>
 <p>move a model alias back to its previous version</p>
-<pre class="text"><code>usage: circuitflow-finetune rollback [-h] [--to TO] [--by BY] [--note NOTE]
+<pre class="text"><code>usage: cogerra-finetune rollback [-h] [--to TO] [--by BY] [--note NOTE]
                                      [--json]
                                      bundle
 
@@ -335,7 +335,7 @@ options:
   --json</code></pre>
 <h2 id="deploy"><code>deploy</code></h2>
 <p>deploy a packaged model: Hugging Face Hub or a local server</p>
-<pre class="text"><code>usage: circuitflow-finetune deploy [-h] [--to {huggingface,local}]
+<pre class="text"><code>usage: cogerra-finetune deploy [-h] [--to {huggingface,local}]
                                    [--repo REPO]
                                    [--kind {adapter,merged,gguf}]
                                    [--quant QUANT] [--private] [--public]
@@ -359,7 +359,7 @@ options:
   --port PORT</code></pre>
 <h2 id="download"><code>download</code></h2>
 <p>download a reference model or a GGUF file from Hugging Face</p>
-<pre class="text"><code>usage: circuitflow-finetune download [-h] [--dest DEST] [--revision REVISION]
+<pre class="text"><code>usage: cogerra-finetune download [-h] [--dest DEST] [--revision REVISION]
                                      [--file FILE] [--gguf GGUF]
                                      [--token TOKEN]
                                      repo
@@ -376,7 +376,7 @@ options:
   --token TOKEN</code></pre>
 <h2 id="hub-check"><code>hub-check</code></h2>
 <p>read-only Hugging Face connection check (no uploads)</p>
-<pre class="text"><code>usage: circuitflow-finetune hub-check [-h] [--token TOKEN] [--repo REPO]
+<pre class="text"><code>usage: cogerra-finetune hub-check [-h] [--token TOKEN] [--repo REPO]
 
 options:
   -h, --help     show this help message and exit
@@ -385,7 +385,7 @@ options:
 <h2 id="chat"><code>chat</code></h2>
 <p>build and serve the reference browser chat for a deployed model
 folder</p>
-<pre class="text"><code>usage: circuitflow-finetune chat [-h] [--bundle BUNDLE] [--build]
+<pre class="text"><code>usage: cogerra-finetune chat [-h] [--bundle BUNDLE] [--build]
                                  [--title TITLE] [--host HOST] [--port PORT]
                                  [site]
 
@@ -401,7 +401,7 @@ options:
   --port PORT</code></pre>
 <h2 id="serve"><code>serve</code></h2>
 <p>run the tuned model on a local OpenAI-compatible server</p>
-<pre class="text"><code>usage: circuitflow-finetune serve [-h]
+<pre class="text"><code>usage: cogerra-finetune serve [-h]
                                   [--runtime {auto,mlx,llamacpp,vllm,transformers,ollama}]
                                   [--base] [--model MODEL] [--host HOST]
                                   [--port PORT] [--timeout TIMEOUT]
@@ -420,7 +420,7 @@ options:
   --timeout TIMEOUT</code></pre>
 <h2 id="export"><code>export</code></h2>
 <p>export quantized variants (GGUF / MLX) and optionally score them</p>
-<pre class="text"><code>usage: circuitflow-finetune export [-h] [--quant QUANT] [--evaluate]
+<pre class="text"><code>usage: cogerra-finetune export [-h] [--quant QUANT] [--evaluate]
                                    [--llama-dir LLAMA_DIR] [--no-install]
                                    [--max-tokens MAX_TOKENS]
                                    bundle
@@ -440,7 +440,7 @@ options:
 <h2 id="search"><code>search</code></h2>
 <p>search open models in the catalog and Hugging Face (wildcards like
 qwen3*)</p>
-<pre class="text"><code>usage: circuitflow-finetune search [-h] [--source {auto,catalog,huggingface}]
+<pre class="text"><code>usage: cogerra-finetune search [-h] [--source {auto,catalog,huggingface}]
                                    [--limit LIMIT] [--json]
                                    query
 
@@ -454,13 +454,13 @@ options:
   --json</code></pre>
 <h2 id="targets"><code>targets</code></h2>
 <p>show compute, deploy targets and model candidates</p>
-<pre class="text"><code>usage: circuitflow-finetune targets [-h]
+<pre class="text"><code>usage: cogerra-finetune targets [-h]
 
 options:
   -h, --help  show this help message and exit</code></pre>
 <h2 id="install"><code>install</code></h2>
 <p>detect and install what this machine needs (use –what to choose)</p>
-<pre class="text"><code>usage: circuitflow-finetune install [-h]
+<pre class="text"><code>usage: cogerra-finetune install [-h]
                                     [--what {auto,mlx,hf,llamacpp,ollama,vllm}]
 
 options:
@@ -468,7 +468,7 @@ options:
   --what {auto,mlx,hf,llamacpp,ollama,vllm}</code></pre>
 <h2 id="doctor"><code>doctor</code></h2>
 <p>show what this machine can run and install</p>
-<pre class="text"><code>usage: circuitflow-finetune doctor [-h]
+<pre class="text"><code>usage: cogerra-finetune doctor [-h]
 
 options:
   -h, --help  show this help message and exit</code></pre>

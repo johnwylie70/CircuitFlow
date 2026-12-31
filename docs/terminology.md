@@ -77,8 +77,8 @@ page explains it in depth.
 
 - **[Durable run](runs.md)** — a run recorded event by event (node
   boundaries, args, results) in a store you can inspect, audit, and
-  resume after. The record lives in `.circuitflow/runs.db` by default;
-  `circuitflow inspect <run-id>` reads it back.
+  resume after. The record lives in `.cogerra/runs.db` by default;
+  `cogerra inspect <run-id>` reads it back.
 - **[Budget](budget.md)** — a token/spend cap with optional persistence:
   record reported usage, read `used` / `remaining` / `exceeded`, and call
   `check()` to raise `BudgetExceeded`. The factory’s `budget_tokens=` and
@@ -111,7 +111,7 @@ page explains it in depth.
 
 ## Safety and evaluation
 
-- **[CircuitFlow EvalKit](evals.md)** — the eval framework: datasets,
+- **[Cogerra EvalKit](evals.md)** — the eval framework: datasets,
   judges, and CI-gated comparisons. Save the customer questions that
   matter, turn a model comparison into a repeatable eval, and gate merges
   on the result.
@@ -155,7 +155,7 @@ page explains it in depth.
 
 ## Standards we use
 
-The terms below are industry terms the field uses as-is; CircuitFlow
+The terms below are industry terms the field uses as-is; Cogerra
 adopts them without redefining:
 
 - **Cron** — the schedule syntax (`0 9 * * *`) the `@schedule` decorator
@@ -166,7 +166,7 @@ adopts them without redefining:
 - **OTLP** — OpenTelemetry's wire protocol; the telemetry layer emits
   spans in OTLP so any collector (Jaeger, Grafana, …) can read them.
 - **RAG** — retrieval-augmented generation: the pattern of searching a
-  store and injecting the top passages into the prompt. CircuitFlow's
+  store and injecting the top passages into the prompt. Cogerra's
   `Knowledge` is a RAG store with a protocol.
 - **Vector** — an embedding of text into a high-dimensional space where
   "near" means "semantically similar"; vector stores search by distance.

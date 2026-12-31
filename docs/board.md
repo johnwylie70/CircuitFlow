@@ -13,8 +13,8 @@ functions over any board object — the served board's UI and your code
 drive one API (full table under [The board API](#the-board-api-crud-and-move)):
 
 ```python
-from circuitflow import create_ticket, list_tickets, move_ticket
-from circuitflow.board import SqliteBoard
+from cogerra import create_ticket, list_tickets, move_ticket
+from cogerra.board import SqliteBoard
 
 board = SqliteBoard("factory.db")              # or MemoryBoard in tests
 ticket = create_ticket(board, {"id": "WEB-9", "title": "Export CSV fix",
@@ -146,12 +146,12 @@ Failures are never silent on the board:
 
 For the timestamped, whole-process story, opt into the debug log —
 `configure_logging("DEBUG", filename="…")` in code or
-`CIRCUITFLOW_LOG=DEBUG` in the environment (see [Logging](logging.md))).
+`COGERRA_LOG=DEBUG` in the environment (see [Logging](logging.md))).
 
 ## The board API: CRUD and move
 
 The same operations the served board's UI performs are plain functions
-over any board object (`circuitflow.board`, re-exported at top level):
+over any board object (`cogerra.board`, re-exported at top level):
 
 | Function | What it does |
 |---|---|
@@ -163,7 +163,7 @@ over any board object (`circuitflow.board`, re-exported at top level):
 | `move_ticket(board, id, state=None, to_list=None, order=None, before_id=None)` | Move a ticket between lanes/states |
 
 ```python
-from circuitflow import create_ticket, move_ticket, board as board_api
+from cogerra import create_ticket, move_ticket, board as board_api
 
 ticket = create_ticket(my_board, {
     "id": "WEB-9", "title": "Export CSV includes hidden columns",
@@ -203,13 +203,13 @@ Cloud SQL, Azure Database for PostgreSQL, Neon, Supabase's connection
 strings), installed as an extra so the core stays stdlib-only:
 
 ```bash
-pip install circuitflow[postgres]
+pip install cogerra[postgres]
 ```
 
 ```python
-from circuitflow.board import PostgresBoard
+from cogerra.board import PostgresBoard
 
-board = PostgresBoard()              # CIRCUITFLOW_BOARD_DATABASE_URL or DATABASE_URL
+board = PostgresBoard()              # COGERRA_BOARD_DATABASE_URL or DATABASE_URL
 plant = factory(board=board, ...)    # or factory(board="postgres", ...) — URL from the env
 ```
 

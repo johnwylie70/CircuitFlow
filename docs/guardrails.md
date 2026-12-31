@@ -12,8 +12,8 @@ Because guards are just callables, existing validators slot in unchanged: a
 pydantic schema, a moderation client, a regex deny-list.
 
 ```python
-from circuitflow import agent
-from circuitflow.evalkit import detect_secrets
+from cogerra import agent
+from cogerra.evalkit import detect_secrets
 
 def reject_secrets(text):
     findings = detect_secrets(text)
@@ -34,8 +34,8 @@ def classify(ticket: dict) -> str:
   code or a factory hook; first block raises, otherwise the value passes
   through unchanged.
 
-Every block is traced (`circuitflow.guardrail` span) and counted
-(`circuitflow.guardrail.blocks`), so guard activity shows up in the same
+Every block is traced (`cogerra.guardrail` span) and counted
+(`cogerra.guardrail.blocks`), so guard activity shows up in the same
 telemetry as the rest of a run — see [Observability](observability.md).
 
 ## Built-in detectors

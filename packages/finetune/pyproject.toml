@@ -3,16 +3,16 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "circuitflow-finetune"
-version = "0.1.1"
-description = "Domain fine-tuning for CircuitFlow: Hugging Face downloads, typed training records, loss-masked rendering, evals, quant variants, serving, and browser-ready chat."
+name = "cogerra-finetune"
+version = "0.2.0"
+description = "Domain fine-tuning for Cogerra: Hugging Face downloads, typed training records, loss-masked rendering, evals, quant variants, serving, and browser-ready chat."
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "John Wylie" }]
 keywords = [
-  "fine-tuning", "lora", "qlora", "llm", "evals", "dataset", "circuitflow",
+  "fine-tuning", "lora", "qlora", "llm", "evals", "dataset", "cogerra",
   "huggingface", "gguf", "quantization", "wasm", "browser", "local-ai",
 ]
 classifiers = [
@@ -32,15 +32,17 @@ classifiers = [
 dependencies = []
 
 [project.urls]
-Homepage = "https://www.circuitry.dev/circuitflow"
-Documentation = "https://www.circuitry.dev/circuitflow/fine-tuning"
-Guide = "https://www.circuitry.dev/circuitflow/hf-to-browser"
-Source = "https://github.com/johnwylie70/CircuitFlow"
-Issues = "https://github.com/johnwylie70/CircuitFlow/issues"
-Changelog = "https://github.com/johnwylie70/CircuitFlow/blob/main/CHANGELOG.md"
+Homepage = "https://www.circuitry.dev/cogerra"
+Documentation = "https://www.circuitry.dev/cogerra/fine-tuning"
+Guide = "https://www.circuitry.dev/cogerra/hf-to-browser"
+Source = "https://github.com/johnwylie70/Cogerra"
+Issues = "https://github.com/johnwylie70/Cogerra/issues"
+Changelog = "https://github.com/johnwylie70/Cogerra/blob/main/CHANGELOG.md"
 
 [project.scripts]
-circuitflow-finetune = "circuitflow_finetune.__main__:main"
+cogerra-finetune = "cogerra_finetune.__main__:main"
+# Legacy command name kept as an alias during the rename.
+circuitflow-finetune = "cogerra_finetune.__main__:main"
 
 [project.optional-dependencies]
 hf = ["huggingface_hub>=0.23"]
@@ -50,7 +52,7 @@ test = ["pytest>=7"]
 where = ["src"]
 
 [tool.setuptools.package-data]
-circuitflow_finetune = ["py.typed"]
+cogerra_finetune = ["py.typed"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

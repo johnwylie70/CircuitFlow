@@ -9,8 +9,8 @@ import sys
 
 import pytest
 
-from circuitflow import factory
-from circuitflow.board import MemoryBoard
+from cogerra import factory
+from cogerra.board import MemoryBoard
 
 
 def fake(name, fn):
@@ -62,7 +62,7 @@ def FakeModel():
 @pytest.fixture(autouse=True)
 def _fake_model():
     pytest.importorskip("agents")
-    import circuitflow.openai_agents as oa
+    import cogerra.openai_agents as oa
 
     oa.set_default_model(FakeModel())
     yield
@@ -90,7 +90,7 @@ def test_stash_result_records_and_returns_json():
     bridge runner and returns as the tool's JSON text."""
     import json
 
-    from circuitflow.openai_agents import stash_result
+    from cogerra.openai_agents import stash_result
 
     class Ctx:
         context = {"work": {"id": "T1"}}
@@ -104,16 +104,16 @@ def test_stash_result_records_and_returns_json():
 
 
 def test_missing_framework_names_the_extra(monkeypatch):
-    from circuitflow.models.base import CircuitFlowError
-    from circuitflow.openai_agents import station_agent
+    from cogerra.models.base import CogerraError
+    from cogerra.openai_agents import station_agent
 
     monkeypatch.setitem(sys.modules, "agents", None)
-    with pytest.raises(CircuitFlowError, match=r"circuitflow\[openai\]"):
+    with pytest.raises(CogerraError, match=r"cogerra\[openai\]"):
         station_agent("build")
 
 
 def test_build_lane_agents_loops_back():
-    from circuitflow.openai_agents import build_lane_agents, run_lane_agents
+    from cogerra.openai_agents import build_lane_agents, run_lane_agents
 
     order: list = []
     steps = _lane_fakes(order, [{"exit": "send_back", "findings": "again"},
@@ -128,7 +128,7 @@ def test_build_lane_agents_loops_back():
 
 
 def test_exhaustion_ends_with_send_back_exit():
-    from circuitflow.openai_agents import build_lane_agents, run_lane_agents
+    from cogerra.openai_agents import build_lane_agents, run_lane_agents
 
     order: list = []
     steps = _lane_fakes(order, [{"exit": "send_back", "findings": "always"}])
@@ -140,7 +140,7 @@ def test_exhaustion_ends_with_send_back_exit():
 
 
 def test_give_up_stops_the_walk():
-    from circuitflow.openai_agents import build_lane_agents, run_lane_agents
+    from cogerra.openai_agents import build_lane_agents, run_lane_agents
 
     order: list = []
     steps = _lane_fakes(order, [{"exit": "complete"}])
@@ -157,7 +157,7 @@ def test_give_up_stops_the_walk():
 
 
 def test_lane_agents_as_factory_body_use_the_stations_proxy():
-    from circuitflow.openai_agents import build_lane_agents, run_lane_agents
+    from cogerra.openai_agents import build_lane_agents, run_lane_agents
 
     board = MemoryBoard([{"id": "T1", "title": "Ticket", "status": "Ready",
                           "labels": ["factory-ready"]}])
@@ -183,7 +183,7 @@ def test_handwritten_agents_with_custom_instructions():
     the customization point), sequenced by run_lane_agents."""
     from agents import Agent
 
-    from circuitflow.openai_agents import run_lane_agents, station_tool
+    from cogerra.openai_agents import run_lane_agents, station_tool
 
     order: list = []
     steps = _lane_fakes(order, [{"exit": "complete", "passed": True}])

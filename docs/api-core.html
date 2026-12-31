@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Core API — CircuitFlow docs</title>
+<title>Core API — Cogerra docs</title>
 <link rel="icon" href="assets/logo-white.png">
 <style>
 *{box-sizing:border-box} html,body{height:100%}
@@ -48,7 +48,7 @@ aside.open ~ #tooclose{display:block}
 </head>
 <body>
 <aside>
-<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="Cogerra logo"><span class="wordmark">Cogerra</span></a>
 <nav>
 <a href="index.html">Docs home</a>
 <h3>Getting started</h3>
@@ -127,8 +127,8 @@ aside.open ~ #tooclose{display:block}
 <h1 id="api-reference-core">API Reference — Core</h1>
 <p>Agents, harnesses, flows, factories, tools, procedures, dialects.
 Part of the <a href="api.html">API Reference</a>.</p>
-<h2 id="circuitflow.adk">circuitflow.adk</h2>
-<p>The Google ADK bridge: CircuitFlow stations as ADK workflow nodes,
+<h2 id="cogerra.adk">cogerra.adk</h2>
+<p>The Google ADK bridge: Cogerra stations as ADK workflow nodes,
 and an ADK workflow as a factory lane body. The LangGraph bridge’s
 sibling — same seam, ADK’s idiom.</p>
 <p>How the pieces compare:</p>
@@ -138,7 +138,7 @@ with edges; nodes are functions/agents/tools) plus <em>dynamic</em>
 nodes that call <code>ctx.run_node</code> imperatively. State rides on
 <code>ctx.state</code>; a node function returns an <code>Event</code>
 whose actions can carry a <code>route</code> the next edge matches.</li>
-<li><strong>CircuitFlow</strong> runs <em>inside</em> the node, exactly
+<li><strong>Cogerra</strong> runs <em>inside</em> the node, exactly
 as with LangGraph: a station is a <code>work -&gt; result</code>
 callable, a node is a <code>ctx -&gt; Event</code> callable. This module
 adapts between them.</li>
@@ -146,7 +146,7 @@ adapts between them.</li>
 <div class="sourceCode" id="cb1"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> google.adk.workflow <span class="im">import</span> START, Edge, Workflow, node</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.adk <span class="im">import</span> END_ROUTE, end_node, station_event, station_node</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.adk <span class="im">import</span> END_ROUTE, end_node, station_event, station_node</span>
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="at">@node</span>(name<span class="op">=</span><span class="st">&quot;validate&quot;</span>)</span>
 <span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="cf">async</span> <span class="kw">def</span> step_validate(ctx):          <span class="co"># your editable node function</span></span>
@@ -184,7 +184,7 @@ target, exhaustion and <code>give_up</code>/<code>error</code> end the
 branch (the plant triages on the restored exit), everything else takes
 the default edge onward.</p>
 <p><code>google-adk</code> is an optional extra
-(<code>pip install circuitflow[adk]</code>): importing this module never
+(<code>pip install cogerra[adk]</code>): importing this module never
 requires it; building or running a workflow does.</p>
 <h3 id="adk_station_node">adk_station_node</h3>
 <div class="sourceCode" id="cb2"><pre
@@ -261,14 +261,14 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a hr
 </tr>
 </tbody>
 </table>
-<p>Adapt one CircuitFlow step into an async ADK node function
+<p>Adapt one Cogerra step into an async ADK node function
 (<code>ctx -&gt; Event</code>). Wrap it with ADK’s
 <code>node(fn, name=...)</code> to place it in a workflow, or use it
 through <code>build_lane_workflow</code>.</p>
-<h3 id="arun_lane_workflow-circuitflow.adk-coroutine">arun_lane_workflow
-(circuitflow.adk, coroutine)</h3>
+<h3 id="arun_lane_workflow-cogerra.adk-coroutine">arun_lane_workflow
+(cogerra.adk, coroutine)</h3>
 <div class="sourceCode" id="cb3"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="cf">async</span> <span class="kw">def</span> arun_lane_workflow(workflow: Any, ticket: Dict[<span class="bu">str</span>, Any], <span class="op">*</span>, app_name: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;circuitflow-lane&#39;</span>, on_event: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="cf">async</span> <span class="kw">def</span> arun_lane_workflow(workflow: Any, ticket: Dict[<span class="bu">str</span>, Any], <span class="op">*</span>, app_name: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;cogerra-lane&#39;</span>, on_event: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -300,7 +300,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a hr
 <tr>
 <td><code>app_name</code></td>
 <td>str</td>
-<td>‘circuitflow-lane’</td>
+<td>‘cogerra-lane’</td>
 <td>keyword only</td>
 </tr>
 <tr>
@@ -338,8 +338,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a hr
 <p>Await an ADK workflow over one envelope (the async caller’s
 form).</p>
 <h3
-id="build_lane_workflow-circuitflow.adk-function">build_lane_workflow
-(circuitflow.adk, function)</h3>
+id="build_lane_workflow-cogerra.adk-function">build_lane_workflow
+(cogerra.adk, function)</h3>
 <div class="sourceCode" id="cb4"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> build_lane_workflow(steps: Iterable[Any], <span class="op">*</span>, loopbacks: Optional[Dict[<span class="bu">str</span>, Union[<span class="bu">str</span>, Tuple[<span class="bu">str</span>, <span class="bu">int</span>]]]] <span class="op">=</span> <span class="va">None</span>, name: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;lane&#39;</span>, project: Any <span class="op">=</span> <span class="va">None</span>, model: Any <span class="op">=</span> <span class="va">None</span>, extra_tools: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
@@ -396,7 +396,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a hr
 </tr>
 </tbody>
 </table>
-<p>Assemble a linear lane of CircuitFlow steps as an ADK Workflow.</p>
+<p>Assemble a linear lane of Cogerra steps as an ADK Workflow.</p>
 <p><code>steps</code> in order;
 <code>loopbacks={"validate": "build"}</code> (or
 <code>{"validate": ("build", 2)}</code>) becomes routed edges with
@@ -408,8 +408,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a hr
 <p>The terminal node hand-written graphs route END_ROUTE to: it runs
 nothing, writes nothing, and has no outgoing edges, so the branch ends
 with the exit the stopping station left in state.</p>
-<h3 id="route_for_exit-circuitflow.adk-function">route_for_exit
-(circuitflow.adk, function)</h3>
+<h3 id="route_for_exit-cogerra.adk-function">route_for_exit
+(cogerra.adk, function)</h3>
 <div class="sourceCode" id="cb6"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> route_for_exit(exit_name: <span class="bu">str</span>, <span class="op">*</span>, loopback_target: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, within_bound: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
 <table>
@@ -446,10 +446,10 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a hr
 every bridge shares: within-bound <code>send_back</code> routes back,
 exhaustion and give_up/error end the branch, anything else goes
 forward.</p>
-<h3 id="run_lane_workflow-circuitflow.adk-function">run_lane_workflow
-(circuitflow.adk, function)</h3>
+<h3 id="run_lane_workflow-cogerra.adk-function">run_lane_workflow
+(cogerra.adk, function)</h3>
 <div class="sourceCode" id="cb7"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run_lane_workflow(workflow: Any, ticket: Dict[<span class="bu">str</span>, Any], <span class="op">*</span>, app_name: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;circuitflow-lane&#39;</span>, on_event: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
+class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run_lane_workflow(workflow: Any, ticket: Dict[<span class="bu">str</span>, Any], <span class="op">*</span>, app_name: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;cogerra-lane&#39;</span>, on_event: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -481,7 +481,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a hr
 <tr>
 <td><code>app_name</code></td>
 <td>str</td>
-<td>‘circuitflow-lane’</td>
+<td>‘cogerra-lane’</td>
 <td>keyword only</td>
 </tr>
 <tr>
@@ -600,8 +600,8 @@ onto <code>ctx.state</code>, and returns the ADK Event carrying the
 route the graph’s edges match. Generated longform node functions call
 this so their bodies stay a readable station call plus one line; the
 merge/attempts semantics stay lib-owned, identical across dialects.</p>
-<h3 id="station_node-circuitflow.adk-function">station_node
-(circuitflow.adk, function)</h3>
+<h3 id="station_node-cogerra.adk-function">station_node
+(cogerra.adk, function)</h3>
 <div class="sourceCode" id="cb10"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> station_node(step: Any, <span class="op">*</span>, project: Any <span class="op">=</span> <span class="va">None</span>, model: Any <span class="op">=</span> <span class="va">None</span>, loopback: Optional[Union[<span class="bu">str</span>, Tuple[<span class="bu">str</span>, <span class="bu">int</span>]]] <span class="op">=</span> <span class="va">None</span>, extra_tools: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Callable[[Any], Any]</span></code></pre></div>
 <table>
@@ -676,11 +676,11 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a h
 </tr>
 </tbody>
 </table>
-<p>Adapt one CircuitFlow step into an async ADK node function
+<p>Adapt one Cogerra step into an async ADK node function
 (<code>ctx -&gt; Event</code>). Wrap it with ADK’s
 <code>node(fn, name=...)</code> to place it in a workflow, or use it
 through <code>build_lane_workflow</code>.</p>
-<h3 id="constants-circuitflow.adk">Constants (circuitflow.adk)</h3>
+<h3 id="constants-cogerra.adk">Constants (cogerra.adk)</h3>
 <table>
 <thead>
 <tr>
@@ -704,7 +704,7 @@ through <code>build_lane_workflow</code>.</p>
 </tbody>
 </table>
 <hr />
-<h2 id="circuitflow.agent">circuitflow.agent</h2>
+<h2 id="cogerra.agent">cogerra.agent</h2>
 <p><code>@agent</code> — one step that asks a model.</p>
 <p>The docstring is the prompt; the arguments are the material; the
 return annotation says what shape the answer takes. Tools are plain
@@ -820,7 +820,7 @@ pre-fetched. <code>@proc</code> functions in the same module are exposed
 automatically as <code>proc_&lt;name&gt;</code>.
 <code>input_guards=</code>/<code>output_guards=</code> are callables run
 on the material going in and the coerced result coming out
-(<code>circuitflow.guardrails</code>): None/True passes, False or a
+(<code>cogerra.guardrails</code>): None/True passes, False or a
 reason string blocks with GuardBlocked. <code>prompt_file=</code> reads
 the prompt from a file beside the function (e.g. a versioned
 <code>prompts/classify.md</code>); precedence is prompt_file, then
@@ -849,8 +849,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb13-1"><a h
 <p>A Tool’s contract as the model sees it: explicit schema first, else
 signature.</p>
 <hr />
-<h2 id="circuitflow.beeai">circuitflow.beeai</h2>
-<p>The IBM BeeAI bridge: CircuitFlow stations as BeeAI workflow steps,
+<h2 id="cogerra.beeai">cogerra.beeai</h2>
+<p>The IBM BeeAI bridge: Cogerra stations as BeeAI workflow steps,
 and a BeeAI workflow as a factory lane body. The ADK bridge’s sibling —
 same seam, BeeAI’s idiom.</p>
 <p>How the pieces compare:</p>
@@ -864,14 +864,14 @@ or <code>None</code> for next), and
 <code>await workflow.run(state)</code> returns the final state. Steps
 mutate the state in place — there are no per-node update dicts, no edges
 to declare: the return value IS the routing.</li>
-<li><strong>CircuitFlow</strong> runs <em>inside</em> the step, exactly
+<li><strong>Cogerra</strong> runs <em>inside</em> the step, exactly
 as with the other bridges: a station is a <code>work -&gt; result</code>
 callable. This module adapts between them.</li>
 </ul>
 <div class="sourceCode" id="cb14"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> beeai_framework.workflows <span class="im">import</span> Workflow</span>
 <span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.beeai <span class="im">import</span> LaneState, apply_station_result, run_lane_workflow</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.beeai <span class="im">import</span> LaneState, apply_station_result, run_lane_workflow</span>
 <span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> step_build(state):                    <span class="co"># your editable step function</span></span>
 <span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>    result <span class="op">=</span> stations.build(state.work)</span>
@@ -901,10 +901,10 @@ name, exhaustion and <code>give_up</code>/<code>error</code> return
 <code>Workflow.END</code> (the plant triages on the restored exit),
 everything else returns the next step’s name.</p>
 <p><code>beeai-framework</code> is an optional extra
-(<code>pip install circuitflow[beeai]</code>; it requires Python
+(<code>pip install cogerra[beeai]</code>; it requires Python
 &gt;=3.11,&lt;3.14): importing this module never requires it; building
 or running a workflow does.</p>
-<h3 id="lanestate-circuitflow.beeai-class">LaneState (circuitflow.beeai,
+<h3 id="lanestate-cogerra.beeai-class">LaneState (cogerra.beeai,
 class)</h3>
 <p><strong>class</strong> — base: BaseModel</p>
 <div class="sourceCode" id="cb15"><pre
@@ -976,8 +976,8 @@ __pydantic_extra__: A dictionary containing extra values, if [`extra`][pydantic.
 __pydantic_fields_set__: The names of fields explicitly set during instantiation.
 __pydantic_private__: Values of private attributes set on the model instance.</code></pre>
 <h3
-id="apply_station_result-circuitflow.beeai-function">apply_station_result
-(circuitflow.beeai, function)</h3>
+id="apply_station_result-cogerra.beeai-function">apply_station_result
+(cogerra.beeai, function)</h3>
 <div class="sourceCode" id="cb17"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> apply_station_result(state: Any, result: Any, station: <span class="bu">str</span>, <span class="op">*</span>, loopback: Optional[Union[<span class="bu">str</span>, Tuple[<span class="bu">str</span>, <span class="bu">int</span>]]] <span class="op">=</span> <span class="va">None</span>, next_name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
 <table>
@@ -1063,8 +1063,8 @@ Generated longform step functions call this so their bodies stay a
 readable station call plus one line; the merge/attempts semantics stay
 lib-owned, identical across dialects.</p>
 <h3
-id="arun_lane_workflow-circuitflow.beeai-coroutine">arun_lane_workflow
-(circuitflow.beeai, coroutine)</h3>
+id="arun_lane_workflow-cogerra.beeai-coroutine">arun_lane_workflow
+(cogerra.beeai, coroutine)</h3>
 <div class="sourceCode" id="cb18"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="cf">async</span> <span class="kw">def</span> arun_lane_workflow(workflow: Any, ticket: Dict[<span class="bu">str</span>, Any], <span class="op">*</span>, state_cls: Any <span class="op">=</span> <span class="va">None</span>, on_event: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
@@ -1136,8 +1136,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb18-1"><a h
 <p>Await a BeeAI workflow over one envelope (the async caller’s
 form).</p>
 <h3
-id="build_lane_workflow-circuitflow.beeai-function">build_lane_workflow
-(circuitflow.beeai, function)</h3>
+id="build_lane_workflow-cogerra.beeai-function">build_lane_workflow
+(cogerra.beeai, function)</h3>
 <div class="sourceCode" id="cb19"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> build_lane_workflow(steps: Iterable[Any], <span class="op">*</span>, loopbacks: Optional[Dict[<span class="bu">str</span>, Union[<span class="bu">str</span>, Tuple[<span class="bu">str</span>, <span class="bu">int</span>]]]] <span class="op">=</span> <span class="va">None</span>, name: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;lane&#39;</span>, project: Any <span class="op">=</span> <span class="va">None</span>, model: Any <span class="op">=</span> <span class="va">None</span>, extra_tools: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
@@ -1218,15 +1218,15 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb19-1"><a h
 </tr>
 </tbody>
 </table>
-<p>Assemble a linear lane of CircuitFlow steps as a BeeAI Workflow.</p>
+<p>Assemble a linear lane of Cogerra steps as a BeeAI Workflow.</p>
 <p><code>steps</code> in order;
 <code>loopbacks={"validate": "build"}</code> (or
 <code>{"validate": ("build", 2)}</code>) becomes a step that returns the
 target’s name on a within-bound <code>send_back</code> — the same shape
 the shortform pipeline runs. Returns the workflow; invoke it via
 <code>run_lane_workflow</code>.</p>
-<h3 id="lane_state_cls-circuitflow.beeai-function">lane_state_cls
-(circuitflow.beeai, function)</h3>
+<h3 id="lane_state_cls-cogerra.beeai-function">lane_state_cls
+(cogerra.beeai, function)</h3>
 <div class="sourceCode" id="cb20"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> lane_state_cls(work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
@@ -1270,8 +1270,8 @@ in <code>work</code> and
 <code>exit</code>/<code>findings</code>/<code>attempts</code> beside it
 (the key names are parameters, so a graph with its own state shape keeps
 its names).</p>
-<h3 id="route_for_exit-circuitflow.beeai-function">route_for_exit
-(circuitflow.beeai, function)</h3>
+<h3 id="route_for_exit-cogerra.beeai-function">route_for_exit
+(cogerra.beeai, function)</h3>
 <div class="sourceCode" id="cb21"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> route_for_exit(exit_name: <span class="bu">str</span>, <span class="op">*</span>, loopback_target: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, within_bound: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>, next_name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
 <table>
@@ -1314,8 +1314,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb21-1"><a h
 every bridge shares: within-bound <code>send_back</code> names the
 loop-back target, exhaustion and give_up/error return END, anything else
 names the next step (or NEXT when none is known).</p>
-<h3 id="run_lane_workflow-circuitflow.beeai-function">run_lane_workflow
-(circuitflow.beeai, function)</h3>
+<h3 id="run_lane_workflow-cogerra.beeai-function">run_lane_workflow
+(cogerra.beeai, function)</h3>
 <div class="sourceCode" id="cb22"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run_lane_workflow(workflow: Any, ticket: Dict[<span class="bu">str</span>, Any], <span class="op">*</span>, state_cls: Any <span class="op">=</span> <span class="va">None</span>, on_event: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
@@ -1390,8 +1390,8 @@ longform-lane one-liner:</p>
 <pre><code>@factory(board=&quot;local&quot;, gate=&quot;human&quot;)
 def release(ticket):
     return run_lane_workflow(workflow, ticket)</code></pre>
-<h3 id="station_step-circuitflow.beeai-function">station_step
-(circuitflow.beeai, function)</h3>
+<h3 id="station_step-cogerra.beeai-function">station_step
+(cogerra.beeai, function)</h3>
 <div class="sourceCode" id="cb24"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> station_step(step: Any, <span class="op">*</span>, project: Any <span class="op">=</span> <span class="va">None</span>, model: Any <span class="op">=</span> <span class="va">None</span>, loopback: Optional[Union[<span class="bu">str</span>, Tuple[<span class="bu">str</span>, <span class="bu">int</span>]]] <span class="op">=</span> <span class="va">None</span>, next_name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, extra_tools: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Callable[[Any], <span class="bu">str</span>]</span></code></pre></div>
 <table>
@@ -1472,11 +1472,11 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb24-1"><a h
 </tr>
 </tbody>
 </table>
-<p>Adapt one CircuitFlow step into a BeeAI step function
+<p>Adapt one Cogerra step into a BeeAI step function
 (<code>state -&gt; next-step-name</code>). Add it with
 <code>workflow.add_step(name, fn)</code>, or use it through
 <code>build_lane_workflow</code>.</p>
-<h3 id="constants-circuitflow.beeai">Constants (circuitflow.beeai)</h3>
+<h3 id="constants-cogerra.beeai">Constants (cogerra.beeai)</h3>
 <table>
 <thead>
 <tr>
@@ -1504,8 +1504,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb24-1"><a h
 </tbody>
 </table>
 <hr />
-<h2 id="circuitflow.crewai">circuitflow.crewai</h2>
-<p>The CrewAI bridge: CircuitFlow stations as CrewAI Flow methods, and a
+<h2 id="cogerra.crewai">cogerra.crewai</h2>
+<p>The CrewAI bridge: Cogerra stations as CrewAI Flow methods, and a
 CrewAI Flow as a factory lane body. The BeeAI bridge’s sibling — same
 seam, CrewAI’s idiom.</p>
 <p>How the pieces compare:</p>
@@ -1517,7 +1517,7 @@ seam, CrewAI’s idiom.</p>
 label that dispatches the next <code>@listen(label)</code> methods.
 State is a pydantic model on <code>self.state</code>; methods mutate it
 in place.</li>
-<li><strong>CircuitFlow</strong> runs <em>inside</em> the method,
+<li><strong>Cogerra</strong> runs <em>inside</em> the method,
 exactly as with the other bridges: a station is a
 <code>work -&gt; result</code> callable. This module adapts between
 them.</li>
@@ -1525,7 +1525,7 @@ them.</li>
 <div class="sourceCode" id="cb25"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> crewai.flow.flow <span class="im">import</span> Flow, router, start</span>
 <span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.crewai <span class="im">import</span> LaneState, apply_station_result, run_lane_workflow</span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.crewai <span class="im">import</span> LaneState, apply_station_result, run_lane_workflow</span>
 <span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ReleaseFlow(Flow[LaneState]):</span>
@@ -1563,11 +1563,11 @@ and station memory behave as in the shortform pipeline.</p>
 <code>exit</code>/<code>findings</code>/<code>attempts</code> sit beside
 it on <code>self.state</code>.</p>
 <p><code>crewai</code> is an optional extra
-(<code>pip install circuitflow[crewai]</code>; it requires Python
+(<code>pip install cogerra[crewai]</code>; it requires Python
 &gt;=3.10,&lt;3.14): importing this module never requires it; building
 or running a flow does.</p>
-<h3 id="lanestate-circuitflow.crewai-class">LaneState
-(circuitflow.crewai, class)</h3>
+<h3 id="lanestate-cogerra.crewai-class">LaneState
+(cogerra.crewai, class)</h3>
 <p><strong>class</strong> — base: BaseModel</p>
 <div class="sourceCode" id="cb26"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> LaneState(<span class="op">*</span>, work: <span class="bu">dict</span> <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>, exit: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, findings: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, attempts: <span class="bu">dict</span> <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
@@ -1638,8 +1638,8 @@ __pydantic_extra__: A dictionary containing extra values, if [`extra`][pydantic.
 __pydantic_fields_set__: The names of fields explicitly set during instantiation.
 __pydantic_private__: Values of private attributes set on the model instance.</code></pre>
 <h3
-id="apply_station_result-circuitflow.crewai-function">apply_station_result
-(circuitflow.crewai, function)</h3>
+id="apply_station_result-cogerra.crewai-function">apply_station_result
+(cogerra.crewai, function)</h3>
 <div class="sourceCode" id="cb28"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> apply_station_result(state: Any, result: Any, station: <span class="bu">str</span>, <span class="op">*</span>, loopback: Optional[Union[<span class="bu">str</span>, Tuple[<span class="bu">str</span>, <span class="bu">int</span>]]] <span class="op">=</span> <span class="va">None</span>, next_name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
 <table>
@@ -1726,8 +1726,8 @@ Generated longform methods call this so their bodies stay a readable
 station call plus one line; the merge/attempts semantics stay lib-owned,
 identical across dialects.</p>
 <h3
-id="arun_lane_workflow-circuitflow.crewai-coroutine">arun_lane_workflow
-(circuitflow.crewai, coroutine)</h3>
+id="arun_lane_workflow-cogerra.crewai-coroutine">arun_lane_workflow
+(cogerra.crewai, coroutine)</h3>
 <div class="sourceCode" id="cb29"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="cf">async</span> <span class="kw">def</span> arun_lane_workflow(flow_obj: Any, ticket: Dict[<span class="bu">str</span>, Any], <span class="op">*</span>, on_event: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
@@ -1792,8 +1792,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb29-1"><a h
 </table>
 <p>Await a CrewAI flow over one envelope (the async caller’s form).</p>
 <h3
-id="build_lane_workflow-circuitflow.crewai-function">build_lane_workflow
-(circuitflow.crewai, function)</h3>
+id="build_lane_workflow-cogerra.crewai-function">build_lane_workflow
+(cogerra.crewai, function)</h3>
 <div class="sourceCode" id="cb30"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> build_lane_workflow(steps: Iterable[Any], <span class="op">*</span>, loopbacks: Optional[Dict[<span class="bu">str</span>, Union[<span class="bu">str</span>, Tuple[<span class="bu">str</span>, <span class="bu">int</span>]]]] <span class="op">=</span> <span class="va">None</span>, name: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;lane&#39;</span>, project: Any <span class="op">=</span> <span class="va">None</span>, model: Any <span class="op">=</span> <span class="va">None</span>, extra_tools: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
@@ -1874,14 +1874,14 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb30-1"><a h
 </tr>
 </tbody>
 </table>
-<p>Assemble a linear lane of CircuitFlow steps as a CrewAI Flow.</p>
+<p>Assemble a linear lane of Cogerra steps as a CrewAI Flow.</p>
 <p><code>steps</code> in order;
 <code>loopbacks={"validate": "build"}</code> (or
 <code>{"validate": ("build", 2)}</code>) becomes a router label with
 attempts counters — the same shape the shortform pipeline runs. Returns
 a flow instance; invoke it via <code>run_lane_workflow</code>.</p>
-<h3 id="lane_state_cls-circuitflow.crewai-function">lane_state_cls
-(circuitflow.crewai, function)</h3>
+<h3 id="lane_state_cls-cogerra.crewai-function">lane_state_cls
+(cogerra.crewai, function)</h3>
 <div class="sourceCode" id="cb31"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> lane_state_cls(work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
@@ -1925,8 +1925,8 @@ in <code>work</code> and
 <code>exit</code>/<code>findings</code>/<code>attempts</code> beside it
 (the key names are parameters, so a flow with its own state shape keeps
 its names).</p>
-<h3 id="route_for_exit-circuitflow.crewai-function">route_for_exit
-(circuitflow.crewai, function)</h3>
+<h3 id="route_for_exit-cogerra.crewai-function">route_for_exit
+(cogerra.crewai, function)</h3>
 <div class="sourceCode" id="cb32"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> route_for_exit(exit_name: <span class="bu">str</span>, <span class="op">*</span>, loopback_target: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, within_bound: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>, next_name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
 <table>
@@ -1970,8 +1970,8 @@ every bridge shares: within-bound <code>send_back</code> names the
 loop-back target, exhaustion and give_up/error return END_LABEL,
 anything else names the next station (<code>to_end</code> when
 none).</p>
-<h3 id="run_lane_workflow-circuitflow.crewai-function">run_lane_workflow
-(circuitflow.crewai, function)</h3>
+<h3 id="run_lane_workflow-cogerra.crewai-function">run_lane_workflow
+(cogerra.crewai, function)</h3>
 <div class="sourceCode" id="cb33"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run_lane_workflow(flow_obj: Any, ticket: Dict[<span class="bu">str</span>, Any], <span class="op">*</span>, on_event: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
@@ -2121,13 +2121,13 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb35-1"><a h
 </tr>
 </tbody>
 </table>
-<p>Adapt one CircuitFlow step into a CrewAI flow method body
+<p>Adapt one Cogerra step into a CrewAI flow method body
 (<code>self -&gt; route label</code>). <code>build_lane_workflow</code>
 decorates it with <code>@router("to_&lt;station&gt;")</code> (and
 <code>@start()</code> for the first station); hand-written flows call
 the same shape directly.</p>
-<h3 id="constants-circuitflow.crewai">Constants
-(circuitflow.crewai)</h3>
+<h3 id="constants-cogerra.crewai">Constants
+(cogerra.crewai)</h3>
 <table>
 <thead>
 <tr>
@@ -2143,7 +2143,7 @@ the same shape directly.</p>
 </tbody>
 </table>
 <hr />
-<h2 id="circuitflow.factory">circuitflow.factory</h2>
+<h2 id="cogerra.factory">cogerra.factory</h2>
 <p>The factory: a plant that works a board through stations, exactly as
 the Circuitry factory does.</p>
 <pre><code>release_factory = factory(
@@ -2182,7 +2182,7 @@ passes park at the gate, then-steps run, and the watcher keeps claiming
 while a pass waits. The runtime owns intake, manager, lanes, worktrees,
 gate and report around the lane interior; only the interior is
 yours.</p>
-<h3 id="factory-circuitflow.factory-class">Factory (circuitflow.factory,
+<h3 id="factory-cogerra.factory-class">Factory (cogerra.factory,
 class)</h3>
 <p><strong>class</strong></p>
 <div class="sourceCode" id="cb38"><pre
@@ -2761,8 +2761,8 @@ the gate) and Run resumes — the board stays up.
 plant’s own board, §26.12) at <code>http://host:port</code> — see
 <code>self.board_url</code> while running. <code>board_ui</code>
 overrides the derived default; <code>password</code> (or
-CIRCUITFLOW_BOARD_PASSWORD) puts the served board behind a login.</p>
-<h3 id="manager-circuitflow.factory-class">Manager (circuitflow.factory,
+COGERRA_BOARD_PASSWORD) puts the served board behind a login.</p>
+<h3 id="manager-cogerra.factory-class">Manager (cogerra.factory,
 class)</h3>
 <p><strong>class</strong></p>
 <div class="sourceCode" id="cb50"><pre
@@ -2844,8 +2844,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb52-1"><a h
 <p>Bound to the lane that is running: each call runs that station with
 the lane’s project folder. Outside a lane there is no station to
 call.</p>
-<h3 id="factory-circuitflow.factory-function">factory
-(circuitflow.factory, function)</h3>
+<h3 id="factory-cogerra.factory-function">factory
+(cogerra.factory, function)</h3>
 <div class="sourceCode" id="cb53"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> factory(_fn: Optional[Callable[..., Any]] <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, board: Any <span class="op">=</span> <span class="st">&#39;local&#39;</span>, project: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;.&#39;</span>, queue: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, manager: Any <span class="op">=</span> <span class="va">None</span>, lanes: <span class="bu">int</span> <span class="op">=</span> <span class="dv">3</span>, worktrees: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>, pipeline: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>, lane: Optional[Callable[..., Any]] <span class="op">=</span> <span class="va">None</span>, loopbacks: Optional[Dict[Any, Any]] <span class="op">=</span> <span class="va">None</span>, loopback_retries: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>, gate: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, then: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>, stations: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>, gate_handler: Optional[Callable[[List[Dict[<span class="bu">str</span>, Any]]], Dict[<span class="bu">str</span>, <span class="bu">str</span>]]] <span class="op">=</span> <span class="va">None</span>, name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, board_name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, board_username: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, board_project: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, model: Any <span class="op">=</span> <span class="va">None</span>, utility_model: Any <span class="op">=</span> <span class="va">None</span>, fallback_model: Any <span class="op">=</span> <span class="va">None</span>, max_steps: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>, max_duration: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>, maximize_throughput: Optional[<span class="bu">bool</span>] <span class="op">=</span> <span class="va">None</span>, house_rules: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, local_test_strategy: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, cloud_test_strategy: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, environment: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, worktree_scope: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;ticket&#39;</span>, worktree_onboard: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;symlink&#39;</span>, max_worktrees: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>, max_threads: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>, station_trace: Optional[<span class="bu">bool</span>] <span class="op">=</span> <span class="va">None</span>, show_token_usage: Optional[<span class="bu">bool</span>] <span class="op">=</span> <span class="va">None</span>, lane_names: Optional[Dict[<span class="bu">str</span>, <span class="bu">str</span>]] <span class="op">=</span> <span class="va">None</span>, github: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, jira: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, splitter: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], List[Dict[<span class="bu">str</span>, Any]]]] <span class="op">=</span> <span class="va">None</span>, spec_split_brief_file: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, config: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, fleet: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, triggers: Optional[List[Dict[<span class="bu">str</span>, Any]]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
@@ -3134,8 +3134,8 @@ run.</p>
 <p>Model names (<code>model=</code>, <code>utility_model=</code>,
 <code>fallback_model=</code>) resolve against CONFIG — this file’s
 CONFIG by default, or <code>config=</code> given.</p>
-<h3 id="manager-circuitflow.factory-function">manager
-(circuitflow.factory, function)</h3>
+<h3 id="manager-cogerra.factory-function">manager
+(cogerra.factory, function)</h3>
 <div class="sourceCode" id="cb54"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb54-1"><a href="#cb54-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> manager(_fn: Optional[Callable[..., Any]] <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, model: Any <span class="op">=</span> <span class="st">&#39;default&#39;</span>, brief_file: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
@@ -3217,8 +3217,8 @@ exit/steps/usage/trace/compacted — never merge);</li>
 <code>plan_for_build</code>/<code>plan_for_check</code>.</li>
 </ul>
 <p>Library machinery — bodies call it, they don’t edit it.</p>
-<h3 id="constants-circuitflow.factory">Constants
-(circuitflow.factory)</h3>
+<h3 id="constants-cogerra.factory">Constants
+(cogerra.factory)</h3>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -3262,7 +3262,7 @@ exit/steps/usage/trace/compacted — never merge);</li>
 </tbody>
 </table>
 <hr />
-<h2 id="circuitflow.flow">circuitflow.flow</h2>
+<h2 id="cogerra.flow">cogerra.flow</h2>
 <p><code>@flow</code> — the workflow marker.</p>
 <p>A flow is an ordinary Python function: its calls are steps, its
 <code>if</code> is a branch, its <code>return</code> is the end. The
@@ -3394,7 +3394,7 @@ bounded <code>for</code> it compiles to, and a factory’s
 <code>loopbacks</code> run on the same attempts/findings contract inside
 a lane.</p>
 <hr />
-<h2 id="circuitflow.graphrunner">circuitflow.graphrunner</h2>
+<h2 id="cogerra.graphrunner">cogerra.graphrunner</h2>
 <p>The generic graph runner: any framework’s graph as a factory lane
 body.</p>
 <p>A factory lane runs on a sync thread. Most graph frameworks are
@@ -3421,7 +3421,7 @@ event).</li>
 <p>The result is the final envelope with its <code>exit</code> restored,
 the same shape <code>run_lane_graph</code> returns for LangGraph:</p>
 <div class="sourceCode" id="cb59"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb59-1"><a href="#cb59-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> factory, run_graph</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb59-1"><a href="#cb59-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra <span class="im">import</span> factory, run_graph</span>
 <span id="cb59-2"><a href="#cb59-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb59-3"><a href="#cb59-3" aria-hidden="true" tabindex="-1"></a><span class="at">@factory</span>(board<span class="op">=</span><span class="st">&quot;local&quot;</span>, gate<span class="op">=</span><span class="st">&quot;human&quot;</span>, name<span class="op">=</span><span class="st">&quot;release&quot;</span>)</span>
 <span id="cb59-4"><a href="#cb59-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> release(ticket):</span>
@@ -3663,7 +3663,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb66-1"><a h
 </tr>
 </tbody>
 </table>
-<p>Adapt one CircuitFlow step into an async node function, for
+<p>Adapt one Cogerra step into an async node function, for
 async-first frameworks whose nodes are coroutines. The station call
 itself stays the synchronous one (stations drive CLIs/models
 synchronously); the wrapper is async so the framework can await it, and
@@ -3879,7 +3879,7 @@ runners whose signature is not state-in/state-out).
 reports each chunk to <code>on_event=</code> (and to the board trail
 inside a lane).</p>
 <hr />
-<h2 id="circuitflow.harness">circuitflow.harness</h2>
+<h2 id="cogerra.harness">cogerra.harness</h2>
 <p>The harness layer: a session’s context economics.</p>
 <p>Pure decisions, no I/O and no model calls — the loop above this
 package asks the questions (should we compact? where do we cut? is this
@@ -4013,9 +4013,9 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb73-1"><a h
 <h4 id="schema-method">schema (method)</h4>
 <div class="sourceCode" id="cb74"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb74-1"><a href="#cb74-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> schema() <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
-<h3 id="missingexit-circuitflow.harness-class">MissingExit
-(circuitflow.harness, class)</h3>
-<p><strong>class</strong> — base: CircuitFlowError</p>
+<h3 id="missingexit-cogerra.harness-class">MissingExit
+(cogerra.harness, class)</h3>
+<p><strong>class</strong> — base: CogerraError</p>
 <div class="sourceCode" id="cb75"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb75-1"><a href="#cb75-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> MissingExit</span></code></pre></div>
 <p>A session that must end by calling an operation answered in prose
@@ -4061,7 +4061,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb76-1"><a h
 </tbody>
 </table>
 <p>What a compaction would replace, and what it would keep verbatim.</p>
-<h3 id="session-circuitflow.harness-class">Session (circuitflow.harness,
+<h3 id="session-cogerra.harness-class">Session (cogerra.harness,
 class)</h3>
 <p><strong>class</strong></p>
 <div class="sourceCode" id="cb77"><pre
@@ -4214,8 +4214,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb79-1"><a h
 </table>
 <p>Compact when the trigger fires (or now, when forced). Returns whether
 it did.</p>
-<h3 id="sessionresult-circuitflow.harness-class">SessionResult
-(circuitflow.harness, class)</h3>
+<h3 id="sessionresult-cogerra.harness-class">SessionResult
+(cogerra.harness, class)</h3>
 <p><strong>dataclass</strong></p>
 <div class="sourceCode" id="cb80"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb80-1"><a href="#cb80-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> SessionResult(exit: Exit, messages: List[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>, trace: List[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>, steps: <span class="bu">int</span> <span class="op">=</span> <span class="dv">0</span>, usage: Usage <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>, compacted: <span class="bu">int</span> <span class="op">=</span> <span class="dv">0</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
@@ -4256,7 +4256,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb80-1"><a h
 <tr>
 <td><code>usage</code></td>
 <td>Usage</td>
-<td>default_factory=&lt;class ‘circuitflow.models.base.Usage’&gt;</td>
+<td>default_factory=&lt;class ‘cogerra.models.base.Usage’&gt;</td>
 </tr>
 <tr>
 <td><code>compacted</code></td>
@@ -4698,8 +4698,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb97-1"><a h
 </table>
 <p>Expand group names (<code>files</code>, <code>shell</code>) and drop
 duplicates, keeping order.</p>
-<h3 id="harness-circuitflow.harness-function">harness
-(circuitflow.harness, function)</h3>
+<h3 id="harness-cogerra.harness-function">harness
+(cogerra.harness, function)</h3>
 <div class="sourceCode" id="cb98"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb98-1"><a href="#cb98-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> harness(_fn: Optional[F] <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, model: Any <span class="op">=</span> <span class="st">&#39;default&#39;</span>, brief: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, brief_file: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, context: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, tools: Iterable[Any] <span class="op">=</span> (<span class="st">&#39;files&#39;</span>, <span class="st">&#39;shell&#39;</span>), knowledge: Optional[Sequence[Any]] <span class="op">=</span> <span class="va">None</span>, procs: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>, project: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;.&#39;</span>, exits: Optional[Sequence[<span class="bu">str</span>]] <span class="op">=</span> <span class="va">None</span>, max_steps: <span class="bu">int</span> <span class="op">=</span> <span class="dv">20</span>, duration: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>, max_nudges: <span class="bu">int</span> <span class="op">=</span> <span class="dv">2</span>, context_share: <span class="bu">float</span> <span class="op">=</span> <span class="fl">0.55</span>, sandbox: Any <span class="op">=</span> <span class="va">None</span>, tool_guards: Any <span class="op">=</span> <span class="va">None</span>, skills: Any <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
@@ -5219,8 +5219,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb110-1"><a 
 </table>
 <p>Non-empty, in the asked shape, and meaningfully shorter than what it
 replaces.</p>
-<h3 id="constants-circuitflow.harness">Constants
-(circuitflow.harness)</h3>
+<h3 id="constants-cogerra.harness">Constants
+(cogerra.harness)</h3>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -5312,8 +5312,8 @@ replaces.</p>
 </tbody>
 </table>
 <hr />
-<h2 id="circuitflow.langgraph">circuitflow.langgraph</h2>
-<p>The LangGraph bridge: CircuitFlow stations as LangGraph nodes, and a
+<h2 id="cogerra.langgraph">cogerra.langgraph</h2>
+<p>The LangGraph bridge: Cogerra stations as LangGraph nodes, and a
 LangGraph lane as a factory lane body. The two frameworks meet at one
 seam.</p>
 <p>How the pieces compare:</p>
@@ -5323,7 +5323,7 @@ nodes (plain functions), edges, conditional routing,
 checkpointing/interrupts. It says nothing about what a node
 <em>does</em> — a node is any <code>state -&gt; updates</code>
 callable.</li>
-<li><strong>CircuitFlow</strong> is what runs <em>inside</em> the node:
+<li><strong>Cogerra</strong> is what runs <em>inside</em> the node:
 a model client (hosted, local, or a CLI coding harness like Claude
 Code/OpenCode/Codex driven as a subprocess), an agent loop, a harness
 session with brief/tools/exits, and a station — a harness session with a
@@ -5336,7 +5336,7 @@ topology.</li>
 them:</p>
 <div class="sourceCode" id="cb111"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb111-1"><a href="#cb111-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> langgraph.graph <span class="im">import</span> StateGraph, START, END</span>
-<span id="cb111-2"><a href="#cb111-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.langgraph <span class="im">import</span> LaneState, station_node, route_loopback</span>
+<span id="cb111-2"><a href="#cb111-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.langgraph <span class="im">import</span> LaneState, station_node, route_loopback</span>
 <span id="cb111-3"><a href="#cb111-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb111-4"><a href="#cb111-4" aria-hidden="true" tabindex="-1"></a>builder <span class="op">=</span> StateGraph(LaneState)</span>
 <span id="cb111-5"><a href="#cb111-5" aria-hidden="true" tabindex="-1"></a>builder.add_node(<span class="st">&quot;build&quot;</span>, station_node(<span class="st">&quot;build&quot;</span>, project<span class="op">=</span><span class="st">&quot;/path/to/repo&quot;</span>))</span>
@@ -5365,10 +5365,10 @@ ticket envelope rides in <code>work</code>; <code>exit</code> and
 keys are parameters — a graph with its own state shape keeps its names
 via <code>work_key=</code>/<code>exit_key=</code>/….</p>
 <p><code>langgraph</code> is an optional extra
-(<code>pip install circuitflow[langgraph]</code>): importing this module
+(<code>pip install cogerra[langgraph]</code>): importing this module
 never requires it; building a graph does.</p>
-<h3 id="lanestate-circuitflow.langgraph-class">LaneState
-(circuitflow.langgraph, class)</h3>
+<h3 id="lanestate-cogerra.langgraph-class">LaneState
+(cogerra.langgraph, class)</h3>
 <p><strong>class</strong> — base: dict</p>
 <div class="sourceCode" id="cb112"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb112-1"><a href="#cb112-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> LaneState</span></code></pre></div>
@@ -5430,7 +5430,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb113-1"><a 
 </tr>
 </tbody>
 </table>
-<p>Compile a linear lane of CircuitFlow steps as a LangGraph graph.</p>
+<p>Compile a linear lane of Cogerra steps as a LangGraph graph.</p>
 <p><code>steps</code> in order;
 <code>loopbacks={"validate": "build"}</code> (or
 <code>{"validate": ("build", 2)}</code> for a per-edge bound) becomes
@@ -5536,8 +5536,8 @@ lane boundary to Triage). The longform-lane one-liner:</p>
 <pre><code>@factory(board=&quot;local&quot;, gate=&quot;human&quot;)
 def release(ticket, stations):
     return run_lane_graph(lane_graph, ticket)</code></pre>
-<h3 id="station_node-circuitflow.langgraph-function">station_node
-(circuitflow.langgraph, function)</h3>
+<h3 id="station_node-cogerra.langgraph-function">station_node
+(cogerra.langgraph, function)</h3>
 <div class="sourceCode" id="cb117"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb117-1"><a href="#cb117-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> station_node(step: StepLike, <span class="op">*</span>, project: Any <span class="op">=</span> <span class="va">None</span>, model: Any <span class="op">=</span> <span class="va">None</span>, loopback: Optional[Union[<span class="bu">str</span>, Tuple[<span class="bu">str</span>, <span class="bu">int</span>]]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>, extra_tools: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Callable[[Dict[<span class="bu">str</span>, Any]], Dict[<span class="bu">str</span>, Any]]</span></code></pre></div>
 <table>
@@ -5612,7 +5612,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb117-1"><a 
 </tr>
 </tbody>
 </table>
-<p>Adapt one CircuitFlow step into a LangGraph node function.</p>
+<p>Adapt one Cogerra step into a LangGraph node function.</p>
 <p>The node reads the envelope from <code>state[work_key]</code>, runs
 the station, and returns state updates: the envelope merged with the
 result (factory merge semantics — artifacts keyed by station, trail
@@ -5653,8 +5653,8 @@ plant triages), else the next node — compact’s stop semantics. The
 plain-station counterpart to <code>route_loopback</code>, for
 hand-written graphs.</p>
 <hr />
-<h2 id="circuitflow.llama">circuitflow.llama</h2>
-<p>The LlamaIndex Workflows bridge: CircuitFlow stations as workflow
+<h2 id="cogerra.llama">cogerra.llama</h2>
+<p>The LlamaIndex Workflows bridge: Cogerra stations as workflow
 steps, and a LlamaIndex workflow as a factory lane body. The BeeAI
 bridge’s sibling — same seam, LlamaIndex’s event idiom.</p>
 <p>How the pieces compare:</p>
@@ -5668,7 +5668,7 @@ receive a typed <code>Event</code> and return the next
 shared mutable state object — the events themselves carry the data (a
 <code>Context</code> store exists, but the lane convention below rides
 the events, so every step sees the full envelope).</li>
-<li><strong>CircuitFlow</strong> runs <em>inside</em> the step, exactly
+<li><strong>Cogerra</strong> runs <em>inside</em> the step, exactly
 as with the other bridges: a station is a <code>work -&gt; result</code>
 callable. This module adapts between them.</li>
 </ul>
@@ -5676,8 +5676,8 @@ callable. This module adapts between them.</li>
 class="sourceCode python"><code class="sourceCode python"><span id="cb119-1"><a href="#cb119-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> workflows <span class="im">import</span> Workflow, step</span>
 <span id="cb119-2"><a href="#cb119-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> workflows.events <span class="im">import</span> StartEvent, StopEvent</span>
 <span id="cb119-3"><a href="#cb119-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb119-4"><a href="#cb119-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> stations</span>
-<span id="cb119-5"><a href="#cb119-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.llama <span class="im">import</span> apply_station_result, lane_event_cls, run_lane_workflow</span>
+<span id="cb119-4"><a href="#cb119-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra <span class="im">import</span> stations</span>
+<span id="cb119-5"><a href="#cb119-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.llama <span class="im">import</span> apply_station_result, lane_event_cls, run_lane_workflow</span>
 <span id="cb119-6"><a href="#cb119-6" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb119-7"><a href="#cb119-7" aria-hidden="true" tabindex="-1"></a>BuildEvent <span class="op">=</span> lane_event_cls(<span class="st">&quot;build&quot;</span>)</span>
 <span id="cb119-8"><a href="#cb119-8" aria-hidden="true" tabindex="-1"></a>ValidateEvent <span class="op">=</span> lane_event_cls(<span class="st">&quot;validate&quot;</span>)</span>
@@ -5712,7 +5712,7 @@ within the bound returns the target station’s event, exhaustion and
 (the plant triages on the restored exit), everything else returns the
 next station’s event.</p>
 <p><code>llama-index-workflows</code> is an optional extra
-(<code>pip install circuitflow[llama]</code>): importing this module
+(<code>pip install cogerra[llama]</code>): importing this module
 never requires it; building or running a workflow does.</p>
 <h3 id="laneevent">LaneEvent</h3>
 <p><strong>class</strong></p>
@@ -5722,8 +5722,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb120-1"><a 
 built by <code>lane_event_cls</code> (pydantic rides with the
 extra).</p>
 <h3
-id="apply_station_result-circuitflow.llama-function">apply_station_result
-(circuitflow.llama, function)</h3>
+id="apply_station_result-cogerra.llama-function">apply_station_result
+(cogerra.llama, function)</h3>
 <div class="sourceCode" id="cb121"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb121-1"><a href="#cb121-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> apply_station_result(ev: Any, result: Any, station: <span class="bu">str</span>, <span class="op">*</span>, events: Optional[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, loopback: Optional[Union[<span class="bu">str</span>, Tuple[<span class="bu">str</span>, <span class="bu">int</span>]]] <span class="op">=</span> <span class="va">None</span>, next_name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
@@ -5819,8 +5819,8 @@ to their event classes (the bridge builds it for you in
 classes, or omit it to get the state dict wrapped in a StopEvent / a
 fresh lane event for the target).</p>
 <h3
-id="arun_lane_workflow-circuitflow.llama-coroutine">arun_lane_workflow
-(circuitflow.llama, coroutine)</h3>
+id="arun_lane_workflow-cogerra.llama-coroutine">arun_lane_workflow
+(cogerra.llama, coroutine)</h3>
 <div class="sourceCode" id="cb122"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb122-1"><a href="#cb122-1" aria-hidden="true" tabindex="-1"></a><span class="cf">async</span> <span class="kw">def</span> arun_lane_workflow(workflow: Any, ticket: Dict[<span class="bu">str</span>, Any], <span class="op">*</span>, on_event: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
@@ -5886,8 +5886,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb122-1"><a 
 <p>Await a LlamaIndex workflow over one envelope (the async caller’s
 form).</p>
 <h3
-id="build_lane_workflow-circuitflow.llama-function">build_lane_workflow
-(circuitflow.llama, function)</h3>
+id="build_lane_workflow-cogerra.llama-function">build_lane_workflow
+(cogerra.llama, function)</h3>
 <div class="sourceCode" id="cb123"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb123-1"><a href="#cb123-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> build_lane_workflow(steps: Iterable[Any], <span class="op">*</span>, loopbacks: Optional[Dict[<span class="bu">str</span>, Union[<span class="bu">str</span>, Tuple[<span class="bu">str</span>, <span class="bu">int</span>]]]] <span class="op">=</span> <span class="va">None</span>, name: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;lane&#39;</span>, project: Any <span class="op">=</span> <span class="va">None</span>, model: Any <span class="op">=</span> <span class="va">None</span>, extra_tools: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
@@ -5968,7 +5968,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb123-1"><a 
 </tr>
 </tbody>
 </table>
-<p>Assemble a linear lane of CircuitFlow steps as a LlamaIndex
+<p>Assemble a linear lane of Cogerra steps as a LlamaIndex
 Workflow.</p>
 <p><code>steps</code> in order;
 <code>loopbacks={"validate": "build"}</code> (or
@@ -6025,8 +6025,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb124-1"><a 
 state (<code>work</code> envelope +
 <code>exit</code>/<code>findings</code>/<code>attempts</code>). Routing
 is by event type, so each station in a lane has its own class.</p>
-<h3 id="route_for_exit-circuitflow.llama-function">route_for_exit
-(circuitflow.llama, function)</h3>
+<h3 id="route_for_exit-cogerra.llama-function">route_for_exit
+(cogerra.llama, function)</h3>
 <div class="sourceCode" id="cb125"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb125-1"><a href="#cb125-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> route_for_exit(exit_name: <span class="bu">str</span>, <span class="op">*</span>, loopback_target: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, within_bound: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>, next_name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
 <table>
@@ -6069,8 +6069,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb125-1"><a 
 bridge shares: within-bound <code>send_back</code> names the loop-back
 target’s event, exhaustion and give_up/error end the run, anything else
 names the next station’s event (END when none).</p>
-<h3 id="run_lane_workflow-circuitflow.llama-function">run_lane_workflow
-(circuitflow.llama, function)</h3>
+<h3 id="run_lane_workflow-cogerra.llama-function">run_lane_workflow
+(cogerra.llama, function)</h3>
 <div class="sourceCode" id="cb126"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb126-1"><a href="#cb126-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run_lane_workflow(workflow: Any, ticket: Dict[<span class="bu">str</span>, Any], <span class="op">*</span>, on_event: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
@@ -6139,8 +6139,8 @@ longform-lane one-liner:</p>
 <pre><code>@factory(board=&quot;local&quot;, gate=&quot;human&quot;)
 def release(ticket):
     return run_lane_workflow(workflow, ticket)</code></pre>
-<h3 id="station_step-circuitflow.llama-function">station_step
-(circuitflow.llama, function)</h3>
+<h3 id="station_step-cogerra.llama-function">station_step
+(cogerra.llama, function)</h3>
 <div class="sourceCode" id="cb128"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb128-1"><a href="#cb128-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> station_step(step: Any, <span class="op">*</span>, events: Dict[<span class="bu">str</span>, Any], station: <span class="bu">str</span>, in_event: Any, out_event: Any, project: Any <span class="op">=</span> <span class="va">None</span>, model: Any <span class="op">=</span> <span class="va">None</span>, loopback: Optional[Union[<span class="bu">str</span>, Tuple[<span class="bu">str</span>, <span class="bu">int</span>]]] <span class="op">=</span> <span class="va">None</span>, next_name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, extra_tools: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Callable[..., Any]</span></code></pre></div>
 <table>
@@ -6245,12 +6245,12 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb128-1"><a 
 </tr>
 </tbody>
 </table>
-<p>Adapt one CircuitFlow step into an async LlamaIndex step method
+<p>Adapt one Cogerra step into an async LlamaIndex step method
 (<code>(self, ev) -&gt; next event</code>).
 <code>build_lane_workflow</code> supplies the event classes and
 annotations; the returned function is undecorated (apply
 <code>@step</code> yourself for hand-written flows).</p>
-<h3 id="constants-circuitflow.llama">Constants (circuitflow.llama)</h3>
+<h3 id="constants-cogerra.llama">Constants (cogerra.llama)</h3>
 <table>
 <thead>
 <tr>
@@ -6266,8 +6266,8 @@ annotations; the returned function is undecorated (apply
 </tbody>
 </table>
 <hr />
-<h2 id="circuitflow.maf">circuitflow.maf</h2>
-<p>The Microsoft Agent Framework bridge: CircuitFlow stations as MAF
+<h2 id="cogerra.maf">cogerra.maf</h2>
+<p>The Microsoft Agent Framework bridge: Cogerra stations as MAF
 executors, and a MAF workflow as a factory lane body. The LangGraph/ADK
 bridges’ sibling — same seam, MAF’s idiom.</p>
 <p>How the pieces compare:</p>
@@ -6279,7 +6279,7 @@ bridges’ sibling — same seam, MAF’s idiom.</p>
 <code>ctx.yield_output(...)</code> it as a terminal output; a
 <code>WorkflowBuilder</code> wires edges, including switch-case edge
 groups whose conditions route on the message.</li>
-<li><strong>CircuitFlow</strong> runs <em>inside</em> the handler: a
+<li><strong>Cogerra</strong> runs <em>inside</em> the handler: a
 station is a <code>work -&gt; result</code> callable; the handler merges
 the result into the envelope, counts loop-back attempts, and decides
 send-vs-yield by the shared exit semantics (within-bound
@@ -6290,7 +6290,7 @@ branch with the exit the plant triages on).</li>
 <div class="sourceCode" id="cb129"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb129-1"><a href="#cb129-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> agent_framework <span class="im">import</span> Case, Default, Executor, WorkflowBuilder, WorkflowContext, handler</span>
 <span id="cb129-2"><a href="#cb129-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb129-3"><a href="#cb129-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.maf <span class="im">import</span> LaneMessage, run_lane_workflow, station_message, station_should_send</span>
+<span id="cb129-3"><a href="#cb129-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.maf <span class="im">import</span> LaneMessage, run_lane_workflow, station_message, station_should_send</span>
 <span id="cb129-4"><a href="#cb129-4" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb129-5"><a href="#cb129-5" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb129-6"><a href="#cb129-6" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ValidateExecutor(Executor):</span>
@@ -6314,11 +6314,11 @@ station memory behave as in the shortform pipeline.</p>
 <code>LaneMessage(work=&lt;envelope&gt;, exit=&lt;last verdict&gt;, findings=..., attempts={...})</code>
 — the bridge’s counterpart to the other dialects’ state dicts.</p>
 <p><code>agent-framework</code> is an optional extra
-(<code>pip install circuitflow[maf]</code>): importing this module never
+(<code>pip install cogerra[maf]</code>): importing this module never
 requires it (not even pydantic); building or running a workflow
 does.</p>
-<h3 id="arun_lane_workflow-circuitflow.maf-coroutine">arun_lane_workflow
-(circuitflow.maf, coroutine)</h3>
+<h3 id="arun_lane_workflow-cogerra.maf-coroutine">arun_lane_workflow
+(cogerra.maf, coroutine)</h3>
 <div class="sourceCode" id="cb130"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb130-1"><a href="#cb130-1" aria-hidden="true" tabindex="-1"></a><span class="cf">async</span> <span class="kw">def</span> arun_lane_workflow(workflow: Any, ticket: Dict[<span class="bu">str</span>, Any], <span class="op">*</span>, on_event: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, stream: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
@@ -6365,8 +6365,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb130-1"><a 
 </table>
 <p>Await a MAF workflow over one envelope (the async caller’s form).</p>
 <h3
-id="build_lane_workflow-circuitflow.maf-function">build_lane_workflow
-(circuitflow.maf, function)</h3>
+id="build_lane_workflow-cogerra.maf-function">build_lane_workflow
+(cogerra.maf, function)</h3>
 <div class="sourceCode" id="cb131"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb131-1"><a href="#cb131-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> build_lane_workflow(steps: Iterable[Any], <span class="op">*</span>, loopbacks: Optional[Dict[<span class="bu">str</span>, Union[<span class="bu">str</span>, Tuple[<span class="bu">str</span>, <span class="bu">int</span>]]]] <span class="op">=</span> <span class="va">None</span>, project: Any <span class="op">=</span> <span class="va">None</span>, model: Any <span class="op">=</span> <span class="va">None</span>, extra_tools: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
@@ -6417,15 +6417,15 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb131-1"><a 
 </tr>
 </tbody>
 </table>
-<p>Assemble a linear lane of CircuitFlow steps as a MAF workflow.</p>
+<p>Assemble a linear lane of Cogerra steps as a MAF workflow.</p>
 <p><code>steps</code> in order;
 <code>loopbacks={"validate": "build"}</code> (or
 <code>{"validate": ("build", 2)}</code>) becomes a switch-case edge
 group — within-bound <code>send_back</code> routes to the target,
 everything else takes the default edge to the next station. Returns the
 workflow; invoke it via <code>run_lane_workflow</code>.</p>
-<h3 id="run_lane_workflow-circuitflow.maf-function">run_lane_workflow
-(circuitflow.maf, function)</h3>
+<h3 id="run_lane_workflow-cogerra.maf-function">run_lane_workflow
+(cogerra.maf, function)</h3>
 <div class="sourceCode" id="cb132"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb132-1"><a href="#cb132-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run_lane_workflow(workflow: Any, ticket: Dict[<span class="bu">str</span>, Any], <span class="op">*</span>, on_event: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, stream: <span class="bu">bool</span> <span class="op">=</span> <span class="va">False</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
@@ -6480,8 +6480,8 @@ def release(ticket):
 workflow runs streamed and each executor event is reported (and trailed
 on the board inside a lane); the final message is reconstructed from the
 streamed outputs.</p>
-<h3 id="station_executor-circuitflow.maf-function">station_executor
-(circuitflow.maf, function)</h3>
+<h3 id="station_executor-cogerra.maf-function">station_executor
+(cogerra.maf, function)</h3>
 <div class="sourceCode" id="cb134"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb134-1"><a href="#cb134-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> station_executor(step: Any <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, <span class="op">**</span>kwargs: Any) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
@@ -6608,7 +6608,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb136-1"><a 
 switch-case edge then routes it to the target); everything else
 forwards.</p>
 <hr />
-<h2 id="circuitflow.nodefns">circuitflow.nodefns</h2>
+<h2 id="cogerra.nodefns">cogerra.nodefns</h2>
 <p>The node functions — what Circuitry’s canvas nodes compile to in
 Python.</p>
 <p>The workflow writer emits plain, idiomatic Python. Most nodes need no
@@ -6628,7 +6628,7 @@ ui.confirm() / ui.choice([...]) / ...       ui_* pause nodes
 vectorstore.search(store, query=, top_k=)   vectorstore node
 mcp.tools(server, filter=[...])             mcp node</code></pre>
 <p>Everything here is standard library, so a generated file runs
-anywhere Python does — <code>pip install circuitflow</code> and nothing
+anywhere Python does — <code>pip install cogerra</code> and nothing
 else. Two honest divergences from the canvas, both the writer’s to close
 later:</p>
 <ul>
@@ -6646,7 +6646,7 @@ vision, vectorisation, PDF) live in their own modules —
 <code>imgops</code>, <code>database</code>, <code>notify</code>,
 <code>vision</code>, <code>tovec</code>, <code>pdf</code> — each
 importing its backend lazily behind an extra
-(<code>circuitflow[images]</code>, <code>[db]</code>,
+(<code>cogerra[images]</code>, <code>[db]</code>,
 <code>[docs]</code>, <code>[vision]</code>, <code>[tovec]</code>) and
 failing with a named error when it is absent. Display-only canvas nodes
 (chart, web, 3D, notes…) have no Python execution meaning and
@@ -6832,8 +6832,8 @@ a vectorstore node, so the parse can re-type the gather call site from
 the decorator. Inert marker, like <span class="citation"
 data-cites="flow">@flow</span>: the body (a vectorstore search) is the
 behaviour; the decorator is the editor’s signal.</p>
-<h3 id="constants-circuitflow.nodefns">Constants
-(circuitflow.nodefns)</h3>
+<h3 id="constants-cogerra.nodefns">Constants
+(cogerra.nodefns)</h3>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -6848,41 +6848,41 @@ behaviour; the decorator is the editor’s signal.</p>
 <tbody>
 <tr>
 <td><code>file</code></td>
-<td><code>&lt;circuitflow.nodefns._File object at 0x106db3620&gt;</code></td>
+<td><code>&lt;cogerra.nodefns._File object at 0x106c8b620&gt;</code></td>
 </tr>
 <tr>
 <td><code>files</code></td>
-<td><code>&lt;circuitflow.nodefns._Files object at 0x106db38c0&gt;</code></td>
+<td><code>&lt;cogerra.nodefns._Files object at 0x106c8b8c0&gt;</code></td>
 </tr>
 <tr>
 <td><code>http</code></td>
-<td><code>&lt;circuitflow.nodefns._Http object at 0x106db34d0&gt;</code></td>
+<td><code>&lt;cogerra.nodefns._Http object at 0x106c8b4d0&gt;</code></td>
 </tr>
 <tr>
 <td><code>mcp</code></td>
-<td><code>&lt;circuitflow.nodefns._Mcp object at 0x106db3e00&gt;</code></td>
+<td><code>&lt;cogerra.nodefns._Mcp object at 0x106c8be00&gt;</code></td>
 </tr>
 <tr>
 <td><code>save</code></td>
-<td><code>&lt;circuitflow.nodefns._Save object at 0x106db3a10&gt;</code></td>
+<td><code>&lt;cogerra.nodefns._Save object at 0x106c8ba10&gt;</code></td>
 </tr>
 <tr>
 <td><code>ui</code></td>
-<td><code>&lt;circuitflow.nodefns._Ui object at 0x106db3b60&gt;</code></td>
+<td><code>&lt;cogerra.nodefns._Ui object at 0x106c8bb60&gt;</code></td>
 </tr>
 <tr>
 <td><code>vectorstore</code></td>
-<td><code>&lt;circuitflow.nodefns._Vectorstore object at 0x106db3cb0&gt;</code></td>
+<td><code>&lt;cogerra.nodefns._Vectorstore object at 0x106c8bcb0&gt;</code></td>
 </tr>
 <tr>
 <td><code>wait</code></td>
-<td><code>&lt;circuitflow.nodefns._Wait object at 0x106db3230&gt;</code></td>
+<td><code>&lt;cogerra.nodefns._Wait object at 0x106c8b230&gt;</code></td>
 </tr>
 </tbody>
 </table>
 <hr />
-<h2 id="circuitflow.openai_agents">circuitflow.openai_agents</h2>
-<p>The OpenAI Agents SDK bridge: CircuitFlow stations as SDK agents’
+<h2 id="cogerra.openai_agents">cogerra.openai_agents</h2>
+<p>The OpenAI Agents SDK bridge: Cogerra stations as SDK agents’
 tools, sequenced by code — the code-orchestrated form of the SDK.</p>
 <p>How the pieces compare:</p>
 <ul>
@@ -6893,7 +6893,7 @@ tools, sequenced by code — the code-orchestrated form of the SDK.</p>
 lane’s deterministic pipeline, so this bridge generates only the SDK’s
 code-orchestrated form: your code sequences <code>Runner.run</code>
 calls, nothing is handed off.</li>
-<li><strong>CircuitFlow</strong> runs <em>inside</em> the tool: a
+<li><strong>Cogerra</strong> runs <em>inside</em> the tool: a
 station is a <code>work -&gt; result</code> callable, exposed as a
 zero-argument function tool (<code>run_&lt;station&gt;</code>) that
 reads the envelope from the run context, calls the station (through the
@@ -6902,7 +6902,7 @@ returns it as JSON. The bridge runner reads the result from the context
 — the LLM’s paraphrase never decides the factory’s routing.</li>
 </ul>
 <div class="sourceCode" id="cb143"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb143-1"><a href="#cb143-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.openai_agents <span class="im">import</span> run_lane_agents, station_agent</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb143-1"><a href="#cb143-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.openai_agents <span class="im">import</span> run_lane_agents, station_agent</span>
 <span id="cb143-2"><a href="#cb143-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb143-3"><a href="#cb143-3" aria-hidden="true" tabindex="-1"></a>build_agent <span class="op">=</span> station_agent(<span class="st">&quot;build&quot;</span>)</span>
 <span id="cb143-4"><a href="#cb143-4" aria-hidden="true" tabindex="-1"></a>validate_agent <span class="op">=</span> station_agent(</span>
@@ -6921,14 +6921,14 @@ agents assembled for you. Models: the agents need an SDK model (the SDK
 default — <code>OPENAI_API_KEY</code> — or one you pass as
 <code>agent_model=</code>/<code>model=</code>, or set once with
 <code>set_default_model(...)</code>); the STATIONS themselves always run
-on their CircuitFlow models (the tool calls the station, not an
+on their Cogerra models (the tool calls the station, not an
 LLM).</p>
 <p>Loop-back semantics are the shared ones: within-bound
 <code>send_back</code> routes to the target agent, exhaustion and
 <code>give_up</code>/<code>error</code> end the lane with the exit
 restored for the plant to triage.</p>
 <p><code>openai-agents</code> is an optional extra
-(<code>pip install circuitflow[openai]</code>): importing this module
+(<code>pip install cogerra[openai]</code>): importing this module
 never requires it; building or running agents does.</p>
 <h3 id="arun_lane_agents">arun_lane_agents</h3>
 <div class="sourceCode" id="cb144"><pre
@@ -7028,7 +7028,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb145-1"><a 
 </tr>
 </tbody>
 </table>
-<p>Assemble a linear lane of CircuitFlow steps as SDK agents — one
+<p>Assemble a linear lane of Cogerra steps as SDK agents — one
 <code>station_agent</code> per step, in order. Sequence them with
 <code>run_lane_agents</code> (the loop-back bounds live there).</p>
 <h3 id="run_lane_agents">run_lane_agents</h3>
@@ -7208,7 +7208,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb150-1"><a 
 itself, its instructions say to call that tool once and reply with only
 the JSON. <code>agent_model</code> is the SDK model for the agent loop
 (falls back to <code>set_default_model(...)</code>, else the SDK
-default); <code>station_model</code> is the CircuitFlow model the
+default); <code>station_model</code> is the Cogerra model the
 station runs on.</p>
 <h3 id="station_tool">station_tool</h3>
 <div class="sourceCode" id="cb151"><pre
@@ -7255,14 +7255,14 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb151-1"><a 
 </tr>
 </tbody>
 </table>
-<p>Adapt one CircuitFlow step into an Agents SDK function tool.</p>
+<p>Adapt one Cogerra step into an Agents SDK function tool.</p>
 <p>The tool takes no arguments (the envelope rides the run context, so
 the model cannot distort it): it runs the station on
 <code>ctx.context["work"]</code>, stashes the result dict at
 <code>ctx.context["last_result"]</code> for the bridge runner, and
 returns it as JSON text for the agent.</p>
 <hr />
-<h2 id="circuitflow.procs">circuitflow.procs</h2>
+<h2 id="cogerra.procs">cogerra.procs</h2>
 <p>Procedures: a named sub-flow an agent can call, with no wiring.</p>
 <p>On the canvas a Procedure is a named Start; every agent in the
 workflow gets <code>proc_&lt;name&gt;</code> automatically. In a file
@@ -7370,7 +7370,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb155-1"><a 
 </table>
 <p>Mark a function as a procedure (a callable sub-flow).</p>
 <hr />
-<h2 id="circuitflow.schema">circuitflow.schema</h2>
+<h2 id="cogerra.schema">cogerra.schema</h2>
 <p>A function’s signature as the JSON Schema a model sees.</p>
 <p>Kept apart from <span class="citation"
 data-cites="agent">@agent</span> because procedures and tools need the
@@ -7487,7 +7487,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb160-1"><a 
 </table>
 <p>The function’s signature as an OpenAI-style tool schema.</p>
 <hr />
-<h2 id="circuitflow.skills">circuitflow.skills</h2>
+<h2 id="cogerra.skills">cogerra.skills</h2>
 <p>Skills — filesystem packages of standing instructions for a step.</p>
 <p>A skill is a folder (conventionally
 <code>skills/&lt;name&gt;/SKILL.md</code>) whose markdown carries
@@ -7582,7 +7582,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb164-1"><a 
 </table>
 <p>The prompt section for a set of skills (empty string when none).</p>
 <hr />
-<h2 id="circuitflow.stations">circuitflow.stations</h2>
+<h2 id="cogerra.stations">cogerra.stations</h2>
 <p>Stations: a harness session with a role.</p>
 <p>A station is one step of a factory lane — research, build, validate,
 review. The ROLE is the preset: it supplies the exit operations (how the
@@ -7598,8 +7598,8 @@ nothing extra needs no function at all — name the role in the pipeline
 and its default station runs. The function body is the docstring, never
 code: code around a session goes in the optional
 <code>before=</code>/<code>after=</code> hooks.</p>
-<h3 id="station-circuitflow.stations-class">Station
-(circuitflow.stations, class)</h3>
+<h3 id="station-cogerra.stations-class">Station
+(cogerra.stations, class)</h3>
 <p><strong>class</strong></p>
 <div class="sourceCode" id="cb166"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb166-1"><a href="#cb166-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Station(fn: Optional[Callable[..., Any]] <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, role: <span class="bu">str</span>, name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, model: Any <span class="op">=</span> <span class="st">&#39;default&#39;</span>, brief_file: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, tools: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>, exits: Optional[Iterable[<span class="bu">str</span>]] <span class="op">=</span> <span class="va">None</span>, project: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;.&#39;</span>, before: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Dict[<span class="bu">str</span>, Any]]] <span class="op">=</span> <span class="va">None</span>, after: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Dict[<span class="bu">str</span>, Any]]] <span class="op">=</span> <span class="va">None</span>, max_steps: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>, max_duration: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
@@ -7844,8 +7844,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb171-1"><a 
 is itself; any other callable is used as-is (a plain function is a
 station whose work is the function — the factory’s tests and escape
 hatches rely on this).</p>
-<h3 id="station-circuitflow.stations-function">station
-(circuitflow.stations, function)</h3>
+<h3 id="station-cogerra.stations-function">station
+(cogerra.stations, function)</h3>
 <div class="sourceCode" id="cb172"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb172-1"><a href="#cb172-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> station(_fn: Optional[Callable[..., Any]] <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, role: <span class="bu">str</span>, name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, model: Any <span class="op">=</span> <span class="st">&#39;default&#39;</span>, brief_file: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, tools: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>, exits: Optional[Iterable[<span class="bu">str</span>]] <span class="op">=</span> <span class="va">None</span>, project: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;.&#39;</span>, before: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Dict[<span class="bu">str</span>, Any]]] <span class="op">=</span> <span class="va">None</span>, after: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Dict[<span class="bu">str</span>, Any]]] <span class="op">=</span> <span class="va">None</span>, max_steps: Optional[<span class="bu">int</span>] <span class="op">=</span> <span class="va">None</span>, max_duration: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
@@ -7969,8 +7969,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb173-1"><a 
 </tbody>
 </table>
 <p>The name loopbacks and the trail refer to a pipeline entry by.</p>
-<h3 id="constants-circuitflow.stations">Constants
-(circuitflow.stations)</h3>
+<h3 id="constants-cogerra.stations">Constants
+(cogerra.stations)</h3>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -7990,8 +7990,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb173-1"><a 
 </tbody>
 </table>
 <hr />
-<h2 id="circuitflow.strands">circuitflow.strands</h2>
-<p>The Strands bridge: CircuitFlow stations as Strands graph nodes, and
+<h2 id="cogerra.strands">cogerra.strands</h2>
+<p>The Strands bridge: Cogerra stations as Strands graph nodes, and
 a Strands graph as a factory lane body. The BeeAI bridge’s sibling —
 same seam, Strands’ graph idiom (graph-only, no agents involved).</p>
 <p>How the pieces compare:</p>
@@ -8001,7 +8001,7 @@ directed graphs whose nodes are executors — agents or
 <code>MultiAgentBase</code> instances — wired with edges, optionally
 gated by conditions on the graph state / invocation state. Execution is
 dependency-driven and cyclic graphs are legal.</li>
-<li><strong>CircuitFlow</strong> runs <em>inside</em> the node, exactly
+<li><strong>Cogerra</strong> runs <em>inside</em> the node, exactly
 as with the other bridges: a station is a <code>work -&gt; result</code>
 callable. This module’s <code>StationExecutor</code> is a
 <code>MultiAgentBase</code> whose invocation runs one station on the
@@ -8013,8 +8013,8 @@ conditions (<code>station_proceeds</code> /
 <div class="sourceCode" id="cb174"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb174-1"><a href="#cb174-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> strands.multiagent.graph <span class="im">import</span> GraphBuilder</span>
 <span id="cb174-2"><a href="#cb174-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb174-3"><a href="#cb174-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> stations</span>
-<span id="cb174-4"><a href="#cb174-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.strands <span class="im">import</span> StationExecutor, run_lane_workflow, station_looped_back, station_proceeds</span>
+<span id="cb174-3"><a href="#cb174-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra <span class="im">import</span> stations</span>
+<span id="cb174-4"><a href="#cb174-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.strands <span class="im">import</span> StationExecutor, run_lane_workflow, station_looped_back, station_proceeds</span>
 <span id="cb174-5"><a href="#cb174-5" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb174-6"><a href="#cb174-6" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb174-7"><a href="#cb174-7" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ValidateNode(StationExecutor):</span>
@@ -8049,11 +8049,11 @@ within the bound traverses the loop-back edge, exhaustion and
 the plant triages on the restored exit), everything else takes the
 proceed edge onward.</p>
 <p><code>strands-agents</code> is an optional extra
-(<code>pip install circuitflow[strands]</code>): importing this module
+(<code>pip install cogerra[strands]</code>): importing this module
 never requires it; building or running a graph does.</p>
 <h3
-id="apply_station_result-circuitflow.strands-function">apply_station_result
-(circuitflow.strands, function)</h3>
+id="apply_station_result-cogerra.strands-function">apply_station_result
+(cogerra.strands, function)</h3>
 <div class="sourceCode" id="cb175"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb175-1"><a href="#cb175-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> apply_station_result(state: Dict[<span class="bu">str</span>, Any], result: Any, station: <span class="bu">str</span>, <span class="op">*</span>, loopback: Optional[Union[<span class="bu">str</span>, Tuple[<span class="bu">str</span>, <span class="bu">int</span>]]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
 <table>
@@ -8134,8 +8134,8 @@ handling (the base <code>StationExecutor.invoke_async</code> does it for
 you); the merge/attempts semantics stay lib-owned, identical across
 dialects.</p>
 <h3
-id="arun_lane_workflow-circuitflow.strands-coroutine">arun_lane_workflow
-(circuitflow.strands, coroutine)</h3>
+id="arun_lane_workflow-cogerra.strands-coroutine">arun_lane_workflow
+(cogerra.strands, coroutine)</h3>
 <div class="sourceCode" id="cb176"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb176-1"><a href="#cb176-1" aria-hidden="true" tabindex="-1"></a><span class="cf">async</span> <span class="kw">def</span> arun_lane_workflow(graph: Any, ticket: Dict[<span class="bu">str</span>, Any], <span class="op">*</span>, on_event: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
@@ -8201,8 +8201,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb176-1"><a 
 <p>Await a Strands graph over one envelope (the async caller’s
 form).</p>
 <h3
-id="build_lane_workflow-circuitflow.strands-function">build_lane_workflow
-(circuitflow.strands, function)</h3>
+id="build_lane_workflow-cogerra.strands-function">build_lane_workflow
+(cogerra.strands, function)</h3>
 <div class="sourceCode" id="cb177"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb177-1"><a href="#cb177-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> build_lane_workflow(steps: Iterable[Any], <span class="op">*</span>, loopbacks: Optional[Dict[<span class="bu">str</span>, Union[<span class="bu">str</span>, Tuple[<span class="bu">str</span>, <span class="bu">int</span>]]]] <span class="op">=</span> <span class="va">None</span>, name: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;lane&#39;</span>, project: Any <span class="op">=</span> <span class="va">None</span>, model: Any <span class="op">=</span> <span class="va">None</span>, extra_tools: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
@@ -8283,15 +8283,15 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb177-1"><a 
 </tr>
 </tbody>
 </table>
-<p>Assemble a linear lane of CircuitFlow steps as a Strands Graph.</p>
+<p>Assemble a linear lane of Cogerra steps as a Strands Graph.</p>
 <p><code>steps</code> in order;
 <code>loopbacks={"validate": "build"}</code> (or
 <code>{"validate": ("build", 2)}</code>) becomes a conditioned loop-back
 edge with attempts counters — the same shape the shortform pipeline
 runs. Returns the graph; invoke it via
 <code>run_lane_workflow</code>.</p>
-<h3 id="route_for_exit-circuitflow.strands-function">route_for_exit
-(circuitflow.strands, function)</h3>
+<h3 id="route_for_exit-cogerra.strands-function">route_for_exit
+(cogerra.strands, function)</h3>
 <div class="sourceCode" id="cb178"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb178-1"><a href="#cb178-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> route_for_exit(exit_name: <span class="bu">str</span>, <span class="op">*</span>, loopback_target: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, within_bound: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>, next_name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
 <table>
@@ -8367,8 +8367,8 @@ executor left <code>invocation_state[key] == label</code>
 condition edges use this; factory lanes use
 station_proceeds/station_looped_back.</p>
 <h3
-id="run_lane_workflow-circuitflow.strands-function">run_lane_workflow
-(circuitflow.strands, function)</h3>
+id="run_lane_workflow-cogerra.strands-function">run_lane_workflow
+(cogerra.strands, function)</h3>
 <div class="sourceCode" id="cb180"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb180-1"><a href="#cb180-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> run_lane_workflow(graph: Any, ticket: Dict[<span class="bu">str</span>, Any], <span class="op">*</span>, on_event: Optional[Callable[[Dict[<span class="bu">str</span>, Any]], Any]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Dict[<span class="bu">str</span>, Any]</span></code></pre></div>
 <table>
@@ -8437,8 +8437,8 @@ longform-lane one-liner:</p>
 <pre><code>@factory(board=&quot;local&quot;, gate=&quot;human&quot;)
 def release(ticket):
     return run_lane_workflow(lane_graph, ticket)</code></pre>
-<h3 id="station_executor-circuitflow.strands-function">station_executor
-(circuitflow.strands, function)</h3>
+<h3 id="station_executor-cogerra.strands-function">station_executor
+(cogerra.strands, function)</h3>
 <div class="sourceCode" id="cb182"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb182-1"><a href="#cb182-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> station_executor(step: Any, <span class="op">*</span>, project: Any <span class="op">=</span> <span class="va">None</span>, model: Any <span class="op">=</span> <span class="va">None</span>, loopback: Optional[Union[<span class="bu">str</span>, Tuple[<span class="bu">str</span>, <span class="bu">int</span>]]] <span class="op">=</span> <span class="va">None</span>, extra_tools: Optional[Iterable[Any]] <span class="op">=</span> <span class="va">None</span>, work_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;work&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>, findings_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;findings&#39;</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
@@ -8513,7 +8513,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb182-1"><a 
 </tr>
 </tbody>
 </table>
-<p>Adapt one CircuitFlow step into a Strands graph node executor.</p>
+<p>Adapt one Cogerra step into a Strands graph node executor.</p>
 <h3 id="station_looped_back">station_looped_back</h3>
 <div class="sourceCode" id="cb183"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb183-1"><a href="#cb183-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> station_looped_back(station: <span class="bu">str</span>, target: <span class="bu">str</span>, retries: <span class="bu">int</span> <span class="op">=</span> <span class="dv">3</span>, <span class="op">*</span>, attempts_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;attempts&#39;</span>, exit_key: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;exit&#39;</span>) <span class="op">-&gt;</span> Callable[..., <span class="bu">bool</span>]</span></code></pre></div>
@@ -8599,8 +8599,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb184-1"><a 
 the exit is not give_up/error, and — when the station has a loop-back —
 not send_back (that exit belongs to the loop-back edge, or ends the walk
 when exhausted).</p>
-<h3 id="constants-circuitflow.strands">Constants
-(circuitflow.strands)</h3>
+<h3 id="constants-cogerra.strands">Constants
+(cogerra.strands)</h3>
 <table>
 <thead>
 <tr>
@@ -8616,13 +8616,13 @@ when exhausted).</p>
 </tbody>
 </table>
 <hr />
-<h2 id="circuitflow.tools">circuitflow.tools</h2>
+<h2 id="cogerra.tools">cogerra.tools</h2>
 <p><code>@tool</code> — mark a function an agent may call.</p>
 <p>The decorator is documentation for the reader and a hook for the
 editor; the agent builds its schema from the signature, so marking a
 function is optional when it is already listed in
 <code>tools=[...]</code>.</p>
-<h3 id="tool-circuitflow.tools-class">Tool (circuitflow.tools,
+<h3 id="tool-cogerra.tools-class">Tool (cogerra.tools,
 class)</h3>
 <p><strong>dataclass</strong></p>
 <div class="sourceCode" id="cb185"><pre
@@ -8744,7 +8744,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb188-1"><a 
 </tr>
 </tbody>
 </table>
-<h3 id="tool-circuitflow.tools-function">tool (circuitflow.tools,
+<h3 id="tool-cogerra.tools-function">tool (cogerra.tools,
 function)</h3>
 <div class="sourceCode" id="cb189"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb189-1"><a href="#cb189-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> tool(fn: Optional[F] <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, name: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, description: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
@@ -8780,7 +8780,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb189-1"><a 
 </table>
 <p>Mark a function as callable by an agent.</p>
 <hr />
-<h2 id="circuitflow.harness.api">circuitflow.harness.api</h2>
+<h2 id="cogerra.harness.api">cogerra.harness.api</h2>
 <p><code>@harness</code> — a coding agent as one step.</p>
 <p>A harness is a step with a standing brief, a project folder, a
 curated tool set and named ways to finish. Unlike <code>@agent</code>,
@@ -8794,8 +8794,8 @@ project folder, and returns the exit payload as a dict with
 <code>compacted</code> and <code>trace</code> alongside it. Nothing is
 printed: a harness is headless, and whatever calls it decides how to
 show the trace.</p>
-<h3 id="harness-circuitflow.harness.api-function">harness
-(circuitflow.harness.api, function)</h3>
+<h3 id="harness-cogerra.harness.api-function">harness
+(cogerra.harness.api, function)</h3>
 <div class="sourceCode" id="cb191"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb191-1"><a href="#cb191-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> harness(_fn: Optional[F] <span class="op">=</span> <span class="va">None</span>, <span class="op">*</span>, model: Any <span class="op">=</span> <span class="st">&#39;default&#39;</span>, brief: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, brief_file: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, context: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, tools: Iterable[Any] <span class="op">=</span> (<span class="st">&#39;files&#39;</span>, <span class="st">&#39;shell&#39;</span>), knowledge: Optional[Sequence[Any]] <span class="op">=</span> <span class="va">None</span>, procs: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>, project: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;.&#39;</span>, exits: Optional[Sequence[<span class="bu">str</span>]] <span class="op">=</span> <span class="va">None</span>, max_steps: <span class="bu">int</span> <span class="op">=</span> <span class="dv">20</span>, duration: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>, max_nudges: <span class="bu">int</span> <span class="op">=</span> <span class="dv">2</span>, context_share: <span class="bu">float</span> <span class="op">=</span> <span class="fl">0.55</span>, sandbox: Any <span class="op">=</span> <span class="va">None</span>, tool_guards: Any <span class="op">=</span> <span class="va">None</span>, skills: Any <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Any</span></code></pre></div>
 <table>
@@ -8915,7 +8915,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb191-1"><a 
 <p>Decorator: a function that runs a headless coding-harness
 session.</p>
 <hr />
-<h2 id="circuitflow.harness.session">circuitflow.harness.session</h2>
+<h2 id="cogerra.harness.session">cogerra.harness.session</h2>
 <p>One headless harness session: brief in, exit operation out.</p>
 <p>The session owns the conversation and the loop — ask, run the tools,
 feed the results back, compact when the window fills, stop when the
@@ -8926,15 +8926,15 @@ editor or a factory board formats.</p>
 the exit tool; a CLI agent (which cannot call our functions) answers in
 text and the session records that as <code>complete</code> after
 validating the answer is non-empty.</p>
-<h3 id="missingexit-circuitflow.harness.session-class">MissingExit
-(circuitflow.harness.session, class)</h3>
-<p><strong>class</strong> — base: CircuitFlowError</p>
+<h3 id="missingexit-cogerra.harness.session-class">MissingExit
+(cogerra.harness.session, class)</h3>
+<p><strong>class</strong> — base: CogerraError</p>
 <div class="sourceCode" id="cb192"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb192-1"><a href="#cb192-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> MissingExit</span></code></pre></div>
 <p>A session that must end by calling an operation answered in prose
 instead.</p>
-<h3 id="session-circuitflow.harness.session-class">Session
-(circuitflow.harness.session, class)</h3>
+<h3 id="session-cogerra.harness.session-class">Session
+(cogerra.harness.session, class)</h3>
 <p><strong>class</strong></p>
 <div class="sourceCode" id="cb193"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb193-1"><a href="#cb193-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Session(model: Model, brief: <span class="bu">str</span>, context: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, tools: Optional[Mapping[<span class="bu">str</span>, Callable[..., Any]]] <span class="op">=</span> <span class="va">None</span>, extra_tools: Optional[Sequence[Tool]] <span class="op">=</span> <span class="va">None</span>, knowledge: Optional[Sequence[knowledge_api.Knowledge]] <span class="op">=</span> <span class="va">None</span>, workspace: Optional[Workspace] <span class="op">=</span> <span class="va">None</span>, exits: Optional[Sequence[ExitDefinition]] <span class="op">=</span> <span class="va">None</span>, max_steps: <span class="bu">int</span> <span class="op">=</span> <span class="dv">20</span>, max_nudges: <span class="bu">int</span> <span class="op">=</span> <span class="dv">2</span>, context_share: <span class="bu">float</span> <span class="op">=</span> <span class="fl">0.55</span>, sleep: Callable[[<span class="bu">float</span>], <span class="va">None</span>] <span class="op">=</span> <span class="op">&lt;</span>built<span class="op">-</span><span class="kw">in</span> function sleep<span class="op">&gt;</span>, duration: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>, clock: Callable[[], <span class="bu">float</span>] <span class="op">=</span> <span class="op">&lt;</span>built<span class="op">-</span><span class="kw">in</span> function monotonic<span class="op">&gt;</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
@@ -9086,8 +9086,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb195-1"><a 
 </table>
 <p>Compact when the trigger fires (or now, when forced). Returns whether
 it did.</p>
-<h3 id="sessionresult-circuitflow.harness.session-class">SessionResult
-(circuitflow.harness.session, class)</h3>
+<h3 id="sessionresult-cogerra.harness.session-class">SessionResult
+(cogerra.harness.session, class)</h3>
 <p><strong>dataclass</strong></p>
 <div class="sourceCode" id="cb196"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb196-1"><a href="#cb196-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> SessionResult(exit: Exit, messages: List[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>, trace: List[Dict[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>, steps: <span class="bu">int</span> <span class="op">=</span> <span class="dv">0</span>, usage: Usage <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>, compacted: <span class="bu">int</span> <span class="op">=</span> <span class="dv">0</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
@@ -9128,7 +9128,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb196-1"><a 
 <tr>
 <td><code>usage</code></td>
 <td>Usage</td>
-<td>default_factory=&lt;class ‘circuitflow.models.base.Usage’&gt;</td>
+<td>default_factory=&lt;class ‘cogerra.models.base.Usage’&gt;</td>
 </tr>
 <tr>
 <td><code>compacted</code></td>
@@ -9144,7 +9144,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb197-1"><a 
 <p>A flow-friendly shape: the payload, plus what ended it and its
 trace.</p>
 <h3 id="sessiontimeout">SessionTimeout</h3>
-<p><strong>class</strong> — base: CircuitFlowError</p>
+<p><strong>class</strong> — base: CogerraError</p>
 <div class="sourceCode" id="cb198"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb198-1"><a href="#cb198-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> SessionTimeout</span></code></pre></div>
 <p>A session ran past its wall-clock cap (the factory’s max
@@ -9176,8 +9176,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb199-1"><a 
 </tr>
 </tbody>
 </table>
-<h3 id="constants-circuitflow.harness.session">Constants
-(circuitflow.harness.session)</h3>
+<h3 id="constants-cogerra.harness.session">Constants
+(cogerra.harness.session)</h3>
 <table>
 <colgroup>
 <col style="width: 50%" />

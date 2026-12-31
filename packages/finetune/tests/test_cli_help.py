@@ -8,7 +8,7 @@ import contextlib
 
 import pytest
 
-from circuitflow_finetune.__main__ import build_parser, main
+from cogerra_finetune.__main__ import build_parser, main
 
 
 def _subcommands():

@@ -27,7 +27,7 @@ instant, reproducible in CI, and needs no model. Most classification evals
 live here:
 
 ```python
-from circuitflow.evalkit import evaluate, load_cases
+from cogerra.evalkit import evaluate, load_cases
 
 report = evaluate(classify_ticket, load_cases("cases.jsonl"))  # equality
 ```
@@ -91,7 +91,7 @@ match), forbidden steps absent — and `trajectory_judge(...)` plugs the same
 check into `evaluate` when the case's actual is the run's events:
 
 ```python
-from circuitflow.evalkit import evaluate, trajectory_judge
+from cogerra.evalkit import evaluate, trajectory_judge
 
 report = evaluate(run_ticket, cases,
                   judge=trajectory_judge(required=["plan", "build", "validate"]))

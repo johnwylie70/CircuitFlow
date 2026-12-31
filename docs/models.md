@@ -29,7 +29,7 @@ field: OpenAI-compatible HTTP, native Ollama, and CLI coding agents.
 
 ## Supported providers
 
-First, plainly: **CircuitFlow provides no models and no keys.** The
+First, plainly: **Cogerra provides no models and no keys.** The
 library is the caller, not the model. Standalone, a "cloud model" is
 two things you bring yourself — an endpoint **URL** (the provider's,
 or any OpenAI-compatible gateway's) and an **API key in an environment
@@ -181,11 +181,11 @@ row, so it can't move you off your own default route.
 The executable is searched for on the PATH and in the usual install locations
 (`~/.local/bin`, `~/.opencode/bin`, Homebrew, npm globals, `AppData` on
 Windows), and the answer is remembered for the process. Override with
-`CIRCUITFLOW_<TOOL>_PATH`, add directories with `CIRCUITFLOW_BIN_DIRS`.
+`COGERRA_<TOOL>_PATH`, add directories with `COGERRA_BIN_DIRS`.
 
 A CLI agent brings its own tools, login and context management. The library
 does not pass tool schemas to it and does not compact for it. With a cloud
-or local model, CircuitFlow's own harness owns the turn loop and compacts
+or local model, Cogerra's own harness owns the turn loop and compacts
 the session — the same agent harness used in Circuitry Studio. Binding a
 CLI agent swaps that managed loop for the CLI's own.
 
@@ -194,7 +194,7 @@ CLI agent swaps that managed loop for the CLI's own.
 Model and effort names differ per CLI, so ask the CLI itself:
 
 ```python
-from circuitflow.models import probe
+from cogerra.models import probe
 probe("claude-code")   # {"models": [{"id": "sonnet", "efforts": [...]}, ...], "efforts": [...]}
 probe("opencode")      # every provider/model id; effort is the #variant suffix
 probe("codex")         # -m for the model; efforts minimal..xhigh via config
@@ -219,7 +219,7 @@ To see what your installs accept, write a ten-line probe program and run
 it — it prints each CLI's exact model ids and effort levels:
 
 ```python
-from circuitflow.models import probe
+from cogerra.models import probe
 
 for cli in ("claude-code", "opencode", "codex", "gemini", "antigravity", "qwen", "dsh"):
     info = probe(cli)
@@ -260,7 +260,7 @@ CONFIG = {"search": {
 }}
 
 # or, deployment-wide:
-#   CIRCUITFLOW_SEARCH_PROVIDER=tavily  TAVILY_API_KEY=…  (CIRCUITFLOW_SEARCH_API_KEY works for any)
+#   COGERRA_SEARCH_PROVIDER=tavily  TAVILY_API_KEY=…  (COGERRA_SEARCH_API_KEY works for any)
 # custom endpoint:  {"provider": "custom", "url": "https://search.internal/find",
 #                    "api_key_env": "INTERNAL_SEARCH_KEY", "key_header": "X-API-Key"}
 ```
@@ -285,7 +285,7 @@ either way.
 ## Direct use
 
 ```python
-from circuitflow import models
+from cogerra import models
 
 model = models.make("fast", CONFIG)          # or models.configure(CONFIG); models.get("fast")
 reply = model.complete([{"role": "user", "content": "hello"}])

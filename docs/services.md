@@ -1,6 +1,6 @@
 # Service Connectors
 
-CircuitFlow ships with **hundreds of services already defined — out of the box.**
+Cogerra ships with **hundreds of services already defined — out of the box.**
 Google Sheets, Slack, GitHub, Stripe, Twilio, Notion, HubSpot, Airtable, Shopify
 and more: each is one `api()` call away, from a catalogue that grows by pull
 request. No connectors to install, no per-service code to write.
@@ -12,7 +12,7 @@ any of them is a single `api()` call.
 ## One line per service
 
 ```python
-from circuitflow import api
+from cogerra import api
 
 # Google Sheets — append a row
 sheets = api("google-sheets", token_env="GOOGLE_TOKEN")
@@ -87,4 +87,4 @@ green/red, so a dead credential surfaces before work begins.
 
 - [Integrations](integrations.md) — the enterprise systems you operate
 - [Node functions](nodes.md) — the built-in families behind canvas nodes
-- [API reference](api-runtime.md#circuitflowservices) — `api`, `probe`, `preflight` and the `ApiError` hierarchy
+- [API reference](api-runtime.md#cogerraservices) — `api`, `probe`, `preflight` and the `ApiError` hierarchy

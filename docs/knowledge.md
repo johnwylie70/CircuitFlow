@@ -59,16 +59,16 @@ Three real vector backends ship behind the same interface — register
 them once, then name the engine in CONFIG like any other store:
 
 ```python
-from circuitflow.stores import register_engines
+from cogerra.stores import register_engines
 
 register_engines()   # chroma, qdrant, pgvector now resolve as engine="…"
 ```
 
 | `engine=` | Extra | Point it at | Embeddings |
 |---|---|---|---|
-| `"chroma"` | `circuitflow[stores]` | `path=` (default `.circuitflow/stores/<name>`) | Chroma's default model, downloads once |
-| `"qdrant"` | `circuitflow[qdrant]` | `url=` your server, or `path=` local file | Yours: pre-vectorized documents or an `embed=` callable |
-| `"pgvector"` | `circuitflow[pgvector]` | `dsn=` your Postgres (vector extension) | Yours, same as qdrant |
+| `"chroma"` | `cogerra[stores]` | `path=` (default `.cogerra/stores/<name>`) | Chroma's default model, downloads once |
+| `"qdrant"` | `cogerra[qdrant]` | `url=` your server, or `path=` local file | Yours: pre-vectorized documents or an `embed=` callable |
+| `"pgvector"` | `cogerra[pgvector]` | `dsn=` your Postgres (vector extension) | Yours, same as qdrant |
 
 ```python
 CONFIG = {"stores": {
@@ -81,7 +81,7 @@ CONFIG = {"stores": {
 
 Constructing one directly in code is the same objects:
 `chroma_store(...)`, `qdrant_store(...)`, `pgvector_store(...)` from
-`circuitflow.stores` — see [Node functions](nodes.md).
+`cogerra.stores` — see [Node functions](nodes.md).
 
 **Test locally, plug in your real store.** Nothing about the agent or
 its `search_<store>` tool changes when the engine does — the name in
@@ -98,8 +98,8 @@ Any other vector database plugs in behind the same interface — a
 factory function is the whole contract:
 
 ```python
-from circuitflow import register_engine
-from circuitflow.knowledge import Chunk
+from cogerra import register_engine
+from cogerra.knowledge import Chunk
 
 
 def my_engine(name, entry):
@@ -131,7 +131,7 @@ The canvas store node has a Query and a Top-K; `Knowledge` carries the same
 settings:
 
 ```python
-from circuitflow import Knowledge
+from cogerra import Knowledge
 
 @agent(model="default", knowledge=[
     Knowledge(store, top_k=3, query="input.value.question"),
@@ -155,7 +155,7 @@ Knowledge(store, prefetch=True)   # always send the passages
 Knowledge(store, prefetch=False)  # never; the model must use the tool
 ```
 
-A real deployment swaps `"engine": "memory"` for `"http"`, `"chroma"` (`circuitflow[stores]`), `"qdrant"` (`circuitflow[qdrant]`), `"pgvector"` (`circuitflow[pgvector]`), or a custom engine via `register_engine`—without changing the agent or its `search_<store>` tool. See [Models](models.md) for model bindings and [Node functions](nodes.md) for calling a store directly (`vectorstore.search(...)`).
+A real deployment swaps `"engine": "memory"` for `"http"`, `"chroma"` (`cogerra[stores]`), `"qdrant"` (`cogerra[qdrant]`), `"pgvector"` (`cogerra[pgvector]`), or a custom engine via `register_engine`—without changing the agent or its `search_<store>` tool. See [Models](models.md) for model bindings and [Node functions](nodes.md) for calling a store directly (`vectorstore.search(...)`).
 
 ## Pipeline shape
 

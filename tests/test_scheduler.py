@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import datetime as dt
 
-from circuitflow.nodefns import schedule
-from circuitflow.scheduler import (MemoryScheduleState, SqliteScheduleState,
+from cogerra.nodefns import schedule
+from cogerra.scheduler import (MemoryScheduleState, SqliteScheduleState,
                                    find_scheduled, is_due, run_due)
 
 NOW = dt.datetime(2026, 12, 14, 10, 30, 0)
@@ -88,7 +88,7 @@ def test_sqlite_state_survives_reopen(tmp_path):
 def test_find_scheduled_on_module(tmp_path):
     module_file = tmp_path / "jobs.py"
     module_file.write_text(
-        "from circuitflow import schedule\n\n\n"
+        "from cogerra import schedule\n\n\n"
         "@schedule(every=60)\ndef poll():\n    return 1\n\n\n"
         "def plain():\n    return 2\n",
         encoding="utf-8",
@@ -105,11 +105,11 @@ def test_find_scheduled_on_module(tmp_path):
 
 
 def test_cli_schedule_once(tmp_path, monkeypatch, capsys):
-    from circuitflow.__main__ import main
+    from cogerra.__main__ import main
 
     flow_file = tmp_path / "jobs.py"
     flow_file.write_text(
-        "from circuitflow import schedule\n\n\n"
+        "from cogerra import schedule\n\n\n"
         "@schedule(every=60)\ndef poll():\n    return 'polled'\n",
         encoding="utf-8",
     )
@@ -129,16 +129,16 @@ def test_cli_schedule_once(tmp_path, monkeypatch, capsys):
 
 def test_schedule_tz_validation():
     import pytest
-    from circuitflow.nodefns import schedule
+    from cogerra.nodefns import schedule
     with pytest.raises(ValueError):
         schedule(cron="0 9 * * *", tz="Not/AZone")
     fn = schedule(cron="0 9 * * *", tz="America/New_York")(lambda: None)
-    assert fn.__circuitflow_schedule__["tz"] == "America/New_York"
+    assert fn.__cogerra_schedule__["tz"] == "America/New_York"
 
 
 def test_job_moment_uses_the_zone():
     import datetime as dt
-    from circuitflow.scheduler import _job_moment
+    from cogerra.scheduler import _job_moment
     moment = _job_moment({"cron": "0 9 * * *", "tz": "America/New_York"},
                          dt.datetime(2026, 1, 1, 12, 0))
     assert moment.tzinfo is not None
@@ -147,7 +147,7 @@ def test_job_moment_uses_the_zone():
 
 def test_alert_fires_on_error_and_on_late():
     import datetime as dt
-    from circuitflow.scheduler import MemoryScheduleState, run_due
+    from cogerra.scheduler import MemoryScheduleState, run_due
 
     alerts = []
 
@@ -155,10 +155,10 @@ def test_alert_fires_on_error_and_on_late():
         raise RuntimeError("nope")
 
     bad.__name__ = "bad"
-    bad.__circuitflow_schedule__ = {"every": 60.0, "alert": alerts.append}
+    bad.__cogerra_schedule__ = {"every": 60.0, "alert": alerts.append}
     late_job = lambda: "ok"
     late_job.__name__ = "late_job"
-    late_job.__circuitflow_schedule__ = {"every": 60.0, "alert": alerts.append}
+    late_job.__cogerra_schedule__ = {"every": 60.0, "alert": alerts.append}
 
     state = MemoryScheduleState(initial={"late_job": dt.datetime.now() - dt.timedelta(minutes=10)})
     fired = run_due([bad, late_job], state=state)
@@ -169,7 +169,7 @@ def test_alert_fires_on_error_and_on_late():
 
 def test_sqlite_claim_takes_each_occurrence_once(tmp_path):
     import datetime as dt
-    from circuitflow.scheduler import SqliteScheduleState, run_due
+    from cogerra.scheduler import SqliteScheduleState, run_due
 
     db = str(tmp_path / "sched.db")
     state = SqliteScheduleState(db)

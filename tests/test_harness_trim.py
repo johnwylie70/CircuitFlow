@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from circuitflow.harness import messages_tokens
-from circuitflow.harness.trim import STUB_PREFIX, trim_results
+from cogerra.harness import messages_tokens
+from cogerra.harness.trim import STUB_PREFIX, trim_results
 
 
 def tool_exchange(call_id: str, name: str, result: str):

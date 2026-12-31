@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from circuitflow import allocation_plan, feature_groups, validate_plan
-from circuitflow.allocation import eligible_tickets, normalise_plan
+from cogerra import allocation_plan, feature_groups, validate_plan
+from cogerra.allocation import eligible_tickets, normalise_plan
 
 
 def ticket(tid, **kw):

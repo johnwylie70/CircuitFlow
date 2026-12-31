@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Queues & workers — CircuitFlow docs</title>
+<title>Queues & workers — Cogerra docs</title>
 <link rel="icon" href="assets/logo-white.png">
 <style>
 *{box-sizing:border-box} html,body{height:100%}
@@ -48,7 +48,7 @@ aside.open ~ #tooclose{display:block}
 </head>
 <body>
 <aside>
-<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="Cogerra logo"><span class="wordmark">Cogerra</span></a>
 <nav>
 <a href="index.html">Docs home</a>
 <h3>Getting started</h3>
@@ -131,7 +131,7 @@ people can inspect, pause and retry the queue. It is deliberately not a
 step inside a flow — a worker is a plain <code>@flow</code> function
 that receives one item as its input.</p>
 <div class="sourceCode" id="cb1"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> flow, worker, Queue</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra <span class="im">import</span> flow, worker, Queue</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>inbox <span class="op">=</span> Queue(<span class="st">&quot;invoices&quot;</span>, backend<span class="op">=</span><span class="st">&quot;sqlite&quot;</span>, retries<span class="op">=</span><span class="dv">3</span>, lease_seconds<span class="op">=</span><span class="dv">300</span>)</span>
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
@@ -144,8 +144,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a hr
 <span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>inbox.put({<span class="st">&quot;id&quot;</span>: <span class="dv">7</span>, <span class="st">&quot;total&quot;</span>: <span class="fl">42.0</span>}, key<span class="op">=</span><span class="st">&quot;invoice:7&quot;</span>)</span></code></pre></div>
 <div class="sourceCode" id="cb2"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> queue billing.py <span class="at">--once</span>     <span class="co"># poll sources, drain claimable items</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> queue billing.py            <span class="co"># worker loop (Ctrl-C stops)</span></span></code></pre></div>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> queue billing.py <span class="at">--once</span>     <span class="co"># poll sources, drain claimable items</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> queue billing.py            <span class="co"># worker loop (Ctrl-C stops)</span></span></code></pre></div>
 <p>The library is stdlib-only by default; queues live behind a backend
 protocol (memory, sqlite, Postgres, or any object with the same
 methods). The same <code>Queue</code> declaration runs inside Circuitry
@@ -156,8 +156,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a hr
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    name,</span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    <span class="op">*</span>,</span>
 <span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    backend<span class="op">=</span><span class="va">None</span>,          <span class="co"># &quot;memory&quot; | &quot;sqlite&quot; | &quot;postgres&quot; | backend object</span></span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    path<span class="op">=</span><span class="va">None</span>,             <span class="co"># sqlite file; default .circuitflow/queues.db (or CIRCUITFLOW_QUEUE_DB)</span></span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    dsn<span class="op">=</span><span class="va">None</span>,              <span class="co"># postgres URL (or CIRCUITFLOW_QUEUE_DSN / DATABASE_URL)</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    path<span class="op">=</span><span class="va">None</span>,             <span class="co"># sqlite file; default .cogerra/queues.db (or COGERRA_QUEUE_DB)</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    dsn<span class="op">=</span><span class="va">None</span>,              <span class="co"># postgres URL (or COGERRA_QUEUE_DSN / DATABASE_URL)</span></span>
 <span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    retries<span class="op">=</span><span class="dv">0</span>,             <span class="co"># retries after the first attempt (total attempts = retries + 1)</span></span>
 <span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    lease_seconds<span class="op">=</span><span class="fl">300.0</span>,   <span class="co"># how long a claim stays valid before the reaper returns it</span></span>
 <span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    backoff_seconds<span class="op">=</span><span class="fl">1.0</span>,   <span class="co"># first retry delay; doubles per attempt, capped at max_backoff</span></span>
@@ -169,7 +169,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a hr
 <span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>    on_fail<span class="op">=</span><span class="va">None</span>,          <span class="co"># callable or message/database/http sink (see Dead-letter)</span></span>
 <span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
 <p><code>backend=None</code> resolves from
-<code>CIRCUITFLOW_QUEUE_BACKEND</code> (default <code>sqlite</code>).
+<code>COGERRA_QUEUE_BACKEND</code> (default <code>sqlite</code>).
 Named queues are independent: <code>Queue("invoices", …)</code> and
 <code>Queue("emails", …)</code> can share a backend file but never see
 each other’s items. Optional <code>[postgres]</code> extra installs
@@ -197,7 +197,7 @@ worker lanes share the queue when the loop runs (default 1);
 <code>lease_seconds</code> can be overridden per worker.</p>
 <p>Run workers in code:</p>
 <div class="sourceCode" id="cb5"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.queues <span class="im">import</span> run_workers, process_one</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.queues <span class="im">import</span> run_workers, process_one</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>summary <span class="op">=</span> run_workers(module, once<span class="op">=</span><span class="va">True</span>)   <span class="co"># poll sources, drain claimable items, exit</span></span>
 <span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>run_workers(module)                        <span class="co"># loop until Ctrl-C</span></span>
@@ -211,7 +211,7 @@ a summary:</p>
 <div class="sourceCode" id="cb6"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>{<span class="st">&quot;processed&quot;</span>: <span class="dv">2</span>, <span class="st">&quot;done&quot;</span>: <span class="dv">2</span>, <span class="st">&quot;failed&quot;</span>: <span class="dv">0</span>, <span class="st">&quot;dead&quot;</span>: <span class="dv">0</span>,</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a> <span class="st">&quot;queues&quot;</span>: {<span class="st">&quot;invoices&quot;</span>: {<span class="st">&quot;done&quot;</span>: <span class="dv">2</span>, <span class="st">&quot;failed&quot;</span>: <span class="dv">0</span>, <span class="st">&quot;dead&quot;</span>: <span class="dv">0</span>, <span class="st">&quot;sources&quot;</span>: <span class="dv">1</span>}}}</span></code></pre></div>
-<p>From the CLI, <code>circuitflow queue FILE</code> runs the same loop
+<p>From the CLI, <code>cogerra queue FILE</code> runs the same loop
 (<code>--once</code>, <code>--interval</code>, <code>--queue</code>,
 <code>--lanes</code>, <code>--queue-db</code>, <code>--record-db</code>
 / <code>--no-record</code>). <code>--queue NAME</code> restricts the run
@@ -348,7 +348,7 @@ or <code>key_field</code></td>
 <tr>
 <td><code>start</code> (<code>nodeType: "webhook"</code>)</td>
 <td>—</td>
-<td>Not polled: mount <code>circuitflow.serve.queue_route(inbox)</code>
+<td>Not polled: mount <code>cogerra.serve.queue_route(inbox)</code>
 on a route, or call <code>inbox.put(request)</code> from your own HTTP
 handler.</td>
 </tr>
@@ -359,9 +359,9 @@ resolve from the environment. A failing source is reported in
 <code>poll_sources()</code>’s results and logged; it never stops the
 queue.</p>
 <p>For a webhook source, mount a queue route on any
-<code>circuitflow.serve</code> dialect instead of polling:</p>
+<code>cogerra.serve</code> dialect instead of polling:</p>
 <div class="sourceCode" id="cb8"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.serve <span class="im">import</span> build_app, queue_route</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.serve <span class="im">import</span> build_app, queue_route</span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>app <span class="op">=</span> build_app({<span class="st">&quot;/invoices&quot;</span>: queue_route(inbox)})   <span class="co"># POST -&gt; 202 {&quot;id&quot;, &quot;queue&quot;, &quot;status&quot;}</span></span></code></pre></div>
 <p><code>queue_route(queue, key=None, priority=None, delay=None)</code>
@@ -408,7 +408,7 @@ node with reference wires:</p>
 into <code>sources=[…]</code> with the node type as <code>kind</code>
 and its display name as <code>label</code>. Built-in poll adapters cover
 a database query and a schedule Start; a webhook Start enqueues through
-<code>circuitflow.serve.queue_route(inbox)</code>. Other integrations
+<code>cogerra.serve.queue_route(inbox)</code>. Other integrations
 use a feeder flow (<code>Send to queue</code>) or a custom adapter
 descriptor; the writer warns when a source node has no built-in
 adapter;</li>
@@ -429,7 +429,7 @@ reference wire shows its role and edits the worker lane count for
 <code>@worker</code>. A queue is never a queue-in-the-middle node. Item
 inspection, pause/resume and retries use the queue object
 (<code>stats()</code>, <code>list()</code>, <code>pause()</code>,
-<code>retry()</code>) or the <code>circuitflow queue FILE</code>
+<code>retry()</code>) or the <code>cogerra queue FILE</code>
 runner.</p>
 <h2 id="what-queues-do-not-do">What queues do not do</h2>
 <p>Queues provide lease/retry/recovery semantics, not workflow-engine
@@ -437,7 +437,7 @@ replay determinism or exactly-once execution. A handler can run again
 after a crash or lease expiry — make side effects idempotent using the
 item <code>key</code> or your own idempotency key. Workflow determinism,
 backfills and lineage stay with engines such as Temporal/Dagster (and
-CircuitFlow’s dialect bridges).</p>
+Cogerra’s dialect bridges).</p>
 <h2 id="where-to-go-next">Where to go next</h2>
 <ul>
 <li><a href="scheduling.html">Schedules &amp; jobs</a> — timers and the

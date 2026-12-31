@@ -1,6 +1,6 @@
 # Durable runs
 
-`circuitflow run` records every run durably — each node event, the args,
+`cogerra run` records every run durably — each node event, the args,
 the result — so a run that happened can be read back, and a run that
 stopped at a question can be answered and resumed later, possibly in
 another process or after a restart. The records live in one sqlite file
@@ -10,11 +10,11 @@ run is recorded is decided when you launch it, never inside the flow.
 
 ## Run records — what each run did
 
-`circuitflow run` records each run durably and prints its id on the
+`cogerra run` records each run durably and prints its id on the
 closing line:
 
 ```bash
-$ circuitflow run triage.py --input '{"ticket_id": 7}'
+$ cogerra run triage.py --input '{"ticket_id": 7}'
 {"nodeId": "triage", "status": "running", ...}
 {"nodeId": "classify", "status": "done", "output": "urgent", ...}
 {"status": "flow_done", "result": "...", "runId": "635f72f0e8ff4de2a83269a0d4d6027e"}
@@ -23,13 +23,13 @@ $ circuitflow run triage.py --input '{"ticket_id": 7}'
 Read the records back:
 
 ```bash
-circuitflow runs                      # summaries, newest first
-circuitflow inspect <run-id>          # one run with every node event
-circuitflow inspect <run-id> --record-db other.db
+cogerra runs                      # summaries, newest first
+cogerra inspect <run-id>          # one run with every node event
+cogerra inspect <run-id> --record-db other.db
 ```
 
-Where they live: `.circuitflow/runs.db` in the working directory.
-`$CIRCUITFLOW_RUN_DB` overrides it, `--record-db PATH` overrides both,
+Where they live: `.cogerra/runs.db` in the working directory.
+`$COGERRA_RUN_DB` overrides it, `--record-db PATH` overrides both,
 and `--no-record` opts out entirely. The schema is `runs` (one row per
 run: entry, status, started/ended, args, result, error) and `run_events`
 (one ordered row per node boundary). Outputs are JSON; values that are
@@ -39,17 +39,17 @@ re-parsed on read when they can be.
 From your own code it is just as simple, and just as optional:
 
 ```python
-from circuitflow.core.runner import run
-from circuitflow.runstore import SqliteRunStore
+from cogerra.core.runner import run
+from cogerra.runstore import SqliteRunStore
 
-store = SqliteRunStore("runs.db")          # or circuitflow.runstore.MemoryRunStore in tests
+store = SqliteRunStore("runs.db")          # or cogerra.runstore.MemoryRunStore in tests
 run_id = store.start_run("triage", ({"ticket_id": 7},))
 result = run(module, "triage", ({"ticket_id": 7},), run_store=store, run_id=run_id)
 record = store.get_run(run_id)             # {"status": "done", "events": [...], ...}
 ```
 
 Want the records somewhere else, like Postgres or a warehouse?
-`circuitflow.runstore.RunStore` is the small protocol a store
+`cogerra.runstore.RunStore` is the small protocol a store
 implements (`start_run`, `record_event`, `finish_run`, `get_run`,
 `list_runs`, plus `park_run`/`resume_run` below). Memory and sqlite
 ship in the package; your own backend implements the same methods from
@@ -58,7 +58,7 @@ up as a warning in the log and the run carries on, unrecorded.
 
 One distinction worth keeping straight: `factory(...).serve()` runs
 the plant and serves its board. Run records are about running a
-workflow — `circuitflow run` here, or the library runner's `run()`,
+workflow — `cogerra run` here, or the library runner's `run()`,
 which is also what the CLI, the generated framework helpers and
 LangGraph's `invoke` all end up calling under the hood.
 
@@ -80,18 +80,18 @@ def triage(input: dict) -> dict:
 ```
 
 ```bash
-circuitflow run triage.py --input '{"ticket_id": 7}' --park
+cogerra run triage.py --input '{"ticket_id": 7}' --park
 # {"status": "flow_parked", "question": {"kind": "confirm", "prompt": "Page the on-call…"}, "runId": "…"}
-circuitflow resume <run-id> --answer true      # replayed; the flow continues
-circuitflow inspect <run-id>                   # status parked|done, park.answers
+cogerra resume <run-id> --answer true      # replayed; the flow continues
+cogerra inspect <run-id>                   # status parked|done, park.answers
 ```
 
 From your own code, the same thing is two keywords on the runner — and
 again, the flow file never hears about it:
 
 ```python
-from circuitflow.core.runner import run
-from circuitflow.parks import Parked
+from cogerra.core.runner import run
+from cogerra.parks import Parked
 
 try:
     run(module, "triage", ({"ticket_id": 7},), run_store=store, park_at_ui=True)

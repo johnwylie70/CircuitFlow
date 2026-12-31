@@ -1,17 +1,17 @@
 # systemd: the Fleet Manager on a VM (AWS EC2, Azure VM, on-prem).
-# Install as /etc/systemd/system/circuitflow-fleet.service, then:
-#   systemctl daemon-reload && systemctl enable --now circuitflow-fleet
+# Install as /etc/systemd/system/cogerra-fleet.service, then:
+#   systemctl daemon-reload && systemctl enable --now cogerra-fleet
 [Unit]
-Description=CircuitFlow Fleet Manager
+Description=Cogerra Fleet Manager
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=simple
-User=circuitflow
-WorkingDirectory=/srv/circuitflow
-EnvironmentFile=/etc/circuitflow/fleet.env
-ExecStart=/srv/circuitflow/.venv/bin/circuitflow fleet serve --host 127.0.0.1 --port 8100 --db /srv/circuitflow/.circuitflow/fleet.db --registry /srv/circuitflow/fleet.json
+User=cogerra
+WorkingDirectory=/srv/cogerra
+EnvironmentFile=/etc/cogerra/fleet.env
+ExecStart=/srv/cogerra/.venv/bin/cogerra fleet serve --host 127.0.0.1 --port 8100 --db /srv/cogerra/.cogerra/fleet.db --registry /srv/cogerra/fleet.json
 Restart=always
 RestartSec=5
 # Graceful stop: serve() turns SIGTERM into a clean drain.

@@ -2,9 +2,9 @@
 
 Agents, harnesses, flows, factories, tools, procedures, dialects. Part of the [API Reference](api.md).
 
-## circuitflow.adk
+## cogerra.adk
 
-The Google ADK bridge: CircuitFlow stations as ADK workflow nodes, and
+The Google ADK bridge: Cogerra stations as ADK workflow nodes, and
 an ADK workflow as a factory lane body. The LangGraph bridge's sibling —
 same seam, ADK's idiom.
 
@@ -14,14 +14,14 @@ How the pieces compare:
   functions/agents/tools) plus *dynamic* nodes that call `ctx.run_node`
   imperatively. State rides on `ctx.state`; a node function returns an
   `Event` whose actions can carry a `route` the next edge matches.
-- **CircuitFlow** runs *inside* the node, exactly as with LangGraph: a
+- **Cogerra** runs *inside* the node, exactly as with LangGraph: a
   station is a `work -> result` callable, a node is a `ctx -> Event`
   callable. This module adapts between them.
 
 ```python
 from google.adk.workflow import START, Edge, Workflow, node
 
-from circuitflow.adk import END_ROUTE, end_node, station_event, station_node
+from cogerra.adk import END_ROUTE, end_node, station_event, station_node
 
 @node(name="validate")
 async def step_validate(ctx):          # your editable node function
@@ -58,7 +58,7 @@ the loop-back target, exhaustion and `give_up`/`error` end the branch (the
 plant triages on the restored exit), everything else takes the default
 edge onward.
 
-`google-adk` is an optional extra (`pip install circuitflow[adk]`):
+`google-adk` is an optional extra (`pip install cogerra[adk]`):
 importing this module never requires it; building or running a workflow
 does.
 
@@ -80,21 +80,21 @@ def adk_station_node(step: Any, *, project: Any = None, model: Any = None, loopb
 | `findings_key` | str | 'findings' | keyword only |
 | `attempts_key` | str | 'attempts' | keyword only |
 
-Adapt one CircuitFlow step into an async ADK node function
+Adapt one Cogerra step into an async ADK node function
 (`ctx -> Event`). Wrap it with ADK's `node(fn, name=...)` to place it
 in a workflow, or use it through `build_lane_workflow`.
 
-### arun_lane_workflow (circuitflow.adk, coroutine)
+### arun_lane_workflow (cogerra.adk, coroutine)
 
 ```python
-async def arun_lane_workflow(workflow: Any, ticket: Dict[str, Any], *, app_name: str = 'circuitflow-lane', on_event: Optional[Callable[[Dict[str, Any]], Any]] = None, work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts') -> Dict[str, Any]
+async def arun_lane_workflow(workflow: Any, ticket: Dict[str, Any], *, app_name: str = 'cogerra-lane', on_event: Optional[Callable[[Dict[str, Any]], Any]] = None, work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts') -> Dict[str, Any]
 ```
 
 | Parameter | Type | Default | Kind |
 |---|---|---|---|
 | `workflow` | Any |  | positional or keyword |
 | `ticket` | Dict[str, Any] |  | positional or keyword |
-| `app_name` | str | 'circuitflow-lane' | keyword only |
+| `app_name` | str | 'cogerra-lane' | keyword only |
 | `on_event` | Optional[Callable[[Dict[str, Any]], Any]] | None | keyword only |
 | `work_key` | str | 'work' | keyword only |
 | `exit_key` | str | 'exit' | keyword only |
@@ -103,7 +103,7 @@ async def arun_lane_workflow(workflow: Any, ticket: Dict[str, Any], *, app_name:
 
 Await an ADK workflow over one envelope (the async caller's form).
 
-### build_lane_workflow (circuitflow.adk, function)
+### build_lane_workflow (cogerra.adk, function)
 
 ```python
 def build_lane_workflow(steps: Iterable[Any], *, loopbacks: Optional[Dict[str, Union[str, Tuple[str, int]]]] = None, name: str = 'lane', project: Any = None, model: Any = None, extra_tools: Optional[Iterable[Any]] = None) -> Any
@@ -118,7 +118,7 @@ def build_lane_workflow(steps: Iterable[Any], *, loopbacks: Optional[Dict[str, U
 | `model` | Any | None | keyword only |
 | `extra_tools` | Optional[Iterable[Any]] | None | keyword only |
 
-Assemble a linear lane of CircuitFlow steps as an ADK Workflow.
+Assemble a linear lane of Cogerra steps as an ADK Workflow.
 
 `steps` in order; `loopbacks={"validate": "build"}` (or
 `{"validate": ("build", 2)}`) becomes routed edges with attempts
@@ -135,7 +135,7 @@ The terminal node hand-written graphs route END_ROUTE to: it runs
 nothing, writes nothing, and has no outgoing edges, so the branch
 ends with the exit the stopping station left in state.
 
-### route_for_exit (circuitflow.adk, function)
+### route_for_exit (cogerra.adk, function)
 
 ```python
 def route_for_exit(exit_name: str, *, loopback_target: Optional[str] = None, within_bound: bool = True) -> str
@@ -151,17 +151,17 @@ The ADK route one station's exit emits — the loop-back semantics
 every bridge shares: within-bound `send_back` routes back, exhaustion
 and give_up/error end the branch, anything else goes forward.
 
-### run_lane_workflow (circuitflow.adk, function)
+### run_lane_workflow (cogerra.adk, function)
 
 ```python
-def run_lane_workflow(workflow: Any, ticket: Dict[str, Any], *, app_name: str = 'circuitflow-lane', on_event: Optional[Callable[[Dict[str, Any]], Any]] = None, work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts') -> Dict[str, Any]
+def run_lane_workflow(workflow: Any, ticket: Dict[str, Any], *, app_name: str = 'cogerra-lane', on_event: Optional[Callable[[Dict[str, Any]], Any]] = None, work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts') -> Dict[str, Any]
 ```
 
 | Parameter | Type | Default | Kind |
 |---|---|---|---|
 | `workflow` | Any |  | positional or keyword |
 | `ticket` | Dict[str, Any] |  | positional or keyword |
-| `app_name` | str | 'circuitflow-lane' | keyword only |
+| `app_name` | str | 'cogerra-lane' | keyword only |
 | `on_event` | Optional[Callable[[Dict[str, Any]], Any]] | None | keyword only |
 | `work_key` | str | 'work' | keyword only |
 | `exit_key` | str | 'exit' | keyword only |
@@ -203,7 +203,7 @@ edges match. Generated longform node functions call this so their
 bodies stay a readable station call plus one line; the merge/attempts
 semantics stay lib-owned, identical across dialects.
 
-### station_node (circuitflow.adk, function)
+### station_node (cogerra.adk, function)
 
 ```python
 def station_node(step: Any, *, project: Any = None, model: Any = None, loopback: Optional[Union[str, Tuple[str, int]]] = None, extra_tools: Optional[Iterable[Any]] = None, work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts') -> Callable[[Any], Any]
@@ -221,11 +221,11 @@ def station_node(step: Any, *, project: Any = None, model: Any = None, loopback:
 | `findings_key` | str | 'findings' | keyword only |
 | `attempts_key` | str | 'attempts' | keyword only |
 
-Adapt one CircuitFlow step into an async ADK node function
+Adapt one Cogerra step into an async ADK node function
 (`ctx -> Event`). Wrap it with ADK's `node(fn, name=...)` to place it
 in a workflow, or use it through `build_lane_workflow`.
 
-### Constants (circuitflow.adk)
+### Constants (cogerra.adk)
 
 | Name | Value |
 |---|---|
@@ -235,7 +235,7 @@ in a workflow, or use it through `build_lane_workflow`.
 
 ---
 
-## circuitflow.agent
+## cogerra.agent
 
 `@agent` — one step that asks a model.
 
@@ -281,7 +281,7 @@ CONFIG; each becomes a `search_<store>` tool and a note in the prompt, and
 models that cannot call tools get the top passages pre-fetched. `@proc`
 functions in the same module are exposed automatically as `proc_<name>`.
 `input_guards=`/`output_guards=` are callables run on the material
-going in and the coerced result coming out (`circuitflow.guardrails`):
+going in and the coerced result coming out (`cogerra.guardrails`):
 None/True passes, False or a reason string blocks with GuardBlocked.
 `prompt_file=` reads the prompt from a file beside the function
 (e.g. a versioned `prompts/classify.md`); precedence is prompt_file,
@@ -301,9 +301,9 @@ A Tool's contract as the model sees it: explicit schema first, else signature.
 
 ---
 
-## circuitflow.beeai
+## cogerra.beeai
 
-The IBM BeeAI bridge: CircuitFlow stations as BeeAI workflow steps, and
+The IBM BeeAI bridge: Cogerra stations as BeeAI workflow steps, and
 a BeeAI workflow as a factory lane body. The ADK bridge's sibling — same
 seam, BeeAI's idiom.
 
@@ -315,14 +315,14 @@ How the pieces compare:
   for next), and `await workflow.run(state)` returns the final state.
   Steps mutate the state in place — there are no per-node update dicts,
   no edges to declare: the return value IS the routing.
-- **CircuitFlow** runs *inside* the step, exactly as with the other
+- **Cogerra** runs *inside* the step, exactly as with the other
   bridges: a station is a `work -> result` callable. This module adapts
   between them.
 
 ```python
 from beeai_framework.workflows import Workflow
 
-from circuitflow.beeai import LaneState, apply_station_result, run_lane_workflow
+from cogerra.beeai import LaneState, apply_station_result, run_lane_workflow
 
 def step_build(state):                    # your editable step function
     result = stations.build(state.work)
@@ -352,11 +352,11 @@ the loop-back target's name, exhaustion and `give_up`/`error` return
 `Workflow.END` (the plant triages on the restored exit), everything
 else returns the next step's name.
 
-`beeai-framework` is an optional extra (`pip install circuitflow[beeai]`;
+`beeai-framework` is an optional extra (`pip install cogerra[beeai]`;
 it requires Python >=3.11,<3.14): importing this module never requires
 it; building or running a workflow does.
 
-### LaneState (circuitflow.beeai, class)
+### LaneState (cogerra.beeai, class)
 
 **class** — base: BaseModel
 
@@ -404,7 +404,7 @@ Attributes:
     __pydantic_fields_set__: The names of fields explicitly set during instantiation.
     __pydantic_private__: Values of private attributes set on the model instance.
 
-### apply_station_result (circuitflow.beeai, function)
+### apply_station_result (cogerra.beeai, function)
 
 ```python
 def apply_station_result(state: Any, result: Any, station: str, *, loopback: Optional[Union[str, Tuple[str, int]]] = None, next_name: Optional[str] = None, work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts') -> str
@@ -433,7 +433,7 @@ Generated longform step functions call this so their bodies stay a
 readable station call plus one line; the merge/attempts semantics
 stay lib-owned, identical across dialects.
 
-### arun_lane_workflow (circuitflow.beeai, coroutine)
+### arun_lane_workflow (cogerra.beeai, coroutine)
 
 ```python
 async def arun_lane_workflow(workflow: Any, ticket: Dict[str, Any], *, state_cls: Any = None, on_event: Optional[Callable[[Dict[str, Any]], Any]] = None, work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts') -> Dict[str, Any]
@@ -452,7 +452,7 @@ async def arun_lane_workflow(workflow: Any, ticket: Dict[str, Any], *, state_cls
 
 Await a BeeAI workflow over one envelope (the async caller's form).
 
-### build_lane_workflow (circuitflow.beeai, function)
+### build_lane_workflow (cogerra.beeai, function)
 
 ```python
 def build_lane_workflow(steps: Iterable[Any], *, loopbacks: Optional[Dict[str, Union[str, Tuple[str, int]]]] = None, name: str = 'lane', project: Any = None, model: Any = None, extra_tools: Optional[Iterable[Any]] = None, work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts') -> Any
@@ -471,7 +471,7 @@ def build_lane_workflow(steps: Iterable[Any], *, loopbacks: Optional[Dict[str, U
 | `findings_key` | str | 'findings' | keyword only |
 | `attempts_key` | str | 'attempts' | keyword only |
 
-Assemble a linear lane of CircuitFlow steps as a BeeAI Workflow.
+Assemble a linear lane of Cogerra steps as a BeeAI Workflow.
 
 `steps` in order; `loopbacks={"validate": "build"}` (or
 `{"validate": ("build", 2)}`) becomes a step that returns the target's
@@ -479,7 +479,7 @@ name on a within-bound `send_back` — the same shape the shortform
 pipeline runs. Returns the workflow; invoke it via
 `run_lane_workflow`.
 
-### lane_state_cls (circuitflow.beeai, function)
+### lane_state_cls (cogerra.beeai, function)
 
 ```python
 def lane_state_cls(work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts') -> Any
@@ -496,7 +496,7 @@ The BeeAI state class for a lane: a pydantic model with the envelope
 in `work` and `exit`/`findings`/`attempts` beside it (the key names are
 parameters, so a graph with its own state shape keeps its names).
 
-### route_for_exit (circuitflow.beeai, function)
+### route_for_exit (cogerra.beeai, function)
 
 ```python
 def route_for_exit(exit_name: str, *, loopback_target: Optional[str] = None, within_bound: bool = True, next_name: Optional[str] = None) -> str
@@ -514,7 +514,7 @@ every bridge shares: within-bound `send_back` names the loop-back
 target, exhaustion and give_up/error return END, anything else names
 the next step (or NEXT when none is known).
 
-### run_lane_workflow (circuitflow.beeai, function)
+### run_lane_workflow (cogerra.beeai, function)
 
 ```python
 def run_lane_workflow(workflow: Any, ticket: Dict[str, Any], *, state_cls: Any = None, on_event: Optional[Callable[[Dict[str, Any]], Any]] = None, work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts') -> Dict[str, Any]
@@ -539,7 +539,7 @@ longform-lane one-liner:
     def release(ticket):
         return run_lane_workflow(workflow, ticket)
 
-### station_step (circuitflow.beeai, function)
+### station_step (cogerra.beeai, function)
 
 ```python
 def station_step(step: Any, *, project: Any = None, model: Any = None, loopback: Optional[Union[str, Tuple[str, int]]] = None, next_name: Optional[str] = None, extra_tools: Optional[Iterable[Any]] = None, work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts') -> Callable[[Any], str]
@@ -558,11 +558,11 @@ def station_step(step: Any, *, project: Any = None, model: Any = None, loopback:
 | `findings_key` | str | 'findings' | keyword only |
 | `attempts_key` | str | 'attempts' | keyword only |
 
-Adapt one CircuitFlow step into a BeeAI step function
+Adapt one Cogerra step into a BeeAI step function
 (`state -> next-step-name`). Add it with `workflow.add_step(name, fn)`,
 or use it through `build_lane_workflow`.
 
-### Constants (circuitflow.beeai)
+### Constants (cogerra.beeai)
 
 | Name | Value |
 |---|---|
@@ -573,9 +573,9 @@ or use it through `build_lane_workflow`.
 
 ---
 
-## circuitflow.crewai
+## cogerra.crewai
 
-The CrewAI bridge: CircuitFlow stations as CrewAI Flow methods, and a
+The CrewAI bridge: Cogerra stations as CrewAI Flow methods, and a
 CrewAI Flow as a factory lane body. The BeeAI bridge's sibling — same
 seam, CrewAI's idiom.
 
@@ -586,14 +586,14 @@ How the pieces compare:
   run when triggered, and `@router(trigger)` methods run on a trigger
   and return a label that dispatches the next `@listen(label)` methods.
   State is a pydantic model on `self.state`; methods mutate it in place.
-- **CircuitFlow** runs *inside* the method, exactly as with the other
+- **Cogerra** runs *inside* the method, exactly as with the other
   bridges: a station is a `work -> result` callable. This module adapts
   between them.
 
 ```python
 from crewai.flow.flow import Flow, router, start
 
-from circuitflow.crewai import LaneState, apply_station_result, run_lane_workflow
+from cogerra.crewai import LaneState, apply_station_result, run_lane_workflow
 
 
 class ReleaseFlow(Flow[LaneState]):
@@ -630,11 +630,11 @@ memory behave as in the shortform pipeline.
 State convention (the LaneState shape): the envelope rides in `work`;
 `exit`/`findings`/`attempts` sit beside it on `self.state`.
 
-`crewai` is an optional extra (`pip install circuitflow[crewai]`; it
+`crewai` is an optional extra (`pip install cogerra[crewai]`; it
 requires Python >=3.10,<3.14): importing this module never requires
 it; building or running a flow does.
 
-### LaneState (circuitflow.crewai, class)
+### LaneState (cogerra.crewai, class)
 
 **class** — base: BaseModel
 
@@ -682,7 +682,7 @@ Attributes:
     __pydantic_fields_set__: The names of fields explicitly set during instantiation.
     __pydantic_private__: Values of private attributes set on the model instance.
 
-### apply_station_result (circuitflow.crewai, function)
+### apply_station_result (cogerra.crewai, function)
 
 ```python
 def apply_station_result(state: Any, result: Any, station: str, *, loopback: Optional[Union[str, Tuple[str, int]]] = None, next_name: Optional[str] = None, work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts') -> str
@@ -711,7 +711,7 @@ Generated longform methods call this so their bodies stay a readable
 station call plus one line; the merge/attempts semantics stay
 lib-owned, identical across dialects.
 
-### arun_lane_workflow (circuitflow.crewai, coroutine)
+### arun_lane_workflow (cogerra.crewai, coroutine)
 
 ```python
 async def arun_lane_workflow(flow_obj: Any, ticket: Dict[str, Any], *, on_event: Optional[Callable[[Dict[str, Any]], Any]] = None, work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts') -> Dict[str, Any]
@@ -729,7 +729,7 @@ async def arun_lane_workflow(flow_obj: Any, ticket: Dict[str, Any], *, on_event:
 
 Await a CrewAI flow over one envelope (the async caller's form).
 
-### build_lane_workflow (circuitflow.crewai, function)
+### build_lane_workflow (cogerra.crewai, function)
 
 ```python
 def build_lane_workflow(steps: Iterable[Any], *, loopbacks: Optional[Dict[str, Union[str, Tuple[str, int]]]] = None, name: str = 'lane', project: Any = None, model: Any = None, extra_tools: Optional[Iterable[Any]] = None, work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts') -> Any
@@ -748,14 +748,14 @@ def build_lane_workflow(steps: Iterable[Any], *, loopbacks: Optional[Dict[str, U
 | `findings_key` | str | 'findings' | keyword only |
 | `attempts_key` | str | 'attempts' | keyword only |
 
-Assemble a linear lane of CircuitFlow steps as a CrewAI Flow.
+Assemble a linear lane of Cogerra steps as a CrewAI Flow.
 
 `steps` in order; `loopbacks={"validate": "build"}` (or
 `{"validate": ("build", 2)}`) becomes a router label with attempts
 counters — the same shape the shortform pipeline runs. Returns a
 flow instance; invoke it via `run_lane_workflow`.
 
-### lane_state_cls (circuitflow.crewai, function)
+### lane_state_cls (cogerra.crewai, function)
 
 ```python
 def lane_state_cls(work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts') -> Any
@@ -772,7 +772,7 @@ The CrewAI state class for a lane: a pydantic model with the envelope
 in `work` and `exit`/`findings`/`attempts` beside it (the key names are
 parameters, so a flow with its own state shape keeps its names).
 
-### route_for_exit (circuitflow.crewai, function)
+### route_for_exit (cogerra.crewai, function)
 
 ```python
 def route_for_exit(exit_name: str, *, loopback_target: Optional[str] = None, within_bound: bool = True, next_name: Optional[str] = None) -> str
@@ -790,7 +790,7 @@ semantics every bridge shares: within-bound `send_back` names the
 loop-back target, exhaustion and give_up/error return END_LABEL,
 anything else names the next station (`to_end` when none).
 
-### run_lane_workflow (circuitflow.crewai, function)
+### run_lane_workflow (cogerra.crewai, function)
 
 ```python
 def run_lane_workflow(flow_obj: Any, ticket: Dict[str, Any], *, on_event: Optional[Callable[[Dict[str, Any]], Any]] = None, work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts') -> Dict[str, Any]
@@ -833,12 +833,12 @@ def station_method(step: Any, *, project: Any = None, model: Any = None, loopbac
 | `findings_key` | str | 'findings' | keyword only |
 | `attempts_key` | str | 'attempts' | keyword only |
 
-Adapt one CircuitFlow step into a CrewAI flow method body
+Adapt one Cogerra step into a CrewAI flow method body
 (`self -> route label`). `build_lane_workflow` decorates it with
 `@router("to_<station>")` (and `@start()` for the first station);
 hand-written flows call the same shape directly.
 
-### Constants (circuitflow.crewai)
+### Constants (cogerra.crewai)
 
 | Name | Value |
 |---|---|
@@ -846,7 +846,7 @@ hand-written flows call the same shape directly.
 
 ---
 
-## circuitflow.factory
+## cogerra.factory
 
 The factory: a plant that works a board through stations, exactly as the
 Circuitry factory does.
@@ -890,7 +890,7 @@ passes park at the gate, then-steps run, and the watcher keeps claiming
 while a pass waits. The runtime owns intake, manager, lanes, worktrees,
 gate and report around the lane interior; only the interior is yours.
 
-### Factory (circuitflow.factory, class)
+### Factory (cogerra.factory, class)
 
 **class**
 
@@ -1103,10 +1103,10 @@ walks finish to the gate) and Run resumes — the board stays up.
 With a lib-owned board this also serves the board in the browser
 (the plant's own board, §26.12) at `http://host:port` — see
 `self.board_url` while running. `board_ui` overrides the derived
-default; `password` (or CIRCUITFLOW_BOARD_PASSWORD) puts the
+default; `password` (or COGERRA_BOARD_PASSWORD) puts the
 served board behind a login.
 
-### Manager (circuitflow.factory, class)
+### Manager (cogerra.factory, class)
 
 **class**
 
@@ -1151,7 +1151,7 @@ class StationsProxy()
 Bound to the lane that is running: each call runs that station with the
 lane's project folder. Outside a lane there is no station to call.
 
-### factory (circuitflow.factory, function)
+### factory (cogerra.factory, function)
 
 ```python
 def factory(_fn: Optional[Callable[..., Any]] = None, *, board: Any = 'local', project: str = '.', queue: Optional[Dict[str, Any]] = None, manager: Any = None, lanes: int = 3, worktrees: bool = False, pipeline: Optional[Iterable[Any]] = None, lane: Optional[Callable[..., Any]] = None, loopbacks: Optional[Dict[Any, Any]] = None, loopback_retries: Optional[int] = None, gate: Optional[str] = None, then: Optional[Iterable[Any]] = None, stations: Optional[Iterable[Any]] = None, gate_handler: Optional[Callable[[List[Dict[str, Any]]], Dict[str, str]]] = None, name: Optional[str] = None, board_name: Optional[str] = None, board_username: Optional[str] = None, board_project: Optional[str] = None, model: Any = None, utility_model: Any = None, fallback_model: Any = None, max_steps: Optional[int] = None, max_duration: Optional[float] = None, maximize_throughput: Optional[bool] = None, house_rules: Optional[str] = None, local_test_strategy: Optional[str] = None, cloud_test_strategy: Optional[str] = None, environment: Optional[str] = None, worktree_scope: str = 'ticket', worktree_onboard: str = 'symlink', max_worktrees: Optional[int] = None, max_threads: Optional[int] = None, station_trace: Optional[bool] = None, show_token_usage: Optional[bool] = None, lane_names: Optional[Dict[str, str]] = None, github: Optional[Dict[str, Any]] = None, jira: Optional[Dict[str, Any]] = None, splitter: Optional[Callable[[Dict[str, Any]], List[Dict[str, Any]]]] = None, spec_split_brief_file: Optional[str] = None, config: Optional[Dict[str, Any]] = None, fleet: Optional[Dict[str, Any]] = None, triggers: Optional[List[Dict[str, Any]]] = None) -> Any
@@ -1212,7 +1212,7 @@ body is the per-ticket lane the manager's streams run.
 Model names (`model=`, `utility_model=`, `fallback_model=`) resolve
 against CONFIG — this file's CONFIG by default, or `config=` given.
 
-### manager (circuitflow.factory, function)
+### manager (cogerra.factory, function)
 
 ```python
 def manager(_fn: Optional[Callable[..., Any]] = None, *, model: Any = 'default', brief_file: Optional[str] = None) -> Any
@@ -1253,7 +1253,7 @@ LangGraph bridge) so hand-written bodies thread identically:
 
 Library machinery — bodies call it, they don't edit it.
 
-### Constants (circuitflow.factory)
+### Constants (cogerra.factory)
 
 | Name | Value |
 |---|---|
@@ -1267,7 +1267,7 @@ Library machinery — bodies call it, they don't edit it.
 
 ---
 
-## circuitflow.flow
+## cogerra.flow
 
 `@flow` — the workflow marker.
 
@@ -1338,7 +1338,7 @@ same attempts/findings contract inside a lane.
 
 ---
 
-## circuitflow.graphrunner
+## cogerra.graphrunner
 
 The generic graph runner: any framework's graph as a factory lane body.
 
@@ -1361,7 +1361,7 @@ The result is the final envelope with its `exit` restored, the same shape
 `run_lane_graph` returns for LangGraph:
 
 ```python
-from circuitflow import factory, run_graph
+from cogerra import factory, run_graph
 
 @factory(board="local", gate="human", name="release")
 def release(ticket):
@@ -1465,7 +1465,7 @@ def async_station_node(step: Any, *, **kwargs: Any) -> Callable[[Dict[str, Any]]
 | `step` | Any |  | positional or keyword |
 | `kwargs` | Any |  | var keyword |
 
-Adapt one CircuitFlow step into an async node function, for
+Adapt one Cogerra step into an async node function, for
 async-first frameworks whose nodes are coroutines. The station call
 itself stays the synchronous one (stations drive CLIs/models
 synchronously); the wrapper is async so the framework can await it,
@@ -1547,7 +1547,7 @@ graph's streaming entry point and reports each chunk to `on_event=`
 
 ---
 
-## circuitflow.harness
+## cogerra.harness
 
 The harness layer: a session's context economics.
 
@@ -1618,9 +1618,9 @@ class ExitDefinition(name: str, description: str, properties: Dict[str, Dict[str
 def schema() -> Dict[str, Any]
 ```
 
-### MissingExit (circuitflow.harness, class)
+### MissingExit (cogerra.harness, class)
 
-**class** — base: CircuitFlowError
+**class** — base: CogerraError
 
 ```python
 class MissingExit
@@ -1646,7 +1646,7 @@ class Plan(cut: int, cover: List[Dict[str, Any]], tail: List[Dict[str, Any]], re
 
 What a compaction would replace, and what it would keep verbatim.
 
-### Session (circuitflow.harness, class)
+### Session (cogerra.harness, class)
 
 **class**
 
@@ -1695,7 +1695,7 @@ def compact(force: bool = False) -> bool
 
 Compact when the trigger fires (or now, when forced). Returns whether it did.
 
-### SessionResult (circuitflow.harness, class)
+### SessionResult (cogerra.harness, class)
 
 **dataclass**
 
@@ -1709,7 +1709,7 @@ class SessionResult(exit: Exit, messages: List[Dict[str, Any]] = <factory>, trac
 | `messages` | List[Dict[str, Any]] | default_factory=<class 'list'> |
 | `trace` | List[Dict[str, Any]] | default_factory=<class 'list'> |
 | `steps` | int | 0 |
-| `usage` | Usage | default_factory=<class 'circuitflow.models.base.Usage'> |
+| `usage` | Usage | default_factory=<class 'cogerra.models.base.Usage'> |
 | `compacted` | int | 0 |
 
 What one finished session produced.
@@ -1934,7 +1934,7 @@ def expand_grants(granted: Iterable[str]) -> List[str]
 
 Expand group names (`files`, `shell`) and drop duplicates, keeping order.
 
-### harness (circuitflow.harness, function)
+### harness (cogerra.harness, function)
 
 ```python
 def harness(_fn: Optional[F] = None, *, model: Any = 'default', brief: Optional[str] = None, brief_file: Optional[str] = None, context: Optional[str] = None, tools: Iterable[Any] = ('files', 'shell'), knowledge: Optional[Sequence[Any]] = None, procs: bool = True, project: str = '.', exits: Optional[Sequence[str]] = None, max_steps: int = 20, duration: Optional[float] = None, max_nudges: int = 2, context_share: float = 0.55, sandbox: Any = None, tool_guards: Any = None, skills: Any = None) -> Any
@@ -2155,7 +2155,7 @@ def validate_summary(summary: str, replaced_tokens: int) -> Verdict
 
 Non-empty, in the asked shape, and meaningfully shorter than what it replaces.
 
-### Constants (circuitflow.harness)
+### Constants (cogerra.harness)
 
 | Name | Value |
 |---|---|
@@ -2181,9 +2181,9 @@ Non-empty, in the asked shape, and meaningfully shorter than what it replaces.
 
 ---
 
-## circuitflow.langgraph
+## cogerra.langgraph
 
-The LangGraph bridge: CircuitFlow stations as LangGraph nodes, and a
+The LangGraph bridge: Cogerra stations as LangGraph nodes, and a
 LangGraph lane as a factory lane body. The two frameworks meet at one seam.
 
 How the pieces compare:
@@ -2191,7 +2191,7 @@ How the pieces compare:
 - **LangGraph** is a graph *runtime*: typed state, nodes (plain functions),
   edges, conditional routing, checkpointing/interrupts. It says nothing
   about what a node *does* — a node is any `state -> updates` callable.
-- **CircuitFlow** is what runs *inside* the node: a model client (hosted,
+- **Cogerra** is what runs *inside* the node: a model client (hosted,
   local, or a CLI coding harness like Claude Code/OpenCode/Codex driven as
   a subprocess), an agent loop, a harness session with brief/tools/exits,
   and a station — a harness session with a role preset (plan/build/
@@ -2203,7 +2203,7 @@ module adapts between them:
 
 ```python
 from langgraph.graph import StateGraph, START, END
-from circuitflow.langgraph import LaneState, station_node, route_loopback
+from cogerra.langgraph import LaneState, station_node, route_loopback
 
 builder = StateGraph(LaneState)
 builder.add_node("build", station_node("build", project="/path/to/repo"))
@@ -2233,10 +2233,10 @@ station's verdict; `attempts` counts loop-back edges ("validate->build").
 All keys are parameters — a graph with its own state shape keeps its
 names via `work_key=`/`exit_key=`/….
 
-`langgraph` is an optional extra (`pip install circuitflow[langgraph]`):
+`langgraph` is an optional extra (`pip install cogerra[langgraph]`):
 importing this module never requires it; building a graph does.
 
-### LaneState (circuitflow.langgraph, class)
+### LaneState (cogerra.langgraph, class)
 
 **class** — base: dict
 
@@ -2261,7 +2261,7 @@ def build_lane_graph(steps: Iterable[StepLike], *, loopbacks: Optional[Dict[str,
 | `model` | Any | None | keyword only |
 | `extra_tools` | Optional[Iterable[Any]] | None | keyword only |
 
-Compile a linear lane of CircuitFlow steps as a LangGraph graph.
+Compile a linear lane of Cogerra steps as a LangGraph graph.
 
 `steps` in order; `loopbacks={"validate": "build"}` (or
 `{"validate": ("build", 2)}` for a per-edge bound) becomes conditional
@@ -2313,7 +2313,7 @@ survive the lane boundary to Triage). The longform-lane one-liner:
     def release(ticket, stations):
         return run_lane_graph(lane_graph, ticket)
 
-### station_node (circuitflow.langgraph, function)
+### station_node (cogerra.langgraph, function)
 
 ```python
 def station_node(step: StepLike, *, project: Any = None, model: Any = None, loopback: Optional[Union[str, Tuple[str, int]]] = None, work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts', extra_tools: Optional[Iterable[Any]] = None) -> Callable[[Dict[str, Any]], Dict[str, Any]]
@@ -2331,7 +2331,7 @@ def station_node(step: StepLike, *, project: Any = None, model: Any = None, loop
 | `attempts_key` | str | 'attempts' | keyword only |
 | `extra_tools` | Optional[Iterable[Any]] | None | keyword only |
 
-Adapt one CircuitFlow step into a LangGraph node function.
+Adapt one Cogerra step into a LangGraph node function.
 
 The node reads the envelope from `state[work_key]`, runs the station,
 and returns state updates: the envelope merged with the result
@@ -2357,9 +2357,9 @@ plain-station counterpart to `route_loopback`, for hand-written graphs.
 
 ---
 
-## circuitflow.llama
+## cogerra.llama
 
-The LlamaIndex Workflows bridge: CircuitFlow stations as workflow
+The LlamaIndex Workflows bridge: Cogerra stations as workflow
 steps, and a LlamaIndex workflow as a factory lane body. The BeeAI
 bridge's sibling — same seam, LlamaIndex's event idiom.
 
@@ -2372,7 +2372,7 @@ How the pieces compare:
   There is no shared mutable state object — the events themselves
   carry the data (a `Context` store exists, but the lane convention
   below rides the events, so every step sees the full envelope).
-- **CircuitFlow** runs *inside* the step, exactly as with the other
+- **Cogerra** runs *inside* the step, exactly as with the other
   bridges: a station is a `work -> result` callable. This module
   adapts between them.
 
@@ -2380,8 +2380,8 @@ How the pieces compare:
 from workflows import Workflow, step
 from workflows.events import StartEvent, StopEvent
 
-from circuitflow import stations
-from circuitflow.llama import apply_station_result, lane_event_cls, run_lane_workflow
+from cogerra import stations
+from cogerra.llama import apply_station_result, lane_event_cls, run_lane_workflow
 
 BuildEvent = lane_event_cls("build")
 ValidateEvent = lane_event_cls("validate")
@@ -2417,7 +2417,7 @@ target station's event, exhaustion and `give_up`/`error` return
 returns the next station's event.
 
 `llama-index-workflows` is an optional extra
-(`pip install circuitflow[llama]`): importing this module never
+(`pip install cogerra[llama]`): importing this module never
 requires it; building or running a workflow does.
 
 ### LaneEvent
@@ -2431,7 +2431,7 @@ class LaneEvent()
 Placeholder for docs/type hints only — the runtime event classes
 are built by `lane_event_cls` (pydantic rides with the extra).
 
-### apply_station_result (circuitflow.llama, function)
+### apply_station_result (cogerra.llama, function)
 
 ```python
 def apply_station_result(ev: Any, result: Any, station: str, *, events: Optional[Dict[str, Any]] = None, loopback: Optional[Union[str, Tuple[str, int]]] = None, next_name: Optional[str] = None, work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts') -> Any
@@ -2465,7 +2465,7 @@ bridge builds it for you in `build_lane_workflow`; hand-written
 workflows pass their own classes, or omit it to get the state dict
 wrapped in a StopEvent / a fresh lane event for the target).
 
-### arun_lane_workflow (circuitflow.llama, coroutine)
+### arun_lane_workflow (cogerra.llama, coroutine)
 
 ```python
 async def arun_lane_workflow(workflow: Any, ticket: Dict[str, Any], *, on_event: Optional[Callable[[Dict[str, Any]], Any]] = None, work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts') -> Dict[str, Any]
@@ -2483,7 +2483,7 @@ async def arun_lane_workflow(workflow: Any, ticket: Dict[str, Any], *, on_event:
 
 Await a LlamaIndex workflow over one envelope (the async caller's form).
 
-### build_lane_workflow (circuitflow.llama, function)
+### build_lane_workflow (cogerra.llama, function)
 
 ```python
 def build_lane_workflow(steps: Iterable[Any], *, loopbacks: Optional[Dict[str, Union[str, Tuple[str, int]]]] = None, name: str = 'lane', project: Any = None, model: Any = None, extra_tools: Optional[Iterable[Any]] = None, work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts') -> Any
@@ -2502,7 +2502,7 @@ def build_lane_workflow(steps: Iterable[Any], *, loopbacks: Optional[Dict[str, U
 | `findings_key` | str | 'findings' | keyword only |
 | `attempts_key` | str | 'attempts' | keyword only |
 
-Assemble a linear lane of CircuitFlow steps as a LlamaIndex
+Assemble a linear lane of Cogerra steps as a LlamaIndex
 Workflow.
 
 `steps` in order; `loopbacks={"validate": "build"}` (or
@@ -2529,7 +2529,7 @@ One station's event class: an `Event` carrying the lane state
 (`work` envelope + `exit`/`findings`/`attempts`). Routing is by
 event type, so each station in a lane has its own class.
 
-### route_for_exit (circuitflow.llama, function)
+### route_for_exit (cogerra.llama, function)
 
 ```python
 def route_for_exit(exit_name: str, *, loopback_target: Optional[str] = None, within_bound: bool = True, next_name: Optional[str] = None) -> str
@@ -2547,7 +2547,7 @@ every bridge shares: within-bound `send_back` names the loop-back
 target's event, exhaustion and give_up/error end the run, anything
 else names the next station's event (END when none).
 
-### run_lane_workflow (circuitflow.llama, function)
+### run_lane_workflow (cogerra.llama, function)
 
 ```python
 def run_lane_workflow(workflow: Any, ticket: Dict[str, Any], *, on_event: Optional[Callable[[Dict[str, Any]], Any]] = None, work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts') -> Dict[str, Any]
@@ -2571,7 +2571,7 @@ longform-lane one-liner:
     def release(ticket):
         return run_lane_workflow(workflow, ticket)
 
-### station_step (circuitflow.llama, function)
+### station_step (cogerra.llama, function)
 
 ```python
 def station_step(step: Any, *, events: Dict[str, Any], station: str, in_event: Any, out_event: Any, project: Any = None, model: Any = None, loopback: Optional[Union[str, Tuple[str, int]]] = None, next_name: Optional[str] = None, extra_tools: Optional[Iterable[Any]] = None, work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts') -> Callable[..., Any]
@@ -2594,12 +2594,12 @@ def station_step(step: Any, *, events: Dict[str, Any], station: str, in_event: A
 | `findings_key` | str | 'findings' | keyword only |
 | `attempts_key` | str | 'attempts' | keyword only |
 
-Adapt one CircuitFlow step into an async LlamaIndex step method
+Adapt one Cogerra step into an async LlamaIndex step method
 (`(self, ev) -> next event`). `build_lane_workflow` supplies the
 event classes and annotations; the returned function is undecorated
 (apply `@step` yourself for hand-written flows).
 
-### Constants (circuitflow.llama)
+### Constants (cogerra.llama)
 
 | Name | Value |
 |---|---|
@@ -2607,9 +2607,9 @@ event classes and annotations; the returned function is undecorated
 
 ---
 
-## circuitflow.maf
+## cogerra.maf
 
-The Microsoft Agent Framework bridge: CircuitFlow stations as MAF
+The Microsoft Agent Framework bridge: Cogerra stations as MAF
 executors, and a MAF workflow as a factory lane body. The LangGraph/ADK
 bridges' sibling — same seam, MAF's idiom.
 
@@ -2620,7 +2620,7 @@ How the pieces compare:
   and `ctx.send_message(...)` it onward or `ctx.yield_output(...)` it as a
   terminal output; a `WorkflowBuilder` wires edges, including switch-case
   edge groups whose conditions route on the message.
-- **CircuitFlow** runs *inside* the handler: a station is a
+- **Cogerra** runs *inside* the handler: a station is a
   `work -> result` callable; the handler merges the result into the
   envelope, counts loop-back attempts, and decides send-vs-yield by the
   shared exit semantics (within-bound `send_back` forwards — the switch
@@ -2630,7 +2630,7 @@ How the pieces compare:
 ```python
 from agent_framework import Case, Default, Executor, WorkflowBuilder, WorkflowContext, handler
 
-from circuitflow.maf import LaneMessage, run_lane_workflow, station_message, station_should_send
+from cogerra.maf import LaneMessage, run_lane_workflow, station_message, station_should_send
 
 
 class ValidateExecutor(Executor):
@@ -2658,10 +2658,10 @@ attempts={...})` — the bridge's counterpart to the other dialects'
 state dicts.
 
 `agent-framework` is an optional extra (`pip install
-circuitflow[maf]`): importing this module never requires it (not even
+cogerra[maf]`): importing this module never requires it (not even
 pydantic); building or running a workflow does.
 
-### arun_lane_workflow (circuitflow.maf, coroutine)
+### arun_lane_workflow (cogerra.maf, coroutine)
 
 ```python
 async def arun_lane_workflow(workflow: Any, ticket: Dict[str, Any], *, on_event: Optional[Callable[[Dict[str, Any]], Any]] = None, stream: bool = False) -> Dict[str, Any]
@@ -2676,7 +2676,7 @@ async def arun_lane_workflow(workflow: Any, ticket: Dict[str, Any], *, on_event:
 
 Await a MAF workflow over one envelope (the async caller's form).
 
-### build_lane_workflow (circuitflow.maf, function)
+### build_lane_workflow (cogerra.maf, function)
 
 ```python
 def build_lane_workflow(steps: Iterable[Any], *, loopbacks: Optional[Dict[str, Union[str, Tuple[str, int]]]] = None, project: Any = None, model: Any = None, extra_tools: Optional[Iterable[Any]] = None) -> Any
@@ -2690,7 +2690,7 @@ def build_lane_workflow(steps: Iterable[Any], *, loopbacks: Optional[Dict[str, U
 | `model` | Any | None | keyword only |
 | `extra_tools` | Optional[Iterable[Any]] | None | keyword only |
 
-Assemble a linear lane of CircuitFlow steps as a MAF workflow.
+Assemble a linear lane of Cogerra steps as a MAF workflow.
 
 `steps` in order; `loopbacks={"validate": "build"}` (or
 `{"validate": ("build", 2)}`) becomes a switch-case edge group —
@@ -2698,7 +2698,7 @@ within-bound `send_back` routes to the target, everything else takes
 the default edge to the next station. Returns the workflow; invoke
 it via `run_lane_workflow`.
 
-### run_lane_workflow (circuitflow.maf, function)
+### run_lane_workflow (cogerra.maf, function)
 
 ```python
 def run_lane_workflow(workflow: Any, ticket: Dict[str, Any], *, on_event: Optional[Callable[[Dict[str, Any]], Any]] = None, stream: bool = False) -> Dict[str, Any]
@@ -2723,7 +2723,7 @@ With `on_event=` (or `stream=True`) the workflow runs streamed and
 each executor event is reported (and trailed on the board inside a
 lane); the final message is reconstructed from the streamed outputs.
 
-### station_executor (circuitflow.maf, function)
+### station_executor (cogerra.maf, function)
 
 ```python
 def station_executor(step: Any = None, *, **kwargs: Any) -> Any
@@ -2778,7 +2778,7 @@ target); everything else forwards.
 
 ---
 
-## circuitflow.nodefns
+## cogerra.nodefns
 
 The node functions — what Circuitry's canvas nodes compile to in Python.
 
@@ -2800,7 +2800,7 @@ them, and they are exactly the family names the writer imports:
     mcp.tools(server, filter=[...])             mcp node
 
 Everything here is standard library, so a generated file runs anywhere
-Python does — `pip install circuitflow` and nothing else. Two honest
+Python does — `pip install cogerra` and nothing else. Two honest
 divergences from the canvas, both the writer's to close later:
 
 - `wait.seconds(n)` cannot pass the canvas's input through (the emitted
@@ -2813,7 +2813,7 @@ divergences from the canvas, both the writer's to close later:
 Tier-2 node families (image ops, other database engines, messaging,
 vision, vectorisation, PDF) live in their own modules — `imgops`,
 `database`, `notify`, `vision`, `tovec`, `pdf` — each importing its
-backend lazily behind an extra (`circuitflow[images]`, `[db]`, `[docs]`,
+backend lazily behind an extra (`cogerra[images]`, `[db]`, `[docs]`,
 `[vision]`, `[tovec]`) and failing with a named error when it is absent.
 Display-only canvas nodes (chart, web, 3D, notes…) have no Python
 execution meaning and deliberately have no function here.
@@ -2906,24 +2906,24 @@ vectorstore node, so the parse can re-type the gather call site from
 the decorator. Inert marker, like @flow: the body (a vectorstore
 search) is the behaviour; the decorator is the editor's signal.
 
-### Constants (circuitflow.nodefns)
+### Constants (cogerra.nodefns)
 
 | Name | Value |
 |---|---|
-| `file` | `<circuitflow.nodefns._File object at 0x106db3620>` |
-| `files` | `<circuitflow.nodefns._Files object at 0x106db38c0>` |
-| `http` | `<circuitflow.nodefns._Http object at 0x106db34d0>` |
-| `mcp` | `<circuitflow.nodefns._Mcp object at 0x106db3e00>` |
-| `save` | `<circuitflow.nodefns._Save object at 0x106db3a10>` |
-| `ui` | `<circuitflow.nodefns._Ui object at 0x106db3b60>` |
-| `vectorstore` | `<circuitflow.nodefns._Vectorstore object at 0x106db3cb0>` |
-| `wait` | `<circuitflow.nodefns._Wait object at 0x106db3230>` |
+| `file` | `<cogerra.nodefns._File object at 0x106c8b620>` |
+| `files` | `<cogerra.nodefns._Files object at 0x106c8b8c0>` |
+| `http` | `<cogerra.nodefns._Http object at 0x106c8b4d0>` |
+| `mcp` | `<cogerra.nodefns._Mcp object at 0x106c8be00>` |
+| `save` | `<cogerra.nodefns._Save object at 0x106c8ba10>` |
+| `ui` | `<cogerra.nodefns._Ui object at 0x106c8bb60>` |
+| `vectorstore` | `<cogerra.nodefns._Vectorstore object at 0x106c8bcb0>` |
+| `wait` | `<cogerra.nodefns._Wait object at 0x106c8b230>` |
 
 ---
 
-## circuitflow.openai_agents
+## cogerra.openai_agents
 
-The OpenAI Agents SDK bridge: CircuitFlow stations as SDK agents'
+The OpenAI Agents SDK bridge: Cogerra stations as SDK agents'
 tools, sequenced by code — the code-orchestrated form of the SDK.
 
 How the pieces compare:
@@ -2934,7 +2934,7 @@ How the pieces compare:
   decides the walk — the opposite of a factory lane's deterministic
   pipeline, so this bridge generates only the SDK's code-orchestrated
   form: your code sequences `Runner.run` calls, nothing is handed off.
-- **CircuitFlow** runs *inside* the tool: a station is a
+- **Cogerra** runs *inside* the tool: a station is a
   `work -> result` callable, exposed as a zero-argument function tool
   (`run_<station>`) that reads the envelope from the run context,
   calls the station (through the plant's proxy inside a lane), stashes
@@ -2943,7 +2943,7 @@ How the pieces compare:
   decides the factory's routing.
 
 ```python
-from circuitflow.openai_agents import run_lane_agents, station_agent
+from cogerra.openai_agents import run_lane_agents, station_agent
 
 build_agent = station_agent("build")
 validate_agent = station_agent(
@@ -2963,14 +2963,14 @@ The short form is `build_lane_agents([...])` — the same agents assembled
 for you. Models: the agents need an SDK model (the SDK default —
 `OPENAI_API_KEY` — or one you pass as `agent_model=`/`model=`, or set
 once with `set_default_model(...)`); the STATIONS themselves always run
-on their CircuitFlow models (the tool calls the station, not an LLM).
+on their Cogerra models (the tool calls the station, not an LLM).
 
 Loop-back semantics are the shared ones: within-bound `send_back`
 routes to the target agent, exhaustion and `give_up`/`error` end the
 lane with the exit restored for the plant to triage.
 
 `openai-agents` is an optional extra (`pip install
-circuitflow[openai]`): importing this module never requires it;
+cogerra[openai]`): importing this module never requires it;
 building or running agents does.
 
 ### arun_lane_agents
@@ -3003,7 +3003,7 @@ def build_lane_agents(steps: Iterable[Any], *, project: Any = None, station_mode
 | `agent_model` | Any | None | keyword only |
 | `extra_tools` | Optional[Iterable[Any]] | None | keyword only |
 
-Assemble a linear lane of CircuitFlow steps as SDK agents — one
+Assemble a linear lane of Cogerra steps as SDK agents — one
 `station_agent` per step, in order. Sequence them with
 `run_lane_agents` (the loop-back bounds live there).
 
@@ -3082,7 +3082,7 @@ Build the SDK Agent for one station: its only tool is the station
 itself, its instructions say to call that tool once and reply with
 only the JSON. `agent_model` is the SDK model for the agent loop
 (falls back to `set_default_model(...)`, else the SDK default);
-`station_model` is the CircuitFlow model the station runs on.
+`station_model` is the Cogerra model the station runs on.
 
 ### station_tool
 
@@ -3098,7 +3098,7 @@ def station_tool(step: Any, *, project: Any = None, model: Any = None, extra_too
 | `extra_tools` | Optional[Iterable[Any]] | None | keyword only |
 | `key` | Optional[str] | None | keyword only |
 
-Adapt one CircuitFlow step into an Agents SDK function tool.
+Adapt one Cogerra step into an Agents SDK function tool.
 
 The tool takes no arguments (the envelope rides the run context, so
 the model cannot distort it): it runs the station on
@@ -3108,7 +3108,7 @@ as JSON text for the agent.
 
 ---
 
-## circuitflow.procs
+## cogerra.procs
 
 Procedures: a named sub-flow an agent can call, with no wiring.
 
@@ -3168,7 +3168,7 @@ Mark a function as a procedure (a callable sub-flow).
 
 ---
 
-## circuitflow.schema
+## cogerra.schema
 
 A function's signature as the JSON Schema a model sees.
 
@@ -3233,7 +3233,7 @@ The function's signature as an OpenAI-style tool schema.
 
 ---
 
-## circuitflow.skills
+## cogerra.skills
 
 Skills — filesystem packages of standing instructions for a step.
 
@@ -3292,7 +3292,7 @@ The prompt section for a set of skills (empty string when none).
 
 ---
 
-## circuitflow.stations
+## cogerra.stations
 
 Stations: a harness session with a role.
 
@@ -3311,7 +3311,7 @@ extra needs no function at all — name the role in the pipeline and its
 default station runs. The function body is the docstring, never code: code
 around a session goes in the optional `before=`/`after=` hooks.
 
-### Station (circuitflow.stations, class)
+### Station (cogerra.stations, class)
 
 **class**
 
@@ -3411,7 +3411,7 @@ A role name uses that role's default station; a `Station` is itself; any
 other callable is used as-is (a plain function is a station whose work is
 the function — the factory's tests and escape hatches rely on this).
 
-### station (circuitflow.stations, function)
+### station (cogerra.stations, function)
 
 ```python
 def station(_fn: Optional[Callable[..., Any]] = None, *, role: str, name: Optional[str] = None, model: Any = 'default', brief_file: Optional[str] = None, tools: Optional[Iterable[Any]] = None, exits: Optional[Iterable[str]] = None, project: str = '.', before: Optional[Callable[[Dict[str, Any]], Dict[str, Any]]] = None, after: Optional[Callable[[Dict[str, Any]], Dict[str, Any]]] = None, max_steps: Optional[int] = None, max_duration: Optional[float] = None) -> Any
@@ -3448,7 +3448,7 @@ def station_key(item: Any, resolved: Callable[..., Any]) -> str
 
 The name loopbacks and the trail refer to a pipeline entry by.
 
-### Constants (circuitflow.stations)
+### Constants (cogerra.stations)
 
 | Name | Value |
 |---|---|
@@ -3456,9 +3456,9 @@ The name loopbacks and the trail refer to a pipeline entry by.
 
 ---
 
-## circuitflow.strands
+## cogerra.strands
 
-The Strands bridge: CircuitFlow stations as Strands graph nodes, and
+The Strands bridge: Cogerra stations as Strands graph nodes, and
 a Strands graph as a factory lane body. The BeeAI bridge's sibling —
 same seam, Strands' graph idiom (graph-only, no agents involved).
 
@@ -3468,7 +3468,7 @@ How the pieces compare:
   are executors — agents or `MultiAgentBase` instances — wired with
   edges, optionally gated by conditions on the graph state / invocation
   state. Execution is dependency-driven and cyclic graphs are legal.
-- **CircuitFlow** runs *inside* the node, exactly as with the other
+- **Cogerra** runs *inside* the node, exactly as with the other
   bridges: a station is a `work -> result` callable. This module's
   `StationExecutor` is a `MultiAgentBase` whose invocation runs one
   station on the envelope in the invocation state, merges the result
@@ -3479,8 +3479,8 @@ How the pieces compare:
 ```python
 from strands.multiagent.graph import GraphBuilder
 
-from circuitflow import stations
-from circuitflow.strands import StationExecutor, run_lane_workflow, station_looped_back, station_proceeds
+from cogerra import stations
+from cogerra.strands import StationExecutor, run_lane_workflow, station_looped_back, station_proceeds
 
 
 class ValidateNode(StationExecutor):
@@ -3516,10 +3516,10 @@ traverse no edge (the walk ends; the plant triages on the restored
 exit), everything else takes the proceed edge onward.
 
 `strands-agents` is an optional extra (`pip install
-circuitflow[strands]`): importing this module never requires it;
+cogerra[strands]`): importing this module never requires it;
 building or running a graph does.
 
-### apply_station_result (circuitflow.strands, function)
+### apply_station_result (cogerra.strands, function)
 
 ```python
 def apply_station_result(state: Dict[str, Any], result: Any, station: str, *, loopback: Optional[Union[str, Tuple[str, int]]] = None, work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts') -> str
@@ -3547,7 +3547,7 @@ longform executors call this from `run_station`'s result handling
 (the base `StationExecutor.invoke_async` does it for you); the
 merge/attempts semantics stay lib-owned, identical across dialects.
 
-### arun_lane_workflow (circuitflow.strands, coroutine)
+### arun_lane_workflow (cogerra.strands, coroutine)
 
 ```python
 async def arun_lane_workflow(graph: Any, ticket: Dict[str, Any], *, on_event: Optional[Callable[[Dict[str, Any]], Any]] = None, work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts') -> Dict[str, Any]
@@ -3565,7 +3565,7 @@ async def arun_lane_workflow(graph: Any, ticket: Dict[str, Any], *, on_event: Op
 
 Await a Strands graph over one envelope (the async caller's form).
 
-### build_lane_workflow (circuitflow.strands, function)
+### build_lane_workflow (cogerra.strands, function)
 
 ```python
 def build_lane_workflow(steps: Iterable[Any], *, loopbacks: Optional[Dict[str, Union[str, Tuple[str, int]]]] = None, name: str = 'lane', project: Any = None, model: Any = None, extra_tools: Optional[Iterable[Any]] = None, work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts') -> Any
@@ -3584,14 +3584,14 @@ def build_lane_workflow(steps: Iterable[Any], *, loopbacks: Optional[Dict[str, U
 | `findings_key` | str | 'findings' | keyword only |
 | `attempts_key` | str | 'attempts' | keyword only |
 
-Assemble a linear lane of CircuitFlow steps as a Strands Graph.
+Assemble a linear lane of Cogerra steps as a Strands Graph.
 
 `steps` in order; `loopbacks={"validate": "build"}` (or
 `{"validate": ("build", 2)}`) becomes a conditioned loop-back edge
 with attempts counters — the same shape the shortform pipeline
 runs. Returns the graph; invoke it via `run_lane_workflow`.
 
-### route_for_exit (circuitflow.strands, function)
+### route_for_exit (cogerra.strands, function)
 
 ```python
 def route_for_exit(exit_name: str, *, loopback_target: Optional[str] = None, within_bound: bool = True, next_name: Optional[str] = None) -> str
@@ -3625,7 +3625,7 @@ executor left `invocation_state[key] == label` (condition/switch
 steps set their route there). The workflow-writer's condition
 edges use this; factory lanes use station_proceeds/station_looped_back.
 
-### run_lane_workflow (circuitflow.strands, function)
+### run_lane_workflow (cogerra.strands, function)
 
 ```python
 def run_lane_workflow(graph: Any, ticket: Dict[str, Any], *, on_event: Optional[Callable[[Dict[str, Any]], Any]] = None, work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts') -> Dict[str, Any]
@@ -3649,7 +3649,7 @@ longform-lane one-liner:
     def release(ticket):
         return run_lane_workflow(lane_graph, ticket)
 
-### station_executor (circuitflow.strands, function)
+### station_executor (cogerra.strands, function)
 
 ```python
 def station_executor(step: Any, *, project: Any = None, model: Any = None, loopback: Optional[Union[str, Tuple[str, int]]] = None, extra_tools: Optional[Iterable[Any]] = None, work_key: str = 'work', exit_key: str = 'exit', findings_key: str = 'findings', attempts_key: str = 'attempts') -> Any
@@ -3667,7 +3667,7 @@ def station_executor(step: Any, *, project: Any = None, model: Any = None, loopb
 | `findings_key` | str | 'findings' | keyword only |
 | `attempts_key` | str | 'attempts' | keyword only |
 
-Adapt one CircuitFlow step into a Strands graph node executor.
+Adapt one Cogerra step into a Strands graph node executor.
 
 ### station_looped_back
 
@@ -3703,7 +3703,7 @@ on": the exit is not give_up/error, and — when the station has a
 loop-back — not send_back (that exit belongs to the loop-back edge,
 or ends the walk when exhausted).
 
-### Constants (circuitflow.strands)
+### Constants (cogerra.strands)
 
 | Name | Value |
 |---|---|
@@ -3711,7 +3711,7 @@ or ends the walk when exhausted).
 
 ---
 
-## circuitflow.tools
+## cogerra.tools
 
 `@tool` — mark a function an agent may call.
 
@@ -3719,7 +3719,7 @@ The decorator is documentation for the reader and a hook for the editor; the
 agent builds its schema from the signature, so marking a function is optional
 when it is already listed in `tools=[...]`.
 
-### Tool (circuitflow.tools, class)
+### Tool (cogerra.tools, class)
 
 **dataclass**
 
@@ -3775,7 +3775,7 @@ def define_tool(fn: Callable[..., Any], *, name: Optional[str] = None, descripti
 | `description` | Optional[str] | None | keyword only |
 | `parameters` | Optional[Dict[str, Any]] | None | keyword only |
 
-### tool (circuitflow.tools, function)
+### tool (cogerra.tools, function)
 
 ```python
 def tool(fn: Optional[F] = None, *, name: Optional[str] = None, description: Optional[str] = None) -> Any
@@ -3791,7 +3791,7 @@ Mark a function as callable by an agent.
 
 ---
 
-## circuitflow.harness.api
+## cogerra.harness.api
 
 `@harness` — a coding agent as one step.
 
@@ -3807,7 +3807,7 @@ folder, and returns the exit payload as a dict with `exit`, `steps`, `usage`,
 `compacted` and `trace` alongside it. Nothing is printed: a harness is
 headless, and whatever calls it decides how to show the trace.
 
-### harness (circuitflow.harness.api, function)
+### harness (cogerra.harness.api, function)
 
 ```python
 def harness(_fn: Optional[F] = None, *, model: Any = 'default', brief: Optional[str] = None, brief_file: Optional[str] = None, context: Optional[str] = None, tools: Iterable[Any] = ('files', 'shell'), knowledge: Optional[Sequence[Any]] = None, procs: bool = True, project: str = '.', exits: Optional[Sequence[str]] = None, max_steps: int = 20, duration: Optional[float] = None, max_nudges: int = 2, context_share: float = 0.55, sandbox: Any = None, tool_guards: Any = None, skills: Any = None) -> Any
@@ -3837,7 +3837,7 @@ Decorator: a function that runs a headless coding-harness session.
 
 ---
 
-## circuitflow.harness.session
+## cogerra.harness.session
 
 One headless harness session: brief in, exit operation out.
 
@@ -3850,9 +3850,9 @@ Two ways a model finishes, one vocabulary: an in-process model calls the exit
 tool; a CLI agent (which cannot call our functions) answers in text and the
 session records that as `complete` after validating the answer is non-empty.
 
-### MissingExit (circuitflow.harness.session, class)
+### MissingExit (cogerra.harness.session, class)
 
-**class** — base: CircuitFlowError
+**class** — base: CogerraError
 
 ```python
 class MissingExit
@@ -3860,7 +3860,7 @@ class MissingExit
 
 A session that must end by calling an operation answered in prose instead.
 
-### Session (circuitflow.harness.session, class)
+### Session (cogerra.harness.session, class)
 
 **class**
 
@@ -3909,7 +3909,7 @@ def compact(force: bool = False) -> bool
 
 Compact when the trigger fires (or now, when forced). Returns whether it did.
 
-### SessionResult (circuitflow.harness.session, class)
+### SessionResult (cogerra.harness.session, class)
 
 **dataclass**
 
@@ -3923,7 +3923,7 @@ class SessionResult(exit: Exit, messages: List[Dict[str, Any]] = <factory>, trac
 | `messages` | List[Dict[str, Any]] | default_factory=<class 'list'> |
 | `trace` | List[Dict[str, Any]] | default_factory=<class 'list'> |
 | `steps` | int | 0 |
-| `usage` | Usage | default_factory=<class 'circuitflow.models.base.Usage'> |
+| `usage` | Usage | default_factory=<class 'cogerra.models.base.Usage'> |
 | `compacted` | int | 0 |
 
 What one finished session produced.
@@ -3938,7 +3938,7 @@ A flow-friendly shape: the payload, plus what ended it and its trace.
 
 ### SessionTimeout
 
-**class** — base: CircuitFlowError
+**class** — base: CogerraError
 
 ```python
 class SessionTimeout
@@ -3957,7 +3957,7 @@ def material_text(args: Sequence[Any], kwargs: Mapping[str, Any]) -> str
 | `args` | Sequence[Any] |  | positional or keyword |
 | `kwargs` | Mapping[str, Any] |  | positional or keyword |
 
-### Constants (circuitflow.harness.session)
+### Constants (cogerra.harness.session)
 
 | Name | Value |
 |---|---|

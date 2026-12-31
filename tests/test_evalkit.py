@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from circuitflow import models
-from circuitflow.evalkit import evaluate, fake_model, merge_cases
+from cogerra import models
+from cogerra.evalkit import evaluate, fake_model, merge_cases
 
 
 def test_fake_provider_binding():
@@ -61,7 +61,7 @@ def test_evaluate_fn_error_fails_case_not_run():
 
 def test_agent_step_against_fake_model():
     # The whole point: a flow step runs in tests with no credential.
-    from circuitflow import agent
+    from cogerra import agent
 
     @agent(model="fast")
     def classify(ticket: str) -> str:

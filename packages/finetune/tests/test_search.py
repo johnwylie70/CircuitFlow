@@ -7,7 +7,7 @@ import types
 
 import pytest
 
-from circuitflow_finetune import SearchError, search_models
+from cogerra_finetune import SearchError, search_models
 
 
 def test_catalog_wildcard_and_substring():
@@ -83,7 +83,7 @@ def test_search_errors(monkeypatch):
 
 
 def test_cli_search_catalog_and_json(capsys):
-    from circuitflow_finetune.__main__ import main
+    from cogerra_finetune.__main__ import main
 
     assert main(["search", "qwen3*", "--source", "catalog", "--limit", "2"]) == 0
     out = capsys.readouterr().out

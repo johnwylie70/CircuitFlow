@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sandboxing — CircuitFlow docs</title>
+<title>Sandboxing — Cogerra docs</title>
 <link rel="icon" href="assets/logo-white.png">
 <style>
 *{box-sizing:border-box} html,body{height:100%}
@@ -48,7 +48,7 @@ aside.open ~ #tooclose{display:block}
 </head>
 <body>
 <aside>
-<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="Cogerra logo"><span class="wordmark">Cogerra</span></a>
 <nav>
 <a href="index.html">Docs home</a>
 <h3>Getting started</h3>
@@ -231,7 +231,7 @@ bundled to Lambda while its shell work runs in a Fargate sandbox
 service; a Vercel-hosted API can drive sandboxes next door; a
 Supabase-hosted endpoint works subject to that host’s request timeouts.
 The endpoint is configuration, not code — <code>CONFIG["sandbox"]</code>
-first, then <code>$CIRCUITFLOW_SANDBOX_ENDPOINT</code>; a
+first, then <code>$COGERRA_SANDBOX_ENDPOINT</code>; a
 decorator-given endpoint always wins:</p>
 <div class="sourceCode" id="cb3"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>CONFIG <span class="op">=</span> {<span class="st">&quot;sandbox&quot;</span>: {<span class="st">&quot;endpoint&quot;</span>: <span class="st">&quot;https://sandboxes.internal/run&quot;</span>,</span>

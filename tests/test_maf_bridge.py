@@ -1,4 +1,4 @@
-"""The Microsoft Agent Framework bridge: CircuitFlow stations as MAF
+"""The Microsoft Agent Framework bridge: Cogerra stations as MAF
 executors, a MAF workflow as a factory lane body. Real agent-framework
 when installed (the `maf` extra); the pure routing helpers are tested
 without it."""
@@ -9,9 +9,9 @@ import sys
 
 import pytest
 
-from circuitflow import factory
-from circuitflow.board import MemoryBoard
-from circuitflow.maf import station_should_send
+from cogerra import factory
+from cogerra.board import MemoryBoard
+from cogerra.maf import station_should_send
 
 
 def fake(name, fn):
@@ -33,11 +33,11 @@ def test_station_should_send_shares_the_loopback_semantics():
 
 
 def test_missing_framework_names_the_extra(monkeypatch):
-    from circuitflow.maf import build_lane_workflow
-    from circuitflow.models.base import CircuitFlowError
+    from cogerra.maf import build_lane_workflow
+    from cogerra.models.base import CogerraError
 
     monkeypatch.setitem(sys.modules, "agent_framework", None)
-    with pytest.raises(CircuitFlowError, match=r"circuitflow\[maf\]"):
+    with pytest.raises(CogerraError, match=r"cogerra\[maf\]"):
         build_lane_workflow(["build"])
 
 
@@ -59,7 +59,7 @@ def _lane_fakes(order, validate_results):
 
 def test_build_lane_workflow_loops_back_through_the_switch():
     pytest.importorskip("agent_framework")
-    from circuitflow.maf import build_lane_workflow, run_lane_workflow
+    from cogerra.maf import build_lane_workflow, run_lane_workflow
 
     order: list = []
     steps = _lane_fakes(order, [{"exit": "send_back", "findings": "again"},
@@ -75,7 +75,7 @@ def test_build_lane_workflow_loops_back_through_the_switch():
 
 def test_build_lane_workflow_exhaustion_ends_with_send_back_exit():
     pytest.importorskip("agent_framework")
-    from circuitflow.maf import build_lane_workflow, run_lane_workflow
+    from cogerra.maf import build_lane_workflow, run_lane_workflow
 
     order: list = []
     steps = _lane_fakes(order, [{"exit": "send_back", "findings": "always"}])
@@ -88,7 +88,7 @@ def test_build_lane_workflow_exhaustion_ends_with_send_back_exit():
 
 def test_build_lane_workflow_give_up_stops_the_walk():
     pytest.importorskip("agent_framework")
-    from circuitflow.maf import build_lane_workflow, run_lane_workflow
+    from cogerra.maf import build_lane_workflow, run_lane_workflow
 
     order: list = []
     steps = _lane_fakes(order, [{"exit": "complete"}])
@@ -106,7 +106,7 @@ def test_build_lane_workflow_give_up_stops_the_walk():
 
 def test_lane_workflow_as_factory_body_uses_the_stations_proxy():
     pytest.importorskip("agent_framework")
-    from circuitflow.maf import build_lane_workflow, run_lane_workflow
+    from cogerra.maf import build_lane_workflow, run_lane_workflow
 
     board = MemoryBoard([{"id": "T1", "title": "Ticket", "status": "Ready",
                           "labels": ["factory-ready"]}])
@@ -135,7 +135,7 @@ def test_handwritten_executors_with_station_message():
     pytest.importorskip("agent_framework")
     from agent_framework import Case, Default, Executor, WorkflowBuilder, WorkflowContext, handler
 
-    from circuitflow.maf import LaneMessage, run_lane_workflow, station_message, station_should_send
+    from cogerra.maf import LaneMessage, run_lane_workflow, station_message, station_should_send
 
     globals()["LaneMessage"] = LaneMessage  # MAF resolves handler hints in module globals
     globals()["WorkflowContext"] = WorkflowContext
@@ -160,7 +160,7 @@ def test_handwritten_executors_with_station_message():
     class BuildExecutor(Executor):
         @handler
         async def build(self, msg: LaneMessage, ctx: WorkflowContext[LaneMessage, LaneMessage]) -> None:
-            from circuitflow import stations
+            from cogerra import stations
 
             out = station_message(msg, stations.build(msg.work), "build")
             if station_should_send(out):
@@ -177,7 +177,7 @@ def test_handwritten_executors_with_station_message():
     class ValidateExecutor(Executor):
         @handler
         async def validate(self, msg: LaneMessage, ctx: WorkflowContext[LaneMessage, LaneMessage]) -> None:
-            from circuitflow import stations
+            from cogerra import stations
 
             out = station_message(msg, stations.validate(msg.work), "validate",
                                   loopback=("build", 3))
@@ -217,7 +217,7 @@ def test_concurrent_lane_threads_clone_the_workflow():
     pytest.importorskip("agent_framework")
     import threading
 
-    from circuitflow.maf import build_lane_workflow, run_lane_workflow
+    from cogerra.maf import build_lane_workflow, run_lane_workflow
 
     order: list = []
     steps = _lane_fakes(order, [{"exit": "complete", "passed": True}])
@@ -240,7 +240,7 @@ def test_concurrent_lane_threads_clone_the_workflow():
 
 def test_streamed_run_reports_executor_events():
     pytest.importorskip("agent_framework")
-    from circuitflow.maf import build_lane_workflow, run_lane_workflow
+    from cogerra.maf import build_lane_workflow, run_lane_workflow
 
     order: list = []
     steps = _lane_fakes(order, [{"exit": "complete", "passed": True}])

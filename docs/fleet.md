@@ -109,7 +109,7 @@ To operate a connected factory remotely, open its board link from the Fleet Mana
 Declare a `FleetManager` in plain Python—or draw factories and typed edges (`depends_on`, `hands_off_to`, `notifies`) in Circuitry Studio to generate the same file:
 
 ```python
-from circuitflow import FleetManager
+from cogerra import FleetManager
 
 fleet = FleetManager(
     name="Platform Engineering",
@@ -130,7 +130,7 @@ if __name__ == "__main__":
 
 Inside individual factory pipelines, Studio's Fleet palette also maps directly to Python helpers:
 
-- **Cross-factory nodes:** *Fleet peer*, *Send for review*, *Wait for factory*, *Notify fleet*, and *Hand off to factory* compile to station functions over `circuitflow.fleet` alongside the factory's `fleet={...}` config.
+- **Cross-factory nodes:** *Fleet peer*, *Send for review*, *Wait for factory*, *Notify fleet*, and *Hand off to factory* compile to station functions over `cogerra.fleet` alongside the factory's `fleet={...}` config.
 - **Lane routing nodes:** *Route to lane* parks finished tickets in a custom lane; *Listen* compiles to `triggers=[...]` to launch runs when tickets arrive in a named lane.
 
 Generated files round-trip cleanly between code and canvas across dialects.
@@ -142,11 +142,11 @@ Generated files round-trip cleanly between code and canvas across dialects.
 Both factories and the Fleet Manager are long-lived Python services (not serverless functions):
 
 - **VMs (EC2, Azure VMs, on-prem):** Run each factory and the Fleet Manager under `systemd`.
-- **Single-host containers:** Use Docker Compose with `restart: unless-stopped` and persistent volumes for `.circuitflow/` state.
+- **Single-host containers:** Use Docker Compose with `restart: unless-stopped` and persistent volumes for `.cogerra/` state.
 - **Kubernetes (EKS, AKS, GKE):** Run one deployment per factory (with a persistent volume) plus the Fleet Manager deployment, probing `/healthz`.
 - **Managed containers (ECS/Fargate, Azure Container Apps):** Keep at least one warm replica with persistent storage or an external database.
 
-**State storage:** Use local SQLite for single-instance setups. Switch to Postgres (`pip install circuitflow[postgres]`, `--db` / `store_path` with a `postgres://` DSN for the Fleet Manager) before running multi-replica or rolling deployments so ticket claims remain atomic.
+**State storage:** Use local SQLite for single-instance setups. Switch to Postgres (`pip install cogerra[postgres]`, `--db` / `store_path` with a `postgres://` DSN for the Fleet Manager) before running multi-replica or rolling deployments so ticket claims remain atomic.
 
 **Deploy templates:** Ready-to-edit starting points live in [`examples/deploy/`](../examples/deploy) (`Dockerfile.factory`, `docker-compose.yml`, `factory.service`, `fleet.service`, `kubernetes.yaml`). Inject keys, board passwords, and model API keys via your platform's secret store, terminate TLS at your ingress, and restrict fleet ports with security groups.
 

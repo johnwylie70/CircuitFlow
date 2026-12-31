@@ -15,7 +15,7 @@ reaches the queue.
 """
 import os
 
-from circuitflow import Queue, notify, serve, slack_auth, slack_route, worker
+from cogerra import Queue, notify, serve, slack_auth, slack_route, worker
 
 inbox = Queue("slack-messages", backend="sqlite")
 
@@ -38,7 +38,7 @@ if __name__ == "__main__":
     # This process is the INTAKE side: the signed endpoint goes live and
     # events queue up. The PROCESSING side is the @worker above, run with:
     #
-    #     circuitflow queue recipes/slack_listener.py
+    #     cogerra queue recipes/slack_listener.py
     #
     # (two processes in production — intake and processing scale apart;
     # for one process, call run_workers(triage_message) alongside serve.)

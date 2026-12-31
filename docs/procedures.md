@@ -6,7 +6,7 @@ Start with a description and a parameter schema; in a file it is a function
 marked `@proc`, in the same module as the agent.
 
 ```python
-from circuitflow import agent, proc
+from cogerra import agent, proc
 
 @proc(description="Look up an order by its ID. Use when the user mentions an order number.")
 def lookup_order(orderId: str) -> dict:

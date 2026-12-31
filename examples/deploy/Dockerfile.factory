@@ -7,16 +7,16 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends git \
  && rm -rf /var/lib/apt/lists/*
 
-RUN pip install --no-cache-dir "circuitflow[postgres]"
+RUN pip install --no-cache-dir "cogerra[postgres]"
 
 WORKDIR /app
 COPY . /app/project
 
 ENV PYTHONUNBUFFERED=1 \
-    CIRCUITFLOW_FLEET_TOKEN="" \
-    CIRCUITFLOW_BOARD_PASSWORD=""
+    COGERRA_FLEET_TOKEN="" \
+    COGERRA_BOARD_PASSWORD=""
 
 # The factory file is the entrypoint; its project folder is a volume in
-# compose/Kubernetes so .circuitflow state (board, config, worktrees)
+# compose/Kubernetes so .cogerra state (board, config, worktrees)
 # survives restarts.
 CMD ["python", "/app/project/my_factory.py"]

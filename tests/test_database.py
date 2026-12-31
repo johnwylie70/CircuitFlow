@@ -1,7 +1,7 @@
 
 
 def test_database_retries_transient_lock(tmp_path, monkeypatch):
-    import circuitflow.database as db
+    import cogerra.database as db
 
     calls = {"n": 0}
     original = db._run

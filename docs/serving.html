@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Serving APIs & workers — CircuitFlow docs</title>
+<title>Serving APIs & workers — Cogerra docs</title>
 <link rel="icon" href="assets/logo-white.png">
 <style>
 *{box-sizing:border-box} html,body{height:100%}
@@ -48,7 +48,7 @@ aside.open ~ #tooclose{display:block}
 </head>
 <body>
 <aside>
-<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="Cogerra logo"><span class="wordmark">Cogerra</span></a>
 <nav>
 <a href="index.html">Docs home</a>
 <h3>Getting started</h3>
@@ -132,7 +132,7 @@ untouched either way: serving is about who is listening, not how the
 flow is written.</p>
 <h2 id="serving-apis-and-auth">Serving APIs and auth</h2>
 <p>You can serve a flow as an HTTP endpoint in six dialects
-(<code>circuitflow.serve</code>; see <a href="nodes.html">Node
+(<code>cogerra.serve</code>; see <a href="nodes.html">Node
 functions</a>), and every one of them takes the same <code>auth=</code>
 hook: your callable receives
 <code>{"method", "path", "headers", "body"}</code> and answers truthy to
@@ -151,7 +151,7 @@ serve dialect and the endpoint answers with server-sent events — one
 <code>data:</code> frame per runner event as it happens, closing with
 the outcome:</p>
 <div class="sourceCode" id="cb2"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.serve <span class="im">import</span> build_app</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.serve <span class="im">import</span> build_app</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="co"># A (module, entry) route streams real node events:</span></span>
 <span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>app <span class="op">=</span> build_app({<span class="st">&quot;/triage&quot;</span>: (triage_module, <span class="st">&quot;triage&quot;</span>)}, stream<span class="op">=</span><span class="va">True</span>)</span>
@@ -172,14 +172,14 @@ forwards each delta as it arrives; the serve-dialect SSE above streams
 node events. Budget and fallback wrappers pass streaming through
 unchanged.</p>
 <h2 id="bundling-for-deployment">Bundling for deployment</h2>
-<p>When a flow is ready to ship, <code>circuitflow bundle</code> writes
+<p>When a flow is ready to ship, <code>cogerra bundle</code> writes
 a small deploy directory — a copy of your flow file, a generated
 entrypoint for the dialect you picked, requirements, and a README. Plain
 files you own:</p>
 <div class="sourceCode" id="cb3"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> bundle triage.py <span class="at">--target</span> fastapi <span class="at">--out</span> deploy/</span>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> bundle triage.py <span class="at">--target</span> fastapi <span class="at">--out</span> deploy/</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="co"># deploy/{triage.py, app.py, requirements.txt, README.md}</span></span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> bundle triage.py <span class="at">--target</span> lambda  <span class="at">--out</span> deploy/</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> bundle triage.py <span class="at">--target</span> lambda  <span class="at">--out</span> deploy/</span>
 <span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="co"># deploy/{triage.py, handler.py, requirements.txt, README.md}</span></span></code></pre></div>
 <p>Targets: <code>fastapi</code>, <code>flask</code>,
 <code>django</code>, <code>starlette</code>, <code>lambda</code>,
@@ -192,10 +192,10 @@ request enqueues an item and answers <code>202</code> with an item id,
 while a worker flow claims and runs it — the named-queue model (sources
 → queue → worker) described on <a href="queues.html">Queues &amp;
 workers</a>. The flow file stays plain Python either way.
-<code>queue_route(inbox)</code> from <code>circuitflow.serve</code>
+<code>queue_route(inbox)</code> from <code>cogerra.serve</code>
 builds that route for any serve dialect:</p>
 <div class="sourceCode" id="cb4"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.serve <span class="im">import</span> build_app, queue_route</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.serve <span class="im">import</span> build_app, queue_route</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>app <span class="op">=</span> build_app({<span class="st">&quot;/invoices&quot;</span>: queue_route(inbox)})   <span class="co"># 202 {&quot;id&quot;, &quot;queue&quot;, &quot;status&quot;: &quot;queued&quot;}</span></span></code></pre></div>
 <h2 id="where-to-go-next">Where to go next</h2>

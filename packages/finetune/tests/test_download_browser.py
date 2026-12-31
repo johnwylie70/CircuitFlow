@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from circuitflow_finetune import build_chat_site, download_model, package_artifacts
-from circuitflow_finetune.download import DownloadError, _pick_gguf
+from cogerra_finetune import build_chat_site, download_model, package_artifacts
+from cogerra_finetune.download import DownloadError, _pick_gguf
 
 
 def fake_hf(tmp_path, *, files=None, gated=False):

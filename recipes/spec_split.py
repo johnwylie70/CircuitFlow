@@ -5,7 +5,7 @@ each spec into ordered child tickets (`parent_id`, `depends_on`) with a
 planning harness, and the plant claims the children in dependency order.
 This declaration is the plant — the splitting lives on the board.
 """
-from circuitflow import factory
+from cogerra import factory
 
 spec_factory = factory(
     board="local",

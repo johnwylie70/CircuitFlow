@@ -6,7 +6,7 @@ import socket
 
 import pytest
 
-from circuitflow.models import (
+from cogerra.models import (
     AuthError,
     ContextOverflow,
     ModelNotFound,

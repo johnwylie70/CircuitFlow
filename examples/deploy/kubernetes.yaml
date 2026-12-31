@@ -39,9 +39,9 @@ spec:
           image: ghcr.io/your-org/backend-factory:latest
           ports: [{ containerPort: 8000 }]
           env:
-            - name: CIRCUITFLOW_BOARD_PASSWORD
+            - name: COGERRA_BOARD_PASSWORD
               valueFrom: { secretKeyRef: { name: backend-secrets, key: board-password } }
-            - name: CIRCUITFLOW_FLEET_TOKEN
+            - name: COGERRA_FLEET_TOKEN
               valueFrom: { secretKeyRef: { name: backend-secrets, key: fleet-key } }
           readinessProbe:
             httpGet: { path: /healthz, port: 8000 }
@@ -52,7 +52,7 @@ spec:
             initialDelaySeconds: 15
             periodSeconds: 30
           volumeMounts:
-            - { name: state, mountPath: /app/project/.circuitflow }
+            - { name: state, mountPath: /app/project/.cogerra }
       volumes:
         - name: state
           persistentVolumeClaim: { claimName: backend-state }
@@ -79,12 +79,12 @@ spec:
     spec:
       containers:
         - name: fleet-manager
-          image: ghcr.io/your-org/circuitflow-fleet:latest
+          image: ghcr.io/your-org/cogerra-fleet:latest
           args: ["fleet", "serve", "--host", "0.0.0.0", "--port", "8100",
                  "--db", "/data/fleet.db", "--registry", "/config/fleet.json"]
           ports: [{ containerPort: 8100 }]
           env:
-            - name: CIRCUITFLOW_FLEET_PASSWORD
+            - name: COGERRA_FLEET_PASSWORD
               valueFrom: { secretKeyRef: { name: fleet-secrets, key: password } }
           readinessProbe:
             httpGet: { path: /healthz, port: 8100 }

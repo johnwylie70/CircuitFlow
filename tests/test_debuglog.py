@@ -6,14 +6,14 @@ import logging
 
 import pytest
 
-from circuitflow import debuglog
-from circuitflow.debuglog import configure_logging, get_logger
+from cogerra import debuglog
+from cogerra.debuglog import configure_logging, get_logger
 
 
 @pytest.fixture(autouse=True)
 def _restore_logger():
     yield
-    root = logging.getLogger("circuitflow")
+    root = logging.getLogger("cogerra")
     for handler in list(debuglog._configured):
         root.removeHandler(handler)
         try:
@@ -26,7 +26,7 @@ def _restore_logger():
 
 
 def test_silent_by_default():
-    root = logging.getLogger("circuitflow")
+    root = logging.getLogger("cogerra")
     assert any(isinstance(h, logging.NullHandler) for h in root.handlers)
     assert not debuglog._configured
 
@@ -36,12 +36,12 @@ def test_configure_logging_to_stream():
     configure_logging("DEBUG", stream=stream)
     get_logger("factory").info("pass %s claimed %s", "p1", ["A"])
     text = stream.getvalue()
-    assert "INFO" in text and "circuitflow.factory" in text and "pass p1 claimed" in text
+    assert "INFO" in text and "cogerra.factory" in text and "pass p1 claimed" in text
 
 
 def test_configure_logging_to_file_via_env(monkeypatch, tmp_path):
     log_file = tmp_path / "factory.log"
-    monkeypatch.setenv("CIRCUITFLOW_LOG_FILE", str(log_file))
+    monkeypatch.setenv("COGERRA_LOG_FILE", str(log_file))
     configure_logging("WARNING")
     get_logger("factory").warning("connection issue on A: down")
     for handler in debuglog._configured:
@@ -55,8 +55,8 @@ def test_configure_logging_rejects_unknown_level():
 
 
 def test_retry_and_session_log_lines():
-    from circuitflow import harness, retry
-    from circuitflow.flow import RetryExhausted
+    from cogerra import harness, retry
+    from cogerra.flow import RetryExhausted
     from support import ScriptedModel, ToolStep
 
     stream = io.StringIO()
@@ -93,7 +93,7 @@ def test_reconfigure_replaces_the_handler():
     assert len(debuglog._configured) == 1
     configure_logging("INFO", stream=io.StringIO())
     assert len(debuglog._configured) == 1
-    assert len(logging.getLogger("circuitflow").handlers) == 2  # NullHandler + ours
+    assert len(logging.getLogger("cogerra").handlers) == 2  # NullHandler + ours
 
 
 def test_configure_logging_with_plugged_handlers():
@@ -114,5 +114,5 @@ def test_configure_logging_with_plugged_handlers():
     assert captured == ["plugged in"]
 
     configure_logging("INFO", stream=io.StringIO())
-    assert handler not in logging.getLogger("circuitflow").handlers
+    assert handler not in logging.getLogger("cogerra").handlers
     assert handler.closed is False  # caller's handler: removed, never closed for them

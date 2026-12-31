@@ -9,9 +9,9 @@ from pathlib import Path
 
 import pytest
 
-from circuitflow import agent, evalkit, models, state
-from circuitflow.__main__ import main
-from circuitflow.models.base import Reply, Usage
+from cogerra import agent, evalkit, models, state
+from cogerra.__main__ import main
+from cogerra.models.base import Reply, Usage
 
 
 def test_sqlite_state_store_versions_aliases_and_rollback(tmp_path):
@@ -128,6 +128,42 @@ def test_eval_auto_records_usage_cost_and_baseline_delta(tmp_path):
     assert first_rec["total_cost"] == pytest.approx(0.00045)
     assert first_rec["baseline_id"] is None
     store.close()
+
+
+def test_eval_ledger_stores_compact_outcomes_by_default_and_full_reports_opt_in(tmp_path):
+    state.configure_state(path=tmp_path / "state.db")
+    secret_input = "customer-private-input-123"
+    secret_output = "model-private-output-456"
+    secret_expected = "expected-private-789"
+    cases = [{"name": "private-case", "input": secret_input, "expected": secret_expected}]
+
+    first = evalkit.evaluate(lambda _: secret_expected, cases, metadata={"name": "compact-suite"})
+    # The compact blob still supports exact fixed/regressed diffs.
+    second = evalkit.evaluate(lambda _: secret_output, cases, metadata={"name": "compact-suite"})
+    assert second.metadata["baseline_id"] == first.metadata["eval_id"]
+    assert second.metadata["baseline_delta"] == -1.0
+    assert second.baseline_diff["regressed"] == ["private-case"]
+
+    conn = sqlite3.connect(tmp_path / "state.db")
+    blob = conn.execute(
+        "SELECT report_json FROM eval_runs WHERE id = ?", (first.metadata["eval_id"],)
+    ).fetchone()[0]
+    conn.close()
+    assert secret_input not in blob and secret_output not in blob and secret_expected not in blob
+    stored = json.loads(blob)
+    assert stored["results"] == [{"name": "private-case", "passed": True, "score": 1.0}]
+    assert stored["total"] == 1 and stored["passed"] == 1
+
+    # Opt-in full report keeps the detailed per-case evidence in the ledger.
+    state.reset_state()
+    state.configure_state(path=tmp_path / "full.db", full_reports=True)
+    report = evalkit.evaluate(lambda _: secret_output, cases, metadata={"name": "full-suite"})
+    conn = sqlite3.connect(tmp_path / "full.db")
+    full_blob = conn.execute(
+        "SELECT report_json FROM eval_runs WHERE id = ?", (report.metadata["eval_id"],)
+    ).fetchone()[0]
+    conn.close()
+    assert secret_input in full_blob and secret_output in full_blob
 
 
 def test_async_eval_meters_usage_and_cost_per_task(tmp_path):
@@ -299,13 +335,13 @@ def test_cli_eval_prints_receipt_and_records_eval(tmp_path, capsys):
         json.dumps({"name": "a", "input": "down", "expected": "urgent"}),
         json.dumps({"name": "b", "input": "thanks", "expected": "normal"}),
     ]))
-    # The eval CLI uses CIRCUITFLOW_STATE_DB; point the ledger there for this test.
-    os.environ["CIRCUITFLOW_STATE_DB"] = str(db)
-    os.environ.pop("CIRCUITFLOW_STATE", None)
+    # The eval CLI uses COGERRA_STATE_DB; point the ledger there for this test.
+    os.environ["COGERRA_STATE_DB"] = str(db)
+    os.environ.pop("COGERRA_STATE", None)
     try:
         assert main(["eval", str(target), "--entry", "classify", "--dataset", str(dataset)]) == 0
     finally:
-        os.environ.pop("CIRCUITFLOW_STATE_DB", None)
+        os.environ.pop("COGERRA_STATE_DB", None)
     captured = capsys.readouterr()
     payload = json.loads(captured.out.strip().splitlines()[-1])
     assert payload["eval_id"].startswith("eval_") and payload["ok"]
@@ -317,12 +353,12 @@ def test_cli_eval_prints_receipt_and_records_eval(tmp_path, capsys):
     # A second run auto-compares with the first and names the regression.
     dataset.write_text(json.dumps({"name": "a", "input": "down", "expected": "normal"}) + "\n"
                        + json.dumps({"name": "b", "input": "thanks", "expected": "normal"}) + "\n")
-    os.environ["CIRCUITFLOW_STATE_DB"] = str(db)
-    os.environ.pop("CIRCUITFLOW_STATE", None)
+    os.environ["COGERRA_STATE_DB"] = str(db)
+    os.environ.pop("COGERRA_STATE", None)
     try:
         assert main(["eval", str(target), "--entry", "classify", "--dataset", str(dataset)]) == 1
     finally:
-        os.environ.pop("CIRCUITFLOW_STATE_DB", None)
+        os.environ.pop("COGERRA_STATE_DB", None)
     captured = capsys.readouterr()
     second = json.loads(captured.out.strip().splitlines()[-1])
     assert second["auto_baseline"]["id"] == payload["eval_id"]

@@ -1,4 +1,4 @@
-# triage-langgraph.py — a real LangGraph module that CircuitFlow and
+# triage-langgraph.py — a real LangGraph module that Cogerra and
 # Circuitry Studio can project into an editable flow.
 #
 # The projection shows:

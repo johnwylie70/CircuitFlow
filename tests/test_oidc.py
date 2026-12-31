@@ -13,7 +13,7 @@ import urllib.request
 
 import pytest
 
-from circuitflow.oidc import role_from_claims, verify_token
+from cogerra.oidc import role_from_claims, verify_token
 
 
 def _b64u(data: bytes) -> str:
@@ -84,7 +84,7 @@ def _sign(claims, kid="test-1"):
 def _claims(**over):
     claims = {
         "iss": "https://login.example.com",
-        "aud": "circuitflow-board",
+        "aud": "cogerra-board",
         "exp": int(time.time()) + 3600,
         "sub": "alice",
         "role": "operator",
@@ -96,17 +96,17 @@ def _claims(**over):
 def test_verify_token_happy_and_failures():
     token = _sign(_claims())
     got = verify_token(token, issuer="https://login.example.com",
-                       audience="circuitflow-board", jwks=JWKS)
+                       audience="cogerra-board", jwks=JWKS)
     assert got["sub"] == "alice"
     assert verify_token(_sign(_claims(iss="https://evil.example")),
                         issuer="https://login.example.com",
-                        audience="circuitflow-board", jwks=JWKS) is None
+                        audience="cogerra-board", jwks=JWKS) is None
     assert verify_token(_sign(_claims(aud="other-app")),
                         issuer="https://login.example.com",
-                        audience="circuitflow-board", jwks=JWKS) is None
+                        audience="cogerra-board", jwks=JWKS) is None
     assert verify_token(_sign(_claims(exp=int(time.time()) - 10)),
                         issuer="https://login.example.com",
-                        audience="circuitflow-board", jwks=JWKS) is None
+                        audience="cogerra-board", jwks=JWKS) is None
     tampered = token[:-3] + ("AAA" if not token.endswith("AAA") else "BBB")
     assert verify_token(tampered, jwks=JWKS) is None
     assert verify_token("not-a-jwt", jwks=JWKS) is None
@@ -120,14 +120,14 @@ def test_role_from_claims_least_privilege():
 
 
 def test_board_oidc_header_auth_and_roles(monkeypatch):
-    from circuitflow.board import MemoryBoard
-    from circuitflow.board_server import BoardServer
+    from cogerra.board import MemoryBoard
+    from cogerra.board_server import BoardServer
 
-    monkeypatch.setattr("circuitflow.oidc.fetch_jwks", lambda url: JWKS)
+    monkeypatch.setattr("cogerra.oidc.fetch_jwks", lambda url: JWKS)
     board = MemoryBoard([{"id": "T1", "title": "t", "status": "Ready", "kind": "ticket"}])
     server = BoardServer(board, oidc={
         "issuer": "https://login.example.com",
-        "audience": "circuitflow-board",
+        "audience": "cogerra-board",
         "jwks_url": "https://login.example.com/jwks.json",
     })
     url = server.start("127.0.0.1", 0)

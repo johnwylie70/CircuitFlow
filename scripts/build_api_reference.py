@@ -25,7 +25,7 @@ from typing import Any, Dict, List, Optional, Tuple
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
-import circuitflow  # noqa: E402
+import cogerra  # noqa: E402
 
 SKIP_MODULES = {"__main__", "fleet_ui"}
 MAX_CONST_REPR = 140
@@ -326,17 +326,17 @@ def _public_names(module: types.ModuleType) -> List[Tuple[str, Any, str]]:
 
 def _module_list() -> List[Tuple[str, types.ModuleType]]:
     specs: List[Tuple[str, str]] = []
-    for info in sorted(pkgutil.iter_modules(circuitflow.__path__), key=lambda m: m.name):
+    for info in sorted(pkgutil.iter_modules(cogerra.__path__), key=lambda m: m.name):
         if info.name.startswith("_") or info.name in SKIP_MODULES:
             continue
-        specs.append((f"circuitflow.{info.name}", info.name))
+        specs.append((f"cogerra.{info.name}", info.name))
     # Extra public submodules that carry runtime APIs docs reference directly.
     extras = [
-        ("circuitflow.core.runner", "circuitflow.core.runner"),
-        ("circuitflow.models.registry", "circuitflow.models.registry"),
-        ("circuitflow.models.base", "circuitflow.models.base"),
-        ("circuitflow.harness.api", "circuitflow.harness.api"),
-        ("circuitflow.harness.session", "circuitflow.harness.session"),
+        ("cogerra.core.runner", "cogerra.core.runner"),
+        ("cogerra.models.registry", "cogerra.models.registry"),
+        ("cogerra.models.base", "cogerra.models.base"),
+        ("cogerra.harness.api", "cogerra.harness.api"),
+        ("cogerra.harness.session", "cogerra.harness.session"),
     ]
     seen = {s for s, _ in specs}
     for full, label in extras:
@@ -400,23 +400,23 @@ def _module_section(full_name: str, module: types.ModuleType,
 
 
 CORE_MODULES = {
-    "circuitflow", "circuitflow.agent", "circuitflow.flow", "circuitflow.harness",
-    "circuitflow.harness.api", "circuitflow.harness.session", "circuitflow.factory",
-    "circuitflow.stations", "circuitflow.procs", "circuitflow.tools",
-    "circuitflow.skills", "circuitflow.schema", "circuitflow.graphrunner",
-    "circuitflow.adk", "circuitflow.beeai", "circuitflow.crewai",
-    "circuitflow.langgraph", "circuitflow.llama", "circuitflow.maf",
-    "circuitflow.openai_agents", "circuitflow.strands", "circuitflow.nodefns",
+    "cogerra", "cogerra.agent", "cogerra.flow", "cogerra.harness",
+    "cogerra.harness.api", "cogerra.harness.session", "cogerra.factory",
+    "cogerra.stations", "cogerra.procs", "cogerra.tools",
+    "cogerra.skills", "cogerra.schema", "cogerra.graphrunner",
+    "cogerra.adk", "cogerra.beeai", "cogerra.crewai",
+    "cogerra.langgraph", "cogerra.llama", "cogerra.maf",
+    "cogerra.openai_agents", "cogerra.strands", "cogerra.nodefns",
 }
 MODELS_MODULES = {
-    "circuitflow.models", "circuitflow.models.base", "circuitflow.models.registry",
-    "circuitflow.state",
-    "circuitflow.knowledge", "circuitflow.stores", "circuitflow.websearch",
-    "circuitflow.plugin", "circuitflow.database", "circuitflow.imgops",
-    "circuitflow.pdf", "circuitflow.tovec", "circuitflow.vision",
-    "circuitflow.voice", "circuitflow.notify", "circuitflow.report",
+    "cogerra.models", "cogerra.models.base", "cogerra.models.registry",
+    "cogerra.state",
+    "cogerra.knowledge", "cogerra.stores", "cogerra.websearch",
+    "cogerra.plugin", "cogerra.database", "cogerra.imgops",
+    "cogerra.pdf", "cogerra.tovec", "cogerra.vision",
+    "cogerra.voice", "cogerra.notify", "cogerra.report",
 }
-EVALS_MODULES = {"circuitflow.evalkit", "circuitflow.guardrails"}
+EVALS_MODULES = {"cogerra.evalkit", "cogerra.guardrails"}
 CATEGORIES = [
     ("core", "core", "API Reference — Core", "Agents, harnesses, flows, factories, tools, procedures, dialects"),
     ("models", "models", "API Reference — Models", "Model bindings/clients, state ledger/pricing, knowledge stores, node functions, media and output helpers"),
@@ -439,7 +439,7 @@ def build() -> Dict[str, str]:
     }
     for full, mod, entries in modules:
         by_cat[category_for(full)].append((full, mod, entries))
-        if full == "circuitflow":
+        if full == "cogerra":
             # Root package section is included in the Core page; keep the index clean.
             pass
 
@@ -448,7 +448,7 @@ def build() -> Dict[str, str]:
     idx: List[str] = [
         "# API Reference",
         "",
-        "Complete reference for CircuitFlow's public Python API, generated from the",
+        "Complete reference for Cogerra's public Python API, generated from the",
         "package source and docstrings by `scripts/build_api_reference.py`.",
         "Start with the task-oriented guides for explanations and runnable examples;",
         "use these pages for exact names, signatures, parameters, return annotations",
@@ -465,7 +465,7 @@ def build() -> Dict[str, str]:
         "",
         "## Top-level package",
         "",
-        "`import circuitflow` / `from circuitflow import ...` exposes the primary",
+        "`import cogerra` / `from cogerra import ...` exposes the primary",
         "decorators and runtime objects below. Each links to its defining module and",
         "full signature in the detail pages.",
         "",
@@ -476,8 +476,8 @@ def build() -> Dict[str, str]:
     for slug_, _label, _title, _desc in CATEGORIES:
         for full, _mod, _entries in by_cat[slug_]:
             module_page[full] = f"api-{slug_}.md"
-    for n in getattr(circuitflow, "__all__", []):
-        obj = getattr(circuitflow, n, None)
+    for n in getattr(cogerra, "__all__", []):
+        obj = getattr(cogerra, n, None)
         if obj is None:
             continue
         if isinstance(obj, types.ModuleType):
@@ -485,9 +485,9 @@ def build() -> Dict[str, str]:
             target = module_page.get(obj.__name__, "api-core.md")
             mod_link = f"[{obj.__name__}]({target}#{slug(obj.__name__)})"
         else:
-            defining = getattr(obj, "__module__", None) or "circuitflow"
-            if defining == "circuitflow":
-                mod_link = "[circuitflow](#top-level-package)"
+            defining = getattr(obj, "__module__", None) or "cogerra"
+            if defining == "cogerra":
+                mod_link = "[cogerra](#top-level-package)"
             else:
                 target = module_page.get(defining, "api-core.md")
                 mod_link = f"[{defining}]({target}#{slug(defining)})"
@@ -510,14 +510,14 @@ def build() -> Dict[str, str]:
         "  conventional environment variable names.",
         '- **Knowledge stores:** [Knowledge](knowledge.md) — `CONFIG["stores"]` engines.',
         '- **Web search:** [Models](models.md#web-search) — `CONFIG["search"]` and',
-        "  `CIRCUITFLOW_SEARCH_*` variables.",
+        "  `COGERRA_SEARCH_*` variables.",
         "- **HTTP/retries:** [In production](enterprise.md#reliability-kwargs) — call-site",
         '  `retries`/`timeout`/`idempotency_key` and `CONFIG["http"]`.',
         "- **Runtime environment:** [In production](enterprise.md) and the per-page",
-        "  references (`CIRCUITFLOW_RUN_DB`, `CIRCUITFLOW_LOG`, `CIRCUITFLOW_OTEL`,",
-        "  `CIRCUITFLOW_BOARD_*`, `JIRA_*`, `GH_TOKEN`, ...).",
+        "  references (`COGERRA_RUN_DB`, `COGERRA_LOG`, `COGERRA_OTEL`,",
+        "  `COGERRA_BOARD_*`, `JIRA_*`, `GH_TOKEN`, ...).",
         "- **Telemetry:** [Observability](observability.md) — `configure_telemetry` options",
-        "  and `CIRCUITFLOW_OTEL` / `OTEL_*` environment variables.",
+        "  and `COGERRA_OTEL` / `OTEL_*` environment variables.",
         "",
         "## Stability",
         "",
@@ -551,7 +551,7 @@ def build() -> Dict[str, str]:
 
         heading_counts: Dict[str, int] = {}
         for full, _mod, public in entries:
-            if full == "circuitflow" or not public:
+            if full == "cogerra" or not public:
                 continue
             for n, _obj, kind in public:
                 if kind != "constant":
@@ -561,18 +561,18 @@ def build() -> Dict[str, str]:
                 key = heading_slug("Constants")
                 heading_counts[key] = heading_counts.get(key, 0) + 1
         # Qualify by the rendered slug, not the raw name: `Factory` and
-        # `factory` (or `circuitflow.harness.session` vs `Session`) collide
+        # `factory` (or `cogerra.harness.session` vs `Session`) collide
         # once GitHub slugs lowercase and strip punctuation.
         qualify = {name for name, count in
                    [(n, heading_counts.get(heading_slug(n), 0))
                     for full, _mod, public in entries
-                    if full != "circuitflow" and public
+                    if full != "cogerra" and public
                     for n, _obj, kind in public if kind != "constant"] +
                    [("Constants", heading_counts.get(heading_slug("Constants"), 0))]
                    if count > 1}
         for full, mod, public in entries:
             # Root package is documented via the top-level table on api.md.
-            if full == "circuitflow":
+            if full == "cogerra":
                 continue
             if not public:
                 continue

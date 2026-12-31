@@ -6,7 +6,7 @@ import types
 
 import pytest
 
-from circuitflow import report as report_module
+from cogerra import report as report_module
 
 
 class FakeModel:
@@ -62,7 +62,7 @@ def test_report_data_truncation_is_labelled():
 
 
 def test_report_saved_by_save_files(tmp_path):
-    from circuitflow import save
+    from cogerra import save
     doc = report_module.report([{"a": 1}], model=FakeModel("# Monthly\n\nUp."))
     out = save.files(str(tmp_path / "reports"), doc)
     assert out["written"] == 1

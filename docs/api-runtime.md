@@ -2,7 +2,7 @@
 
 Telemetry, run records, boards, serving, scheduling, jobs, sandboxing, cloud/fleet and utilities. Part of the [API Reference](api.md).
 
-## circuitflow.allocation
+## cogerra.allocation
 
 Pure deterministic allocation helpers — the manager's reusable floor.
 
@@ -176,7 +176,7 @@ def worktree_decision_for_lands(lands: str, feature_key: Any) -> Any
 | `lands` | str |  | positional or keyword |
 | `feature_key` | Any |  | positional or keyword |
 
-### Constants (circuitflow.allocation)
+### Constants (cogerra.allocation)
 
 | Name | Value |
 |---|---|
@@ -184,7 +184,7 @@ def worktree_decision_for_lands(lands: str, feature_key: Any) -> Any
 
 ---
 
-## circuitflow.board
+## cogerra.board
 
 The factory board: where tickets live, claim by claim.
 
@@ -460,9 +460,9 @@ survive any one box. One implementation covers the whole Postgres
 family (RDS, Cloud SQL, Azure Database for PostgreSQL, Neon,
 Supabase's pooled/direct connection strings): it is all the same
 wire. The driver is the `postgres` extra (`pip install
-circuitflow[postgres]`, psycopg); the core library stays stdlib-only
+cogerra[postgres]`, psycopg); the core library stays stdlib-only
 and imports it lazily. The connection string comes from `url=`, else
-`CIRCUITFLOW_BOARD_DATABASE_URL`, else the conventional
+`COGERRA_BOARD_DATABASE_URL`, else the conventional
 `DATABASE_URL` — credentials live in the environment, never the file.
 
 Storage mirrors SqliteBoard (ticket JSON in one row per ticket, a
@@ -806,7 +806,7 @@ def update_ticket(board: Any, ticket_id: str, *, **fields: Any) -> Dict[str, Any
 
 Update fields on a ticket (`state=`, `list=`, `order=`, `trail=`...).
 
-### Constants (circuitflow.board)
+### Constants (cogerra.board)
 
 | Name | Value |
 |---|---|
@@ -814,7 +814,7 @@ Update fields on a ticket (`state=`, `list=`, `order=`, `trail=`...).
 
 ---
 
-## circuitflow.board_server
+## cogerra.board_server
 
 The board, served by the plant itself (stdlib HTTP, no dependencies).
 
@@ -833,7 +833,7 @@ the preview and config panels take the whole screen; on touch, long-press
 a card to lift it, then drag — a mouse drags immediately), drag a column header to rearrange lanes, collapse a
 lane to its shelf strip (tap a lane to select it, tap it again to toggle
 its expansion), rename lanes, and the FactoryConfigPanel fields
-persisted to the project's `.circuitflow/config.json` for the plant to read.
+persisted to the project's `.cogerra/config.json` for the plant to read.
 
 If a password is set the whole board sits behind a login (one shared
 password, a session cookie); the caller decides whether that is wanted.
@@ -1033,7 +1033,7 @@ cached per kid; an unknown kid refetches once (key rotation).
 def display_name() -> str
 ```
 
-The wordmark text: board-edited config, else factory(board_name=), else CircuitFlow.
+The wordmark text: board-edited config, else factory(board_name=), else Cogerra.
 
 #### expected_username (method)
 
@@ -1246,7 +1246,7 @@ def format_token_usage(usage: Any) -> str
 
 The footer reading: input/output, e.g. "0.05m/1.25m".
 
-### Constants (circuitflow.board_server)
+### Constants (cogerra.board_server)
 
 | Name | Value |
 |---|---|
@@ -1256,7 +1256,7 @@ The footer reading: input/output, e.g. "0.05m/1.25m".
 
 ---
 
-## circuitflow.budget
+## cogerra.budget
 
 Token/spend budgets: a small reusable cap over reported usage.
 
@@ -1337,7 +1337,7 @@ def snapshot() -> Dict[str, Any]
 
 ### BudgetExceeded
 
-**class** — base: CircuitFlowError
+**class** — base: CogerraError
 
 ```python
 class BudgetExceeded
@@ -1363,7 +1363,7 @@ Junk or absent usage is zeros — estimates are never invented.
 
 ---
 
-## circuitflow.checklists
+## cogerra.checklists
 
 Quality checklists for the kinds of things a factory builds.
 
@@ -1422,7 +1422,7 @@ def suggest_checklists(text: str) -> List[str]
 
 Small hint of which checklists fit the ticket text (never mandatory).
 
-### Constants (circuitflow.checklists)
+### Constants (cogerra.checklists)
 
 | Name | Value |
 |---|---|
@@ -1431,14 +1431,14 @@ Small hint of which checklists fit the ticket text (never mandatory).
 
 ---
 
-## circuitflow.cloud
+## cogerra.cloud
 
 Circuitry cloud + your-cloud deployment for the CLI (docs/deploy.md).
 
 Stdlib-only (the CLI's rule): HTTP via urllib, JSON everywhere, errors as
 one named line. The control plane is Circuitry's own API — machines are
 Cloud Circuits provisioned by `/api/cloud-eserver/*` under the caller's
-personal access token (`circuitflow login`, device flow); file/command
+personal access token (`cogerra login`, device flow); file/command
 delivery onto a running machine goes through `/api/cloud-eserver/run`,
 which enforces ownership server-side.
 
@@ -1786,13 +1786,13 @@ def write_files(out: Path, files: Dict[str, str], force: bool = False) -> List[s
 | `files` | Dict[str, str] |  | positional or keyword |
 | `force` | bool | False | positional or keyword |
 
-### Constants (circuitflow.cloud)
+### Constants (cogerra.cloud)
 
 | Name | Value |
 |---|---|
-| `APP_ROOT` | `'app/circuitflow-apps'` |
-| `AWS_LAMBDA_CLEANUP_SH` | `'#!/usr/bin/env bash\n# Generated by circuitflow deploy. Deletes the HTTP API and the Lambda\n# function from deploy.sh. The shared executio…` |
-| `AWS_LAMBDA_DEPLOY_SH` | `'#!/usr/bin/env bash\n# Generated by circuitflow deploy. Packages handler.py + the circuitflow\n# wheel into a Lambda zip, ensures the execu…` |
+| `APP_ROOT` | `'app/cogerra-apps'` |
+| `AWS_LAMBDA_CLEANUP_SH` | `'#!/usr/bin/env bash\n# Generated by cogerra deploy. Deletes the HTTP API and the Lambda\n# function from deploy.sh. The shared executio…` |
+| `AWS_LAMBDA_DEPLOY_SH` | `'#!/usr/bin/env bash\n# Generated by cogerra deploy. Packages handler.py + the cogerra\n# wheel into a Lambda zip, ensures the execu…` |
 | `DEFAULT_API_URL` | `'https://circuitry.dev'` |
 | `DIALECT_PORTS` | `{'fastapi': 8000, 'starlette': 8000, 'stdlib': 8000, 'flask': 5000}` |
 | `DOCKERFILE_API` | `'FROM python:3.12-slim\nWORKDIR /app\nCOPY . /app\nRUN pip install --no-cache-dir -r requirements.txt\nEXPOSE {port}\nCMD {cmd}\n'` |
@@ -1805,21 +1805,21 @@ def write_files(out: Path, files: Dict[str, str], force: bool = False) -> List[s
 
 ---
 
-## circuitflow.debuglog
+## cogerra.debuglog
 
 Opt-in debug logging for the whole library, on stdlib `logging`.
 
-Silent by default: importing circuitflow attaches a NullHandler to the
-`circuitflow` logger and nothing is printed or written. Debugging is an
+Silent by default: importing cogerra attaches a NullHandler to the
+`cogerra` logger and nothing is printed or written. Debugging is an
 explicit opt-in, either in code:
 
-    from circuitflow import configure_logging
+    from cogerra import configure_logging
     configure_logging("DEBUG")                          # stderr
     configure_logging("DEBUG", filename="factory.log")  # a file
 
 …or from the environment (checked once at import):
 
-    CIRCUITFLOW_LOG=DEBUG CIRCUITFLOW_LOG_FILE=factory.log python my_factory.py
+    COGERRA_LOG=DEBUG COGERRA_LOG_FILE=factory.log python my_factory.py
 
 What gets logged: plant lifecycle (claims, passes, gate dispositions,
 spec splits), connection-cycle backoff, board actions and split
@@ -1840,17 +1840,17 @@ def configure_logging(level: Union[str, int, None] = None, *, filename: Optional
 | `stream` | Any | None | keyword only |
 | `handlers` | Optional[List[logging.Handler]] | None | keyword only |
 
-Turn circuitflow logging on. Calling this is the opt-in.
+Turn cogerra logging on. Calling this is the opt-in.
 
-Level resolution: the `level` argument, else `CIRCUITFLOW_LOG` in the
+Level resolution: the `level` argument, else `COGERRA_LOG` in the
 environment, else DEBUG. Output goes to `filename` when given (else
-`CIRCUITFLOW_LOG_FILE` from the env), otherwise to `stream` (stderr
+`COGERRA_LOG_FILE` from the env), otherwise to `stream` (stderr
 by default). `handlers=` plugs in your own instead — any stdlib or
 third-party `logging.Handler` (a JSON stdout handler, a database
 handler, your cloud's handler): they are installed as-is, removed
 (not closed) when reconfigured, and remain yours to lifecycle.
 Re-calling replaces the previously configured handlers. Returns the
-`circuitflow` logger.
+`cogerra` logger.
 
 ### get_logger
 
@@ -1862,11 +1862,11 @@ def get_logger(name: Optional[str] = None) -> logging.Logger
 |---|---|---|---|
 | `name` | Optional[str] | None | positional or keyword |
 
-A child logger: `get_logger("factory")` → `circuitflow.factory`.
+A child logger: `get_logger("factory")` → `cogerra.factory`.
 
 ---
 
-## circuitflow.fleet
+## cogerra.fleet
 
 Fleet protocol — many factories, one Fleet Manager.
 
@@ -2225,7 +2225,7 @@ def normalise_peer(peer: Any) -> str
 |---|---|---|---|
 | `peer` | Any |  | positional or keyword |
 
-One peer reference: short ids gain the circuitflow namespace; the
+One peer reference: short ids gain the cogerra namespace; the
 manager's aliases collapse to the reserved ``fleet:manager`` ref.
 
 ### normalise_relationships
@@ -2253,15 +2253,15 @@ dialect emits: ``{peer, kind, on?, lane?, deploy?}``.
 ### notify_fleet_station
 
 ```python
-def notify_fleet_station(factory_ref: str, *, event: str = 'release.pr_opened', url_env: str = 'CIRCUITFLOW_FLEET_URL', token_env: str = 'CIRCUITFLOW_FLEET_TOKEN') -> Callable[[Dict[str, Any]], Dict[str, Any]]
+def notify_fleet_station(factory_ref: str, *, event: str = 'release.pr_opened', url_env: str = 'COGERRA_FLEET_URL', token_env: str = 'COGERRA_FLEET_TOKEN') -> Callable[[Dict[str, Any]], Dict[str, Any]]
 ```
 
 | Parameter | Type | Default | Kind |
 |---|---|---|---|
 | `factory_ref` | str |  | positional or keyword |
 | `event` | str | 'release.pr_opened' | keyword only |
-| `url_env` | str | 'CIRCUITFLOW_FLEET_URL' | keyword only |
-| `token_env` | str | 'CIRCUITFLOW_FLEET_TOKEN' | keyword only |
+| `url_env` | str | 'COGERRA_FLEET_URL' | keyword only |
+| `token_env` | str | 'COGERRA_FLEET_TOKEN' | keyword only |
 
 A deterministic post-gate station: report a release event to the
 Fleet Manager (the canvas's Notify Fleet node compiles to this).
@@ -2376,7 +2376,7 @@ done on the peer's board. ``peers`` maps ``{factory_ref_or_id:
 Unreachable peers wait (never crash a claim); a timeout sends the
 ticket back with a named roadblock rather than passing silently.
 
-### Constants (circuitflow.fleet)
+### Constants (cogerra.fleet)
 
 | Name | Value |
 |---|---|
@@ -2390,11 +2390,11 @@ ticket back with a named roadblock rather than passing silently.
 
 ---
 
-## circuitflow.fleet_server
+## cogerra.fleet_server
 
 The Fleet Manager server — one watched estate of factories.
 
-`FleetManager` is the declaration (`from circuitflow import FleetManager`);
+`FleetManager` is the declaration (`from cogerra import FleetManager`);
 `FleetServer` is the served interface, in the same stdlib, single-process
 spirit as the factory board. The console is a client-rendered shell
 (`fleet_ui.py` + assets/fleet/app.js) over the JSON API: one snapshot
@@ -2413,13 +2413,13 @@ down and reconcile on reconnect.
 **class**
 
 ```python
-class FleetManager(*, name: str = 'Fleet', store_path: Any = '.circuitflow/fleet.db', servers: Optional[List[Dict[str, Any]]] = None, flow: Optional[Dict[str, Any]] = None, password: Optional[str] = None, users: Optional[Dict[str, Any]] = None, oidc: Optional[Dict[str, Any]] = None) -> None
+class FleetManager(*, name: str = 'Fleet', store_path: Any = '.cogerra/fleet.db', servers: Optional[List[Dict[str, Any]]] = None, flow: Optional[Dict[str, Any]] = None, password: Optional[str] = None, users: Optional[Dict[str, Any]] = None, oidc: Optional[Dict[str, Any]] = None) -> None
 ```
 
 | Parameter | Type | Default | Kind |
 |---|---|---|---|
 | `name` | str | 'Fleet' | keyword only |
-| `store_path` | Any | '.circuitflow/fleet.db' | keyword only |
+| `store_path` | Any | '.cogerra/fleet.db' | keyword only |
 | `servers` | Optional[List[Dict[str, Any]]] | None | keyword only |
 | `flow` | Optional[Dict[str, Any]] | None | keyword only |
 | `password` | Optional[str] | None | keyword only |
@@ -2671,16 +2671,16 @@ def stop() -> None
 **class**
 
 ```python
-class FleetStore(path: Any = '.circuitflow/fleet.db') -> None
+class FleetStore(path: Any = '.cogerra/fleet.db') -> None
 ```
 
 | Parameter | Type | Default | Kind |
 |---|---|---|---|
-| `path` | Any | '.circuitflow/fleet.db' | positional or keyword |
+| `path` | Any | '.cogerra/fleet.db' | positional or keyword |
 
 Sqlite by default; a `postgres://` DSN (path/env) selects the
 Postgres-backed store for multi-replica Fleet Managers
-(`pip install circuitflow[postgres]`). Same SQL surface both ways.
+(`pip install cogerra[postgres]`). Same SQL surface both ways.
 
 #### close (method)
 
@@ -3261,7 +3261,7 @@ def encrypt_factory_secret(token: str) -> str
 | `token` | str |  | positional or keyword |
 
 At-rest encryption for factory keys the Fleet Manager must present
-back to factories. With CIRCUITFLOW_FLEET_ENCRYPTION_KEY set the
+back to factories. With COGERRA_FLEET_ENCRYPTION_KEY set the
 stored value is `enc:v1:<nonce>:<tag>:<ciphertext>` (HMAC-stream XOR,
 stdlib only); without it the value is stored as-is (loopback/local
 development only — docs call this out).
@@ -3276,7 +3276,7 @@ def unquote_id(segment: str) -> str
 |---|---|---|---|
 | `segment` | str |  | positional or keyword |
 
-### Constants (circuitflow.fleet_server)
+### Constants (cogerra.fleet_server)
 
 | Name | Value |
 |---|---|
@@ -3286,7 +3286,7 @@ def unquote_id(segment: str) -> str
 
 ---
 
-## circuitflow.gate
+## cogerra.gate
 
 Approval gates: a small batch hold that any workflow can use.
 
@@ -3301,7 +3301,7 @@ uses a Gate to track the pass's holds; a custom pipeline can hold anything
     gate.approve("deploy-7", note="ship it")
     gate.decision("deploy-7")["state"]   # "approved"
 
-This is distinct from :mod:`circuitflow.parks`: a Park pauses one running flow
+This is distinct from :mod:`cogerra.parks`: a Park pauses one running flow
 until its answer arrives; a Gate holds a batch and lets the caller continue
 claiming/working elsewhere.
 
@@ -3455,11 +3455,11 @@ gate's interval.
 
 ---
 
-## circuitflow.jobs
+## cogerra.jobs
 
 A job queue — enqueue a flow run, let a worker process chew through it.
 
-The deploy shape behind `circuitflow worker`: producers enqueue
+The deploy shape behind `cogerra worker`: producers enqueue
 ``(file, entry, input)`` triples into one sqlite file; a worker process
 claims jobs one at a time (claiming is atomic — many workers can share
 the file), runs each through the trace runner (recorded like any other
@@ -3467,16 +3467,16 @@ run), and stamps the outcome. Stdlib only; sqlite is a perfectly good
 queue at this scale, and a Postgres-backed queue implementing the same
 methods plugs in the same way `RunStore` backends do.
 
-    from circuitflow.jobs import SqliteJobQueue
-    from circuitflow.__main__ import _load  # your loader; the CLI wires its own
+    from cogerra.jobs import SqliteJobQueue
+    from cogerra.__main__ import _load  # your loader; the CLI wires its own
 
-    queue = SqliteJobQueue(".circuitflow/jobs.db")
+    queue = SqliteJobQueue(".cogerra/jobs.db")
     job_id = queue.enqueue("triage.py", "triage", {"ticket_id": 7})
     process_one(queue, loader)       # claims + runs + stamps one job
 
     # or shell out:
-    circuitflow enqueue triage.py --input '{"ticket_id": 7}'
-    circuitflow worker              # loops; --once for one job then exit
+    cogerra enqueue triage.py --input '{"ticket_id": 7}'
+    cogerra worker              # loops; --once for one job then exit
 
 ### SqliteJobQueue
 
@@ -3490,7 +3490,7 @@ class SqliteJobQueue(path: str = ':memory:') -> None
 |---|---|---|---|
 | `path` | str | ':memory:' | positional or keyword |
 
-The default queue: one sqlite file (CLI: `.circuitflow/jobs.db`).
+The default queue: one sqlite file (CLI: `.cogerra/jobs.db`).
 Safe across threads and processes (claims use a single UPDATE … WHERE
 status='queued' guarded by the rowcount).
 
@@ -3562,7 +3562,7 @@ def list_jobs(limit: int = 20) -> List[Dict[str, Any]]
 def close() -> None
 ```
 
-### process_one (circuitflow.jobs, function)
+### process_one (cogerra.jobs, function)
 
 ```python
 def process_one(queue: SqliteJobQueue, loader: Callable[[str], Any], *, run_store: Any = None, on_event: Optional[Callable[[dict], None]] = None) -> Optional[Dict[str, Any]]
@@ -3581,7 +3581,7 @@ queue is empty. Load errors and flow errors stamp the job `failed`
 
 ---
 
-## circuitflow.memory
+## cogerra.memory
 
 Cross-session memory: a keyed notepad that outlives one agent call.
 
@@ -3633,7 +3633,7 @@ def recall(key: str, query: str = '', top_k: int = 5) -> List[Chunk]
 | `query` | str | '' | positional or keyword |
 | `top_k` | int | 5 | positional or keyword |
 
-### Memory (circuitflow.memory, class)
+### Memory (cogerra.memory, class)
 
 **class**
 
@@ -3704,7 +3704,7 @@ class PostgresMemory(dsn: Optional[str] = None) -> None
 remember/recall in a shared Postgres table — several processes
 (intake + worker) over one memory. Same contract as SqliteMemory;
 needs `psycopg` (`[postgres]`), and `dsn=` falls back to
-CIRCUITFLOW_MEMORY_DSN, then DATABASE_URL.
+COGERRA_MEMORY_DSN, then DATABASE_URL.
 
 #### remember (method)
 
@@ -3749,7 +3749,7 @@ class SqliteMemory(path: Optional[str] = None) -> None
 | `path` | Optional[str] | None | positional or keyword |
 
 remember/recall in one sqlite file — the zero-dependency default
-that survives restarts (`.circuitflow/memory.db`, or CIRCUITFLOW_MEMORY_DB).
+that survives restarts (`.cogerra/memory.db`, or COGERRA_MEMORY_DB).
 
 #### remember (method)
 
@@ -3781,7 +3781,7 @@ def recall(key: str, query: str = '', top_k: int = 5) -> List[Chunk]
 def close() -> None
 ```
 
-### memory (circuitflow.memory, function)
+### memory (cogerra.memory, function)
 
 ```python
 def memory(key: str, *, persist: Any = None, top_k: int = 5) -> Memory
@@ -3801,7 +3801,7 @@ file), InMemoryMemory, PostgresMemory, or your own backend.
 
 ---
 
-## circuitflow.oidc
+## cogerra.oidc
 
 OIDC bearer-token verification, stdlib only (RS256 against a JWKS).
 
@@ -3815,7 +3815,7 @@ redirect dances) stays in front of the board, where it belongs:
 
     board = BoardServer(board, oidc={
         "issuer": "https://login.example.com",
-        "audience": "circuitflow-board",
+        "audience": "cogerra-board",
         # "jwks_url": "https://login.example.com/.well-known/jwks.json",  # derived
         # "role_claim": "role",   # default
     })
@@ -3856,7 +3856,7 @@ claim → viewer (least privilege).
 ### verify_token
 
 ```python
-def verify_token(token: str, *, issuer: Optional[str] = None, audience: Optional[str] = None, jwks: Optional[Dict[str, Any]] = None, jwks_url: Optional[str] = None, fetch: Callable[[str], Dict[str, Any]] = <function fetch_jwks at 0x107089300>, now: Optional[float] = None) -> Optional[Dict[str, Any]]
+def verify_token(token: str, *, issuer: Optional[str] = None, audience: Optional[str] = None, jwks: Optional[Dict[str, Any]] = None, jwks_url: Optional[str] = None, fetch: Callable[[str], Dict[str, Any]] = <function fetch_jwks at 0x106f65440>, now: Optional[float] = None) -> Optional[Dict[str, Any]]
 ```
 
 | Parameter | Type | Default | Kind |
@@ -3866,14 +3866,14 @@ def verify_token(token: str, *, issuer: Optional[str] = None, audience: Optional
 | `audience` | Optional[str] | None | keyword only |
 | `jwks` | Optional[Dict[str, Any]] | None | keyword only |
 | `jwks_url` | Optional[str] | None | keyword only |
-| `fetch` | Callable[[str], Dict[str, Any]] | <function fetch_jwks at 0x107089300> | keyword only |
+| `fetch` | Callable[[str], Dict[str, Any]] | <function fetch_jwks at 0x106f65440> | keyword only |
 | `now` | Optional[float] | None | keyword only |
 
 Verified claims dict, or None for any failure whatsoever.
 
 ---
 
-## circuitflow.parks
+## cogerra.parks
 
 Human approval pauses — the park mechanism (DESIGN §75 slice 2).
 
@@ -3902,7 +3902,7 @@ worse. The factory's `gate="human"` is the same idea at plant scale
 
 Zero syntax tax: the flow file still just calls `ui.confirm()`. Parking
 is a property of how the run is launched (`park_at_ui=`) or of the CLI
-(`circuitflow run --park`, `circuitflow resume <id> --answer …`).
+(`cogerra run --park`, `cogerra resume <id> --answer …`).
 Without parking enabled, `ui.*` keeps its terminal/headless behaviour.
 
 ### Parked
@@ -3955,7 +3955,7 @@ Activate parking/replay for this context (the runner does this).
 
 ---
 
-## circuitflow.queues
+## cogerra.queues
 
 Named durable queues — the boundary between runs.
 
@@ -3963,7 +3963,7 @@ A queue is where work waits between *runs*: producers put items in, a worker
 flow claims one item at a time, and people can inspect, pause and retry the
 queue. It is deliberately not a node inside a flow.
 
-    from circuitflow import flow, worker, Queue
+    from cogerra import flow, worker, Queue
 
     inbox = Queue("invoices", backend="sqlite", retries=3, lease_seconds=300)
 
@@ -4176,7 +4176,7 @@ class PostgresQueueBackend(dsn: str) -> None
 |---|---|---|---|
 | `dsn` | str |  | positional or keyword |
 
-Shared queues in Postgres (`pip install circuitflow[postgres]`).
+Shared queues in Postgres (`pip install cogerra[postgres]`).
 
 #### put (method)
 
@@ -4542,14 +4542,14 @@ descriptor without `every` polls on every call.
 **class**
 
 ```python
-class SqliteQueueBackend(path: str = '.circuitflow/queues.db') -> None
+class SqliteQueueBackend(path: str = '.cogerra/queues.db') -> None
 ```
 
 | Parameter | Type | Default | Kind |
 |---|---|---|---|
-| `path` | str | '.circuitflow/queues.db' | positional or keyword |
+| `path` | str | '.cogerra/queues.db' | positional or keyword |
 
-One sqlite file holding every named queue (`circuitflow/queues.db`).
+One sqlite file holding every named queue (`cogerra/queues.db`).
 
 Safe across threads and processes: claims run inside a `BEGIN IMMEDIATE`
 transaction, so two workers (or two plants) cannot claim the same item.
@@ -4724,7 +4724,7 @@ def find_workers(target: Any) -> List[Dict[str, Any]]
 
 [{name, fn, spec}] for every @worker-marked function on a module/iterable.
 
-### process_one (circuitflow.queues, function)
+### process_one (cogerra.queues, function)
 
 ```python
 def process_one(queue: Queue, handler: Callable[..., Any], *, worker_id: Optional[str] = None, heartbeat: bool = True, module: Any = None, entry_name: Optional[str] = None, run_store: Any = None, on_event: Optional[Callable[[dict], None]] = None) -> Optional[Dict[str, Any]]
@@ -4801,7 +4801,7 @@ Mark a function as a queue worker; usable stacked over `@flow`:
 The decorator only attaches the binding (like `@schedule`); the body is
 the plain handler. `lanes` is the default worker count for the queue.
 
-### Constants (circuitflow.queues)
+### Constants (cogerra.queues)
 
 | Name | Value |
 |---|---|
@@ -4809,7 +4809,7 @@ the plain handler. `lanes` is the default worker count for the queue.
 
 ---
 
-## circuitflow.runstore
+## cogerra.runstore
 
 Run records — what a flow run did, kept (DESIGN §75 P0).
 
@@ -4817,16 +4817,16 @@ A `RunStore` is the seam between the trace runner and persistence: the
 runner already emits one event per node boundary, and a store keeps them
 (run header + ordered events + final status) so a run can be inspected,
 audited and — later — resumed after a human-approval pause. Stdlib only:
-sqlite is the default backend (the CLI's `.circuitflow/runs.db`), memory
+sqlite is the default backend (the CLI's `.cogerra/runs.db`), memory
 is for tests, custom backends (postgres, a warehouse) implement the same
 protocol from outside the package.
 
 Zero syntax tax (the beauty moat): the flow file never mentions stores.
-Recording is a property of how the run is *launched* — `circuitflow run`
+Recording is a property of how the run is *launched* — `cogerra run`
 records by default, the library runner records only when handed a store:
 
-    from circuitflow.core.runner import run
-    from circuitflow.runstore import SqliteRunStore
+    from cogerra.core.runner import run
+    from cogerra.runstore import SqliteRunStore
 
     store = SqliteRunStore("runs.db")
     run_id = store.start_run("triage", ({"ticket": 7},))
@@ -5046,7 +5046,7 @@ class SqliteRunStore(path: str = ':memory:') -> None
 
 The default store: one sqlite file, stdlib only.
 
-`path=":memory:"` works for tests; the CLI uses `.circuitflow/runs.db`.
+`path=":memory:"` works for tests; the CLI uses `.cogerra/runs.db`.
 Safe to share across threads (one lock, one connection).
 
 #### start_run (method)
@@ -5160,7 +5160,7 @@ what production did into eval cases — see
 
 ---
 
-## circuitflow.sandbox
+## cogerra.sandbox
 
 Sandbox execution backends for harness shell commands.
 
@@ -5490,7 +5490,7 @@ None/`"local"` → LocalSandbox; `"docker"` or `{"docker": {...}}` /
 
 ---
 
-## circuitflow.scheduler
+## cogerra.scheduler
 
 The schedule runner — firing `@schedule` functions when due (§75 slice 3).
 
@@ -5498,8 +5498,8 @@ The schedule runner — firing `@schedule` functions when due (§75 slice 3).
 `run_due` is one poll: find the scheduled functions, fire the ones due,
 record each firing through the trace runner when handed a run store,
 and stamp the state so the next poll knows what already ran. The CLI
-loop (`circuitflow schedule FILE`) is just `run_due` on a timer with
-state persisted in `.circuitflow/schedule.db`.
+loop (`cogerra schedule FILE`) is just `run_due` on a timer with
+state persisted in `.cogerra/schedule.db`.
 
     @schedule(every=300)
     def poll_inbox():
@@ -5509,7 +5509,7 @@ state persisted in `.circuitflow/schedule.db`.
     def morning_digest():
             ...
 
-    from circuitflow.scheduler import run_due
+    from cogerra.scheduler import run_due
     fired = run_due(module, state=SqliteScheduleState("schedule.db"))
 
 Due semantics, stated plainly:
@@ -5583,7 +5583,7 @@ class PostgresScheduleState(dsn: Optional[str] = None) -> None
 Last-firing stamps in Postgres — the shared state that lets several
 runners fire a schedule exactly once. Same contract as
 SqliteScheduleState (get/mark/claim); `dsn` falls back to
-CIRCUITFLOW_SCHEDULE_DSN, then DATABASE_URL.
+COGERRA_SCHEDULE_DSN, then DATABASE_URL.
 
 #### get (method)
 
@@ -5636,7 +5636,7 @@ class SqliteScheduleState(path: str = ':memory:') -> None
 |---|---|---|---|
 | `path` | str | ':memory:' | positional or keyword |
 
-Last-firing stamps in one sqlite file (the CLI's `.circuitflow/schedule.db`).
+Last-firing stamps in one sqlite file (the CLI's `.cogerra/schedule.db`).
 
 #### get (method)
 
@@ -5736,15 +5736,15 @@ interval late; a raising alert is logged, never breaks the loop.
 
 ---
 
-## circuitflow.serve
+## cogerra.serve
 
-Webhook serving — a flow as an HTTP endpoint (`circuitflow[serve]`).
+Webhook serving — a flow as an HTTP endpoint (`cogerra[serve]`).
 
 The writer's webhook-start emission (§22.4) has FastAPI as its default
 dialect; this is the runtime it targets. Plain endpoints over plain
 functions:
 
-    from circuitflow.serve import build_app, serve
+    from cogerra.serve import build_app, serve
 
     app = build_app({"/triage": triage_flow})
     serve({"/triage": triage_flow}, port=8000)          # uvicorn, blocking
@@ -5757,8 +5757,8 @@ anything else wraps as ``{"result": …}``. A flow exception is a 500
 ``{"error": "Type: message"}`` — the endpoint stays up.
 
 Optional shared-token verification: `token=` (or the
-CIRCUITFLOW_WEBHOOK_TOKEN environment variable) requires the
-``X-CircuitFlow-Token`` header; mismatch is a 401 before the flow runs.
+COGERRA_WEBHOOK_TOKEN environment variable) requires the
+``X-Cogerra-Token`` header; mismatch is a 401 before the flow runs.
 Streaming: `stream=True` on any HTTP dialect turns the endpoint into
 server-sent events — each runner event as one `data:` frame as it
 happens, closing with the outcome frame. Routes given as
@@ -5813,14 +5813,14 @@ dialect without its extra fails naming the exact `pip install`.
 ### build_app
 
 ```python
-def build_app(routes: Routes, *, path: str = '/webhook', title: str = 'CircuitFlow', token: Optional[str] = None, auth: Optional[Callable[[Dict[str, Any]], Any]] = None, stream: bool = False, on_event: Optional[Callable[[Dict[str, Any]], Any]] = None, rate_limit: Optional[int] = None) -> Any
+def build_app(routes: Routes, *, path: str = '/webhook', title: str = 'Cogerra', token: Optional[str] = None, auth: Optional[Callable[[Dict[str, Any]], Any]] = None, stream: bool = False, on_event: Optional[Callable[[Dict[str, Any]], Any]] = None, rate_limit: Optional[int] = None) -> Any
 ```
 
 | Parameter | Type | Default | Kind |
 |---|---|---|---|
 | `routes` | Routes |  | positional or keyword |
 | `path` | str | '/webhook' | keyword only |
-| `title` | str | 'CircuitFlow' | keyword only |
+| `title` | str | 'Cogerra' | keyword only |
 | `token` | Optional[str] | None | keyword only |
 | `auth` | Optional[Callable[[Dict[str, Any]], Any]] | None | keyword only |
 | `stream` | bool | False | keyword only |
@@ -5853,7 +5853,7 @@ def django_urls(routes: Routes, *, path: str = '/webhook', token: Optional[str] 
 URLconf entries for the routes — include in the project urls.py.
 
     # urls.py
-    from circuitflow.serve import django_urls
+    from cogerra.serve import django_urls
     urlpatterns = [path("api/", include(django_urls({"/triage": triage})))]
 
 Path converters are not interpreted: route keys are literal paths
@@ -5969,7 +5969,7 @@ A serve route that enqueues a POSTed JSON body onto a named Queue.
 
 Mount it like any flow route:
 
-    from circuitflow.serve import build_app, queue_route
+    from cogerra.serve import build_app, queue_route
     app = build_app({"/invoices": queue_route(inbox)})
 
 The request returns immediately with `202` and the item id
@@ -6147,7 +6147,7 @@ One flow function as one webhook endpoint (the single-route form).
 
 ---
 
-## circuitflow.services
+## cogerra.services
 
 `api(...)` — the service catalog resolver: a service id becomes a Plugin.
 
@@ -6158,8 +6158,8 @@ builds — operations callable by attribute, `Plugin.tools` for an agent.
 
 Resolution is OFFLINE-FIRST and once per process (never per call):
 
-    CIRCUITFLOW_SERVICES_DIR  → a local catalog checkout (dev / tests / air-gap)
-    on-disk cache             → ~/.circuitflow/services/<name>@<hash>.json
+    COGERRA_SERVICES_DIR  → a local catalog checkout (dev / tests / air-gap)
+    on-disk cache             → ~/.cogerra/services/<name>@<hash>.json
     bundled defaults           → the package's own top-N services
     CDN                        → the catalog repo (hash-pinned, immutable)
 
@@ -6193,7 +6193,7 @@ The credential is missing, expired or rejected. The message names the env var.
 
 ### ApiError
 
-**class** — base: CircuitFlowError
+**class** — base: CogerraError
 
 ```python
 class ApiError(message: str, *, service: str = '', operation: str = '')
@@ -6301,7 +6301,7 @@ def list_services() -> List[str]
 
 Every service id resolvable right now: local dir ∪ cache ∪ bundled.
 
-Offline-aware — never reaches the network. Powers `circuitflow services`
+Offline-aware — never reaches the network. Powers `cogerra services`
 and the catalog search.
 
 ### preflight
@@ -6356,21 +6356,21 @@ Resolve a service id to its compact OpenAPI manifest, offline-first.
 Ladder: local dir → on-disk cache → bundled → CDN (skipped when offline).
 The result is memoized per (name, pin) for the process.
 
-### Constants (circuitflow.services)
+### Constants (cogerra.services)
 
 | Name | Value |
 |---|---|
-| `SERVICES_CDN_ENV` | `'CIRCUITFLOW_SERVICES_CDN'` |
-| `SERVICES_DIR_ENV` | `'CIRCUITFLOW_SERVICES_DIR'` |
-| `SERVICES_OFFLINE_ENV` | `'CIRCUITFLOW_SERVICES_OFFLINE'` |
+| `SERVICES_CDN_ENV` | `'COGERRA_SERVICES_CDN'` |
+| `SERVICES_DIR_ENV` | `'COGERRA_SERVICES_DIR'` |
+| `SERVICES_OFFLINE_ENV` | `'COGERRA_SERVICES_OFFLINE'` |
 
 ---
 
-## circuitflow.telemetry
+## cogerra.telemetry
 
 Telemetry — OpenTelemetry tracing, metrics and trace propagation.
 
-CircuitFlow stays stdlib-only: the OpenTelemetry API is imported lazily, only
+Cogerra stays stdlib-only: the OpenTelemetry API is imported lazily, only
 when telemetry is actually configured or `otel_sink()` is called without your
 own tracer. Every hook is a no-op until `configure_telemetry(...)` runs, so
 ordinary library use pays nothing.
@@ -6378,13 +6378,13 @@ ordinary library use pays nothing.
 Two ways to use it:
 
 1. **Zero-code-ish configuration** — call `configure_telemetry()` once early
-   (or run `circuitflow run --otel` / `CIRCUITFLOW_OTEL=1`). The runner emits
+   (or run `cogerra run --otel` / `COGERRA_OTEL=1`). The runner emits
    a root run span and child node spans, model calls become `gen_ai.*` chat
    spans with token usage and latency, guardrails record block spans/counters,
    and metrics are recorded alongside.
 
-       from circuitflow.telemetry import configure_telemetry
-       configure_telemetry(service_name="my-app")   # pip install circuitflow[otel]
+       from cogerra.telemetry import configure_telemetry
+       configure_telemetry(service_name="my-app")   # pip install cogerra[otel]
        # or: configure_telemetry(otlp_endpoint="http://localhost:4318")
 
 2. **Explicit sink** — `otel_sink(tracer=...)` turns runner events into one
@@ -6450,7 +6450,7 @@ def stream_complete(messages: Any, tools: Any = None, *, **kwargs: Any) -> Any
 def auto_configure_from_env() -> bool
 ```
 
-Configure telemetry from `CIRCUITFLOW_OTEL` when set.
+Configure telemetry from `COGERRA_OTEL` when set.
 
 Values: unset/`0`/`false` do nothing; `1`/`true` uses the globally
 configured OTel SDK; any other value is treated as an OTLP endpoint URL
@@ -6459,12 +6459,12 @@ configured OTel SDK; any other value is treated as an OTLP endpoint URL
 ### configure_telemetry
 
 ```python
-def configure_telemetry(service_name: str = 'circuitflow', *, tracer: Any = None, meter: Any = None, tracer_provider: Any = None, meter_provider: Any = None, otlp_endpoint: Optional[str] = None, otlp_protocol: str = 'http', console: bool = False, resource_attributes: Optional[Mapping[str, Any]] = None, sample_ratio: Optional[float] = None, capture_content: bool = False, service_version: Optional[str] = None) -> Dict[str, Any]
+def configure_telemetry(service_name: str = 'cogerra', *, tracer: Any = None, meter: Any = None, tracer_provider: Any = None, meter_provider: Any = None, otlp_endpoint: Optional[str] = None, otlp_protocol: str = 'http', console: bool = False, resource_attributes: Optional[Mapping[str, Any]] = None, sample_ratio: Optional[float] = None, capture_content: bool = False, service_version: Optional[str] = None) -> Dict[str, Any]
 ```
 
 | Parameter | Type | Default | Kind |
 |---|---|---|---|
-| `service_name` | str | 'circuitflow' | positional or keyword |
+| `service_name` | str | 'cogerra' | positional or keyword |
 | `tracer` | Any | None | keyword only |
 | `meter` | Any | None | keyword only |
 | `tracer_provider` | Any | None | keyword only |
@@ -6480,13 +6480,13 @@ def configure_telemetry(service_name: str = 'circuitflow', *, tracer: Any = None
 Turn on OpenTelemetry tracing/metrics for the process.
 
 Pass an existing `tracer=` / `meter=` (or `tracer_provider=` /
-`meter_provider=`) to plug CircuitFlow into your configured pipeline, or
+`meter_provider=`) to plug Cogerra into your configured pipeline, or
 let this helper build an SDK provider — optionally with an OTLP exporter
 (`otlp_endpoint=`, `otlp_protocol="http"|"grpc"`) and/or `console=True`
 (prints each finished span to stdout for a zero-backend local look),
 resource attributes and `sample_ratio=`. Without any of those it uses the
 globally configured OpenTelemetry tracer/meter (`pip install
-circuitflow[otel]`).
+cogerra[otel]`).
 
 Returns a small info dict (`service_name`, `tracer`, `meter`,
 `capture_content`). Call `reset_telemetry()` in tests or to turn it off.
@@ -6600,40 +6600,40 @@ Feed a runner event to the configured telemetry sink (called by runner).
 ### otel_log_handler
 
 ```python
-def otel_log_handler(logger_provider: Any = None, *, endpoint: Optional[str] = None, service_name: str = 'circuitflow', level: Any = None) -> Any
+def otel_log_handler(logger_provider: Any = None, *, endpoint: Optional[str] = None, service_name: str = 'cogerra', level: Any = None) -> Any
 ```
 
 | Parameter | Type | Default | Kind |
 |---|---|---|---|
 | `logger_provider` | Any | None | positional or keyword |
 | `endpoint` | Optional[str] | None | keyword only |
-| `service_name` | str | 'circuitflow' | keyword only |
+| `service_name` | str | 'cogerra' | keyword only |
 | `level` | Any | None | keyword only |
 
-A stdlib `logging.Handler` that ships `circuitflow` logs through OpenTelemetry.
+A stdlib `logging.Handler` that ships `cogerra` logs through OpenTelemetry.
 
 Pass your own `logger_provider=`, or let this helper build one (with an
 OTLP/HTTP log exporter when the exporter package is installed). Install it
 with `configure_logging(handlers=[otel_log_handler(...)])` or on any
-stdlib logger. Requires the `[otel]` extra; raises a named CircuitFlowError
+stdlib logger. Requires the `[otel]` extra; raises a named CogerraError
 when OpenTelemetry logging support is unavailable.
 
 ### otel_sink
 
 ```python
-def otel_sink(tracer: Any = None, *, service_name: str = 'circuitflow', include_output: bool = False) -> Callable[[Dict[str, Any]], None]
+def otel_sink(tracer: Any = None, *, service_name: str = 'cogerra', include_output: bool = False) -> Callable[[Dict[str, Any]], None]
 ```
 
 | Parameter | Type | Default | Kind |
 |---|---|---|---|
 | `tracer` | Any | None | positional or keyword |
-| `service_name` | str | 'circuitflow' | keyword only |
+| `service_name` | str | 'cogerra' | keyword only |
 | `include_output` | bool | False | keyword only |
 
 An `on_event` sink emitting one span per node execution.
 
 `tracer` is anything with OTel's `start_as_current_span(name)` —
-normally the library's own (`pip install circuitflow[otel]`), but a
+normally the library's own (`pip install cogerra[otel]`), but a
 test double or another vendor's tracer with the same protocol works.
 
 ### reset_telemetry
@@ -6671,7 +6671,7 @@ Make an incoming request's trace context current (for serve/worker edges).
 
 ---
 
-## circuitflow.worktrees
+## cogerra.worktrees
 
 Git worktrees: isolated checkouts for parallel work, with onboarding.
 
@@ -6703,7 +6703,7 @@ writes through shared entries intentionally reach the main tree.
 **class**
 
 ```python
-class Worktree(project: Any = '.', name: Optional[str] = None, *, key: Optional[str] = None, branch: Optional[str] = None, path: Optional[Any] = None, base_dir: str = '.circuitflow/worktrees', onboard: str = 'symlink', title_slug: str = '', exclude: Iterable[str] = ('.worktrees/', '.circuitflow/')) -> None
+class Worktree(project: Any = '.', name: Optional[str] = None, *, key: Optional[str] = None, branch: Optional[str] = None, path: Optional[Any] = None, base_dir: str = '.cogerra/worktrees', onboard: str = 'symlink', title_slug: str = '', exclude: Iterable[str] = ('.worktrees/', '.cogerra/')) -> None
 ```
 
 | Parameter | Type | Default | Kind |
@@ -6713,14 +6713,14 @@ class Worktree(project: Any = '.', name: Optional[str] = None, *, key: Optional[
 | `key` | Optional[str] | None | keyword only |
 | `branch` | Optional[str] | None | keyword only |
 | `path` | Optional[Any] | None | keyword only |
-| `base_dir` | str | '.circuitflow/worktrees' | keyword only |
+| `base_dir` | str | '.cogerra/worktrees' | keyword only |
 | `onboard` | str | 'symlink' | keyword only |
 | `title_slug` | str | '' | keyword only |
-| `exclude` | Iterable[str] | ('.worktrees/', '.circuitflow/') | keyword only |
+| `exclude` | Iterable[str] | ('.worktrees/', '.cogerra/') | keyword only |
 
 One linked worktree: create / onboard / release.
 
-The path defaults to ``<project>/.circuitflow/worktrees/<key>`` and the
+The path defaults to ``<project>/.cogerra/worktrees/<key>`` and the
 branch to ``worktree/<key>``. Pass ``branch=`` / ``path=`` for another
 naming policy (the factory uses ``factory/<key>``).
 
@@ -6750,13 +6750,13 @@ work; tracked edits or newly created files still keep the tree.
 ### enumerate_untracked
 
 ```python
-def enumerate_untracked(project: Any, exclude: Iterable[str] = ('.worktrees/', '.circuitflow/')) -> List[str]
+def enumerate_untracked(project: Any, exclude: Iterable[str] = ('.worktrees/', '.cogerra/')) -> List[str]
 ```
 
 | Parameter | Type | Default | Kind |
 |---|---|---|---|
 | `project` | Any |  | positional or keyword |
-| `exclude` | Iterable[str] | ('.worktrees/', '.circuitflow/') | positional or keyword |
+| `exclude` | Iterable[str] | ('.worktrees/', '.cogerra/') | positional or keyword |
 
 Collapsed untracked + ignored entries in the main checkout.
 
@@ -6779,7 +6779,7 @@ Parse ``git worktree list --porcelain`` into path/branch/is_main entries.
 ### onboard_worktree
 
 ```python
-def onboard_worktree(project: Any, worktree: Any, *, mode: str = 'symlink', exclude: Iterable[str] = ('.worktrees/', '.circuitflow/')) -> Dict[str, Any]
+def onboard_worktree(project: Any, worktree: Any, *, mode: str = 'symlink', exclude: Iterable[str] = ('.worktrees/', '.cogerra/')) -> Dict[str, Any]
 ```
 
 | Parameter | Type | Default | Kind |
@@ -6787,7 +6787,7 @@ def onboard_worktree(project: Any, worktree: Any, *, mode: str = 'symlink', excl
 | `project` | Any |  | positional or keyword |
 | `worktree` | Any |  | positional or keyword |
 | `mode` | str | 'symlink' | keyword only |
-| `exclude` | Iterable[str] | ('.worktrees/', '.circuitflow/') | keyword only |
+| `exclude` | Iterable[str] | ('.worktrees/', '.cogerra/') | keyword only |
 
 Materialize the main checkout's untracked state into a fresh worktree.
 
@@ -6829,28 +6829,28 @@ A filesystem-safe worktree key (also safe for branch names).
 ### worktree_path
 
 ```python
-def worktree_path(project: Any, name: str, *, base_dir: str = '.circuitflow/worktrees') -> Path
+def worktree_path(project: Any, name: str, *, base_dir: str = '.cogerra/worktrees') -> Path
 ```
 
 | Parameter | Type | Default | Kind |
 |---|---|---|---|
 | `project` | Any |  | positional or keyword |
 | `name` | str |  | positional or keyword |
-| `base_dir` | str | '.circuitflow/worktrees' | keyword only |
+| `base_dir` | str | '.cogerra/worktrees' | keyword only |
 
 Default checkout path for a named worktree.
 
-### Constants (circuitflow.worktrees)
+### Constants (cogerra.worktrees)
 
 | Name | Value |
 |---|---|
-| `DEFAULT_BASE_DIR` | `'.circuitflow/worktrees'` |
-| `DEFAULT_EXCLUDE` | `('.worktrees/', '.circuitflow/')` |
+| `DEFAULT_BASE_DIR` | `'.cogerra/worktrees'` |
+| `DEFAULT_EXCLUDE` | `('.worktrees/', '.cogerra/')` |
 | `ONBOARD_MODES` | `('symlink', 'cow', 'copy', 'none')` |
 
 ---
 
-## circuitflow.core.runner
+## cogerra.core.runner
 
 Run the flow's REAL code; observe it. 'Python is the engine, the core is
 the observer' — never a re-written copy of the user's logic.
@@ -6913,16 +6913,16 @@ Exceptions from the flow propagate after their error event.
 `park_at_ui=True` makes `ui.*` calls park the run (raise `Parked`,
 record status ``parked`` with the question) instead of prompting or
 auto-deciding; `park_answers=[...]` replays answers in call order
-for a resumed run (see `circuitflow.parks`). Parking implies a
+for a resumed run (see `cogerra.parks`). Parking implies a
 replay context even when no store is attached.
 
-`run_store` (a `circuitflow.runstore.RunStore`) additionally records
+`run_store` (a `cogerra.runstore.RunStore`) additionally records
 the run durably: pass its `start_run` id as `run_id`, or leave it
 None and one is opened here. Recording never changes the flow's
 behaviour — a store failure is logged and swallowed, not raised into
 user code (DESIGN §75: enterprise machinery lives behind the seam).
 
-### Constants (circuitflow.core.runner)
+### Constants (cogerra.core.runner)
 
 | Name | Value |
 |---|---|

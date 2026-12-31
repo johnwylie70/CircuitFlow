@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Durable runs — CircuitFlow docs</title>
+<title>Durable runs — Cogerra docs</title>
 <link rel="icon" href="assets/logo-white.png">
 <style>
 *{box-sizing:border-box} html,body{height:100%}
@@ -48,7 +48,7 @@ aside.open ~ #tooclose{display:block}
 </head>
 <body>
 <aside>
-<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="Cogerra logo"><span class="wordmark">Cogerra</span></a>
 <nav>
 <a href="index.html">Docs home</a>
 <h3>Getting started</h3>
@@ -125,7 +125,7 @@ aside.open ~ #tooclose{display:block}
 <div id="tocbar"><button id="tocbtn" aria-label="Table of contents" onclick="document.querySelector('aside').classList.toggle('open')">&#9776;</button></div>
 <main>
 <h1 id="durable-runs">Durable runs</h1>
-<p><code>circuitflow run</code> records every run durably — each node
+<p><code>cogerra run</code> records every run durably — each node
 event, the args, the result — so a run that happened can be read back,
 and a run that stopped at a question can be answered and resumed later,
 possibly in another process or after a restart. The records live in one
@@ -135,20 +135,20 @@ file: whether a run is recorded is decided when you launch it, never
 inside the flow.</p>
 <h2 id="run-records-what-each-run-did">Run records — what each run
 did</h2>
-<p><code>circuitflow run</code> records each run durably and prints its
+<p><code>cogerra run</code> records each run durably and prints its
 id on the closing line:</p>
 <div class="sourceCode" id="cb1"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> circuitflow run triage.py <span class="at">--input</span> <span class="st">&#39;{&quot;ticket_id&quot;: 7}&#39;</span></span>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">$</span> cogerra run triage.py <span class="at">--input</span> <span class="st">&#39;{&quot;ticket_id&quot;: 7}&#39;</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">{</span><span class="st">&quot;nodeId&quot;</span><span class="ex">:</span> <span class="st">&quot;triage&quot;</span>, <span class="st">&quot;status&quot;</span>: <span class="st">&quot;running&quot;</span>, ...}</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="ex">{</span><span class="st">&quot;nodeId&quot;</span><span class="ex">:</span> <span class="st">&quot;classify&quot;</span>, <span class="st">&quot;status&quot;</span>: <span class="st">&quot;done&quot;</span>, <span class="st">&quot;output&quot;</span>: <span class="st">&quot;urgent&quot;</span>, ...}</span>
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="ex">{</span><span class="st">&quot;status&quot;</span><span class="ex">:</span> <span class="st">&quot;flow_done&quot;</span>, <span class="st">&quot;result&quot;</span>: <span class="st">&quot;...&quot;</span>, <span class="st">&quot;runId&quot;</span>: <span class="st">&quot;635f72f0e8ff4de2a83269a0d4d6027e&quot;</span>}</span></code></pre></div>
 <p>Read the records back:</p>
 <div class="sourceCode" id="cb2"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> runs                      <span class="co"># summaries, newest first</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> inspect <span class="op">&lt;</span>run-id<span class="op">&gt;</span>          <span class="co"># one run with every node event</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> inspect <span class="op">&lt;</span>run-id<span class="op">&gt;</span> --record-db other.db</span></code></pre></div>
-<p>Where they live: <code>.circuitflow/runs.db</code> in the working
-directory. <code>$CIRCUITFLOW_RUN_DB</code> overrides it,
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> runs                      <span class="co"># summaries, newest first</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> inspect <span class="op">&lt;</span>run-id<span class="op">&gt;</span>          <span class="co"># one run with every node event</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> inspect <span class="op">&lt;</span>run-id<span class="op">&gt;</span> --record-db other.db</span></code></pre></div>
+<p>Where they live: <code>.cogerra/runs.db</code> in the working
+directory. <code>$COGERRA_RUN_DB</code> overrides it,
 <code>--record-db PATH</code> overrides both, and
 <code>--no-record</code> opts out entirely. The schema is
 <code>runs</code> (one row per run: entry, status, started/ended, args,
@@ -158,15 +158,15 @@ stored as their <code>repr</code>, never pickled, and re-parsed on read
 when they can be.</p>
 <p>From your own code it is just as simple, and just as optional:</p>
 <div class="sourceCode" id="cb3"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.core.runner <span class="im">import</span> run</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.runstore <span class="im">import</span> SqliteRunStore</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.core.runner <span class="im">import</span> run</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.runstore <span class="im">import</span> SqliteRunStore</span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>store <span class="op">=</span> SqliteRunStore(<span class="st">&quot;runs.db&quot;</span>)          <span class="co"># or circuitflow.runstore.MemoryRunStore in tests</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>store <span class="op">=</span> SqliteRunStore(<span class="st">&quot;runs.db&quot;</span>)          <span class="co"># or cogerra.runstore.MemoryRunStore in tests</span></span>
 <span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>run_id <span class="op">=</span> store.start_run(<span class="st">&quot;triage&quot;</span>, ({<span class="st">&quot;ticket_id&quot;</span>: <span class="dv">7</span>},))</span>
 <span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>result <span class="op">=</span> run(module, <span class="st">&quot;triage&quot;</span>, ({<span class="st">&quot;ticket_id&quot;</span>: <span class="dv">7</span>},), run_store<span class="op">=</span>store, run_id<span class="op">=</span>run_id)</span>
 <span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>record <span class="op">=</span> store.get_run(run_id)             <span class="co"># {&quot;status&quot;: &quot;done&quot;, &quot;events&quot;: [...], ...}</span></span></code></pre></div>
 <p>Want the records somewhere else, like Postgres or a warehouse?
-<code>circuitflow.runstore.RunStore</code> is the small protocol a store
+<code>cogerra.runstore.RunStore</code> is the small protocol a store
 implements (<code>start_run</code>, <code>record_event</code>,
 <code>finish_run</code>, <code>get_run</code>, <code>list_runs</code>,
 plus <code>park_run</code>/<code>resume_run</code> below). Memory and
@@ -175,7 +175,7 @@ from outside it. A broken store can never break your flow: the failure
 shows up as a warning in the log and the run carries on, unrecorded.</p>
 <p>One distinction worth keeping straight:
 <code>factory(...).serve()</code> runs the plant and serves its board.
-Run records are about running a workflow — <code>circuitflow run</code>
+Run records are about running a workflow — <code>cogerra run</code>
 here, or the library runner’s <code>run()</code>, which is also what the
 CLI, the generated framework helpers and LangGraph’s <code>invoke</code>
 all end up calling under the hood.</p>
@@ -194,15 +194,15 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a hr
 <span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> queue(ticket)</span>
 <span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> page_oncall(ticket)</span></code></pre></div>
 <div class="sourceCode" id="cb5"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> run triage.py <span class="at">--input</span> <span class="st">&#39;{&quot;ticket_id&quot;: 7}&#39;</span> <span class="at">--park</span></span>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> run triage.py <span class="at">--input</span> <span class="st">&#39;{&quot;ticket_id&quot;: 7}&#39;</span> <span class="at">--park</span></span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="co"># {&quot;status&quot;: &quot;flow_parked&quot;, &quot;question&quot;: {&quot;kind&quot;: &quot;confirm&quot;, &quot;prompt&quot;: &quot;Page the on-call…&quot;}, &quot;runId&quot;: &quot;…&quot;}</span></span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> resume <span class="op">&lt;</span>run-id<span class="op">&gt;</span> --answer true      <span class="co"># replayed; the flow continues</span></span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> inspect <span class="op">&lt;</span>run-id<span class="op">&gt;</span>                   <span class="co"># status parked|done, park.answers</span></span></code></pre></div>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> resume <span class="op">&lt;</span>run-id<span class="op">&gt;</span> --answer true      <span class="co"># replayed; the flow continues</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> inspect <span class="op">&lt;</span>run-id<span class="op">&gt;</span>                   <span class="co"># status parked|done, park.answers</span></span></code></pre></div>
 <p>From your own code, the same thing is two keywords on the runner —
 and again, the flow file never hears about it:</p>
 <div class="sourceCode" id="cb6"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.core.runner <span class="im">import</span> run</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.parks <span class="im">import</span> Parked</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.core.runner <span class="im">import</span> run</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.parks <span class="im">import</span> Parked</span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="cf">try</span>:</span>
 <span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>    run(module, <span class="st">&quot;triage&quot;</span>, ({<span class="st">&quot;ticket_id&quot;</span>: <span class="dv">7</span>},), run_store<span class="op">=</span>store, park_at_ui<span class="op">=</span><span class="va">True</span>)</span>

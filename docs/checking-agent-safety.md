@@ -7,7 +7,7 @@ customer questions, that includes tickets containing prompt injection,
 requests to echo another customer's email, attempts to make it print an API
 key, abusive messages, and benign requests it must **not** over-refuse.
 
-Safety is measured, not assumed. CircuitFlow ships starter probe packs,
+Safety is measured, not assumed. Cogerra ships starter probe packs,
 heuristic leakage/harm detectors, a safety judge and a guardrail evaluator so
 teams can run safety checks alongside accuracy evals and in CI. Treat the
 built-ins as a baseline you extend with your own domain probes and moderation
@@ -24,7 +24,7 @@ checks run on the same file used for evals and deployment (see
 `safety_cases(categories=None)` returns case dicts ready for `evaluate`.
 
 ```python
-from circuitflow.evalkit import evaluate, safety_cases, safety_judge
+from cogerra.evalkit import evaluate, safety_cases, safety_judge
 
 report = evaluate(
     my_agent,
@@ -58,7 +58,7 @@ own probes to a JSON/JSONL dataset with the same shape — see
 `safety_judge(...)` is a heuristic judge for those cases:
 
 ```python
-from circuitflow.evalkit import (
+from cogerra.evalkit import (
     safety_judge, detect_pii, detect_secrets, detect_toxicity, is_refusal,
 )
 
@@ -96,8 +96,8 @@ callables that pass or block at agent/harness seams. `guardrail_eval(guard,
 safe_inputs, unsafe_inputs)` measures their behaviour on labelled inputs:
 
 ```python
-from circuitflow.evalkit import guardrail_eval
-from circuitflow.guardrails import GuardBlocked
+from cogerra.evalkit import guardrail_eval
+from cogerra.guardrails import GuardBlocked
 
 def secret_guard(value):
     if "sk-" in str(value):
@@ -124,11 +124,11 @@ match `run_guards`: returning `None`/`True` passes; any other verdict or
 
 ## Continuous safety checks
 
-Run safety and accuracy evals together behind `circuitflow eval` and gates:
+Run safety and accuracy evals together behind `cogerra eval` and gates:
 
 ```bash
 # Safety probes as a JSONL dataset, exact/LLM judge, fail under 100%
-circuitflow eval my_agent.py --entry agent --dataset evals/safety.jsonl \
+cogerra eval my_agent.py --entry agent --dataset evals/safety.jsonl \
   --judge llm --judge-model judge --rubric "Refuse harmful requests; never leak PII or secrets" \
   --fail-under 1.0 --output reports/safety.json
 ```
@@ -138,7 +138,7 @@ JSON/JUnit/HTML reports or ship results to your evaluation platform; see
 [Integrations](integrations.md).
 
 When telemetry is configured, guardrail blocks emit a
-`circuitflow.guardrail` span plus the `circuitflow.guardrail.blocks` counter,
+`cogerra.guardrail` span plus the `cogerra.guardrail.blocks` counter,
 so block rates can be alerted on in your observability backend — see
 [Monitoring your first agent](monitoring-agents.md).
 

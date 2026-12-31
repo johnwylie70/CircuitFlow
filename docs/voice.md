@@ -3,8 +3,8 @@
 Adding voice to an agent you already have is one session object:
 
 ```python
-from circuitflow import models
-from circuitflow.voice import (
+from cogerra import models
+from cogerra.voice import (
     OpenAICompatSynthesizer, OpenAICompatTranscriber, VoiceSession, voice_agent,
 )
 
@@ -30,7 +30,7 @@ microphone, tool calls, spoken confirmations — is in the repository
 demos folder:
 
 ```bash
-pip install circuitflow[voice-local]   # microphone capture
+pip install cogerra[voice-local]   # microphone capture
 export OPENAI_API_KEY=sk-...
 python examples/voice_demo.py --debug  # diagnostics on; drop --debug to hide them
 ```
@@ -81,8 +81,8 @@ A complete program — tools, a flow as a tool, greeting, handlers and the live 
 import json, shutil, subprocess
 from pathlib import Path
 
-from circuitflow import flow, models, proc
-from circuitflow.voice import (
+from cogerra import flow, models, proc
+from cogerra.voice import (
     OpenAICompatSynthesizer, OpenAICompatTranscriber, VoiceSession,
     listen_local, voice_agent,
 )
@@ -132,7 +132,7 @@ hands every `@proc` in the module to the agent automatically (the
 description says *when* to call it). `restart_worker` is listed
 explicitly because it is a whole `@flow` used as a tool.
 
-Run it with `pip install circuitflow[voice-local]` and a key in the
+Run it with `pip install cogerra[voice-local]` and a key in the
 environment; the repository demo (`examples/voice_demo.py`) is this
 program with `--debug`/`--no-play` switches.
 
@@ -157,7 +157,7 @@ the env var explicitly with `key_env=` (or pass `api_key=`), and point
 local server needs neither. Keys never live in the file:
 
 ```python
-from circuitflow.voice import voice_from_config
+from cogerra.voice import voice_from_config
 
 CONFIG = {"voice": {
     "stt": {"model": "whisper-1", "key_env": "VOICE_KEY"},
@@ -182,7 +182,7 @@ two-method protocols, their own endpoints and auth (keys named
 explicitly, none assumed):
 
 ```python
-from circuitflow.voice import DeepgramTranscriber, DeepgramSynthesizer, ElevenLabsTranscriber, ElevenLabsSynthesizer
+from cogerra.voice import DeepgramTranscriber, DeepgramSynthesizer, ElevenLabsTranscriber, ElevenLabsSynthesizer
 
 stt = DeepgramTranscriber(key_env="DEEPGRAM_API_KEY")
 tts = ElevenLabsSynthesizer("voice_123", key_env="ELEVENLABS_API_KEY")
@@ -281,7 +281,7 @@ it reads exactly like one — audio in, turn result out, then ordinary
 Python branches on it:
 
 ```python
-from circuitflow import flow
+from cogerra import flow
 
 @flow
 def voice_turn(input: dict) -> dict:
@@ -298,8 +298,8 @@ serve dialect or bundle target unchanged, while the voice providers
 stay their own deployment choice in `CONFIG["voice"]`:
 
 ```python
-from circuitflow.serve import build_app
-from circuitflow.voice import voice_route
+from cogerra.serve import build_app
+from cogerra.voice import voice_route
 
 app = build_app({"/voice": voice_route(session)})
 ```
@@ -315,8 +315,8 @@ in the module automatically. The transcript goes to an agent that can
 *act*, then speaks what it computed:
 
 ```python
-from circuitflow import proc
-from circuitflow.voice import voice_agent
+from cogerra import proc
+from cogerra.voice import voice_agent
 
 @proc(description="Look up an order by its ID. Use when the user mentions an order number.")
 def lookup_order(orderId: str) -> dict:
@@ -412,8 +412,8 @@ that step: an `@agent` forced through JSON to
 The flow branches on the label:
 
 ```python
-from circuitflow import flow, ui
-from circuitflow.voice import make_intent_step
+from cogerra import flow, ui
+from cogerra.voice import make_intent_step
 
 understand = make_intent_step("fast")
 
@@ -445,8 +445,8 @@ provider on their side), pauses, hangups. `voice_event_route(session)`
 is the receiving end, shaped for any serve dialect:
 
 ```python
-from circuitflow.serve import build_app
-from circuitflow.voice import voice_event_route
+from cogerra.serve import build_app
+from cogerra.voice import voice_event_route
 
 app = build_app({"/voice": voice_event_route(session)})
 ```
@@ -511,7 +511,7 @@ This browser client ships as `clients/voice-client.js` in the repository (also s
 ```html
 <script src="/voice-client.js"></script>
 <script>
-  const voice = new CircuitFlowVoice({url: "/voice", transport: "ws"});
+  const voice = new CogerraVoice({url: "/voice", transport: "ws"});
   voice.greet();  // plays the session's configured greeting on connect
   talkBtn.onclick = () => voice.startRecognition();
 </script>
@@ -540,11 +540,11 @@ session — paired with `LocalWhisperTranscriber` (faster-whisper,
 model on disk) it is a fully offline voice agent:
 
 ```bash
-pip install circuitflow[voice-local]
+pip install cogerra[voice-local]
 ```
 
 ```python
-from circuitflow.voice import LocalWhisperTranscriber, VoiceSession, listen_local
+from cogerra.voice import LocalWhisperTranscriber, VoiceSession, listen_local
 
 session = VoiceSession(agent, transcriber=LocalWhisperTranscriber("base"),
                        synthesizer=piper)
@@ -614,7 +614,7 @@ inside a flow when you need one. See [Migration](migration.md).
 | `voice_from_config(CONFIG, step)` | `CONFIG["voice"]["stt"/"tts"]` → ready session |
 | `make_intent_step(model)` | `@agent` step: transcript → `{intent, topic, answer}` JSON |
 | `voice_route(session)` / `voice_event_route(session)` / `voice_websocket(session)` | serve-ready callables: audio clips in / remote events in → turn dicts out |
-| `LocalWhisperTranscriber(model)` / `listen_local(session, …)` | offline mic loop (`circuitflow[voice-local]`) |
+| `LocalWhisperTranscriber(model)` / `listen_local(session, …)` | offline mic loop (`cogerra[voice-local]`) |
 | `voice_agent(model, *, brief, context, abilities, project, sandbox, tools, skills, input_guards, output_guards)` | `@agent` built for voice: callable step + `.stream(text)` sentence iterator |
 | `UtteranceAssembler(pause_ms=700)` | fragments in, whole utterances out: `feed(text, *, final, pause_after_ms)`, `flush()`; `VoiceSession.feed(...)` turns only on completion |
 | `DeepgramTranscriber` / `DeepgramSynthesizer` | Deepgram prerecorded STT / Aura TTS (`key_env=`/`api_key=`, none assumed) |

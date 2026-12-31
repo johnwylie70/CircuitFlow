@@ -16,7 +16,7 @@ WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 
 cat > "$WORK/triage.py" <<'PYEOF'
-from circuitflow import flow
+from cogerra import flow
 
 
 @flow
@@ -41,11 +41,11 @@ test_gcp() {
   REGION="${GCP_REGION:-europe-west2}"
   SVC="cf-smoke-$STAMP"
   note "gcp: deploy $SVC to $PROJECT/$REGION as $ACCT"
-  OUT=$("$PY" -m circuitflow deploy "$WORK/triage.py" --provider gcp --region "$REGION" \
+  OUT=$("$PY" -m cogerra deploy "$WORK/triage.py" --provider gcp --region "$REGION" \
         --name "$SVC" --project "$PROJECT" --out "$WORK/gcp" --force 2>&1)
   echo "$OUT" | tail -3
   URL=$(echo "$OUT" | extract url)
-  if [ -z "$URL" ]; then URL=$("$PY" -m circuitflow deploy "$WORK/triage.py" --provider gcp --region "$REGION" \
+  if [ -z "$URL" ]; then URL=$("$PY" -m cogerra deploy "$WORK/triage.py" --provider gcp --region "$REGION" \
         --name "$SVC" --project "$PROJECT" --out "$WORK/gcp" --force --dry-run >/dev/null 2>&1; \
         gcloud run services describe "$SVC" --region "$REGION" --project "$PROJECT" \
         --format='value(status.url)' 2>/dev/null); fi
@@ -64,7 +64,7 @@ test_azure() {
   RG="cf-smoke-$STAMP"
   SVC="cf-smoke-$STAMP"
   note "azure: deploy $SVC to $RG/$LOC"
-  OUT=$("$PY" -m circuitflow deploy "$WORK/triage.py" --provider azure --region "$LOC" \
+  OUT=$("$PY" -m cogerra deploy "$WORK/triage.py" --provider azure --region "$LOC" \
         --name "$SVC" --resource-group "$RG" --out "$WORK/azure" --force 2>&1)
   echo "$OUT" | tail -3
   URL=$(az containerapp show -n "$SVC" -g "$RG" --query properties.configuration.ingress.fqdn -o tsv 2>/dev/null)
@@ -88,7 +88,7 @@ test_aws() {
   REGION="${AWS_REGION:-eu-west-2}"
   FN="cf-smoke-$STAMP"
   note "aws: lambda deploy (zip deploy.sh, non-interactive)"
-  OUT=$("$PY" -m circuitflow deploy "$WORK/triage.py" --provider aws --target lambda \
+  OUT=$("$PY" -m cogerra deploy "$WORK/triage.py" --provider aws --target lambda \
         --region "$REGION" --name "$FN" --out "$WORK/aws" --force 2>&1)
   echo "$OUT" | tail -3
   URL=$(echo "$OUT" | extract url)

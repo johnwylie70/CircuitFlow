@@ -7,7 +7,7 @@ your formats and labels right, speaks in your voice, and carries your reference
 material in its weights. It is yours: it runs on your servers, your laptop, or
 a browser tab, and your data never has to leave your control.
 
-CircuitFlow makes fine-tuning an ordinary step in building workflows. Evals
+Cogerra makes fine-tuning an ordinary step in building workflows. Evals
 show where the general model falls short; fine-tuning turns that gap into a
 model that is better at the work *your company* cares about, measured on the
 same evals and deployed wherever you need it.
@@ -98,7 +98,7 @@ Four calls — plan, train, score, package (then deploy) — and a complete runn
 in [`examples/finetune/triage.py`](../examples/finetune/triage.py).
 
 ```python
-from circuitflow_finetune import fine_tune
+from cogerra_finetune import fine_tune
 
 job = fine_tune(
     name="support-triage",
@@ -119,7 +119,7 @@ job.promote("prod", by="alice", note="passes held-out gate")
 Then use it like any other model binding — by alias or exact version:
 
 ```python
-from circuitflow import agent
+from cogerra import agent
 
 @agent(model="support-triage@prod")   # or @1 to pin the exact version
 def route_customer_question(question: str) -> str:
@@ -139,11 +139,11 @@ installing, and installs into the current Python environment with `pip` (or
 `uv` when available): `mlx-lm` on Apple Silicon, `torch`+`transformers`+`peft`
 elsewhere, `llama-cpp-python[server]` for the llama.cpp server, and optional
 PDF/DOCX readers on first use. Disable this with
-`CIRCUITFLOW_FINETUNE_NO_INSTALL=1`, or pre-install explicitly:
+`COGERRA_FINETUNE_NO_INSTALL=1`, or pre-install explicitly:
 
 ```bash
-circuitflow finetune install                 # detect this machine and install what it needs
-circuitflow finetune install --what mlx      # or hf | llamacpp | vllm | ollama
+cogerra finetune install                 # detect this machine and install what it needs
+cogerra finetune install --what mlx      # or hf | llamacpp | vllm | ollama
 ```
 
 ### Plan before anything trains
@@ -188,7 +188,7 @@ callable `judge(actual, expected)` returning a bool, a `{"passed": ...}` /
 ([Judges](judges.md)):
 
 ```python
-from circuitflow.evalkit import similarity_judge
+from cogerra.evalkit import similarity_judge
 
 card = job.evaluate(
     tuned_predictor=...,
@@ -280,15 +280,15 @@ is a cluster-image option that follows.
 
 ## Package locally, then deploy
 
-Two distinct steps, matching CircuitFlow's own `deploy`:
+Two distinct steps, matching Cogerra's own `deploy`:
 
 - **`job.package(target=..., out=...)`** writes model files, run scripts and
   `models/registry.json` under `out/` on this machine and registers an
   immutable version (content hash, manifest, binding, scorecard, lineage) in
-  `.circuitflow/state.db`. It does **not** upload, provision or start a server.
+  `.cogerra/state.db`. It does **not** upload, provision or start a server.
   Targets: `transformers`, `merged`, `vllm`, `llamacpp`, `ollama`, `wasm`,
   `in-process`. Promote/rollback with `job.promote("prod")` /
-  `job.rollback("prod")` or `circuitflow models ...` ([MLOps coverage](mlops.md)).
+  `job.rollback("prod")` or `cogerra models ...` ([MLOps coverage](mlops.md)).
 - **`job.deploy(destination, ...)`** actually sends or runs the result:
   - `job.deploy("huggingface", repo="acme/triage", kind="adapter"|"merged"|"gguf", private=True)`
     uploads to the Hugging Face Hub with a generated model card (needs `HF_TOKEN`).
@@ -322,7 +322,7 @@ The same package manages local OpenAI-compatible model servers, so training
 and running live together and the runtime is a choice, not a commitment:
 
 ```python
-from circuitflow_finetune import serve, http_predictor
+from cogerra_finetune import serve, http_predictor
 
 # no manual server juggling for the gate: starts tuned + base, scores, stops both
 card = job.evaluate()
@@ -346,13 +346,13 @@ for runtime in ("mlx", "llamacpp", "vllm", "ollama"):
   `command=[...]` (placeholders `{model}`, `{adapter}`, `{host}`, `{port}`).
 - **Managed lifecycle:** free port allocation, readiness polling, early-exit
   errors with the server log, `start()` / `stop()` / context manager, and a
-  `binding()` / `config()` entry that CircuitFlow's `@agent` and `models`
+  `binding()` / `config()` entry that Cogerra's `@agent` and `models`
   layer can use directly.
 - **Call it from a workflow.** `server.config("support-routing")` is a normal
-  CircuitFlow `models` entry:
+  Cogerra `models` entry:
 
   ```python
-  from circuitflow import models
+  from cogerra import models
 
   with job.serve(runtime="auto") as server:
       model = models.make("support-routing", config=server.config("support-routing"))
@@ -362,7 +362,7 @@ for runtime in ("mlx", "llamacpp", "vllm", "ollama"):
   Or put the binding in `CONFIG["models"]` and use
   `@agent(model="support-routing")` / a factory station as usual.
 - **Headless CLI:**
-  `circuitflow finetune serve BUNDLE --runtime mlx [--base] [--port 8080]`
+  `cogerra finetune serve BUNDLE --runtime mlx [--base] [--port 8080]`
   prints the base URL and CONFIG entry, serves in the foreground, and stops
   cleanly on Ctrl-C.
 
@@ -385,8 +385,8 @@ job.package(target="llamacpp", quant="q8_0")   # or pick one explicitly
 ```
 
 ```bash
-circuitflow finetune export BUNDLE --quant gguf:q4_k_m,gguf:q8_0,mlx:4bit --evaluate
-circuitflow finetune package BUNDLE --target ollama --quant auto
+cogerra finetune export BUNDLE --quant gguf:q4_k_m,gguf:q8_0,mlx:4bit --evaluate
+cogerra finetune package BUNDLE --target ollama --quant auto
 ```
 
 - **GGUF** (`q4_k_m`, `q5_k_m`, `q8_0`, …): converts the merged weights with
@@ -414,18 +414,18 @@ The Python API is the source of truth; the CLI is a thin, headless-friendly
 wrapper with stage-by-stage commands:
 
 ```bash
-circuitflow finetune doctor          # what this machine/target can run
-circuitflow finetune install         # detect and install what this machine needs
-circuitflow finetune targets         # reachable training targets
-circuitflow finetune init            # hardware check + base-model shortlist
-circuitflow finetune data add ./faq.csv
-circuitflow finetune plan            # data card, model shortlist, time and cost
-circuitflow finetune run --recipe sft
-circuitflow finetune status <job>    # reattach to a running or finished job
-circuitflow finetune export          # quant variants (GGUF / MLX) + score each
-circuitflow finetune eval            # scorecard + promotion report
-circuitflow finetune serve           # run the tuned model locally (mlx | llamacpp | vllm | ollama)
-circuitflow finetune package --target ollama
+cogerra finetune doctor          # what this machine/target can run
+cogerra finetune install         # detect and install what this machine needs
+cogerra finetune targets         # reachable training targets
+cogerra finetune init            # hardware check + base-model shortlist
+cogerra finetune data add ./faq.csv
+cogerra finetune plan            # data card, model shortlist, time and cost
+cogerra finetune run --recipe sft
+cogerra finetune status <job>    # reattach to a running or finished job
+cogerra finetune export          # quant variants (GGUF / MLX) + score each
+cogerra finetune eval            # scorecard + promotion report
+cogerra finetune serve           # run the tuned model locally (mlx | llamacpp | vllm | ollama)
+cogerra finetune package --target ollama
 ```
 
 - **Progress:** one live block on a terminal (queue/setup/train/eval/export,

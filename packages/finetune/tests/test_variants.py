@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from circuitflow_finetune import (
+from cogerra_finetune import (
     ExportError,
     Variant,
     estimate_size_bytes,
@@ -19,7 +19,7 @@ from circuitflow_finetune import (
     update_manifest_variant,
     variant_table,
 )
-from circuitflow_finetune import exports as exports_mod
+from cogerra_finetune import exports as exports_mod
 
 
 def v(vid, fmt, size_mb, score=None, devices=None, runtimes=None):
@@ -147,7 +147,7 @@ def test_find_llama_tools_and_export_gguf(tmp_path, monkeypatch):
 def test_find_llama_tools_missing_gives_hint(tmp_path, monkeypatch):
     monkeypatch.setattr(exports_mod.shutil, "which", lambda name: None)
     monkeypatch.delenv("LLAMA_CPP_DIR", raising=False)
-    monkeypatch.delenv("CIRCUITFLOW_LLAMA_CPP_DIR", raising=False)
+    monkeypatch.delenv("COGERRA_LLAMA_CPP_DIR", raising=False)
     with pytest.raises(ExportError, match="llama-quantize not found"):
         find_llama_tools(auto_install=False)
 
@@ -181,9 +181,9 @@ def test_export_mlx_command_and_variant(tmp_path, monkeypatch):
 
 
 def test_job_export_and_evaluate_variant(tmp_path, monkeypatch):
-    import circuitflow_finetune.job as job_mod
-    from circuitflow_finetune import FineTuneJob, fine_tune
-    from circuitflow_finetune import serving as serving_mod
+    import cogerra_finetune.job as job_mod
+    from cogerra_finetune import FineTuneJob, fine_tune
+    from cogerra_finetune import serving as serving_mod
 
     csv_path = tmp_path / "cases.csv"
     csv_path.write_text(
@@ -198,7 +198,7 @@ def test_job_export_and_evaluate_variant(tmp_path, monkeypatch):
                            bits=4, size_bytes=123456)
     Path(fake_variant.path).parent.mkdir(parents=True)
     Path(fake_variant.path).write_bytes(b"GGUF")
-    monkeypatch.setattr("circuitflow_finetune.exports.export_variant", lambda *a, **k: fake_variant)
+    monkeypatch.setattr("cogerra_finetune.exports.export_variant", lambda *a, **k: fake_variant)
     exported = job.export_quant("gguf:q4_k_m")
     manifest = json.loads((tmp_path / "bundle" / "outputs" / "manifest.json").read_text())
     assert manifest["variants"][0]["id"] == "q4_k_m"
@@ -212,7 +212,7 @@ def test_job_export_and_evaluate_variant(tmp_path, monkeypatch):
             pass
 
     monkeypatch.setattr(serving_mod, "ModelServer", FakeServer)
-    monkeypatch.setattr("circuitflow_finetune.eval.http_predictor",
+    monkeypatch.setattr("cogerra_finetune.eval.http_predictor",
                         lambda base_url, model, **kw: (lambda record: record["target"]))
     results = job.evaluate_variants()
     assert results[0]["scorecard"]["tuned"]["pass_rate"] == 1.0
@@ -221,7 +221,7 @@ def test_job_export_and_evaluate_variant(tmp_path, monkeypatch):
 
 
 def test_deploy_selects_measured_variant(tmp_path):
-    from circuitflow_finetune import package_artifacts
+    from cogerra_finetune import package_artifacts
 
     bundle = tmp_path / "bundle"
     (bundle / "outputs" / "adapter").mkdir(parents=True)
@@ -259,7 +259,7 @@ def test_infer_kind_detects_conversations_and_files(tmp_path):
     files.write_text(json.dumps({"prompt": "hi", "response": "hello"}) + "\n")
     evals = tmp_path / "evals.csv"
     evals.write_text("name,input,expected\nq,hi,hello\n")
-    from circuitflow_finetune.job import _infer_kind
+    from cogerra_finetune.job import _infer_kind
 
     assert _infer_kind(conv, None) == "conversations"
     assert _infer_kind(files, None) == "files"

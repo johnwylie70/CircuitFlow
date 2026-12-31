@@ -7,7 +7,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from circuitflow.models.base import Reply, ToolCall, Usage
+from cogerra.models.base import Reply, ToolCall, Usage
 
 
 class ScriptedModel:

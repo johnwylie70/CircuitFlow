@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Integrations — CircuitFlow docs</title>
+<title>Integrations — Cogerra docs</title>
 <link rel="icon" href="assets/logo-white.png">
 <style>
 *{box-sizing:border-box} html,body{height:100%}
@@ -48,7 +48,7 @@ aside.open ~ #tooclose{display:block}
 </head>
 <body>
 <aside>
-<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="Cogerra logo"><span class="wordmark">Cogerra</span></a>
 <nav>
 <a href="index.html">Docs home</a>
 <h3>Getting started</h3>
@@ -125,7 +125,7 @@ aside.open ~ #tooclose{display:block}
 <div id="tocbar"><button id="tocbtn" aria-label="Table of contents" onclick="document.querySelector('aside').classList.toggle('open')">&#9776;</button></div>
 <main>
 <h1 id="integrations">Integrations</h1>
-<p>CircuitFlow’s core is standard-library-only, with open, documented
+<p>Cogerra’s core is standard-library-only, with open, documented
 seams and standard protocols so it fits the enterprise systems a team
 already runs: OpenTelemetry/OTLP for observability, OIDC/SSO and
 pluggable auth for identity, Postgres for shared board storage, Jira and
@@ -139,18 +139,18 @@ trackers and clouds your team already operates — and see <a
 href="agent-lifecycle.html">Taking an agent to production</a> for the team
 rollout/evidence playbook that ties it together.</p>
 <p>This page is the connector matrix and setup guide. Each section links
-the detailed page. Nothing here is hosted or gated by CircuitFlow: you
+the detailed page. Nothing here is hosted or gated by Cogerra: you
 bring your accounts and endpoints; credentials stay in the
 environment.</p>
 <hr />
 <h2 id="observability-and-apm">Observability and APM</h2>
-<p>CircuitFlow emits OpenTelemetry traces and metrics (flow runs/nodes,
+<p>Cogerra emits OpenTelemetry traces and metrics (flow runs/nodes,
 <code>gen_ai.*</code> model spans, agent/harness/guardrail spans, eval
 metrics). Any OTLP-compatible backend works without vendor-specific
 code. Full instrumentation details are in <a
 href="monitoring-agents.html">Monitoring your first agent</a>.</p>
 <div class="sourceCode" id="cb1"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.telemetry <span class="im">import</span> configure_telemetry</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.telemetry <span class="im">import</span> configure_telemetry</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>configure_telemetry(</span>
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    service_name<span class="op">=</span><span class="st">&quot;support-triage&quot;</span>,</span>
@@ -160,7 +160,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a hr
 <p>Standard OpenTelemetry environment variables work for exporter
 authentication and tuning (<code>OTEL_EXPORTER_OTLP_ENDPOINT</code>,
 <code>OTEL_EXPORTER_OTLP_HEADERS</code>, <code>OTEL_SERVICE_NAME</code>,
-…). For the CLI, set <code>CIRCUITFLOW_OTEL</code> to <code>1</code>/an
+…). For the CLI, set <code>COGERRA_OTEL</code> to <code>1</code>/an
 endpoint or pass <code>--otel</code>.</p>
 <table>
 <colgroup>
@@ -179,7 +179,7 @@ endpoint or pass <code>--otel</code>.</p>
 <tr>
 <td><strong>OpenTelemetry Collector</strong></td>
 <td>OTLP/HTTP or OTLP/gRPC exporter</td>
-<td>Point one collector at CircuitFlow, fan out to any backend
+<td>Point one collector at Cogerra, fan out to any backend
 below</td>
 </tr>
 <tr>
@@ -263,7 +263,7 @@ auth headers)</td>
 </table>
 <p>Most backends are reached by exporting OTLP to a collector or
 directly with their OTLP endpoint and auth headers in
-<code>OTEL_EXPORTER_OTLP_*</code> environment variables; CircuitFlow’s
+<code>OTEL_EXPORTER_OTLP_*</code> environment variables; Cogerra’s
 <code>configure_telemetry(otlp_endpoint=...)</code> builds the HTTP
 exporter from the <code>[otel]</code> extra. For gRPC or a
 vendor-specific exporter, configure your OTel SDK provider and pass it
@@ -272,7 +272,7 @@ via
 or <code>tracer=</code>/<code>meter=</code>.</p>
 <p>Logs: use <a href="logging.html">Logging</a> with stdlib handlers or
 <code>telemetry.otel_log_handler(...)</code> to bridge the
-<code>circuitflow</code> logger into your OTel log pipeline (see below
+<code>cogerra</code> logger into your OTel log pipeline (see below
 for cloud/SIEM sinks).</p>
 <hr />
 <h2 id="evaluation-and-llm-observability-platforms">Evaluation and LLM
@@ -284,11 +284,11 @@ agent is safe</a>.</p>
 <p>Export from the CLI or library:</p>
 <div class="sourceCode" id="cb2"><pre
 class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># JSON / JUnit / HTML report</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> eval agent.py <span class="at">--entry</span> agent <span class="at">--dataset</span> evals/cases.jsonl <span class="dt">\</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> eval agent.py <span class="at">--entry</span> agent <span class="at">--dataset</span> evals/cases.jsonl <span class="dt">\</span></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--output</span> reports/eval.json              <span class="co"># .xml/.junit or .html also work</span></span>
 <span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Report plus OTel metrics (pass_rate, cases, duration) to your backend</span></span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> eval agent.py <span class="at">--entry</span> agent <span class="at">--dataset</span> evals/cases.jsonl <span class="at">--otel</span></span></code></pre></div>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> eval agent.py <span class="at">--entry</span> agent <span class="at">--dataset</span> evals/cases.jsonl <span class="at">--otel</span></span></code></pre></div>
 <p>In Python: <code>report.to_dict()</code>,
 <code>report.write_json(...)</code>,
 <code>report.write_junit(...)</code>,
@@ -312,7 +312,7 @@ cases and deltas for CI gates.</p>
 <tbody>
 <tr>
 <td><strong>Promptfoo</strong></td>
-<td>Export/import cases as JSON/JSONL; run CircuitFlow evals alongside
+<td>Export/import cases as JSON/JSONL; run Cogerra evals alongside
 or wrap Promptfoo assertions via a custom <code>judge=</code>
 callable</td>
 <td>Dataset interchange + CI gates</td>
@@ -322,7 +322,7 @@ callable</td>
 <td>Log <code>report.to_dict()</code>/case results with Braintrust SDK
 in a wrapper around <code>evaluate(...)</code>; import datasets as
 JSONL</td>
-<td>Keep CircuitFlow eval loop, push results/experiments</td>
+<td>Keep Cogerra eval loop, push results/experiments</td>
 </tr>
 <tr>
 <td><strong>Langfuse</strong></td>
@@ -347,25 +347,25 @@ traces</td>
 <td><strong>MLflow</strong></td>
 <td>Log <code>report.to_dict()</code> metrics/artifacts
 (<code>mlflow.log_metrics</code>, <code>log_artifact</code>) around
-<code>circuitflow eval --output</code>; OTLP traces via collector</td>
+<code>cogerra eval --output</code>; OTLP traces via collector</td>
 <td>Tracking/registry</td>
 </tr>
 <tr>
 <td><strong>Ragas / DeepEval</strong></td>
-<td>Use their metrics inside a CircuitFlow <code>judge=</code> callable;
+<td>Use their metrics inside a Cogerra <code>judge=</code> callable;
 save cases/results as JSONL/JSON</td>
-<td>Combine rag/metric judges with CircuitFlow datasets/CI</td>
+<td>Combine rag/metric judges with Cogerra datasets/CI</td>
 </tr>
 <tr>
 <td><strong>Prompt evaluation pipelines (custom)</strong></td>
 <td><code>load_cases</code>, <code>evaluate</code>,
-<code>Report.to_dict</code>/JSON export, <code>circuitflow eval</code>
+<code>Report.to_dict</code>/JSON export, <code>cogerra eval</code>
 exit codes</td>
 <td>No vendor lock-in</td>
 </tr>
 </tbody>
 </table>
-<p>CircuitFlow ships the open eval core and standard exports; vendor SDK
+<p>Cogerra ships the open eval core and standard exports; vendor SDK
 uploads are a few lines in your CI or wrapper script rather than bundled
 dependencies.</p>
 <hr />
@@ -381,13 +381,13 @@ href="safety.html">Safety and governance</a>.</li>
 <li><strong>Per-user board logins</strong> —
 <code>serve(users={...})</code> with
 <code>operator</code>/<code>viewer</code> roles;
-<code>password=</code>/<code>CIRCUITFLOW_BOARD_PASSWORD</code> for a
+<code>password=</code>/<code>COGERRA_BOARD_PASSWORD</code> for a
 shared login.</li>
 <li><strong>Webhook auth</strong> — <code>serve</code> dialects accept
 <code>token=</code> or <code>auth=callable</code> for your API-key/JWT
 verifier; fails closed with 401.</li>
 <li><strong>SSO browser login</strong> — the browser redirect dance
-belongs to your IdP proxy in front; CircuitFlow verifies the
+belongs to your IdP proxy in front; Cogerra verifies the
 token/headers it hands over.</li>
 </ul>
 <hr />
@@ -412,7 +412,7 @@ href="board.html">The board</a>.</li>
 </ul>
 <hr />
 <h2 id="cloud-and-deployment-targets">Cloud and deployment targets</h2>
-<p>CircuitFlow deploys flows, factories and Fleet Managers to Circuitry
+<p>Cogerra deploys flows, factories and Fleet Managers to Circuitry
 cloud or your own cloud account with the same CLI shape. See <a
 href="deploy.html">Deploying</a>.</p>
 <table>
@@ -429,31 +429,31 @@ href="deploy.html">Deploying</a>.</p>
 <tbody>
 <tr>
 <td>Circuitry cloud machines</td>
-<td><code>circuitflow factory deploy my_factory.py --machine builds</code></td>
+<td><code>cogerra factory deploy my_factory.py --machine builds</code></td>
 </tr>
 <tr>
 <td>AWS</td>
-<td><code>circuitflow deploy triage.py --provider aws --target lambda --region ...</code>;
+<td><code>cogerra deploy triage.py --provider aws --target lambda --region ...</code>;
 factories via ECS Express Mode (<code>--enterprise</code>)</td>
 </tr>
 <tr>
 <td>Google Cloud</td>
-<td><code>circuitflow deploy triage.py --provider gcp --region ...</code>
+<td><code>cogerra deploy triage.py --provider gcp --region ...</code>
 (Cloud Run); factories with
 <code>--job</code>/<code>--min-instances</code></td>
 </tr>
 <tr>
 <td>Azure</td>
-<td><code>circuitflow deploy triage.py --provider azure --location ...</code>
+<td><code>cogerra deploy triage.py --provider azure --location ...</code>
 (Container Apps)</td>
 </tr>
 <tr>
 <td>Kubernetes</td>
-<td><code>circuitflow deploy triage.py --provider kubernetes --namespace ...</code></td>
+<td><code>cogerra deploy triage.py --provider kubernetes --namespace ...</code></td>
 </tr>
 <tr>
 <td>Circuitry cloud APIs</td>
-<td><code>circuitflow deploy triage.py</code> (webhook API)</td>
+<td><code>cogerra deploy triage.py</code> (webhook API)</td>
 </tr>
 </tbody>
 </table>
@@ -464,7 +464,7 @@ changing anything; every deploy result names its cleanup command.</p>
 sinks</h2>
 <p><code>configure_logging(level, handlers=[...])</code> installs any
 stdlib or third-party <code>logging.Handler</code> as-is on the
-<code>circuitflow</code> logger. See <a href="logging.html">Logging</a>
+<code>cogerra</code> logger. See <a href="logging.html">Logging</a>
 for the library log fields and environment variables.</p>
 <table>
 <colgroup>

@@ -1,11 +1,11 @@
 """Live voice demo — greeting, mic listening, tool calls, spoken replies.
 
-    pip install circuitflow[voice-local]     # sounddevice (+ faster-whisper if local STT)
+    pip install cogerra[voice-local]     # sounddevice (+ faster-whisper if local STT)
     export OPENAI_API_KEY=sk-...             # your key, env only
     python examples/voice_demo.py            # mic mode (default; in a repo checkout: PYTHONPATH=src python ...)
     python examples/voice_demo.py --file question.mp3 --no-play
     python examples/voice_demo.py --debug    # live endpointing diagnostics
-    circuitflow run examples/voice_demo.py --input '{"audio_b64": "..."}'  # @flow entry, JSON in/out
+    cogerra run examples/voice_demo.py --input '{"audio_b64": "..."}'  # @flow entry, JSON in/out
 
 What happens: the agent greets you through the speakers, listens on
 this machine's microphone, and answers — calling lookup_order /
@@ -29,8 +29,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-from circuitflow import agent, flow, models, proc
-from circuitflow.voice import (
+from cogerra import agent, flow, models, proc
+from cogerra.voice import (
     OpenAICompatSynthesizer,
     OpenAICompatTranscriber,
     VoiceAgent,
@@ -100,13 +100,13 @@ def speak_reply(text: str) -> str:
 # Input: {"audio_b64": ..., "mime": "audio/mpeg"} (a recorded clip).
 # Output: {"transcript", "reply", "audio_b64"} — the same turn the
 # live mic loop below runs, in flow form: this is the entry point
-# Studio's preview draws, and the shape `circuitflow run` executes.
+# Studio's preview draws, and the shape `cogerra run` executes.
 # (No body docstring: generated flows carry none, and the Studio
 # preview was spending the docstring as an empty opaque node.)
 # Two @flows, two different jobs (plus lookup_order, a @proc the agent
 # calls with no wiring):
 #   voice_turn      — the ENTRY flow: one spoken turn in, one out.
-#                     This is what Studio draws and `circuitflow run` runs.
+#                     This is what Studio draws and `cogerra run` runs.
 #   restart_worker  — a TOOL flow: not an entry point; the voice agent
 #                     calls it mid-conversation when asked to restart.
 # (Transport is the local microphone / posted events / audio files —
@@ -220,7 +220,7 @@ def main(argv=None) -> int:
 
 
 # Two ways in, by design:
-#   circuitflow run examples/voice_demo.py --input '{"audio_b64": "..."}'
+#   cogerra run examples/voice_demo.py --input '{"audio_b64": "..."}'
 #       -> executes the voice_turn @flow entry (JSON in/out; Studio's
 #          preview and the CLI runner both start there).
 #   python examples/voice_demo.py [--mic | --file X] [--debug] [--no-play]

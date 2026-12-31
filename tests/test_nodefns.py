@@ -1,5 +1,5 @@
 """The Tier-1 node families — the exact call shapes the workflow writer
-emits (`from circuitflow import http, gather, wait, file, files, save,
+emits (`from cogerra import http, gather, wait, file, files, save,
 ui, vectorstore, mcp`), so a generated file actually runs standalone.
 """
 
@@ -16,10 +16,10 @@ from pathlib import Path
 
 import pytest
 
-import circuitflow
-from circuitflow import file, files, gather, http, save, ui, vectorstore, wait
-from circuitflow.knowledge import StoreNotFound
-from circuitflow.models.base import CircuitFlowError
+import cogerra
+from cogerra import file, files, gather, http, save, ui, vectorstore, wait
+from cogerra.knowledge import StoreNotFound
+from cogerra.models.base import CogerraError
 
 
 # ── http ────────────────────────────────────────────────────────────────────
@@ -127,14 +127,14 @@ def test_gather_rejects_coroutines():
     async def branch():
         return 1
     coro = branch()
-    with pytest.raises(CircuitFlowError, match="coroutine"):
+    with pytest.raises(CogerraError, match="coroutine"):
         gather(coro)
     coro.close()
 
 
 def test_wait_seconds_and_value_passthrough(monkeypatch):
     slept = []
-    monkeypatch.setattr(circuitflow.nodefns.time, "sleep", slept.append)
+    monkeypatch.setattr(cogerra.nodefns.time, "sleep", slept.append)
     assert wait.seconds(2.5) == 2.5
     assert wait.seconds(1, "kept") == "kept"
     assert slept == [2.5, 1]
@@ -146,9 +146,9 @@ def test_wait_until_past_returns_immediately():
 
 def test_env_helper(monkeypatch):
     monkeypatch.setenv("CF_TEST_VAR", "v1")
-    assert circuitflow.env("CF_TEST_VAR") == "v1"
-    assert circuitflow.env("CF_TEST_MISSING_X") is None
-    assert circuitflow.env("CF_TEST_MISSING_X", "d") == "d"
+    assert cogerra.env("CF_TEST_VAR") == "v1"
+    assert cogerra.env("CF_TEST_MISSING_X") is None
+    assert cogerra.env("CF_TEST_MISSING_X", "d") == "d"
 
 
 # ── file / files / save ─────────────────────────────────────────────────────
@@ -228,7 +228,7 @@ def test_ui_interactive(monkeypatch):
 
 
 def test_ui_choice_needs_options():
-    with pytest.raises(CircuitFlowError, match="at least one"):
+    with pytest.raises(CogerraError, match="at least one"):
         ui.choice([])
 
 
@@ -285,48 +285,48 @@ for line in sys.stdin:
 def test_mcp_tools_over_stdio(tmp_path):
     script = tmp_path / "fake_mcp.py"
     script.write_text(_FAKE_MCP)
-    circuitflow.mcp.register_server("fake", [sys.executable, str(script)])
+    cogerra.mcp.register_server("fake", [sys.executable, str(script)])
     try:
-        tools = circuitflow.mcp.tools("fake")
+        tools = cogerra.mcp.tools("fake")
         by_name = {t.tool_name: t for t in tools}
         assert set(by_name) == {"echo", "add"}
         assert by_name["echo"].fn(text="hello") == "hello"
         assert by_name["add"].fn(a=2, b=3) == "5"
         assert by_name["echo"].description == "Echo text back"
 
-        only = circuitflow.mcp.tools("fake", filter=["echo"])
+        only = cogerra.mcp.tools("fake", filter=["echo"])
         assert [t.tool_name for t in only] == ["echo"]
     finally:
-        circuitflow.mcp.close_all()
+        cogerra.mcp.close_all()
 
 
 def test_mcp_unknown_server_names_itself():
-    with pytest.raises(CircuitFlowError, match="nope-server"):
-        circuitflow.mcp.tools("nope-server")
+    with pytest.raises(CogerraError, match="nope-server"):
+        cogerra.mcp.tools("nope-server")
 
 
 # ── schedule ────────────────────────────────────────────────────────────────
 
 def test_schedule_decorator_and_next_run():
-    @circuitflow.schedule(cron="30 9 * * 1-5")
+    @cogerra.schedule(cron="30 9 * * 1-5")
     def weekday_job():
         pass
-    assert weekday_job.__circuitflow_schedule__ == {"cron": "30 9 * * 1-5"}
+    assert weekday_job.__cogerra_schedule__ == {"cron": "30 9 * * 1-5"}
     # 2026-01-01 is a Thursday; next weekday 09:30 after Thu 10:00 is Friday.
-    nxt = circuitflow.next_run(weekday_job, after=datetime.datetime(2026, 1, 1, 10, 0))
+    nxt = cogerra.next_run(weekday_job, after=datetime.datetime(2026, 1, 1, 10, 0))
     assert (nxt.weekday(), nxt.hour, nxt.minute) == (4, 9, 30)
 
-    daily = circuitflow.schedule(daily="09:30")
-    assert circuitflow.next_run(daily, after=datetime.datetime(2026, 1, 1, 10, 0)) \
+    daily = cogerra.schedule(daily="09:30")
+    assert cogerra.next_run(daily, after=datetime.datetime(2026, 1, 1, 10, 0)) \
         == datetime.datetime(2026, 1, 2, 9, 30)
-    every = circuitflow.schedule(every=90)
-    assert circuitflow.next_run(every, after=datetime.datetime(2026, 1, 1)) \
+    every = cogerra.schedule(every=90)
+    assert cogerra.next_run(every, after=datetime.datetime(2026, 1, 1)) \
         == datetime.datetime(2026, 1, 1, 0, 1, 30)
 
 
 def test_schedule_needs_exactly_one_trigger():
     with pytest.raises(ValueError, match="exactly one"):
-        circuitflow.schedule()
+        cogerra.schedule()
 
 
 # ── end to end: a generated-style file, run standalone ─────────────────────
@@ -334,7 +334,7 @@ def test_schedule_needs_exactly_one_trigger():
 def test_generated_style_flow_runs(server, tmp_path):
     vectorstore.register("e2e-animals", ["the cat sat down", "dogs bark loudly"])
     source = '''
-from circuitflow import flow, agent, http, gather, wait, file, files, save, ui, vectorstore
+from cogerra import flow, agent, http, gather, wait, file, files, save, ui, vectorstore
 
 CONFIG = {"db": {"engine": "sqlite", "file": ""}}
 
@@ -389,7 +389,7 @@ def test_mcp_serve_stdio_roundtrip():
     import io
     import json as _json
 
-    from circuitflow import mcp
+    from cogerra import mcp
 
     def lookup(orderId: str) -> dict:
         """Look up an order."""
@@ -409,7 +409,7 @@ def test_mcp_serve_stdio_roundtrip():
     mcp.serve_stdio([lookup], stdin=io.StringIO(requests), stdout=out)
     replies = [_json.loads(l) for l in out.getvalue().splitlines() if l.strip()]
     by_id = {r["id"]: r for r in replies}
-    assert by_id[1]["result"]["serverInfo"]["name"] == "circuitflow"
+    assert by_id[1]["result"]["serverInfo"]["name"] == "cogerra"
     assert by_id[2]["result"]["tools"][0]["name"] == "lookup"
     assert "inputSchema" in by_id[2]["result"]["tools"][0]
     assert by_id[3]["result"]["structuredContent"] == {"orderId": "42", "status": "shipped"}
@@ -458,7 +458,7 @@ def test_mcp_remote_http_tools():
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     try:
-        from circuitflow import mcp as mcp_mod
+        from cogerra import mcp as mcp_mod
 
         url = "http://127.0.0.1:%d/mcp" % httpd.server_address[1]
         mcp_mod.register_server("remote", url=url)

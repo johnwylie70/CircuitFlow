@@ -5,7 +5,7 @@ any flow, agent, harness or custom pipeline; the factory’s `budget_tokens=` an
 its token-usage tally use the same primitive.
 
 ```python
-from circuitflow import Budget, BudgetExceeded
+from cogerra import Budget, BudgetExceeded
 
 budget = Budget(tokens=500_000)
 budget.record({"input": 120, "output": 80})
@@ -49,7 +49,7 @@ tally remains). Set `tokens=None` for an unlimited counter; changing `cap`
   `plant.budget_tokens` to resume.
 - A model binding’s `budget_tokens=` wraps that model in `BudgetModel`, which
   uses the same `Budget` primitive to count each reply’s total tokens and
-  fails with `CircuitFlowError` before the next call once the cap is reached
+  fails with `CogerraError` before the next call once the cap is reached
   (documented in [Models](models.md)).
 
 ## Where to go next

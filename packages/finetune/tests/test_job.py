@@ -8,7 +8,7 @@ from typing import Any, Dict, Mapping
 
 import pytest
 
-from circuitflow_finetune import (
+from cogerra_finetune import (
     Backend,
     BackendUnavailable,
     EvalScore,
@@ -25,14 +25,14 @@ from circuitflow_finetune import (
     register_runner,
     scorecard,
 )
-from circuitflow_finetune.runners import (
+from cogerra_finetune.runners import (
     CircuitRunner,
     KubernetesRunner,
     LocalRunner,
     SshRunner,
     SlurmRunner,
 )
-from circuitflow_finetune.trainer import train_bundle
+from cogerra_finetune.trainer import train_bundle
 
 
 class FakeBackend(Backend):
@@ -132,7 +132,7 @@ def test_train_bundle_requires_job_json(tmp_path):
 
 
 def test_no_backend_available_gives_install_hint(monkeypatch):
-    monkeypatch.delenv("CIRCUITFLOW_FINETUNE_BACKEND", raising=False)
+    monkeypatch.delenv("COGERRA_FINETUNE_BACKEND", raising=False)
     monkeypatch.setattr(HFBackend, "available", lambda self: False)
     monkeypatch.setattr(MLXBackend, "available", lambda self: False)
     with pytest.raises(BackendUnavailable, match="no trainer backend"):
@@ -171,7 +171,7 @@ def test_scorecard_separates_fit_and_holdout_and_promotes():
 
 
 def test_custom_judge_scores_semantic_outputs():
-    from circuitflow_finetune import scorecard as make_card
+    from cogerra_finetune import scorecard as make_card
 
     train = [{"kind": "completion", "target": "track_order"}]
     holdout = [{"kind": "completion", "target": "track_order"}]
@@ -195,7 +195,7 @@ def test_job_evaluate_writes_scorecard_and_requires_predictor(tmp_path, monkeypa
     src = make_csv(tmp_path)
     job = fine_tune("triage", src, kind="evals", out=tmp_path / "bundle")
     job.run(backend=FakeBackend())
-    monkeypatch.setattr("circuitflow_finetune.serving.available_runtimes", lambda: [])
+    monkeypatch.setattr("cogerra_finetune.serving.available_runtimes", lambda: [])
     with pytest.raises(Exception, match="not available"):
         job.evaluate()
     card = job.evaluate(
@@ -235,7 +235,7 @@ def test_deploy_wasm_writes_manifest_loader_and_registry(tmp_path):
 
 def test_deploy_merged_target_writes_standalone_entry(tmp_path, monkeypatch):
     import importlib
-    deploy_mod = importlib.import_module("circuitflow_finetune.deploy")
+    deploy_mod = importlib.import_module("cogerra_finetune.deploy")
 
     (tmp_path / "bundle" / "outputs" / "adapter").mkdir(parents=True)
     (tmp_path / "bundle" / "outputs" / "adapter" / "adapter_config.json").write_text("{}")
@@ -296,7 +296,7 @@ def test_custom_runner_registration_and_use(tmp_path, monkeypatch):
             called["bundle"] = str(bundle_dir)
             return {"status": "trained", "training": {"backend": "custom"}}
 
-    monkeypatch.setitem(__import__("circuitflow_finetune.runners", fromlist=["_RUNNERS"])._RUNNERS, "mine", MyRunner)
+    monkeypatch.setitem(__import__("cogerra_finetune.runners", fromlist=["_RUNNERS"])._RUNNERS, "mine", MyRunner)
     src = make_csv(tmp_path)
     job = fine_tune("triage", src, kind="evals", out=tmp_path / "b", target="mine")
     job.build()
@@ -337,7 +337,7 @@ def test_http_predictor_builds_request(monkeypatch):
 
 
 def test_cli_plan_status_deploy_flow(tmp_path, capsys):
-    from circuitflow_finetune.__main__ import main
+    from cogerra_finetune.__main__ import main
 
     src = make_csv(tmp_path)
     bundle = tmp_path / "bundle"
@@ -361,7 +361,7 @@ def test_cli_plan_status_deploy_flow(tmp_path, capsys):
 
 
 def test_cli_targets_and_doctor(capsys):
-    from circuitflow_finetune.__main__ import main
+    from cogerra_finetune.__main__ import main
 
     assert main(["targets"]) == 0
     out = capsys.readouterr().out
@@ -369,4 +369,4 @@ def test_cli_targets_and_doctor(capsys):
     assert main(["doctor"]) == 0
     out = capsys.readouterr().out
     assert "light" not in out or True
-    assert "circuitflow-finetune" in out
+    assert "cogerra-finetune" in out

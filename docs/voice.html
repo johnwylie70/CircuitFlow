@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Voice — CircuitFlow docs</title>
+<title>Voice — Cogerra docs</title>
 <link rel="icon" href="assets/logo-white.png">
 <style>
 *{box-sizing:border-box} html,body{height:100%}
@@ -48,7 +48,7 @@ aside.open ~ #tooclose{display:block}
 </head>
 <body>
 <aside>
-<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="Cogerra logo"><span class="wordmark">Cogerra</span></a>
 <nav>
 <a href="index.html">Docs home</a>
 <h3>Getting started</h3>
@@ -127,8 +127,8 @@ aside.open ~ #tooclose{display:block}
 <h1 id="voice">Voice</h1>
 <p>Adding voice to an agent you already have is one session object:</p>
 <div class="sourceCode" id="cb1"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> models</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.voice <span class="im">import</span> (</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra <span class="im">import</span> models</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.voice <span class="im">import</span> (</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    OpenAICompatSynthesizer, OpenAICompatTranscriber, VoiceSession, voice_agent,</span>
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a></span>
@@ -150,7 +150,7 @@ none of them change this shape.</p>
 microphone, tool calls, spoken confirmations — is in the repository
 demos folder:</p>
 <div class="sourceCode" id="cb2"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow<span class="pp">[</span><span class="ss">voice</span><span class="pp">-</span><span class="ss">local</span><span class="pp">]</span>   <span class="co"># microphone capture</span></span>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install cogerra<span class="pp">[</span><span class="ss">voice</span><span class="pp">-</span><span class="ss">local</span><span class="pp">]</span>   <span class="co"># microphone capture</span></span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">OPENAI_API_KEY</span><span class="op">=</span>sk-...</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> examples/voice_demo.py <span class="at">--debug</span>  <span class="co"># diagnostics on; drop --debug to hide them</span></span></code></pre></div>
 <p>Try: <em>“where is order forty two?”</em> then <em>“restart worker
@@ -232,8 +232,8 @@ the live mic loop, runnable as-is:</p>
 class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> json, shutil, subprocess</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> flow, models, proc</span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.voice <span class="im">import</span> (</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra <span class="im">import</span> flow, models, proc</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.voice <span class="im">import</span> (</span>
 <span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    OpenAICompatSynthesizer, OpenAICompatTranscriber, VoiceSession,</span>
 <span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>    listen_local, voice_agent,</span>
 <span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>)</span>
@@ -281,7 +281,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a hr
 module to the agent automatically (the description says <em>when</em> to
 call it). <code>restart_worker</code> is listed explicitly because it is
 a whole <code>@flow</code> used as a tool.</p>
-<p>Run it with <code>pip install circuitflow[voice-local]</code> and a
+<p>Run it with <code>pip install cogerra[voice-local]</code> and a
 key in the environment; the repository demo
 (<code>examples/voice_demo.py</code>) is this program with
 <code>--debug</code>/<code>--no-play</code> switches.</p>
@@ -302,7 +302,7 @@ pass <code>api_key=</code>), and point <code>base_url=</code> at OpenAI
 itself or any compatible gateway. A keyless local server needs neither.
 Keys never live in the file:</p>
 <div class="sourceCode" id="cb6"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.voice <span class="im">import</span> voice_from_config</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.voice <span class="im">import</span> voice_from_config</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>CONFIG <span class="op">=</span> {<span class="st">&quot;voice&quot;</span>: {</span>
 <span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;stt&quot;</span>: {<span class="st">&quot;model&quot;</span>: <span class="st">&quot;whisper-1&quot;</span>, <span class="st">&quot;key_env&quot;</span>: <span class="st">&quot;VOICE_KEY&quot;</span>},</span>
@@ -324,7 +324,7 @@ ElevenLabs below are <strong>native</strong> provider APIs shipped as
 adapters — same two-method protocols, their own endpoints and auth (keys
 named explicitly, none assumed):</p>
 <div class="sourceCode" id="cb7"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.voice <span class="im">import</span> DeepgramTranscriber, DeepgramSynthesizer, ElevenLabsTranscriber, ElevenLabsSynthesizer</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.voice <span class="im">import</span> DeepgramTranscriber, DeepgramSynthesizer, ElevenLabsTranscriber, ElevenLabsSynthesizer</span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>stt <span class="op">=</span> DeepgramTranscriber(key_env<span class="op">=</span><span class="st">&quot;DEEPGRAM_API_KEY&quot;</span>)</span>
 <span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>tts <span class="op">=</span> ElevenLabsSynthesizer(<span class="st">&quot;voice_123&quot;</span>, key_env<span class="op">=</span><span class="st">&quot;ELEVENLABS_API_KEY&quot;</span>)</span>
@@ -412,7 +412,7 @@ the poll inside <code>transcribe()</code>; the session never knows.</p>
 <code>@flow</code> it reads exactly like one — audio in, turn result
 out, then ordinary Python branches on it:</p>
 <div class="sourceCode" id="cb10"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> flow</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra <span class="im">import</span> flow</span>
 <span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="at">@flow</span></span>
 <span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> voice_turn(<span class="bu">input</span>: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
@@ -427,8 +427,8 @@ ordinary flow callable — payload
 any serve dialect or bundle target unchanged, while the voice providers
 stay their own deployment choice in <code>CONFIG["voice"]</code>:</p>
 <div class="sourceCode" id="cb11"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.serve <span class="im">import</span> build_app</span>
-<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.voice <span class="im">import</span> voice_route</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.serve <span class="im">import</span> build_app</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.voice <span class="im">import</span> voice_route</span>
 <span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>app <span class="op">=</span> build_app({<span class="st">&quot;/voice&quot;</span>: voice_route(session)})</span></code></pre></div>
 <h2 id="agents-with-tools-the-voice-is-a-front-end-not-a-brain">Agents
@@ -443,8 +443,8 @@ all — the agent finds every <code>@proc</code> in the module
 automatically. The transcript goes to an agent that can <em>act</em>,
 then speaks what it computed:</p>
 <div class="sourceCode" id="cb12"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> proc</span>
-<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.voice <span class="im">import</span> voice_agent</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra <span class="im">import</span> proc</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.voice <span class="im">import</span> voice_agent</span>
 <span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="at">@proc</span>(description<span class="op">=</span><span class="st">&quot;Look up an order by its ID. Use when the user mentions an order number.&quot;</span>)</span>
 <span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> lookup_order(orderId: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
@@ -535,8 +535,8 @@ that step: an <code>@agent</code> forced through JSON to
 <code>{"intent": "question" | "statement" | "command", "topic", "answer"}</code>.
 The flow branches on the label:</p>
 <div class="sourceCode" id="cb15"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> flow, ui</span>
-<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.voice <span class="im">import</span> make_intent_step</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra <span class="im">import</span> flow, ui</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.voice <span class="im">import</span> make_intent_step</span>
 <span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>understand <span class="op">=</span> make_intent_step(<span class="st">&quot;fast&quot;</span>)</span>
 <span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a></span>
@@ -564,8 +564,8 @@ final transcripts (browser speech recognition, a streaming STT provider
 on their side), pauses, hangups. <code>voice_event_route(session)</code>
 is the receiving end, shaped for any serve dialect:</p>
 <div class="sourceCode" id="cb16"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.serve <span class="im">import</span> build_app</span>
-<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.voice <span class="im">import</span> voice_event_route</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.serve <span class="im">import</span> build_app</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.voice <span class="im">import</span> voice_event_route</span>
 <span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>app <span class="op">=</span> build_app({<span class="st">&quot;/voice&quot;</span>: voice_event_route(session)})</span></code></pre></div>
 <div class="sourceCode" id="cb17"><pre
@@ -624,7 +624,7 @@ docs site):</p>
 <div class="sourceCode" id="cb19"><pre
 class="sourceCode html"><code class="sourceCode html"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;</span><span class="kw">script</span><span class="ot"> src</span><span class="op">=</span><span class="st">&quot;/voice-client.js&quot;</span><span class="dt">&gt;&lt;/</span><span class="kw">script</span><span class="dt">&gt;</span></span>
 <span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;</span><span class="kw">script</span><span class="dt">&gt;</span></span>
-<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> voice <span class="op">=</span> <span class="kw">new</span> <span class="fu">CircuitFlowVoice</span>({<span class="dt">url</span><span class="op">:</span> <span class="st">&quot;/voice&quot;</span><span class="op">,</span> <span class="dt">transport</span><span class="op">:</span> <span class="st">&quot;ws&quot;</span>})<span class="op">;</span></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> voice <span class="op">=</span> <span class="kw">new</span> <span class="fu">CogerraVoice</span>({<span class="dt">url</span><span class="op">:</span> <span class="st">&quot;/voice&quot;</span><span class="op">,</span> <span class="dt">transport</span><span class="op">:</span> <span class="st">&quot;ws&quot;</span>})<span class="op">;</span></span>
 <span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>  voice<span class="op">.</span><span class="fu">greet</span>()<span class="op">;</span>  <span class="co">// plays the session&#39;s configured greeting on connect</span></span>
 <span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>  talkBtn<span class="op">.</span><span class="at">onclick</span> <span class="op">=</span> () <span class="kw">=&gt;</span> voice<span class="op">.</span><span class="fu">startRecognition</span>()<span class="op">;</span></span>
 <span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;/</span><span class="kw">script</span><span class="dt">&gt;</span></span></code></pre></div>
@@ -649,9 +649,9 @@ entirely: <code>listen_local(session)</code> captures the microphone
 paired with <code>LocalWhisperTranscriber</code> (faster-whisper, model
 on disk) it is a fully offline voice agent:</p>
 <div class="sourceCode" id="cb20"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow<span class="pp">[</span><span class="ss">voice</span><span class="pp">-</span><span class="ss">local</span><span class="pp">]</span></span></code></pre></div>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install cogerra<span class="pp">[</span><span class="ss">voice</span><span class="pp">-</span><span class="ss">local</span><span class="pp">]</span></span></code></pre></div>
 <div class="sourceCode" id="cb21"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.voice <span class="im">import</span> LocalWhisperTranscriber, VoiceSession, listen_local</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.voice <span class="im">import</span> LocalWhisperTranscriber, VoiceSession, listen_local</span>
 <span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>session <span class="op">=</span> VoiceSession(agent, transcriber<span class="op">=</span>LocalWhisperTranscriber(<span class="st">&quot;base&quot;</span>),</span>
 <span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>                       synthesizer<span class="op">=</span>piper)</span>
@@ -801,7 +801,7 @@ dicts out</td>
 <tr>
 <td><code>LocalWhisperTranscriber(model)</code> /
 <code>listen_local(session, …)</code></td>
-<td>offline mic loop (<code>circuitflow[voice-local]</code>)</td>
+<td>offline mic loop (<code>cogerra[voice-local]</code>)</td>
 </tr>
 <tr>
 <td><code>voice_agent(model, *, brief, context, abilities, project, sandbox, tools, skills, input_guards, output_guards)</code></td>

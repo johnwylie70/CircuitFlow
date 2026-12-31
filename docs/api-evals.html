@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Evals API — CircuitFlow docs</title>
+<title>Evals API — Cogerra docs</title>
 <link rel="icon" href="assets/logo-white.png">
 <style>
 *{box-sizing:border-box} html,body{height:100%}
@@ -48,7 +48,7 @@ aside.open ~ #tooclose{display:block}
 </head>
 <body>
 <aside>
-<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="Cogerra logo"><span class="wordmark">Cogerra</span></a>
 <nav>
 <a href="index.html">Docs home</a>
 <h3>Getting started</h3>
@@ -127,7 +127,7 @@ aside.open ~ #tooclose{display:block}
 <h1 id="api-reference-evals">API Reference — Evals</h1>
 <p>Evaluation kit, judges, reports, safety helpers and guardrails. Part
 of the <a href="api.html">API Reference</a>.</p>
-<h2 id="circuitflow.evalkit">circuitflow.evalkit</h2>
+<h2 id="cogerra.evalkit">cogerra.evalkit</h2>
 <p>Testing, evaluating and measuring — fake models, datasets, metrics,
 judges, safety suites.</p>
 <p>The evaluation kit is plain Python and stdlib-only. It gives a small,
@@ -1286,7 +1286,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb53-1"><a h
 </table>
 <p>Capture recorded run events as eval cases.</p>
 <p><code>events</code> is a run record’s event list (from
-<code>circuitflow inspect</code>, the run store, or an SSE stream): one
+<code>cogerra inspect</code>, the run store, or an SSE stream): one
 dict per node boundary. Each completed event becomes one case holding
 what the agent actually did, so a failure seen in production becomes a
 case without re-running anything: score the capture by calling a judge
@@ -2496,7 +2496,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb84-1"><a h
 </tbody>
 </table>
 <hr />
-<h2 id="circuitflow.guardrails">circuitflow.guardrails</h2>
+<h2 id="cogerra.guardrails">cogerra.guardrails</h2>
 <p>Guardrail hooks — your validators at the agent/harness seams.</p>
 <p>A guard is one callable: it receives the value about to cross a seam
 (input material into a step, a step’s coerced result out of it, a
@@ -2518,7 +2518,7 @@ client, a regex deny-list) slot in unchanged:</p>
        output_guards=[reject_secrets])
 def classify(ticket: dict) -&gt; str: ...</code></pre>
 <h3 id="guardblocked">GuardBlocked</h3>
-<p><strong>class</strong> — base: CircuitFlowError</p>
+<p><strong>class</strong> — base: CogerraError</p>
 <div class="sourceCode" id="cb86"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb86-1"><a href="#cb86-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> GuardBlocked(reason: <span class="bu">str</span>, <span class="op">*</span>, step: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, phase: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>

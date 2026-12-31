@@ -12,12 +12,12 @@ import pytest
 
 import importlib
 
-probe_mod = importlib.import_module("circuitflow.models.probe")
-from circuitflow import factory
-from circuitflow.board import MemoryBoard
-from circuitflow.models.cli import CliModel
-from circuitflow.models.openai_compat import OpenAICompatModel
-from circuitflow.models.registry import binding_model
+probe_mod = importlib.import_module("cogerra.models.probe")
+from cogerra import factory
+from cogerra.board import MemoryBoard
+from cogerra.models.cli import CliModel
+from cogerra.models.openai_compat import OpenAICompatModel
+from cogerra.models.registry import binding_model
 from support import Served, chat_reply
 
 
@@ -68,7 +68,7 @@ def _build(work):
 
 
 def _plant(tmp_path, config_json):
-    cfg_dir = tmp_path / ".circuitflow"
+    cfg_dir = tmp_path / ".cogerra"
     cfg_dir.mkdir(parents=True, exist_ok=True)
     (cfg_dir / "config.json").write_text(json.dumps(config_json))
     return factory(board=MemoryBoard([]), project=str(tmp_path),

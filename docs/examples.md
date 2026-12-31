@@ -1,6 +1,6 @@
 # Examples
 
-Complete, self-contained programs covering the core CircuitFlow building blocks—from a single `@flow` to a local coding factory.
+Complete, self-contained programs covering the core Cogerra building blocks—from a single `@flow` to a local coding factory.
 
 ---
 
@@ -9,7 +9,7 @@ Complete, self-contained programs covering the core CircuitFlow building blocks�
 Route incoming tickets using an LLM classifier backed by a plain-Python tool:
 
 ```python
-from circuitflow import agent, flow
+from cogerra import agent, flow
 
 CONFIG = {
     "models": {
@@ -51,18 +51,18 @@ def triage(ticket: dict) -> dict:
 
 ```bash
 export OPENAI_API_KEY=sk-...
-circuitflow run triage.py --input '{"account_id": "acct-42", "subject": "500 on checkout"}'
-circuitflow inspect <run-id>
+cogerra run triage.py --input '{"account_id": "acct-42", "subject": "500 on checkout"}'
+cogerra inspect <run-id>
 ```
 
 ---
 
 ## 2. Knowledge-backed Q&A (`@agent` + `MemoryStore`)
 
-Attach a knowledge store in `CONFIG["stores"]`. CircuitFlow automatically exposes a `search_product_faq` tool (or pre-fetches top passages for models without tool calling):
+Attach a knowledge store in `CONFIG["stores"]`. Cogerra automatically exposes a `search_product_faq` tool (or pre-fetches top passages for models without tool calling):
 
 ```python
-from circuitflow import agent, flow
+from cogerra import agent, flow
 
 CONFIG = {
     "models": {
@@ -102,7 +102,7 @@ Swap `"engine": "memory"` for `"http"`, `"chroma"`, `"qdrant"`, or `"pgvector"` 
 Pause a workflow before a sensitive action and resume it later from another process or CLI call:
 
 ```python
-from circuitflow import flow, ui
+from cogerra import flow, ui
 
 
 def draft_refund(order_id: str, amount: float) -> dict:
@@ -120,10 +120,10 @@ def refund_approval(input: dict) -> dict:
 Run with `--park` so the flow pauses cleanly instead of blocking on stdin:
 
 ```bash
-circuitflow run refund.py --input '{"order_id": "ORD-109", "amount": 120.0}' --park
+cogerra run refund.py --input '{"order_id": "ORD-109", "amount": 120.0}' --park
 # Prints: {"status": "flow_parked", "question": {...}, "runId": "<run-id>"}
 
-circuitflow resume <run-id> --answer true
+cogerra resume <run-id> --answer true
 ```
 
 See [Durable runs](runs.md#human-approval-pauses) for programmatic `Parked` handling and replay semantics.
@@ -135,8 +135,8 @@ See [Durable runs](runs.md#human-approval-pauses) for programmatic `Parked` hand
 Run an automated `plan → build → validate → review` pipeline on your machine with a browser-served Kanban board and a human approval gate:
 
 ```python
-from circuitflow import factory, station
-from circuitflow.board import SqliteBoard
+from cogerra import factory, station
+from cogerra.board import SqliteBoard
 
 CONFIG = {
     "models": {
@@ -149,7 +149,7 @@ CONFIG = {
     }
 }
 
-board = SqliteBoard(".circuitflow/board.sqlite3")
+board = SqliteBoard(".cogerra/board.sqlite3")
 board.add({
     "id": "WEB-1",
     "title": "Export CSV excludes hidden columns",

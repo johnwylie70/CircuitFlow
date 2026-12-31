@@ -9,7 +9,7 @@ fine-tuned model is packaged as a version, proven on the same suite, and can be
 promoted or rolled back.
 
 You do not need to keep a spreadsheet of prompt versions, eval scores or
-fine-tune runs. CircuitFlow records each eval in the local state ledger and
+fine-tune runs. Cogerra records each eval in the local state ledger and
 compares every new run with the previous run of the same suite automatically,
 so the question **“did this change improve or regress the agent?”** has an
 answer in the CLI output, the JSON report and the ledger. This is the hands-on
@@ -22,7 +22,7 @@ eval → see score + eval_id
   │            ├─ change a prompt / model binding → rerun → auto-baseline diff (fixed / regressed)
   │            ├─ prompt plateau? fine-tune evals → package (v1) → evaluate on the same suite
   │            └─ promote the winner (prod) / roll back on regression
-  └──────────────────── every run stays in .circuitflow/state.db ────────────────────
+  └──────────────────── every run stays in .cogerra/state.db ────────────────────
 ```
 
 This tutorial uses a tiny **offline** agent so every command runs with no key;
@@ -41,7 +41,7 @@ Create two files in your project.
 **`loop/classify.py`**
 
 ```python
-from circuitflow import agent
+from cogerra import agent
 
 
 def _route(messages):
@@ -81,7 +81,7 @@ Keep the suite identity stable — the CLI uses `file:entry` as the suite name
 name or maintain.
 
 ```bash
-circuitflow eval loop/classify.py --entry route \
+cogerra eval loop/classify.py --entry route \
   --dataset loop/evals/customer-questions.jsonl
 ```
 
@@ -89,11 +89,13 @@ The stdout line stays machine-readable JSON (`eval_done`, `passed`, `total`,
 `eval_id`, …); the human receipt goes to stderr:
 
 ```text
-✓ 3/3 passed (100.0%) · eval_4b2c1d9e · .circuitflow/state.db
+✓ 3/3 passed (100.0%) · eval_4b2c1d9e · .cogerra/state.db
 ```
 
-That eval is now in `.circuitflow/state.db`. No baseline file was created or
-named.
+That eval is now in `.cogerra/state.db`. No baseline file was created or
+named. The ledger keeps a compact summary and per-case outcomes (`name`,
+`passed`, `score`), not the full inputs/outputs — write a full report file with
+`--output reports/latest.json` when you want that evidence on disk.
 
 ## 3. Iterate: change one thing and rerun the same command
 
@@ -107,15 +109,15 @@ command (or call `evaluate` again with the same suite name):
 
 ```bash
 # edit loop/classify.py (prompt, model binding or logic), then:
-circuitflow eval loop/classify.py --entry route \
+cogerra eval loop/classify.py --entry route \
   --dataset loop/evals/customer-questions.jsonl
 ```
 
-CircuitFlow finds the previous run of the same suite automatically and prints
+Cogerra finds the previous run of the same suite automatically and prints
 the delta:
 
 ```text
-✓ 2/3 passed (66.7%) · -33.3 pts vs eval_4b2c1d9e · 1 regressed · eval_9a77e01f · .circuitflow/state.db
+✓ 2/3 passed (66.7%) · -33.3 pts vs eval_4b2c1d9e · 1 regressed · eval_9a77e01f · .cogerra/state.db
 ```
 
 The JSON stdout also carries the per-case proof:
@@ -146,7 +148,7 @@ same-suite run, showing `fixed` / `regressed` cases and `fail` when the suite
 gate fails. From Python the same metadata is on the report:
 
 ```python
-from circuitflow.evalkit import evaluate, load_cases
+from cogerra.evalkit import evaluate, load_cases
 
 report = evaluate(route, load_cases("loop/evals/customer-questions.jsonl"),
                   metadata={"name": "support-triage"})
@@ -174,21 +176,21 @@ Every eval row stores the exact model ref (with `name@version` when the model
 was versioned), pass rate, usage, cost and its baseline link:
 
 ```bash
-circuitflow state show
-circuitflow state export > reports/state.json
+cogerra state show
+cogerra state export > reports/state.json
 ```
 
 ```python
-from circuitflow.state import SqliteStateStore
+from cogerra.state import SqliteStateStore
 
-store = SqliteStateStore()   # .circuitflow/state.db
+store = SqliteStateStore()   # .cogerra/state.db
 for row in store.list_evals(name="support-triage"):
     print(row["id"], row["model_version"], row["pass_rate"],
           row["baseline_delta"], row["total_cost"])
 ```
 
 You can also query the SQLite file directly
-(`sqlite3 .circuitflow/state.db 'select id,pass_rate,baseline_delta from eval_runs'`).
+(`sqlite3 .cogerra/state.db 'select id,pass_rate,baseline_delta from eval_runs'`).
 
 ## 5. When prompts plateau: fine-tune and prove it on the same suite
 
@@ -202,11 +204,11 @@ If iteration with prompts and model bindings stalls, turn the same eval cases
 into training data. Fine-tuning lives in the optional `[finetune]` extra:
 
 ```bash
-pip install "circuitflow[finetune]"
+pip install "cogerra[finetune]"
 ```
 
 ```python
-from circuitflow_finetune import fine_tune
+from cogerra_finetune import fine_tune
 
 job = fine_tune(
     "support-triage-tuned",
@@ -244,10 +246,10 @@ If a new version regresses, roll the alias back — no re-training and no
 lost version:
 
 ```bash
-circuitflow models history support-triage-tuned
-circuitflow models rollback support-triage-tuned --to prod --by bob --note "regression"
+cogerra models history support-triage-tuned
+cogerra models rollback support-triage-tuned --to prod --by bob --note "regression"
 # or, on the fine-tune CLI:
-circuitflow finetune rollback .circuitflow/finetune/support-triage-tuned --to prod
+cogerra finetune rollback .cogerra/finetune/support-triage-tuned --to prod
 ```
 
 The next eval records the rollback as another link in the chain. The manifest,
@@ -266,14 +268,14 @@ and CLI you use.
 Everything here is headless and inspectable, so an agent can run the cycle for
 you:
 
-- **In Circuitry Studio:** the assistant uses the CircuitFlow skill
-  (`skills.get({ id: "circuitflow" })`) — it maps `@agent`, evals, fine-tuning
+- **In Circuitry Studio:** the assistant uses the Cogerra skill
+  (`skills.get({ id: "cogerra" })`) — it maps `@agent`, evals, fine-tuning
   and the state ledger to these docs — and reads the pages with
   `help.search` / `help.getArticle`. Ask it to: *"run the eval, record the
   baseline, change the prompt, rerun and show the auto_baseline diff; only
   promote if nothing regressed."*
 - **In any coding agent:** point it at the docs (and the repo skill at
-  `skills/circuitflow/SKILL.md`). The CLI is built for automation: stdout is
+  `skills/cogerra/SKILL.md`). The CLI is built for automation: stdout is
   JSON (use `eval_done` + `auto_baseline.diff.regressed`), receipts go to
   stderr, `--json` is available on `models` / `pricing` / `state`, and every
   command exits 0/1 so CI or an agent can branch on the result.
@@ -281,7 +283,7 @@ you:
 A safe prompt for an agent:
 
 ```text
-Read /docs/circuitflow/improvement-loop. Run the eval for <file> / <entry>
+Read /docs/cogerra/improvement-loop. Run the eval for <file> / <entry>
 over <dataset>, record the eval_id, make this change: <change>. Rerun the same
 suite and report the auto_baseline delta and the fixed/regressed case names.
 If anything regressed, revert. If it improved, leave the change and report the
@@ -293,14 +295,14 @@ no regressions.
 
 | Goal | Command / call |
 |---|---|
-| Baseline eval (auto-recorded) | `circuitflow eval FILE --entry NAME --dataset cases.jsonl` |
+| Baseline eval (auto-recorded) | `cogerra eval FILE --entry NAME --dataset cases.jsonl` |
 | Auto-compare next iteration | rerun the same command |
 | Pinned CI baseline | add `--baseline reports/baseline.json --fail-on-regression` |
-| Inspect ledger | `circuitflow state show` · `circuitflow state export` |
+| Inspect ledger | `cogerra state show` · `cogerra state export` |
 | Train + score + package | `fine_tune(...).plan()/run()/evaluate()/package()` |
-| Promote / rollback | `job.promote("prod")` · `circuitflow models promote …` · `circuitflow models rollback …` |
+| Promote / rollback | `job.promote("prod")` · `cogerra models promote …` · `cogerra models rollback …` |
 | Versioned binding | `@agent(model="support-triage@prod")` or pin `@2` |
-| Pricing | `circuitflow pricing list|show|set` or `CONFIG["pricing"]` |
+| Pricing | `cogerra pricing list|show|set` or `CONFIG["pricing"]` |
 
 ## See also
 

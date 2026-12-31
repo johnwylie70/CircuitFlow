@@ -7,11 +7,11 @@ binding in CONFIG (and credentials in the environment) to use a real model.
 Try it:
 
     python examples/triage/triage.py
-    CIRCUITFLOW_OTEL=console python examples/triage/triage.py   # span in the terminal
+    COGERRA_OTEL=console python examples/triage/triage.py   # span in the terminal
 
 Evaluate it over customer questions:
 
-    circuitflow eval examples/triage/triage.py --entry route_customer_question \
+    cogerra eval examples/triage/triage.py --entry route_customer_question \
       --dataset examples/triage/customer-questions.jsonl \
       --output examples/triage/reports/latest.json \
       --fail-under 1.0
@@ -19,7 +19,7 @@ Evaluate it over customer questions:
 
 from __future__ import annotations
 
-from circuitflow import agent
+from cogerra import agent
 
 
 def _fake_route(messages):
@@ -58,7 +58,7 @@ def route_customer_question(question: str) -> str:
 
 
 if __name__ == "__main__":
-    from circuitflow.telemetry import auto_configure_from_env
+    from cogerra.telemetry import auto_configure_from_env
 
     auto_configure_from_env()
     print(route_customer_question("Where is my order #4821?"))

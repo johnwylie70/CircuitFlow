@@ -1,4 +1,4 @@
-name: Publish circuitflow-finetune
+name: Publish cogerra-finetune
 
 on:
   push:

@@ -1,6 +1,6 @@
-"""Fine-tune a domain routing model from evals, then use it from CircuitFlow.
+"""Fine-tune a domain routing model from evals, then use it from Cogerra.
 
-    pip install "circuitflow[finetune]"      # or: pip install -e packages/finetune
+    pip install "cogerra[finetune]"      # or: pip install -e packages/finetune
     python examples/finetune/triage.py       # plan -> train -> score
     python examples/finetune/triage.py serve # run the tuned model locally
 
@@ -15,10 +15,10 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from circuitflow_finetune import fine_tune
+from cogerra_finetune import fine_tune
 
 HERE = Path(__file__).resolve().parent
-BUNDLE = HERE / ".circuitflow" / "support-routing"
+BUNDLE = HERE / ".cogerra" / "support-routing"
 
 
 def make_job():
@@ -46,8 +46,8 @@ def train_and_score():
 
 
 def use_in_a_flow():
-    """Point CircuitFlow at the local server and call it like any model."""
-    from circuitflow import models
+    """Point Cogerra at the local server and call it like any model."""
+    from cogerra import models
 
     job = fine_tune("support-routing", HERE / "support_evals.csv", kind="evals", out=BUNDLE)
     with job.serve(runtime="auto") as server:

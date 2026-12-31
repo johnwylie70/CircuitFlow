@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Docs home — CircuitFlow docs</title>
+<title>Docs home — Cogerra docs</title>
 <link rel="icon" href="assets/logo-white.png">
 <style>
 *{box-sizing:border-box} html,body{height:100%}
@@ -48,7 +48,7 @@ aside.open ~ #tooclose{display:block}
 </head>
 <body>
 <aside>
-<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="Cogerra logo"><span class="wordmark">Cogerra</span></a>
 <nav>
 <a href="index.html" class="on" aria-current="page">Docs home</a>
 <h3>Getting started</h3>
@@ -124,8 +124,8 @@ aside.open ~ #tooclose{display:block}
 </aside>
 <div id="tocbar"><button id="tocbtn" aria-label="Table of contents" onclick="document.querySelector('aside').classList.toggle('open')">&#9776;</button></div>
 <main>
-<h1 id="circuitflow-docs">CircuitFlow docs</h1>
-<p><strong>CircuitFlow is the AI stack for Python</strong> — build
+<h1 id="cogerra-docs">Cogerra docs</h1>
+<p><strong>Cogerra is the AI stack for Python</strong> — build
 agents and workflows as Python functions, prove them with built-in
 evals, fine-tune open models on your data, and run a ready-made software
 factory that turns tickets into reviewed PRs.</p>
@@ -151,7 +151,7 @@ Sheets, Slack, GitHub, Stripe, Twilio — as one-line
 href="https://johnwylie70.github.io/circuitry-services/">Browse &amp;
 search it</a>; see <a href="services.html">Service connectors</a>.</p>
 <div class="sourceCode" id="cb1"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow</span></code></pre></div>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install cogerra</span></code></pre></div>
 <hr />
 <h2 id="workflows-are-just-python">1. Workflows are just Python</h2>
 <p>There is no graph builder, state schema, or <code>compile()</code>
@@ -160,7 +160,7 @@ step. <code>@flow</code> marks an entry function, and the Python body
 a branch, <code>for</code> is a loop, and <code>return</code> ends the
 flow.</p>
 <div class="sourceCode" id="cb2"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> flow</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra <span class="im">import</span> flow</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> load_ticket(ticket_id: <span class="bu">int</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
@@ -184,20 +184,20 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a hr
 <p>Run it with live event streaming and durable run records (<a
 href="enterprise.html">In production</a>):</p>
 <div class="sourceCode" id="cb3"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> run triage.py <span class="at">--input</span> <span class="st">&#39;{&quot;ticket_id&quot;: 7}&#39;</span>   <span class="co"># traced and recorded</span></span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> runs                                       <span class="co"># list recorded runs</span></span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> inspect <span class="op">&lt;</span>run-id<span class="op">&gt;</span>                           <span class="co"># inspect every node event</span></span></code></pre></div>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> run triage.py <span class="at">--input</span> <span class="st">&#39;{&quot;ticket_id&quot;: 7}&#39;</span>   <span class="co"># traced and recorded</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> runs                                       <span class="co"># list recorded runs</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> inspect <span class="op">&lt;</span>run-id<span class="op">&gt;</span>                           <span class="co"># inspect every node event</span></span></code></pre></div>
 <p>Open the same file in Circuitry Studio to edit the diagram and Python
 side by side—changes in either view update the other.</p>
 <hr />
 <h2 id="two-ways-to-start-circuitry-studio-optional-or-code">Two ways to
 start: Circuitry Studio (optional) or code</h2>
 <pre class="text"><code>Circuitry Studio (optional)                 Code-first
-draw / run / try models in editor           pip install circuitflow
+draw / run / try models in editor           pip install cogerra
              │                                       │
              └──── generate / export Python ─────────┘
                               │
-                    CircuitFlow Python file  ← two-way editable in Studio
+                    Cogerra Python file  ← two-way editable in Studio
                               │
              evals → monitoring → safety → production rollout</code></pre>
 <ul>
@@ -224,7 +224,7 @@ evals, support conversations or a domain corpus, trains an open model
 locally, on Circuit Clusters, or on self-hosted servers, and gates the
 result on a held-out scorecard before you use it:</p>
 <div class="sourceCode" id="cb5"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow_finetune <span class="im">import</span> fine_tune</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra_finetune <span class="im">import</span> fine_tune</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>job <span class="op">=</span> fine_tune(</span>
 <span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    name<span class="op">=</span><span class="st">&quot;support-triage&quot;</span>,</span>
@@ -251,7 +251,7 @@ engineering pipeline (<code>plan → build → validate → review</code>),
 isolates parallel work in git worktrees, loops failed checks back with
 findings, and pauses at a human gate before running release steps:</p>
 <div class="sourceCode" id="cb6"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> factory</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra <span class="im">import</span> factory</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>CONFIG <span class="op">=</span> {</span>
 <span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;models&quot;</span>: {</span>
@@ -342,27 +342,27 @@ amber</figcaption>
 the Python standard library only—no external dependencies are needed for
 flows, agents, harnesses, or factories:</p>
 <div class="sourceCode" id="cb7"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow</span></code></pre></div>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install cogerra</span></code></pre></div>
 <p>Install optional extras only for Postgres-backed boards or
-third-party framework dialects (CircuitFlow and Circuitry Studio can
+third-party framework dialects (Cogerra and Circuitry Studio can
 generate, run, or import workflows in the frameworks your team already
 runs):</p>
 <div class="sourceCode" id="cb8"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;circuitflow[langgraph]&quot;</span>   <span class="co"># LangGraph lane graphs</span></span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;circuitflow[adk]&quot;</span>         <span class="co"># Google ADK workflows as lane bodies</span></span>
-<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;circuitflow[maf]&quot;</span>         <span class="co"># Microsoft Agent Framework</span></span>
-<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;circuitflow[openai]&quot;</span>      <span class="co"># OpenAI Agents SDK</span></span>
-<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;circuitflow[beeai]&quot;</span>       <span class="co"># IBM BeeAI (Python &gt;=3.11,&lt;3.14)</span></span>
-<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;circuitflow[crewai]&quot;</span>      <span class="co"># CrewAI (Python &gt;=3.10,&lt;3.14)</span></span>
-<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;circuitflow[llama]&quot;</span>       <span class="co"># LlamaIndex Workflows</span></span>
-<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;circuitflow[strands]&quot;</span>     <span class="co"># Strands Agents (graph)</span></span>
-<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;circuitflow[postgres]&quot;</span>    <span class="co"># Postgres-backed boards</span></span></code></pre></div>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;cogerra[langgraph]&quot;</span>   <span class="co"># LangGraph lane graphs</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;cogerra[adk]&quot;</span>         <span class="co"># Google ADK workflows as lane bodies</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;cogerra[maf]&quot;</span>         <span class="co"># Microsoft Agent Framework</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;cogerra[openai]&quot;</span>      <span class="co"># OpenAI Agents SDK</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;cogerra[beeai]&quot;</span>       <span class="co"># IBM BeeAI (Python &gt;=3.11,&lt;3.14)</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;cogerra[crewai]&quot;</span>      <span class="co"># CrewAI (Python &gt;=3.10,&lt;3.14)</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;cogerra[llama]&quot;</span>       <span class="co"># LlamaIndex Workflows</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;cogerra[strands]&quot;</span>     <span class="co"># Strands Agents (graph)</span></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;cogerra[postgres]&quot;</span>    <span class="co"># Postgres-backed boards</span></span></code></pre></div>
 <p>To install from source, clone the repository and run
 <code>pip install -e .</code> (or
 <code>pip install -e ".[langgraph,postgres]"</code> with your chosen
 extras). For OpenTelemetry tracing and metrics, add the
 <code>otel</code> extra:
-<code>pip install "circuitflow[otel]"</code>.</p>
+<code>pip install "cogerra[otel]"</code>.</p>
 <hr />
 <h2 id="documentation-map">Documentation map</h2>
 <h3 id="getting-started">Getting started</h3>
@@ -536,12 +536,12 @@ guarantee</li>
 <code>runs</code>, <code>inspect</code>, <code>graph</code>,
 <code>new</code>, <code>deploy</code></li>
 <li><a href="finetune-api.html">Fine-tune API</a> — generated reference
-for <code>circuitflow_finetune</code></li>
+for <code>cogerra_finetune</code></li>
 <li><a href="finetune-cli.html">Fine-tune CLI</a> — generated
 <code>--help</code> reference for
-<code>circuitflow finetune …</code></li>
+<code>cogerra finetune …</code></li>
 <li><a href="migration.html">Coming from other frameworks</a> — mapping
-LangGraph, CrewAI, and other frameworks to CircuitFlow</li>
+LangGraph, CrewAI, and other frameworks to Cogerra</li>
 <li><a href="terminology.html">Terminology</a> — what the words mean:
 durable runs, lanes, stations, gates, harnesses, and the rest of the
 vocabulary</li>

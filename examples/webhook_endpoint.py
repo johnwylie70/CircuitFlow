@@ -16,8 +16,8 @@ Two seams, both optional:
   ``rate_limit`` checked at claim time).
 """
 
-from circuitflow import flow
-from circuitflow.serve import serve
+from cogerra import flow
+from cogerra.serve import serve
 
 
 @flow

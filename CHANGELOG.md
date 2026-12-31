@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.7.0 — Cogerra
+
+- **Renamed from CircuitFlow to Cogerra** — `pip install cogerra`, import from
+  `cogerra`, CLI command `cogerra`. The PyPI project is new; `circuitflow` stays
+  available as a compatibility metapackage and import shim (with migration
+  warning), and legacy `CIRCUITFLOW_*` environment variables and `.circuitflow`
+  local state are picked up automatically.
+- `cogerra-finetune` 0.2.0 carries the matching rename; `circuitflow-finetune`
+  remains as a compatibility metapackage.
+
 ## 1.6.0 — the MLOps ledger: eval history, auto-baselines, model versions and pricing
 
 - **Zero-setup MLOps ledger (`circuitflow.state`)** — a stdlib-only SQLite

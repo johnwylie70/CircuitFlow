@@ -10,7 +10,7 @@ import pytest
 pytest.importorskip("PIL")
 from PIL import Image, ImageDraw  # noqa: E402
 
-from circuitflow import imgops  # noqa: E402
+from cogerra import imgops  # noqa: E402
 
 
 def _image(size=(120, 80), color=(200, 100, 50)):
@@ -138,4 +138,4 @@ def test_missing_backend_names_the_extra(monkeypatch):
     # modules exercised here is enough to prove the named error path.
     with pytest.raises(Exception) as exc:
         imgops.resize(_image(), width=10)
-    assert "circuitflow[images]" in str(exc.value)
+    assert "cogerra[images]" in str(exc.value)

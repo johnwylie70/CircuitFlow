@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from circuitflow import Budget, BudgetExceeded
-from circuitflow.budget import usage_amounts
+from cogerra import Budget, BudgetExceeded
+from cogerra.budget import usage_amounts
 
 
 def test_budget_tracks_usage_and_cap():

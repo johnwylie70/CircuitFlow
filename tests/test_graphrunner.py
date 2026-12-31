@@ -14,9 +14,9 @@ import asyncio
 
 import pytest
 
-from circuitflow import arun_graph, async_station_node, factory, run_graph
-from circuitflow.board import MemoryBoard
-from circuitflow.factory import merge_station_result
+from cogerra import arun_graph, async_station_node, factory, run_graph
+from cogerra.board import MemoryBoard
+from cogerra.factory import merge_station_result
 
 
 def fake(name, fn):
@@ -182,9 +182,9 @@ def test_async_station_node_threads_the_envelope():
 
 
 def test_missing_entry_point_names_the_fix():
-    from circuitflow.models.base import CircuitFlowError
+    from cogerra.models.base import CogerraError
 
-    with pytest.raises(CircuitFlowError, match="invoke="):
+    with pytest.raises(CogerraError, match="invoke="):
         run_graph(object(), {"id": "T1"})
 
 
@@ -212,7 +212,7 @@ def test_async_graph_as_lane_body_sees_the_stations_proxy():
 
     class LaneGraph:
         async def ainvoke(self, state):
-            from circuitflow import stations
+            from cogerra import stations
 
             work = state["work"]
             attempt = 0

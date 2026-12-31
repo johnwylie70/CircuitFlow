@@ -1,4 +1,4 @@
-"""The LlamaIndex bridge: CircuitFlow stations as LlamaIndex workflow steps, a
+"""The LlamaIndex bridge: Cogerra stations as LlamaIndex workflow steps, a
 LlamaIndex workflow as a factory lane body. Real llama-framework when installed
 (the `llama` extra, Python >=3.11,<3.14); the routing helper is tested
 without it."""
@@ -9,9 +9,9 @@ import sys
 
 import pytest
 
-from circuitflow import factory
-from circuitflow.llama import END, route_for_exit
-from circuitflow.board import MemoryBoard
+from cogerra import factory
+from cogerra.llama import END, route_for_exit
+from cogerra.board import MemoryBoard
 
 
 def fake(name, fn):
@@ -30,12 +30,12 @@ def test_route_for_exit_shares_the_loopback_semantics():
 
 
 def test_missing_llama_names_the_extra(monkeypatch):
-    from circuitflow.llama import build_lane_workflow
-    from circuitflow.models.base import CircuitFlowError
+    from cogerra.llama import build_lane_workflow
+    from cogerra.models.base import CogerraError
 
     monkeypatch.setitem(sys.modules, "workflows", None)
     monkeypatch.setitem(sys.modules, "llama_index.core.workflow", None)
-    with pytest.raises(CircuitFlowError, match=r"circuitflow\[llama\]"):
+    with pytest.raises(CogerraError, match=r"cogerra\[llama\]"):
         build_lane_workflow(["build"])
 
 
@@ -57,7 +57,7 @@ def _lane_fakes(order, validate_results):
 
 def test_build_lane_workflow_loops_back_by_step_name():
     pytest.importorskip("workflows")
-    from circuitflow.llama import build_lane_workflow, run_lane_workflow
+    from cogerra.llama import build_lane_workflow, run_lane_workflow
 
     order: list = []
     steps = _lane_fakes(order, [{"exit": "send_back", "findings": "again"},
@@ -73,7 +73,7 @@ def test_build_lane_workflow_loops_back_by_step_name():
 
 def test_build_lane_workflow_exhaustion_ends_with_send_back_exit():
     pytest.importorskip("workflows")
-    from circuitflow.llama import build_lane_workflow, run_lane_workflow
+    from cogerra.llama import build_lane_workflow, run_lane_workflow
 
     order: list = []
     steps = _lane_fakes(order, [{"exit": "send_back", "findings": "always"}])
@@ -86,7 +86,7 @@ def test_build_lane_workflow_exhaustion_ends_with_send_back_exit():
 
 def test_build_lane_workflow_give_up_stops_the_walk():
     pytest.importorskip("workflows")
-    from circuitflow.llama import build_lane_workflow, run_lane_workflow
+    from cogerra.llama import build_lane_workflow, run_lane_workflow
 
     order: list = []
     steps = _lane_fakes(order, [{"exit": "complete"}])
@@ -104,7 +104,7 @@ def test_build_lane_workflow_give_up_stops_the_walk():
 
 def test_lane_workflow_as_factory_body_uses_the_stations_proxy():
     pytest.importorskip("workflows")
-    from circuitflow.llama import build_lane_workflow, run_lane_workflow
+    from cogerra.llama import build_lane_workflow, run_lane_workflow
 
     board = MemoryBoard([{"id": "T1", "title": "Ticket", "status": "Ready",
                           "labels": ["factory-ready"]}])
@@ -133,8 +133,8 @@ def test_handwritten_workflow_with_editable_step_functions():
     from workflows import Workflow, step
     from workflows.events import StartEvent, StopEvent
 
-    from circuitflow import stations
-    from circuitflow.llama import apply_station_result, lane_event_cls, run_lane_workflow
+    from cogerra import stations
+    from cogerra.llama import apply_station_result, lane_event_cls, run_lane_workflow
 
     board = MemoryBoard([{"id": "T1", "title": "Ticket", "status": "Ready",
                           "labels": ["factory-ready"]}])

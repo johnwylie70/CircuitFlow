@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Budgets — CircuitFlow docs</title>
+<title>Budgets — Cogerra docs</title>
 <link rel="icon" href="assets/logo-white.png">
 <style>
 *{box-sizing:border-box} html,body{height:100%}
@@ -48,7 +48,7 @@ aside.open ~ #tooclose{display:block}
 </head>
 <body>
 <aside>
-<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="Cogerra logo"><span class="wordmark">Cogerra</span></a>
 <nav>
 <a href="index.html">Docs home</a>
 <h3>Getting started</h3>
@@ -130,7 +130,7 @@ accounting. Use it in any flow, agent, harness or custom pipeline; the
 factory’s <code>budget_tokens=</code> and its token-usage tally use the
 same primitive.</p>
 <div class="sourceCode" id="cb1"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> Budget, BudgetExceeded</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra <span class="im">import</span> Budget, BudgetExceeded</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>budget <span class="op">=</span> Budget(tokens<span class="op">=</span><span class="dv">500_000</span>)</span>
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>budget.record({<span class="st">&quot;input&quot;</span>: <span class="dv">120</span>, <span class="st">&quot;output&quot;</span>: <span class="dv">80</span>})</span>
@@ -174,7 +174,7 @@ resume.</li>
 <li>A model binding’s <code>budget_tokens=</code> wraps that model in
 <code>BudgetModel</code>, which uses the same <code>Budget</code>
 primitive to count each reply’s total tokens and fails with
-<code>CircuitFlowError</code> before the next call once the cap is
+<code>CogerraError</code> before the next call once the cap is
 reached (documented in <a href="models.html">Models</a>).</li>
 </ul>
 <h2 id="where-to-go-next">Where to go next</h2>

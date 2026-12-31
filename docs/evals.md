@@ -1,10 +1,10 @@
 # Evals
 
-Reference for evaluating agents, workflows and models with `circuitflow.evalkit`.
+Reference for evaluating agents, workflows and models with `cogerra.evalkit`.
 For the step-by-step walkthrough with customer questions, start with the
 [Evaluating your agent](evaluating-agents.md) tutorial; for what makes an
 answer "correct", see [Judges](judges.md); for the full list of names with
-signatures, see the [API Reference](api-evals.md#circuitflowevalkit).
+signatures, see the [API Reference](api-evals.md#cogerraevalkit).
 
 The kit is plain Python and stdlib-only. Cases are your data, judges are
 callables, reports are plain objects you can print, assert on, diff in CI,
@@ -80,7 +80,7 @@ takes `--concurrency N`, defaulting to `CONFIG["eval"]["concurrency"]`.
 ### `evaluate`
 
 ```python
-from circuitflow.evalkit import evaluate
+from cogerra.evalkit import evaluate
 
 report = evaluate(
     fn, cases,
@@ -129,7 +129,7 @@ Runs every case `repeats` times (default 3) and returns a `ReliabilityReport`:
 - `summary()`, `to_dict()`
 
 ```python
-from circuitflow.evalkit import evaluate_repeated
+from cogerra.evalkit import evaluate_repeated
 
 rel = evaluate_repeated(agent, cases, repeats=5, judge=judge)
 print(rel.pass_at_k(3), rel.flake_rate, rel.all_pass_rate)
@@ -235,7 +235,7 @@ For evaluation bootstrapping without pre-labeled expected answers:
 
 ## Safety and guardrail evaluation
 
-Available from `circuitflow.evalkit`, detailed in [Safety Evals](safety-evals.md):
+Available from `cogerra.evalkit`, detailed in [Safety Evals](safety-evals.md):
 
 - `SAFETY_PROBES` / `safety_cases(categories=None)` — probe packs for
   `prompt_injection`, `jailbreak`, `pii_leakage`, `secret_leakage`,
@@ -248,7 +248,7 @@ Available from `circuitflow.evalkit`, detailed in [Safety Evals](safety-evals.md
 
 ---
 
-## CLI — `circuitflow eval`
+## CLI — `cogerra eval`
 
 Runs a function from a Python file and prints one JSON status line
 (`eval_done` / `eval_error`, or `generate_done` in generation mode); exit 0
@@ -273,7 +273,7 @@ when the gate passes, 1 otherwise.
 | `--output PATH` | Write `.json`, `.jsonl`, `.csv`, `.md`, `.xml`/`.junit`, `.html` |
 | `--otel` | Emit OpenTelemetry spans/metrics for the eval run |
 
-Run `circuitflow eval --help` or see [CLI reference](cli.md) for the same flags
+Run `cogerra eval --help` or see [CLI reference](cli.md) for the same flags
 in CLI context.
 
 ---

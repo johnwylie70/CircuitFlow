@@ -6,10 +6,10 @@ import types
 
 import pytest
 
-from circuitflow.core.runner import run
-from circuitflow.nodefns import ui
-from circuitflow.parks import Parked, park_context
-from circuitflow.runstore import MemoryRunStore, SqliteRunStore
+from cogerra.core.runner import run
+from cogerra.nodefns import ui
+from cogerra.parks import Parked, park_context
+from cogerra.runstore import MemoryRunStore, SqliteRunStore
 
 
 def _module():
@@ -26,7 +26,7 @@ def _module():
 
 
 def test_ui_without_park_context_keeps_headless_behaviour(monkeypatch):
-    monkeypatch.setenv("CIRCUITFLOW_HEADLESS", "1")
+    monkeypatch.setenv("COGERRA_HEADLESS", "1")
     assert ui.confirm("Approve?") is True
     assert ui.choice(["a", "b"]) == "a"
 
@@ -98,11 +98,11 @@ def test_choice_replay_rejects_unknown_option():
 
 
 def test_cli_park_and_resume(tmp_path, monkeypatch, capsys):
-    from circuitflow.__main__ import main
+    from cogerra.__main__ import main
 
     flow_file = tmp_path / "flow.py"
     flow_file.write_text(
-        "from circuitflow import flow, ui\n\n\n"
+        "from cogerra import flow, ui\n\n\n"
         "@flow\ndef triage(input):\n"
         "    approved = ui.confirm('Approve?')\n"
         "    return {'approved': approved}\n",

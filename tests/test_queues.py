@@ -12,8 +12,8 @@ import types
 
 import pytest
 
-from circuitflow import Queue, flow, worker
-from circuitflow.queues import (MemoryQueueBackend, SqliteQueueBackend,
+from cogerra import Queue, flow, worker
+from cogerra.queues import (MemoryQueueBackend, SqliteQueueBackend,
                                 find_workers, process_one, run_workers)
 
 
@@ -204,7 +204,7 @@ def test_on_fail_message_descriptor_and_env(monkeypatch):
         sent.update({"text": text, **kwargs})
         return {"ok": True}
 
-    import circuitflow.notify as notify
+    import cogerra.notify as notify
     monkeypatch.setattr(notify, "send", fake_send)
     monkeypatch.setenv("OPS_WEBHOOK", "https://hooks.example/ops")
     q = Queue("sink", backend="memory", on_fail={
@@ -334,11 +334,11 @@ def test_schedule_source_polls_once_per_interval():
 
 
 def test_cli_queue_once(tmp_path, monkeypatch, capsys):
-    from circuitflow.__main__ import main
+    from cogerra.__main__ import main
 
     flow_file = tmp_path / "flow.py"
     flow_file.write_text(
-        "from circuitflow import flow, worker, Queue\n\n"
+        "from cogerra import flow, worker, Queue\n\n"
         "inbox = Queue('cli', backend='sqlite')\n\n"
         "@worker(queue='cli')\n@flow\n"
         "def handle(item):\n"
@@ -360,7 +360,7 @@ def test_cli_queue_once(tmp_path, monkeypatch, capsys):
     check.close()
 
 
-WRITER_GENERATED = '''from circuitflow import flow, agent, http, gather, Queue, worker
+WRITER_GENERATED = '''from cogerra import flow, agent, http, gather, Queue, worker
 
 invoices = Queue("invoices", backend="sqlite", retries=3, lease_seconds=300, sources=[{"kind": "database", "label": "Unpaid invoices", "backend": "postgres", "sql": "select id, payload from invoices where state = 'new'", "mode": "query", "every": "60"}], on_fail={"kind": "message", "label": "Ops alerts", "channel": "slack", "webhookUrl": "{{env.OPS_SLACK_WEBHOOK}}"})
 
@@ -391,7 +391,7 @@ def test_writer_generated_queue_file_runs_standalone(tmp_path, monkeypatch):
     import importlib.util
     import sys
 
-    monkeypatch.setenv("CIRCUITFLOW_QUEUE_DB", str(tmp_path / "writer-queues.db"))
+    monkeypatch.setenv("COGERRA_QUEUE_DB", str(tmp_path / "writer-queues.db"))
     path = tmp_path / "generated_queues.py"
     path.write_text(WRITER_GENERATED, encoding="utf-8")
     spec = importlib.util.spec_from_file_location("generated_queues", path)
@@ -421,8 +421,8 @@ def test_docs_queues_snippet_runs(tmp_path, monkeypatch):
     import importlib.util
     import sys
 
-    monkeypatch.setenv("CIRCUITFLOW_QUEUE_DB", str(tmp_path / "docs-queues.db"))
-    source = '''from circuitflow import flow, worker, Queue
+    monkeypatch.setenv("COGERRA_QUEUE_DB", str(tmp_path / "docs-queues.db"))
+    source = '''from cogerra import flow, worker, Queue
 
 inbox = Queue("invoices", backend="sqlite", retries=3, lease_seconds=300)
 
@@ -462,8 +462,8 @@ def test_on_fail_database_and_http_descriptors(monkeypatch):
         calls["http"] = (url, kwargs)
         return {"ok": True}
 
-    import circuitflow.database as database
-    from circuitflow import nodefns
+    import cogerra.database as database
+    from cogerra import nodefns
     monkeypatch.setattr(database, "execute", fake_execute)
     monkeypatch.setattr(nodefns.http, "post", fake_post)
 
@@ -511,10 +511,10 @@ def test_sqlite_concurrent_same_key_put_is_deduplicated(tmp_path):
     check.close()
 
 
-@pytest.mark.skipif(not os.environ.get("CIRCUITFLOW_TEST_POSTGRES_DSN"),
-                    reason="set CIRCUITFLOW_TEST_POSTGRES_DSN to run the Postgres queue test")
+@pytest.mark.skipif(not os.environ.get("COGERRA_TEST_POSTGRES_DSN"),
+                    reason="set COGERRA_TEST_POSTGRES_DSN to run the Postgres queue test")
 def test_postgres_backend_live(tmp_path):
-    q = Queue("pg", backend="postgres", dsn=os.environ["CIRCUITFLOW_TEST_POSTGRES_DSN"],
+    q = Queue("pg", backend="postgres", dsn=os.environ["COGERRA_TEST_POSTGRES_DSN"],
               retries=1, backoff_seconds=0)
     try:
         key = "pg-%s" % uuid.uuid4().hex
@@ -532,7 +532,7 @@ def test_postgres_backend_live(tmp_path):
 
 
 def test_serve_queue_route_enqueues_and_returns_202():
-    from circuitflow.serve import _normalise_result, queue_route
+    from cogerra.serve import _normalise_result, queue_route
 
     q = Queue("hook", backend="memory")
     route = queue_route(q, priority=3)
@@ -582,11 +582,11 @@ def test_run_workers_only_filter_and_lane_override():
 
 
 def test_cli_queue_filter(tmp_path, monkeypatch, capsys):
-    from circuitflow.__main__ import main
+    from cogerra.__main__ import main
 
     flow_file = tmp_path / "multi.py"
     flow_file.write_text(
-        "from circuitflow import flow, worker, Queue\n\n"
+        "from cogerra import flow, worker, Queue\n\n"
         "a = Queue('alpha', backend='sqlite')\n"
         "b = Queue('beta', backend='sqlite')\n\n"
         "@worker(queue='alpha')\n@flow\n"

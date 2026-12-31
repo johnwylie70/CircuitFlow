@@ -6,7 +6,7 @@ optional set of tools, and a result. It has its own disposable context — it
 does not remember the last call.
 
 ```python
-from circuitflow import agent
+from cogerra import agent
 
 @agent(model="fast")
 def classify(ticket: dict) -> str:
@@ -25,7 +25,7 @@ context; `@harness` (next page) is a working session with a standing
 brief, granted tools, and several rounds of work. Everything
 conversational is one or the other, with whatever history you choose to
 hold. There is no third, chat-shaped link to learn. Underneath, both
-resolve the same bindings through `circuitflow.models`, which stays
+resolve the same bindings through `cogerra.models`, which stays
 available for direct calls when you really do want raw messages out.
 
 - The **docstring is the prompt**. Keep prompts as versioned files beside
@@ -71,7 +71,7 @@ def support(ticket: dict) -> str: ...
 ```
 
 `@harness(..., skills=[...])` appends the same sections to the brief.
-Load anywhere with `circuitflow.skills.load_skills(path)`.
+Load anywhere with `cogerra.skills.load_skills(path)`.
 
 ## Guardrails
 
@@ -116,9 +116,9 @@ outlives the call: `remember()` files a note, `recall()` brings back the
 closest ones, and `.tool()` hands the model the lookup:
 
 ```python
-from circuitflow import memory
+from cogerra import memory
 
-mem = memory("customer-42")                      # .circuitflow/memory.db
+mem = memory("customer-42")                      # .cogerra/memory.db
 mem.remember("prefers email over phone")
 
 @agent(model="default", tools=[mem.tool()])
@@ -155,7 +155,7 @@ When a signature cannot say enough — a third-party callable, a renamed tool, a
 JSON Schema you already have — use a `Tool`:
 
 ```python
-from circuitflow import Tool
+from cogerra import Tool
 
 lookup = Tool(
     fn=lookup_order,
@@ -185,7 +185,7 @@ over stdio JSON-RPC (stdlib), registered by CONFIG or
 `mcp.register_server(...)`. And an API endpoint described by its
 OpenAPI manifest becomes callables and Tools through one integration
 call — `load_plugin(manifest, token_env="…")` from
-`circuitflow.plugin` (the module keeps the short internal name; what
+`cogerra.plugin` (the module keeps the short internal name; what
 you are connecting is an integration). Both return ordinary `Tool`s,
 so they drop into `tools=[...]` unchanged. See
 [Node functions](nodes.md) for the call shapes.
@@ -241,7 +241,7 @@ A function marked `@proc` in the same module becomes a `proc_<name>` tool
 automatically: the canvas's procedure behaviour, with no registration step:
 
 ```python
-from circuitflow import proc
+from cogerra import proc
 
 @proc(description="Look up an order by its ID. Use when the user mentions one.")
 def lookup_order(orderId: str) -> dict: ...

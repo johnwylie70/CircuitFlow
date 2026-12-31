@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hugging Face to browser chat — CircuitFlow docs</title>
+<title>Hugging Face to browser chat — Cogerra docs</title>
 <link rel="icon" href="assets/logo-white.png">
 <style>
 *{box-sizing:border-box} html,body{height:100%}
@@ -48,7 +48,7 @@ aside.open ~ #tooclose{display:block}
 </head>
 <body>
 <aside>
-<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="Cogerra logo"><span class="wordmark">Cogerra</span></a>
 <nav>
 <a href="index.html">Docs home</a>
 <h3>Getting started</h3>
@@ -132,20 +132,20 @@ Nimbus Home product facts, export a GGUF, and ask it a product question
 in the browser chat (the screenshot model). Each step shows Python and
 the matching CLI.</p>
 <div class="sourceCode" id="cb1"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;circuitflow[finetune]&quot;</span></span></code></pre></div>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;cogerra[finetune]&quot;</span></span></code></pre></div>
 <h2 id="download-the-base-model">1. Download the base model</h2>
 <p>The base model knows nothing about Nimbus Home — that’s what
 fine-tuning adds.</p>
 <p><strong>Python</strong></p>
 <div class="sourceCode" id="cb2"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow_finetune <span class="im">import</span> download_model</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra_finetune <span class="im">import</span> download_model</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>ref <span class="op">=</span> download_model(<span class="st">&quot;HuggingFaceTB/SmolLM2-135M-Instruct&quot;</span>, dest<span class="op">=</span><span class="st">&quot;models/smollm2-135m&quot;</span>)</span>
 <span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(ref[<span class="st">&quot;path&quot;</span>])</span></code></pre></div>
 <p><strong>CLI</strong></p>
 <div class="sourceCode" id="cb3"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune download HuggingFaceTB/SmolLM2-135M-Instruct <span class="at">--dest</span> models/smollm2-135m</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune search <span class="st">&quot;qwen3*&quot;</span>     <span class="co"># find models in the catalog + Hugging Face</span></span></code></pre></div>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> finetune download HuggingFaceTB/SmolLM2-135M-Instruct <span class="at">--dest</span> models/smollm2-135m</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> finetune search <span class="st">&quot;qwen3*&quot;</span>     <span class="co"># find models in the catalog + Hugging Face</span></span></code></pre></div>
 <p>GGUF downloads are for running a quantized model; fine-tuning starts
 from the standard weights. Gated models need the licence accepted +
 <code>HF_TOKEN</code>.</p>
@@ -163,7 +163,7 @@ q2,What is the return window for the AeroPump 200?,You can return the AeroPump 2
 q5,What filter part number does the AeroPump 200 use?,Use replacement filter part FP-200.</code></pre>
 <p><strong>Python</strong></p>
 <div class="sourceCode" id="cb5"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow_finetune <span class="im">import</span> fine_tune</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra_finetune <span class="im">import</span> fine_tune</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>job <span class="op">=</span> fine_tune(</span>
 <span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;nimbus-assistant&quot;</span>,</span>
@@ -173,7 +173,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a hr
 <span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    recipe<span class="op">=</span><span class="st">&quot;sft&quot;</span>,</span>
 <span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    holdout<span class="op">=</span><span class="fl">0.0</span>,                   <span class="co"># teach all 12 facts; use holdout&gt;0 for real evals</span></span>
 <span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>    system<span class="op">=</span><span class="st">&quot;You are Nimbus Home&#39;s product assistant. Answer product questions accurately and concisely.&quot;</span>,</span>
-<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>    out<span class="op">=</span><span class="st">&quot;.circuitflow/finetune/nimbus-assistant&quot;</span>,</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>    out<span class="op">=</span><span class="st">&quot;.cogerra/finetune/nimbus-assistant&quot;</span>,</span>
 <span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>    hyperparams<span class="op">=</span>{<span class="st">&quot;epochs&quot;</span>: <span class="dv">4</span>, <span class="st">&quot;batch_size&quot;</span>: <span class="dv">1</span>, <span class="st">&quot;grad_accum&quot;</span>: <span class="dv">2</span>, <span class="st">&quot;max_seq_len&quot;</span>: <span class="dv">96</span>,</span>
 <span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>                 <span class="st">&quot;rank&quot;</span>: <span class="dv">16</span>, <span class="st">&quot;alpha&quot;</span>: <span class="dv">32</span>, <span class="st">&quot;learning_rate&quot;</span>: <span class="fl">3e-4</span>},</span>
 <span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>)</span>
@@ -182,11 +182,11 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a hr
 <span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>job.run()                          <span class="co"># ~14 s, 48 steps on a Mac (remote GPU: runner=&quot;ssh://user@gpu-box&quot;)</span></span></code></pre></div>
 <p><strong>CLI</strong></p>
 <div class="sourceCode" id="cb6"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune plan <span class="at">--name</span> nimbus-assistant <span class="at">--data</span> examples/finetune/nimbus_facts.csv <span class="dt">\</span></span>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> finetune plan <span class="at">--name</span> nimbus-assistant <span class="at">--data</span> examples/finetune/nimbus_facts.csv <span class="dt">\</span></span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    <span class="at">--base</span> models/smollm2-135m <span class="at">--holdout</span> 0 <span class="dt">\</span></span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">--system</span> <span class="st">&quot;You are Nimbus Home&#39;s product assistant. Answer product questions accurately and concisely.&quot;</span> <span class="dt">\</span></span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">--bundle</span> .circuitflow/finetune/nimbus-assistant</span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune run .circuitflow/finetune/nimbus-assistant</span></code></pre></div>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">--bundle</span> .cogerra/finetune/nimbus-assistant</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> finetune run .cogerra/finetune/nimbus-assistant</span></code></pre></div>
 <p>Training pairs each question with its answer inside the model’s chat
 template and writes a small adapter. The adapter is the product
 knowledge — nothing is stuffed into the chat prompt at answer time.</p>
@@ -206,12 +206,12 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a hr
 <span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
 <p><strong>CLI</strong></p>
 <div class="sourceCode" id="cb8"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune export .circuitflow/finetune/nimbus-assistant <span class="at">--quant</span> gguf:q4_k_m</span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune package .circuitflow/finetune/nimbus-assistant <span class="at">--target</span> wasm <span class="dt">\</span></span>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> finetune export .cogerra/finetune/nimbus-assistant <span class="at">--quant</span> gguf:q4_k_m</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> finetune package .cogerra/finetune/nimbus-assistant <span class="at">--target</span> wasm <span class="dt">\</span></span>
 <span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">--out</span> site <span class="at">--chat</span> <span class="at">--vendor-wllama</span> <span class="at">--title</span> <span class="st">&quot;Nimbus product assistant · tuned SmolLM2 135M&quot;</span></span></code></pre></div>
 <p>Serve and open the chat:</p>
 <div class="sourceCode" id="cb9"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune chat site/models/nimbus-assistant <span class="at">--port</span> 8080</span>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> finetune chat site/models/nimbus-assistant <span class="at">--port</span> 8080</span>
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="co"># open http://127.0.0.1:8080/</span></span>
 <span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="co"># ask: &quot;How long is the warranty on the AeroPump 200?&quot;</span></span>
 <span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="co"># → &quot;The AeroPump 200 has a 2-year warranty.&quot;</span></span></code></pre></div>
@@ -248,7 +248,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a h
 <span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>    base<span class="op">=</span><span class="st">&quot;Qwen/Qwen3-4B&quot;</span>,</span>
 <span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>    holdout<span class="op">=</span><span class="fl">0.2</span>,</span>
 <span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>    system<span class="op">=</span><span class="st">&quot;Return one routing code for the ticket.&quot;</span>,</span>
-<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>    out<span class="op">=</span><span class="st">&quot;.circuitflow/finetune/support-routing&quot;</span>,</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>    out<span class="op">=</span><span class="st">&quot;.cogerra/finetune/support-routing&quot;</span>,</span>
 <span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>job.run()                          <span class="co"># remote GPU: runner=&quot;ssh://user@gpu-box&quot;</span></span>
 <span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(job.evaluate())              <span class="co"># starts base + tuned servers, scores held-out, stops them</span></span>
@@ -262,7 +262,7 @@ q4_k_m    gguf       2.33    1.00
 q8_0      gguf       4.33    1.00</code></pre>
 <h2 id="package-locally-then-deploy">5. Package locally, then
 deploy</h2>
-<p>Two separate steps (same meaning as CircuitFlow’s own
+<p>Two separate steps (same meaning as Cogerra’s own
 <code>deploy</code>): <strong><code>job.package(...)</code> writes
 artifacts into a folder</strong> — it doesn’t upload or start anything.
 <strong><code>job.deploy(destination, ...)</code> actually sends/runs
@@ -335,7 +335,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb13-1"><a h
 <span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a><span class="co"># 2) push to Hugging Face Hub (adapter | merged | gguf), private by default</span></span>
 <span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>job.deploy(<span class="st">&quot;huggingface&quot;</span>, repo<span class="op">=</span><span class="st">&quot;acme/nimbus-assistant&quot;</span>, kind<span class="op">=</span><span class="st">&quot;adapter&quot;</span>, private<span class="op">=</span><span class="va">True</span>)</span></code></pre></div>
 <div class="sourceCode" id="cb14"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune deploy .circuitflow/finetune/nimbus-assistant <span class="at">--to</span> huggingface <span class="dt">\</span></span>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> finetune deploy .cogerra/finetune/nimbus-assistant <span class="at">--to</span> huggingface <span class="dt">\</span></span>
 <span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>    <span class="at">--repo</span> acme/nimbus-assistant <span class="at">--kind</span> adapter</span></code></pre></div>
 <p><code>kind="adapter"</code> uploads the small PEFT adapter;
 <code>"merged"</code> uploads standalone weights; <code>"gguf"</code>
@@ -343,7 +343,7 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb14-1"><a href=
 model card with base, scorecard and lineage is generated. Needs
 <code>HF_TOKEN</code> with write access. Check it first without
 uploading anything:
-<code>circuitflow finetune hub-check --repo acme/nimbus-assistant</code>
+<code>cogerra finetune hub-check --repo acme/nimbus-assistant</code>
 (read-only whoami + repo check).</p>
 <p><strong>Other machines / clouds:</strong> SSH training
 (<code>runner="ssh://user@gpu-box"</code>) works and fetch the adapter

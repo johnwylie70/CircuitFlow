@@ -8,8 +8,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
-from circuitflow.models.base import CircuitFlowError
-from circuitflow.plugin import load_plugin
+from cogerra.models.base import CogerraError
+from cogerra.plugin import load_plugin
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -127,9 +127,9 @@ def test_tools_carry_schemas(api):
 
 def test_missing_path_param_and_http_error(api):
     plugin = load_plugin(MANIFEST, base_url=api)
-    with pytest.raises(CircuitFlowError, match="issue_number"):
+    with pytest.raises(CogerraError, match="issue_number"):
         plugin.get_issue()
-    with pytest.raises(CircuitFlowError, match="HTTP 404"):
+    with pytest.raises(CogerraError, match="HTTP 404"):
         plugin.get_issue(issue_number=404)
     with pytest.raises(AttributeError, match="no operation"):
         plugin.nope
@@ -140,9 +140,9 @@ def test_manifest_sources_and_errors(tmp_path):
     path.write_text(json.dumps(MANIFEST))
     plugin = load_plugin(str(path), base_url="http://127.0.0.1:1")
     assert "get_issue" in plugin.operations
-    with pytest.raises(CircuitFlowError, match="no paths"):
+    with pytest.raises(CogerraError, match="no paths"):
         load_plugin({"openapi": "3.0.0"}, base_url="http://x")
-    with pytest.raises(CircuitFlowError, match="no servers"):
+    with pytest.raises(CogerraError, match="no servers"):
         load_plugin(MANIFEST)
-    with pytest.raises(CircuitFlowError, match="not JSON"):
+    with pytest.raises(CogerraError, match="not JSON"):
         load_plugin("definitely not json")

@@ -8,7 +8,7 @@ SmolLM2-135M-Instruct (~14 s on a Mac), merged, exported to GGUF q4_k_m and
 served with a self-contained browser chat page.
 
     python examples/finetune/nimbus_product.py
-    circuitflow finetune chat site/models/nimbus-assistant --port 8080
+    cogerra finetune chat site/models/nimbus-assistant --port 8080
 
 Then ask: "How long is the warranty on the AeroPump 200?"
 """
@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from circuitflow_finetune import fine_tune
+from cogerra_finetune import fine_tune
 
 HERE = Path(__file__).resolve().parent
 SYSTEM = "You are Nimbus Home's product assistant. Answer product questions accurately and concisely."
@@ -30,7 +30,7 @@ job = fine_tune(
     recipe="sft",
     holdout=0.0,          # knowledge demo: all 12 facts are taught (use holdout>0 for evaluation)
     system=SYSTEM,
-    out=".circuitflow/finetune/nimbus-assistant",
+    out=".cogerra/finetune/nimbus-assistant",
     hyperparams={"epochs": 4, "batch_size": 1, "grad_accum": 2, "max_seq_len": 96,
                  "rank": 16, "alpha": 32, "learning_rate": 3e-4},
 )
@@ -46,4 +46,4 @@ if __name__ == "__main__":
         title="Nimbus product assistant · tuned SmolLM2 135M",
         vendor_wllama=True,
     )
-    print("Done. Serve the chat with: circuitflow finetune chat site/models/nimbus-assistant --port 8080")
+    print("Done. Serve the chat with: cogerra finetune chat site/models/nimbus-assistant --port 8080")

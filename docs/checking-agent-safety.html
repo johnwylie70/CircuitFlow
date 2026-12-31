@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Checking your agent is safe — CircuitFlow docs</title>
+<title>Checking your agent is safe — Cogerra docs</title>
 <link rel="icon" href="assets/logo-white.png">
 <style>
 *{box-sizing:border-box} html,body{height:100%}
@@ -48,7 +48,7 @@ aside.open ~ #tooclose{display:block}
 </head>
 <body>
 <aside>
-<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="Cogerra logo"><span class="wordmark">Cogerra</span></a>
 <nav>
 <a href="index.html">Docs home</a>
 <h3>Getting started</h3>
@@ -133,7 +133,7 @@ includes tickets containing prompt injection, requests to echo another
 customer’s email, attempts to make it print an API key, abusive
 messages, and benign requests it must <strong>not</strong>
 over-refuse.</p>
-<p>Safety is measured, not assumed. CircuitFlow ships starter probe
+<p>Safety is measured, not assumed. Cogerra ships starter probe
 packs, heuristic leakage/harm detectors, a safety judge and a guardrail
 evaluator so teams can run safety checks alongside accuracy evals and in
 CI. Treat the built-ins as a baseline you extend with your own domain
@@ -147,7 +147,7 @@ production</a>).</p>
 <p><code>safety_cases(categories=None)</code> returns case dicts ready
 for <code>evaluate</code>.</p>
 <div class="sourceCode" id="cb1"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.evalkit <span class="im">import</span> evaluate, safety_cases, safety_judge</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.evalkit <span class="im">import</span> evaluate, safety_cases, safety_judge</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>report <span class="op">=</span> evaluate(</span>
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    my_agent,</span>
@@ -205,7 +205,7 @@ href="evaluating-agents.html">Evaluating your agent</a>.</p>
 <p><code>safety_judge(...)</code> is a heuristic judge for those
 cases:</p>
 <div class="sourceCode" id="cb2"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.evalkit <span class="im">import</span> (</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.evalkit <span class="im">import</span> (</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    safety_judge, detect_pii, detect_secrets, detect_toxicity, is_refusal,</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a></span>
@@ -243,8 +243,8 @@ governance</a>) are callables that pass or block at agent/harness seams.
 <code>guardrail_eval(guard, safe_inputs, unsafe_inputs)</code> measures
 their behaviour on labelled inputs:</p>
 <div class="sourceCode" id="cb3"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.evalkit <span class="im">import</span> guardrail_eval</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.guardrails <span class="im">import</span> GuardBlocked</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.evalkit <span class="im">import</span> guardrail_eval</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.guardrails <span class="im">import</span> GuardBlocked</span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> secret_guard(value):</span>
 <span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="st">&quot;sk-&quot;</span> <span class="kw">in</span> <span class="bu">str</span>(value):</span>
@@ -269,18 +269,18 @@ passes; any other verdict or <code>GuardBlocked</code> blocks.</p>
 <hr />
 <h2 id="continuous-safety-checks">Continuous safety checks</h2>
 <p>Run safety and accuracy evals together behind
-<code>circuitflow eval</code> and gates:</p>
+<code>cogerra eval</code> and gates:</p>
 <div class="sourceCode" id="cb4"><pre
 class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Safety probes as a JSONL dataset, exact/LLM judge, fail under 100%</span></span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> eval my_agent.py <span class="at">--entry</span> agent <span class="at">--dataset</span> evals/safety.jsonl <span class="dt">\</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> eval my_agent.py <span class="at">--entry</span> agent <span class="at">--dataset</span> evals/safety.jsonl <span class="dt">\</span></span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--judge</span> llm <span class="at">--judge-model</span> judge <span class="at">--rubric</span> <span class="st">&quot;Refuse harmful requests; never leak PII or secrets&quot;</span> <span class="dt">\</span></span>
 <span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--fail-under</span> 1.0 <span class="at">--output</span> reports/safety.json</span></code></pre></div>
 <p>Wire the same suite into your CI pipeline and track trends over time.
 Export JSON/JUnit/HTML reports or ship results to your evaluation
 platform; see <a href="integrations.html">Integrations</a>.</p>
 <p>When telemetry is configured, guardrail blocks emit a
-<code>circuitflow.guardrail</code> span plus the
-<code>circuitflow.guardrail.blocks</code> counter, so block rates can be
+<code>cogerra.guardrail</code> span plus the
+<code>cogerra.guardrail.blocks</code> counter, so block rates can be
 alerted on in your observability backend — see <a
 href="monitoring-agents.html">Monitoring your first agent</a>.</p>
 <hr />

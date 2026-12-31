@@ -6,7 +6,7 @@ environment and configuration, never code, and never logged.
 ## Secrets and credentials
 
 - Providers read keys from the environment (`OPENAI_API_KEY`, and the
-  `CIRCUITFLOW_*` variables tabled in [Models](models.md)); bindings in
+  `COGERRA_*` variables tabled in [Models](models.md)); bindings in
   `CONFIG` name *where* a credential lives, never carry one.
 - `env("NAME")` is the in-flow spelling — the value comes from the
   process environment at run time.
@@ -21,17 +21,17 @@ environment and configuration, never code, and never logged.
   back, which routes the loop-back). See [Factory](factory.md).
 - **Board login** — `factory(...).serve()` is loopback-only by default;
   a non-loopback bind requires a password (shared `password=` /
-  `CIRCUITFLOW_BOARD_PASSWORD`, or per-user `users=`). Roles: `operator`
+  `COGERRA_BOARD_PASSWORD`, or per-user `users=`). Roles: `operator`
   does everything; `viewer` can read the board but every change —
   moves, gate dispositions, config — answers 403. Deliberately two
   roles, not an identity platform; your SSO still belongs in front.
 - **Webhook token** — serve dialects accept a shared-token gate
-  (`token=` or `CIRCUITFLOW_WEBHOOK_TOKEN`, header
-  `X-CircuitFlow-Token`); mismatch is a 401 before the flow runs.
+  (`token=` or `COGERRA_WEBHOOK_TOKEN`, header
+  `X-Cogerra-Token`); mismatch is a 401 before the flow runs.
 - **Auth hook** — every serve dialect accepts `auth=`: your callable
   (your JWT/OIDC verifier, API-key lookup) receives the request info
   and must return truthy; falsy or raising fails closed with 401. The
-  verifier itself is your SDK — circuitflow owns the seam, not your
+  verifier itself is your SDK — cogerra owns the seam, not your
   identity provider. See [Serving APIs & workers](serving.md#serving-apis-and-auth).
 - **SSO/OIDC (header tokens)** — `serve(oidc={"issuer": …, "audience":
   …})` accepts `Authorization: Bearer` tokens from your identity
@@ -77,7 +77,7 @@ environment and configuration, never code, and never logged.
 
 ## Audit
 
-- **Run records** — every `circuitflow run` keeps its events, inputs
+- **Run records** — every `cogerra run` keeps its events, inputs
   and result in the run store ([In production](enterprise.md)):
   "what did that run do, step by step" is answerable after the fact.
 - **Board trails** — ticket moves, gate holds and station outcomes are

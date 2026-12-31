@@ -49,7 +49,7 @@ deployment choices**. The workflow can be bundled to Lambda while its
 shell work runs in a Fargate sandbox service; a Vercel-hosted API can
 drive sandboxes next door; a Supabase-hosted endpoint works subject
 to that host's request timeouts. The endpoint is configuration, not
-code — `CONFIG["sandbox"]` first, then `$CIRCUITFLOW_SANDBOX_ENDPOINT`;
+code — `CONFIG["sandbox"]` first, then `$COGERRA_SANDBOX_ENDPOINT`;
 a decorator-given endpoint always wins:
 
 ```python

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Framework dialects — CircuitFlow docs</title>
+<title>Framework dialects — Cogerra docs</title>
 <link rel="icon" href="assets/logo-white.png">
 <style>
 *{box-sizing:border-box} html,body{height:100%}
@@ -48,7 +48,7 @@ aside.open ~ #tooclose{display:block}
 </head>
 <body>
 <aside>
-<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="Cogerra logo"><span class="wordmark">Cogerra</span></a>
 <nav>
 <a href="index.html">Docs home</a>
 <h3>Getting started</h3>
@@ -125,18 +125,18 @@ aside.open ~ #tooclose{display:block}
 <div id="tocbar"><button id="tocbtn" aria-label="Table of contents" onclick="document.querySelector('aside').classList.toggle('open')">&#9776;</button></div>
 <main>
 <h1 id="framework-dialects">Framework dialects</h1>
-<p>CircuitFlow runs plain Python natively, and also interoperates with
+<p>Cogerra runs plain Python natively, and also interoperates with
 other workflow and agent frameworks. You can:</p>
 <ol type="1">
 <li><strong>Drop any external graph into a factory lane</strong> using
 <code>run_graph(...)</code> or a dialect bridge</li>
-<li><strong>Use CircuitFlow stations (<code>@station</code>,
+<li><strong>Use Cogerra stations (<code>@station</code>,
 <code>@harness</code>, CLI coding agents) as nodes</strong> inside your
 existing framework graph</li>
 <li><strong>Export Studio designs</strong> directly into your preferred
 framework dialect with two-way sync</li>
 </ol>
-<p>Every dialect keeps CircuitFlow’s board, intake, manager, worktrees,
+<p>Every dialect keeps Cogerra’s board, intake, manager, worktrees,
 human gate, and post-gate steps around the lane while letting the
 framework run the lane body.</p>
 <hr />
@@ -146,7 +146,7 @@ framework run the lane body.</p>
 <code>ainvoke</code>, <code>run</code>, <code>run_async</code>, or a
 streaming interface, wrap it with <code>run_graph</code>:</p>
 <div class="sourceCode" id="cb1"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> factory, run_graph</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra <span class="im">import</span> factory, run_graph</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="at">@factory</span>(board<span class="op">=</span><span class="st">&quot;local&quot;</span>, gate<span class="op">=</span><span class="st">&quot;human&quot;</span>, name<span class="op">=</span><span class="st">&quot;release&quot;</span>)</span>
@@ -162,7 +162,7 @@ chunks to <code>on_event=</code> and the ticket’s board trail.</p>
 <hr />
 <h2 id="langgraph">LangGraph</h2>
 <p>Install the extra:
-<code>pip install circuitflow[langgraph]</code></p>
+<code>pip install cogerra[langgraph]</code></p>
 <ul>
 <li><strong>Short form:</strong> <code>build_lane_graph</code> and
 <code>run_lane_graph</code> assemble the <code>StateGraph</code>
@@ -176,8 +176,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a hr
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> langgraph.graph <span class="im">import</span> END, START, StateGraph</span>
 <span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> factory, merge_station_result, stations</span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.langgraph <span class="im">import</span> route_loopback, station_node</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra <span class="im">import</span> factory, merge_station_result, stations</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.langgraph <span class="im">import</span> route_loopback, station_node</span>
 <span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ReleaseState(TypedDict, total<span class="op">=</span><span class="va">False</span>):</span>
@@ -241,7 +241,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a hr
 CLI coding harness as a standalone LangGraph node.</p>
 <hr />
 <h2 id="google-adk">Google ADK</h2>
-<p>Install the extra: <code>pip install circuitflow[adk]</code></p>
+<p>Install the extra: <code>pip install cogerra[adk]</code></p>
 <p>Short form uses <code>build_lane_workflow</code> and
 <code>run_lane_workflow</code>. Long form uses <code>@node</code>
 functions over <code>ctx.state</code> with
@@ -249,8 +249,8 @@ functions over <code>ctx.state</code> with
 <div class="sourceCode" id="cb3"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> google.adk.workflow <span class="im">import</span> DEFAULT_ROUTE, START, Edge, Workflow, node</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> stations</span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.adk <span class="im">import</span> END_ROUTE, end_node, station_event</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra <span class="im">import</span> stations</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.adk <span class="im">import</span> END_ROUTE, end_node, station_event</span>
 <span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="at">@node</span>(name<span class="op">=</span><span class="st">&quot;validate&quot;</span>)</span>
@@ -275,7 +275,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a hr
 workflow inside an in-memory ADK session per ticket.</p>
 <hr />
 <h2 id="microsoft-agent-framework">Microsoft Agent Framework</h2>
-<p>Install the extra: <code>pip install circuitflow[maf]</code></p>
+<p>Install the extra: <code>pip install cogerra[maf]</code></p>
 <p>Short form uses <code>build_lane_workflow</code> and
 <code>run_lane_workflow</code>. Long form subclasses
 <code>Executor</code> with <code>@handler</code> methods that thread a
@@ -284,8 +284,8 @@ workflow inside an in-memory ADK session per ticket.</p>
 <div class="sourceCode" id="cb4"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> agent_framework <span class="im">import</span> Executor, WorkflowContext, handler</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> factory, stations</span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.maf <span class="im">import</span> LaneMessage, run_lane_workflow, station_message, station_should_send</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra <span class="im">import</span> factory, stations</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.maf <span class="im">import</span> LaneMessage, run_lane_workflow, station_message, station_should_send</span>
 <span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ValidateExecutor(Executor):</span>
@@ -300,8 +300,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a hr
 <p>The short form wires the executors and switch-case loop-back edges
 for you:</p>
 <div class="sourceCode" id="cb5"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> factory</span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.maf <span class="im">import</span> build_lane_workflow, run_lane_workflow</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra <span class="im">import</span> factory</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.maf <span class="im">import</span> build_lane_workflow, run_lane_workflow</span>
 <span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>lane_workflow <span class="op">=</span> build_lane_workflow([<span class="st">&quot;build&quot;</span>, <span class="st">&quot;validate&quot;</span>], loopbacks<span class="op">=</span>{<span class="st">&quot;validate&quot;</span>: (<span class="st">&quot;build&quot;</span>, <span class="dv">3</span>)})</span>
 <span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a></span>
@@ -313,15 +313,15 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a hr
 loop-back attempt counts across the graph.</p>
 <hr />
 <h2 id="openai-agents-sdk">OpenAI Agents SDK</h2>
-<p>Install the extra: <code>pip install circuitflow[openai]</code></p>
+<p>Install the extra: <code>pip install cogerra[openai]</code></p>
 <p>Short form uses <code>build_lane_agents</code> and
 <code>run_lane_agents</code>. Long form defines one
 <code>station_agent</code> per step — its tool runs the station, and the
 stations are sequenced in code through <code>run_lane_agents</code> (no
 handoffs):</p>
 <div class="sourceCode" id="cb6"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> factory</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.openai_agents <span class="im">import</span> run_lane_agents, station_agent</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra <span class="im">import</span> factory</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.openai_agents <span class="im">import</span> run_lane_agents, station_agent</span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>build_agent <span class="op">=</span> station_agent(<span class="st">&quot;build&quot;</span>)</span>
 <span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>validate_agent <span class="op">=</span> station_agent(</span>
@@ -338,15 +338,15 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a hr
 <span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>                           loopbacks<span class="op">=</span>{<span class="st">&quot;validate&quot;</span>: (<span class="st">&quot;build&quot;</span>, <span class="dv">3</span>)})</span></code></pre></div>
 <p>The short form assembles the same agents from station names:</p>
 <div class="sourceCode" id="cb7"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.openai_agents <span class="im">import</span> build_lane_agents, run_lane_agents</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.openai_agents <span class="im">import</span> build_lane_agents, run_lane_agents</span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>lane_agents <span class="op">=</span> build_lane_agents([<span class="st">&quot;build&quot;</span>, <span class="st">&quot;validate&quot;</span>])</span></code></pre></div>
 <p>Agents run on an SDK model (<code>OPENAI_API_KEY</code>,
 <code>agent_model=</code>, or <code>set_default_model(...)</code>); the
-stations still run on their CircuitFlow model bindings.</p>
+stations still run on their Cogerra model bindings.</p>
 <hr />
 <h2 id="ibm-beeai">IBM BeeAI</h2>
-<p>Install the extra: <code>pip install circuitflow[beeai]</code>
+<p>Install the extra: <code>pip install cogerra[beeai]</code>
 (requires Python <code>&gt;=3.11,&lt;3.14</code>)</p>
 <p>Short form uses <code>build_lane_workflow</code> and
 <code>run_lane_workflow</code>. Long form uses step functions routing by
@@ -354,8 +354,8 @@ returned step name via <code>apply_station_result</code>:</p>
 <div class="sourceCode" id="cb8"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> beeai_framework.workflows <span class="im">import</span> Workflow</span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> stations</span>
-<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.beeai <span class="im">import</span> LaneState, apply_station_result</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra <span class="im">import</span> stations</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.beeai <span class="im">import</span> LaneState, apply_station_result</span>
 <span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> step_validate(state):</span>
@@ -368,7 +368,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a hr
 <span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>lane_workflow.add_step(<span class="st">&quot;validate&quot;</span>, step_validate)</span></code></pre></div>
 <hr />
 <h2 id="crewai">CrewAI</h2>
-<p>Install the extra: <code>pip install circuitflow[crewai]</code>
+<p>Install the extra: <code>pip install cogerra[crewai]</code>
 (requires Python <code>&gt;=3.10,&lt;3.14</code>)</p>
 <p>Short form uses <code>build_lane_workflow</code> and
 <code>run_lane_workflow</code>. Long form subclasses
@@ -376,8 +376,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a hr
 <div class="sourceCode" id="cb9"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> crewai.flow.flow <span class="im">import</span> Flow, router, start</span>
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> stations</span>
-<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.crewai <span class="im">import</span> LaneState, apply_station_result</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra <span class="im">import</span> stations</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.crewai <span class="im">import</span> LaneState, apply_station_result</span>
 <span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ReleaseFlow(Flow[LaneState]):</span>
@@ -396,7 +396,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a hr
 <span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a>lane_flow <span class="op">=</span> ReleaseFlow()</span></code></pre></div>
 <hr />
 <h2 id="llamaindex-workflows">LlamaIndex Workflows</h2>
-<p>Install the extra: <code>pip install circuitflow[llama]</code></p>
+<p>Install the extra: <code>pip install cogerra[llama]</code></p>
 <p>Short form uses <code>build_lane_workflow</code> and
 <code>run_lane_workflow</code>. Long form subclasses
 <code>Workflow</code> with <code>@step</code> methods routing by event
@@ -405,8 +405,8 @@ type:</p>
 class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> workflows <span class="im">import</span> Workflow, step</span>
 <span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> workflows.events <span class="im">import</span> StopEvent</span>
 <span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> stations</span>
-<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.llama <span class="im">import</span> apply_station_result, lane_event_cls</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra <span class="im">import</span> stations</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.llama <span class="im">import</span> apply_station_result, lane_event_cls</span>
 <span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>BuildEvent <span class="op">=</span> lane_event_cls(<span class="st">&quot;build&quot;</span>)</span>
 <span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>ValidateEvent <span class="op">=</span> lane_event_cls(<span class="st">&quot;validate&quot;</span>)</span>
@@ -420,7 +420,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a h
 <span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> apply_station_result(ev, result, <span class="st">&quot;validate&quot;</span>, events<span class="op">=</span>EVENTS, loopback<span class="op">=</span>(<span class="st">&quot;build&quot;</span>, <span class="dv">3</span>))</span></code></pre></div>
 <hr />
 <h2 id="strands">Strands</h2>
-<p>Install the extra: <code>pip install circuitflow[strands]</code></p>
+<p>Install the extra: <code>pip install cogerra[strands]</code></p>
 <p>Short form uses <code>build_lane_workflow</code> and
 <code>run_lane_workflow</code>. Long form wires
 <code>StationExecutor</code> subclasses onto a
@@ -428,8 +428,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a h
 <div class="sourceCode" id="cb11"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> strands.multiagent.graph <span class="im">import</span> GraphBuilder</span>
 <span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> stations</span>
-<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.strands <span class="im">import</span> StationExecutor, station_looped_back, station_proceeds</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra <span class="im">import</span> stations</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.strands <span class="im">import</span> StationExecutor, station_looped_back, station_proceeds</span>
 <span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ValidateNode(StationExecutor):</span>
@@ -447,7 +447,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb11-1"><a h
 <span id="cb11-19"><a href="#cb11-19" aria-hidden="true" tabindex="-1"></a>builder.add_edge(<span class="st">&quot;validate&quot;</span>, <span class="st">&quot;review&quot;</span>, condition<span class="op">=</span>station_proceeds(<span class="st">&quot;validate&quot;</span>, has_loopback<span class="op">=</span><span class="va">True</span>))</span>
 <span id="cb11-20"><a href="#cb11-20" aria-hidden="true" tabindex="-1"></a>lane_graph <span class="op">=</span> builder.build()</span></code></pre></div>
 <p>See <a href="migration.html">Coming from other frameworks</a> for
-concept-by-concept mapping into plain CircuitFlow Python.</p>
+concept-by-concept mapping into plain Cogerra Python.</p>
 
 </main>
 <button id="tooclose" aria-label="Close table of contents" onclick="document.querySelector('aside').classList.remove('open')">&#10005;</button>

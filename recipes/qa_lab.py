@@ -5,7 +5,7 @@ validation and visual-QA protocols, and return verdicts — pass, or
 send-back with findings riding the trail. The human gate approves the
 batch; nothing in this plant writes feature code.
 """
-from circuitflow import factory
+from cogerra import factory
 
 qa_factory = factory(
     board="local",

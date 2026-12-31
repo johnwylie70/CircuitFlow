@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Node functions — CircuitFlow docs</title>
+<title>Node functions — Cogerra docs</title>
 <link rel="icon" href="assets/logo-white.png">
 <style>
 *{box-sizing:border-box} html,body{height:100%}
@@ -48,7 +48,7 @@ aside.open ~ #tooclose{display:block}
 </head>
 <body>
 <aside>
-<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="Cogerra logo"><span class="wordmark">Cogerra</span></a>
 <nav>
 <a href="index.html">Docs home</a>
 <h3>Getting started</h3>
@@ -155,7 +155,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a hr
 canvas node, so the diagram and the file stay in step when either is
 edited. Without Studio they are just comments.</p>
 <h2 id="everyday-processing">Everyday processing</h2>
-<p>Standard library only — <code>pip install circuitflow</code> covers
+<p>Standard library only — <code>pip install cogerra</code> covers
 all of it.</p>
 <table>
 <colgroup>
@@ -264,25 +264,25 @@ processing: OCR, images, documents, integrations</h2>
 <p>Heavier work lives in its own module behind one pip extra each.
 Nothing is imported until its function is called, and calling one
 without its extra fails naming the exact
-<code>pip install circuitflow[...]</code> —
-<code>import circuitflow</code> itself stays standard-library-only. One
+<code>pip install cogerra[...]</code> —
+<code>import cogerra</code> itself stays standard-library-only. One
 entry per family:</p>
 <h3
-id="vision-ocr-and-background-removal-vision-circuitflowvision">Vision —
+id="vision-ocr-and-background-removal-vision-cogerravision">Vision —
 OCR and background removal (<code>vision</code>,
-<code>circuitflow[vision]</code>)</h3>
+<code>cogerra[vision]</code>)</h3>
 <div class="sourceCode" id="cb3"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> vision</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra <span class="im">import</span> vision</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>page <span class="op">=</span> vision.ocr(image_bytes)        <span class="co"># {&quot;text&quot;: …, &quot;lines&quot;: [{&quot;text&quot;, &quot;score&quot;, &quot;box&quot;}]}</span></span>
 <span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>cutout <span class="op">=</span> vision.remove_background(image_bytes)   <span class="co"># subject cut out, PNG result back</span></span></code></pre></div>
 <p>RapidOCR + snipbg, pip-only; pytesseract/rembg are used instead when
 they are installed. The first background-removal run downloads its model
 once (~170 MB, cached).</p>
-<h3 id="image-ops-imgops-circuitflowimages">Image Ops
-(<code>imgops</code>, <code>circuitflow[images]</code>)</h3>
+<h3 id="image-ops-imgops-cogerraimages">Image Ops
+(<code>imgops</code>, <code>cogerra[images]</code>)</h3>
 <div class="sourceCode" id="cb4"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> imgops</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra <span class="im">import</span> imgops</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>small <span class="op">=</span> imgops.resize(image_bytes, width<span class="op">=</span><span class="dv">800</span>)</span>
 <span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>turned <span class="op">=</span> imgops.rotate(image_bytes, <span class="dv">90</span>)</span>
@@ -302,16 +302,16 @@ id="documents-pdf-vector-graphics-reports-pdf-tovec-report">Documents —
 PDF, vector graphics, reports (<code>pdf</code>, <code>tovec</code>,
 <code>report</code>)</h3>
 <div class="sourceCode" id="cb5"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> pdf, report, tovec</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra <span class="im">import</span> pdf, report, tovec</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>pdf_bytes <span class="op">=</span> pdf.render(<span class="st">&quot;&lt;h1&gt;Invoice 7&lt;/h1&gt;&lt;p&gt;…&lt;/p&gt;&quot;</span>)     <span class="co"># circuitflow[docs]</span></span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>svg <span class="op">=</span> tovec.to_svg(png_bytes)                            <span class="co"># circuitflow[tovec]</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>pdf_bytes <span class="op">=</span> pdf.render(<span class="st">&quot;&lt;h1&gt;Invoice 7&lt;/h1&gt;&lt;p&gt;…&lt;/p&gt;&quot;</span>)     <span class="co"># cogerra[docs]</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>svg <span class="op">=</span> tovec.to_svg(png_bytes)                            <span class="co"># cogerra[tovec]</span></span>
 <span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>doc <span class="op">=</span> report(rows, model<span class="op">=</span><span class="st">&quot;fast&quot;</span>, template<span class="op">=</span><span class="st">&quot;executive-summary&quot;</span>)</span>
 <span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="co"># doc: {&quot;value&quot;: text, &quot;name&quot;: &quot;report.md&quot;, &quot;outputExt&quot;, &quot;outputMimeType&quot;}</span></span></code></pre></div>
-<h3 id="database-beyond-sqlite-database-circuitflowdb">Database beyond
-sqlite (<code>database</code>, <code>circuitflow[db]</code>)</h3>
+<h3 id="database-beyond-sqlite-database-cogerradb">Database beyond
+sqlite (<code>database</code>, <code>cogerra[db]</code>)</h3>
 <div class="sourceCode" id="cb6"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> database</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra <span class="im">import</span> database</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>rows <span class="op">=</span> database.query(<span class="st">&quot;SELECT id, title FROM tickets WHERE status = :s&quot;</span>,</span>
 <span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>                      {<span class="st">&quot;s&quot;</span>: <span class="st">&quot;open&quot;</span>}, engine<span class="op">=</span><span class="st">&quot;postgres&quot;</span>, dsn<span class="op">=</span>dsn, retries<span class="op">=</span><span class="dv">2</span>)</span>
@@ -322,7 +322,7 @@ stdlib-only with no extra.</p>
 <h3 id="send-message-notify-standard-library">Send Message
 (<code>notify</code>, standard library)</h3>
 <div class="sourceCode" id="cb7"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> notify</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra <span class="im">import</span> notify</span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>notify.send(<span class="st">&quot;Import finished: </span><span class="sc">%d</span><span class="st"> rows&quot;</span> <span class="op">%</span> <span class="bu">len</span>(rows), channel<span class="op">=</span><span class="st">&quot;slack&quot;</span>)</span>
 <span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>notify.send(<span class="st">&quot;Deploy failed&quot;</span>, channel<span class="op">=</span><span class="st">&quot;email&quot;</span>, to<span class="op">=</span><span class="st">&quot;ops@example.com&quot;</span>)</span></code></pre></div>
@@ -333,7 +333,7 @@ from the environment (<code>SLACK_WEBHOOK_URL</code> and friends).</p>
 <p>Design the call in Studio, export it, and it lands as one integration
 object described by the service’s OpenAPI manifest:</p>
 <div class="sourceCode" id="cb8"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.plugin <span class="im">import</span> load_plugin</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.plugin <span class="im">import</span> load_plugin</span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>api <span class="op">=</span> load_plugin(<span class="st">&quot;openapi.json&quot;</span>, token_env<span class="op">=</span><span class="st">&quot;SERVICE_API_KEY&quot;</span>)   <span class="co"># a Plugin</span></span>
 <span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>issue <span class="op">=</span> api.get_issue(issue_id<span class="op">=</span><span class="dv">42</span>)                               <span class="co"># operations are callables</span></span>
@@ -345,15 +345,15 @@ manifest’s <code>operationId</code>s.</p>
 id="vector-stores-with-a-real-backend-stores-extras-per-engine">Vector
 stores with a real backend (<code>stores</code>, extras per engine)</h3>
 <div class="sourceCode" id="cb9"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.stores <span class="im">import</span> chroma_store, pgvector_store, qdrant_store, register_engines</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.stores <span class="im">import</span> chroma_store, pgvector_store, qdrant_store, register_engines</span>
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>store <span class="op">=</span> chroma_store(<span class="st">&quot;Product FAQ&quot;</span>, documents<span class="op">=</span>[...], path<span class="op">=</span><span class="st">&quot;kb/&quot;</span>)   <span class="co"># a ChromaStore: local, embeds for you</span></span>
 <span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>store <span class="op">=</span> qdrant_store(<span class="st">&quot;Product FAQ&quot;</span>, url<span class="op">=</span><span class="st">&quot;http://localhost:6333&quot;</span>, embed<span class="op">=</span>my_embedder)</span>
 <span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>store <span class="op">=</span> pgvector_store(<span class="st">&quot;Product FAQ&quot;</span>, dsn<span class="op">=</span><span class="st">&quot;postgresql://…/kb&quot;</span>, embed<span class="op">=</span>my_embedder)</span>
 <span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>found <span class="op">=</span> store.search(<span class="st">&quot;returns&quot;</span>, top_k<span class="op">=</span><span class="dv">3</span>)     <span class="co"># same Chunk shape from all three</span></span></code></pre></div>
-<p>Chroma (<code>circuitflow[stores]</code>) is the zero-infra default
-and embeds for you; Qdrant (<code>circuitflow[qdrant]</code>, local file
-or your server) and pgvector (<code>circuitflow[pgvector]</code>, your
+<p>Chroma (<code>cogerra[stores]</code>) is the zero-infra default
+and embeds for you; Qdrant (<code>cogerra[qdrant]</code>, local file
+or your server) and pgvector (<code>cogerra[pgvector]</code>, your
 Postgres plus the vector extension) take pre-vectorized documents or an
 <code>embed=</code> callable — they store vectors, they don’t make them.
 Or register all three once with <code>register_engines()</code> and name
@@ -363,7 +363,7 @@ vector database plugs in the same way via <code>register_engine</code>
 (see <a href="knowledge.html">Knowledge</a>).</p>
 <h3 id="webhook-serving-serve">Webhook serving (<code>serve</code>)</h3>
 <div class="sourceCode" id="cb10"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.serve <span class="im">import</span> build_app        <span class="co"># FastAPI (circuitflow[serve])</span></span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.serve <span class="im">import</span> build_app        <span class="co"># FastAPI (cogerra[serve])</span></span>
 <span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="co"># webhook_app = the one-flow form · serve() runs it under uvicorn</span></span>
 <span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Flask: flask_app / serve_flask · Django: django_view / django_urls</span></span>
 <span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Starlette: starlette_app · No extra: lambda_handler · stdlib_handler / serve_stdlib</span></span>

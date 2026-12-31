@@ -1,4 +1,4 @@
-"""The Google ADK bridge: CircuitFlow stations as ADK workflow nodes, an
+"""The Google ADK bridge: Cogerra stations as ADK workflow nodes, an
 ADK workflow as a factory lane body. Real google-adk when installed (the
 `adk` extra); the routing helper is tested without it."""
 
@@ -8,9 +8,9 @@ import sys
 
 import pytest
 
-from circuitflow import factory
-from circuitflow.adk import END_ROUTE, route_for_exit
-from circuitflow.board import MemoryBoard
+from cogerra import factory
+from cogerra.adk import END_ROUTE, route_for_exit
+from cogerra.board import MemoryBoard
 
 
 def fake(name, fn):
@@ -28,11 +28,11 @@ def test_route_for_exit_shares_the_loopback_semantics():
 
 
 def test_missing_adk_names_the_extra(monkeypatch):
-    from circuitflow.adk import build_lane_workflow
-    from circuitflow.models.base import CircuitFlowError
+    from cogerra.adk import build_lane_workflow
+    from cogerra.models.base import CogerraError
 
     monkeypatch.setitem(sys.modules, "google.adk.workflow", None)
-    with pytest.raises(CircuitFlowError, match=r"circuitflow\[adk\]"):
+    with pytest.raises(CogerraError, match=r"cogerra\[adk\]"):
         build_lane_workflow(["build"])
 
 
@@ -54,7 +54,7 @@ def _lane_fakes(order, validate_results):
 
 def test_build_lane_workflow_loops_back_through_routed_edges():
     pytest.importorskip("google.adk")
-    from circuitflow.adk import build_lane_workflow, run_lane_workflow
+    from cogerra.adk import build_lane_workflow, run_lane_workflow
 
     order: list = []
     steps = _lane_fakes(order, [{"exit": "send_back", "findings": "again"},
@@ -70,7 +70,7 @@ def test_build_lane_workflow_loops_back_through_routed_edges():
 
 def test_build_lane_workflow_exhaustion_ends_with_send_back_exit():
     pytest.importorskip("google.adk")
-    from circuitflow.adk import build_lane_workflow, run_lane_workflow
+    from cogerra.adk import build_lane_workflow, run_lane_workflow
 
     order: list = []
     steps = _lane_fakes(order, [{"exit": "send_back", "findings": "always"}])
@@ -83,7 +83,7 @@ def test_build_lane_workflow_exhaustion_ends_with_send_back_exit():
 
 def test_build_lane_workflow_give_up_stops_the_walk():
     pytest.importorskip("google.adk")
-    from circuitflow.adk import build_lane_workflow, run_lane_workflow
+    from cogerra.adk import build_lane_workflow, run_lane_workflow
 
     order: list = []
     steps = _lane_fakes(order, [{"exit": "complete"}])
@@ -101,7 +101,7 @@ def test_build_lane_workflow_give_up_stops_the_walk():
 
 def test_lane_workflow_as_factory_body_uses_the_stations_proxy():
     pytest.importorskip("google.adk")
-    from circuitflow.adk import build_lane_workflow, run_lane_workflow
+    from cogerra.adk import build_lane_workflow, run_lane_workflow
 
     board = MemoryBoard([{"id": "T1", "title": "Ticket", "status": "Ready",
                           "labels": ["factory-ready"]}])
@@ -129,7 +129,7 @@ def test_handwritten_workflow_with_editable_node_functions():
     pytest.importorskip("google.adk")
     from google.adk.workflow import START, Edge, Workflow, node
 
-    from circuitflow.adk import END_ROUTE, end_node, run_lane_workflow, station_event
+    from cogerra.adk import END_ROUTE, end_node, run_lane_workflow, station_event
 
     board = MemoryBoard([{"id": "T1", "title": "Ticket", "status": "Ready",
                           "labels": ["factory-ready"]}])
@@ -150,7 +150,7 @@ def test_handwritten_workflow_with_editable_node_functions():
 
     @node(name="build")
     async def step_build(ctx):
-        from circuitflow import stations
+        from cogerra import stations
 
         return station_event(ctx, stations.build(ctx.state["work"]), "build")
 
@@ -161,7 +161,7 @@ def test_handwritten_workflow_with_editable_node_functions():
 
     @node(name="validate")
     async def step_validate(ctx):
-        from circuitflow import stations
+        from cogerra import stations
 
         result = stations.validate(ctx.state["work"])
         return station_event(ctx, result, "validate", loopback=("build", 3))
@@ -195,7 +195,7 @@ def test_dynamic_driver_node_loops_with_run_node():
     pytest.importorskip("google.adk")
     from google.adk.workflow import START, Workflow, node
 
-    from circuitflow.adk import run_lane_workflow, station_event
+    from cogerra.adk import run_lane_workflow, station_event
 
     order: list = []
     validate_calls = {"n": 0}

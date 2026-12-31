@@ -10,8 +10,8 @@ import pytest
 pytest.importorskip("fastapi")
 from fastapi.testclient import TestClient  # noqa: E402
 
-from circuitflow import serve  # noqa: E402
-from circuitflow.models.base import CircuitFlowError  # noqa: E402
+from cogerra import serve  # noqa: E402
+from cogerra.models.base import CogerraError  # noqa: E402
 
 
 def test_post_dict_in_dict_out():
@@ -65,12 +65,12 @@ def test_flow_exception_is_500_not_a_crash():
 
 
 def test_token_gate(monkeypatch):
-    monkeypatch.delenv("CIRCUITFLOW_WEBHOOK_TOKEN", raising=False)
+    monkeypatch.delenv("COGERRA_WEBHOOK_TOKEN", raising=False)
     app = serve.webhook_app(lambda p: {"ok": True}, token="s3cret")
     client = TestClient(app)
     assert client.post("/webhook", json={}).status_code == 401
     resp = client.post("/webhook", json={},
-                       headers={"X-CircuitFlow-Token": "s3cret"})
+                       headers={"X-Cogerra-Token": "s3cret"})
     assert resp.status_code == 200
 
 
@@ -90,14 +90,14 @@ def test_flask_dialect():
 
 def test_flask_token_and_error(monkeypatch):
     pytest.importorskip("flask")
-    monkeypatch.delenv("CIRCUITFLOW_WEBHOOK_TOKEN", raising=False)
+    monkeypatch.delenv("COGERRA_WEBHOOK_TOKEN", raising=False)
 
     def bad(p):
         raise ValueError("kaput")
 
     client = serve.flask_app({"/x": bad}, token="s3cret").test_client()
     assert client.post("/x", json={}).status_code == 401
-    resp = client.post("/x", json={}, headers={"X-CircuitFlow-Token": "s3cret"})
+    resp = client.post("/x", json={}, headers={"X-Cogerra-Token": "s3cret"})
     assert resp.status_code == 500
     assert resp.get_json() == {"error": "ValueError: kaput"}
 
@@ -129,7 +129,7 @@ def test_lambda_dialect():
 
 
 def test_lambda_token_and_error(monkeypatch):
-    monkeypatch.delenv("CIRCUITFLOW_WEBHOOK_TOKEN", raising=False)
+    monkeypatch.delenv("COGERRA_WEBHOOK_TOKEN", raising=False)
 
     def bad(p):
         raise RuntimeError("boom")
@@ -138,14 +138,14 @@ def test_lambda_token_and_error(monkeypatch):
     denied = handler({"path": "/webhook", "body": "{}", "headers": {}}, None)
     assert denied["statusCode"] == 401
     allowed = handler({"path": "/webhook", "body": "{}",
-                       "headers": {"X-CircuitFlow-Token": "s3cret"}}, None)
+                       "headers": {"X-Cogerra-Token": "s3cret"}}, None)
     assert allowed["statusCode"] == 500
     assert "RuntimeError: boom" in allowed["body"]
 
 
 def test_missing_flask_names_the_extra(monkeypatch):
     monkeypatch.setitem(sys.modules, "flask", None)
-    with pytest.raises(CircuitFlowError, match=r"circuitflow\[flask\]"):
+    with pytest.raises(CogerraError, match=r"cogerra\[flask\]"):
         serve.flask_app({"/x": lambda p: p})
 
 
@@ -188,7 +188,7 @@ def test_django_dialect(monkeypatch):
         settings.configure(DEBUG=False, SECRET_KEY="test",
                            ROOT_URLCONF="cf_test_urls", ALLOWED_HOSTS=["*"])
         django.setup()
-    monkeypatch.delenv("CIRCUITFLOW_WEBHOOK_TOKEN", raising=False)
+    monkeypatch.delenv("COGERRA_WEBHOOK_TOKEN", raising=False)
     from django.test import Client
 
     client = Client()
@@ -201,7 +201,7 @@ def test_django_dialect(monkeypatch):
     assert client.get("/triage").status_code == 405
     assert client.post("/guarded", data="{}", content_type="application/json").status_code == 401
     resp = client.post("/guarded", data="{}", content_type="application/json",
-                       HTTP_X_CIRCUITFLOW_TOKEN="s3cret")
+                       HTTP_X_COGERRA_TOKEN="s3cret")
     assert resp.status_code == 500
     assert resp.json() == {"error": "ValueError: kaput"}
 
@@ -212,7 +212,7 @@ def test_stdlib_dialect(monkeypatch):
     import urllib.request
     from http.server import ThreadingHTTPServer
 
-    monkeypatch.delenv("CIRCUITFLOW_WEBHOOK_TOKEN", raising=False)
+    monkeypatch.delenv("COGERRA_WEBHOOK_TOKEN", raising=False)
     handler = serve.stdlib_handler(
         {"/triage": lambda p: {"echo": p}}, token="s3cret")
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), handler)
@@ -230,7 +230,7 @@ def test_stdlib_dialect(monkeypatch):
         req = urllib.request.Request(
             base + "/triage", method="POST", data=b'{"ticket": 7}',
             headers={"Content-Type": "application/json",
-                     "X-CircuitFlow-Token": "s3cret"})
+                     "X-Cogerra-Token": "s3cret"})
         with urllib.request.urlopen(req, timeout=10) as resp:
             assert resp.status == 200
             assert _json.loads(resp.read()) == {"echo": {"ticket": 7}}
@@ -243,26 +243,26 @@ def test_stdlib_dialect(monkeypatch):
 
 def test_missing_django_and_starlette_name_extras(monkeypatch):
     monkeypatch.setitem(sys.modules, "django", None)
-    with pytest.raises(CircuitFlowError, match=r"circuitflow\[django\]"):
+    with pytest.raises(CogerraError, match=r"cogerra\[django\]"):
         serve.django_view(lambda p: p)
     monkeypatch.setitem(sys.modules, "django", None)
-    with pytest.raises(CircuitFlowError, match=r"circuitflow\[django\]"):
+    with pytest.raises(CogerraError, match=r"cogerra\[django\]"):
         serve.django_urls({"/x": lambda p: p})
     monkeypatch.setitem(sys.modules, "starlette", None)
     monkeypatch.setitem(sys.modules, "starlette.applications", None)
-    with pytest.raises(CircuitFlowError, match=r"circuitflow\[starlette\]"):
+    with pytest.raises(CogerraError, match=r"cogerra\[starlette\]"):
         serve.starlette_app({"/x": lambda p: p})
 
 
 def test_missing_fastapi_names_the_extra(monkeypatch):
     monkeypatch.setitem(sys.modules, "fastapi", None)
     monkeypatch.setitem(sys.modules, "fastapi.responses", None)
-    with pytest.raises(CircuitFlowError, match=r"circuitflow\[serve\]"):
+    with pytest.raises(CogerraError, match=r"cogerra\[serve\]"):
         serve.build_app({"/x": lambda p: p})
 
 
 def test_auth_hook_lambda_allow_and_deny():
-    from circuitflow.serve import lambda_handler
+    from cogerra.serve import lambda_handler
 
     seen = {}
 
@@ -283,7 +283,7 @@ def test_auth_hook_lambda_allow_and_deny():
 
 
 def test_auth_hook_lambda_raising_fails_closed():
-    from circuitflow.serve import lambda_handler
+    from cogerra.serve import lambda_handler
 
     def auth(info):
         raise RuntimeError("idp unreachable")
@@ -299,7 +299,7 @@ def test_auth_hook_fastapi():
     pytest.importorskip("httpx")
     from fastapi.testclient import TestClient
 
-    from circuitflow.serve import build_app
+    from cogerra.serve import build_app
 
     app = build_app({"/triage": lambda payload: {"ok": True}},
                     auth=lambda info: info["headers"].get("x-role") == "ops")
@@ -331,7 +331,7 @@ def test_stream_fastapi_tuple_route_streams_node_events():
     pytest.importorskip("httpx")
     from fastapi.testclient import TestClient
 
-    from circuitflow.serve import build_app
+    from cogerra.serve import build_app
 
     app = build_app({"/triage": (_stream_module(), "triage")}, stream=True)
     client = TestClient(app, raise_server_exceptions=False)
@@ -346,7 +346,7 @@ def test_stream_fastapi_tuple_route_streams_node_events():
 def test_stream_flask_plain_callable_streams_result():
     pytest = __import__("pytest")
     pytest.importorskip("flask")
-    from circuitflow.serve import flask_app
+    from cogerra.serve import flask_app
 
     app = flask_app({"/echo": lambda payload: {"got": payload}}, stream=True)
     resp = app.test_client().post("/echo", json={"a": 1})
@@ -360,7 +360,7 @@ def test_stream_stdlib_tuple_route():
     import threading
     from http.server import ThreadingHTTPServer
 
-    from circuitflow.serve import stdlib_handler
+    from cogerra.serve import stdlib_handler
 
     httpd = ThreadingHTTPServer(("127.0.0.1", 0),
                                 stdlib_handler({"/triage": (_stream_module(), "triage")},
@@ -383,20 +383,20 @@ def test_stream_stdlib_tuple_route():
 
 def test_lambda_stream_is_refused_at_build():
     pytest = __import__("pytest")
-    from circuitflow.models.base import CircuitFlowError
-    from circuitflow.serve import lambda_handler
+    from cogerra.models.base import CogerraError
+    from cogerra.serve import lambda_handler
 
-    with pytest.raises(CircuitFlowError, match="does not stream"):
+    with pytest.raises(CogerraError, match="does not stream"):
         lambda_handler({"/triage": lambda p: p}, stream=True)
 
 
 def test_tuple_route_without_stream_fails_at_build():
     pytest = __import__("pytest")
     pytest.importorskip("fastapi")
-    from circuitflow.models.base import CircuitFlowError
-    from circuitflow.serve import build_app
+    from cogerra.models.base import CogerraError
+    from cogerra.serve import build_app
 
-    with pytest.raises(CircuitFlowError, match="stream=True"):
+    with pytest.raises(CogerraError, match="stream=True"):
         build_app({"/triage": (_stream_module(), "triage")})
 
 
@@ -439,9 +439,9 @@ def test_on_event_401_and_429_are_result_events():
     client = TestClient(app)
     assert client.post("/a", json={}).status_code == 401          # token gate
     assert client.post("/a", json={},
-                       headers={"X-CircuitFlow-Token": "s3cret"}).status_code == 200
+                       headers={"X-Cogerra-Token": "s3cret"}).status_code == 200
     assert client.post("/a", json={},
-                       headers={"X-CircuitFlow-Token": "s3cret"}).status_code == 429
+                       headers={"X-Cogerra-Token": "s3cret"}).status_code == 429
     kinds = [(e["kind"], e.get("status")) for e in events]
     assert ("result", 401) in kinds and ("result", 429) in kinds
 
@@ -467,11 +467,11 @@ def test_multi_route_events_carry_their_own_path():
 
 def test_rate_limit_validated_at_build():
     pytest = __import__("pytest")
-    from circuitflow.models.base import CircuitFlowError
+    from cogerra.models.base import CogerraError
 
-    with pytest.raises(CircuitFlowError, match="positive integer"):
+    with pytest.raises(CogerraError, match="positive integer"):
         serve.build_app({"/a": lambda p: p}, rate_limit=0)
-    with pytest.raises(CircuitFlowError, match="positive integer"):
+    with pytest.raises(CogerraError, match="positive integer"):
         serve.build_app({"/a": lambda p: p}, rate_limit="lots")
 
 
@@ -495,7 +495,7 @@ def test_streaming_emits_terminal_event():
 
 
 def test_lambda_on_event_and_rate_limit():
-    from circuitflow.serve import lambda_handler
+    from cogerra.serve import lambda_handler
 
     events, record = _recorder()
     handler = lambda_handler({"/triage": lambda p: {"ok": True}},
@@ -515,7 +515,7 @@ def test_lambda_on_event_and_rate_limit():
 def test_flask_on_event_and_rate_limit():
     pytest = __import__("pytest")
     pytest.importorskip("flask")
-    from circuitflow.serve import flask_app
+    from cogerra.serve import flask_app
 
     events, record = _recorder()
     app = flask_app({"/triage": lambda p: {"ok": True}}, on_event=record, rate_limit=1)

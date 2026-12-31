@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>In production — CircuitFlow docs</title>
+<title>In production — Cogerra docs</title>
 <link rel="icon" href="assets/logo-white.png">
 <style>
 *{box-sizing:border-box} html,body{height:100%}
@@ -48,7 +48,7 @@ aside.open ~ #tooclose{display:block}
 </head>
 <body>
 <aside>
-<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="Cogerra logo"><span class="wordmark">Cogerra</span></a>
 <nav>
 <a href="index.html">Docs home</a>
 <h3>Getting started</h3>
@@ -172,8 +172,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a hr
 <p>Fake the model by binding, evaluate by cases — no credential, no
 network, nothing hosted:</p>
 <div class="sourceCode" id="cb3"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> agent, models</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.evalkit <span class="im">import</span> evaluate</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra <span class="im">import</span> agent, models</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.evalkit <span class="im">import</span> evaluate</span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>CONFIG <span class="op">=</span> {<span class="st">&quot;models&quot;</span>: {<span class="st">&quot;fast&quot;</span>: {<span class="st">&quot;provider&quot;</span>: <span class="st">&quot;fake&quot;</span>, <span class="st">&quot;replies&quot;</span>: [<span class="st">&quot;urgent&quot;</span>, <span class="st">&quot;normal&quot;</span>]}}}</span>
 <span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>models.configure(CONFIG)</span>
@@ -199,7 +199,7 @@ continues.</p>
 classification metrics (precision/recall/F1/confusion matrix), latency
 and usage/cost hooks, repeated runs with <code>pass@k</code> and flake
 rate, baseline report diffs with CI gates, and safety probes/guardrail
-scoring. <code>circuitflow eval</code> runs a callable over a dataset
+scoring. <code>cogerra eval</code> runs a callable over a dataset
 and exits 0/1. Full guide: <a href="evaluating-agents.html">Evaluating
 your agent</a> · <a href="checking-agent-safety.html">Checking your agent
 is safe</a>.</p>
@@ -208,8 +208,8 @@ is safe</a>.</p>
 evaluations emit OpenTelemetry traces and metrics when configured — in
 whatever trace backend you already run:</p>
 <div class="sourceCode" id="cb4"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.telemetry <span class="im">import</span> configure_telemetry</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>configure_telemetry(service_name<span class="op">=</span><span class="st">&quot;my-app&quot;</span>)            <span class="co"># pip install circuitflow[otel]</span></span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.telemetry <span class="im">import</span> configure_telemetry</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>configure_telemetry(service_name<span class="op">=</span><span class="st">&quot;my-app&quot;</span>)            <span class="co"># pip install cogerra[otel]</span></span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="co"># or: configure_telemetry(otlp_endpoint=&quot;http://localhost:4318&quot;)</span></span></code></pre></div>
 <p>Traces include a root run span and node spans, <code>gen_ai.*</code>
 model spans with token usage and latency, agent/harness/guardrail spans,
@@ -217,7 +217,7 @@ and metrics for calls/errors/tokens/durations/node runs/guardrail
 blocks/eval pass rates. Redaction is on by default: spans carry ids,
 statuses, timings, token counts and model names, never prompts, outputs
 or credentials (<code>capture_content=True</code> opts in). The CLI
-accepts <code>--otel</code>, and <code>CIRCUITFLOW_OTEL</code> enables
+accepts <code>--otel</code>, and <code>COGERRA_OTEL</code> enables
 configuration from the environment. Full guide: <a
 href="monitoring-agents.html">Monitoring your first agent</a> · <a
 href="integrations.html">Integrations</a>.</p>

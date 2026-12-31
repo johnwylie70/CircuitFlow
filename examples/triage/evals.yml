@@ -1,6 +1,6 @@
 # Copy into .github/workflows/evals.yml (or adapt to your CI system).
 # Runs the customer-questions eval on every change and fails on a regression.
-name: circuitflow-evals
+name: cogerra-evals
 
 on:
   pull_request:
@@ -15,11 +15,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install CircuitFlow
-        run: pip install "circuitflow[otel]"
+      - name: Install Cogerra
+        run: pip install "cogerra[otel]"
       - name: Run customer-questions eval
         run: |
-          circuitflow eval examples/triage/triage.py \
+          cogerra eval examples/triage/triage.py \
             --entry route_customer_question \
             --dataset examples/triage/customer-questions.jsonl \
             --baseline examples/triage/baseline.json \
@@ -29,5 +29,5 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: circuitflow-eval-report
+          name: cogerra-eval-report
           path: examples/triage/reports/

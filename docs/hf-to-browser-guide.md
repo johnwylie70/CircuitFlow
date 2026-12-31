@@ -5,7 +5,7 @@ product facts, export a GGUF, and ask it a product question in the browser chat
 (the screenshot model). Each step shows Python and the matching CLI.
 
 ```bash
-pip install "circuitflow[finetune]"
+pip install "cogerra[finetune]"
 ```
 
 ## 1. Download the base model
@@ -15,7 +15,7 @@ The base model knows nothing about Nimbus Home — that's what fine-tuning adds.
 **Python**
 
 ```python
-from circuitflow_finetune import download_model
+from cogerra_finetune import download_model
 
 ref = download_model("HuggingFaceTB/SmolLM2-135M-Instruct", dest="models/smollm2-135m")
 print(ref["path"])
@@ -24,8 +24,8 @@ print(ref["path"])
 **CLI**
 
 ```bash
-circuitflow finetune download HuggingFaceTB/SmolLM2-135M-Instruct --dest models/smollm2-135m
-circuitflow finetune search "qwen3*"     # find models in the catalog + Hugging Face
+cogerra finetune download HuggingFaceTB/SmolLM2-135M-Instruct --dest models/smollm2-135m
+cogerra finetune search "qwen3*"     # find models in the catalog + Hugging Face
 ```
 
 GGUF downloads are for running a quantized model; fine-tuning starts from the
@@ -48,7 +48,7 @@ q5,What filter part number does the AeroPump 200 use?,Use replacement filter par
 **Python**
 
 ```python
-from circuitflow_finetune import fine_tune
+from cogerra_finetune import fine_tune
 
 job = fine_tune(
     "nimbus-assistant",
@@ -58,7 +58,7 @@ job = fine_tune(
     recipe="sft",
     holdout=0.0,                   # teach all 12 facts; use holdout>0 for real evals
     system="You are Nimbus Home's product assistant. Answer product questions accurately and concisely.",
-    out=".circuitflow/finetune/nimbus-assistant",
+    out=".cogerra/finetune/nimbus-assistant",
     hyperparams={"epochs": 4, "batch_size": 1, "grad_accum": 2, "max_seq_len": 96,
                  "rank": 16, "alpha": 32, "learning_rate": 3e-4},
 )
@@ -70,11 +70,11 @@ job.run()                          # ~14 s, 48 steps on a Mac (remote GPU: runne
 **CLI**
 
 ```bash
-circuitflow finetune plan --name nimbus-assistant --data examples/finetune/nimbus_facts.csv \
+cogerra finetune plan --name nimbus-assistant --data examples/finetune/nimbus_facts.csv \
     --base models/smollm2-135m --holdout 0 \
     --system "You are Nimbus Home's product assistant. Answer product questions accurately and concisely." \
-    --bundle .circuitflow/finetune/nimbus-assistant
-circuitflow finetune run .circuitflow/finetune/nimbus-assistant
+    --bundle .cogerra/finetune/nimbus-assistant
+cogerra finetune run .cogerra/finetune/nimbus-assistant
 ```
 
 Training pairs each question with its answer inside the model's chat template
@@ -101,15 +101,15 @@ job.package(
 **CLI**
 
 ```bash
-circuitflow finetune export .circuitflow/finetune/nimbus-assistant --quant gguf:q4_k_m
-circuitflow finetune package .circuitflow/finetune/nimbus-assistant --target wasm \
+cogerra finetune export .cogerra/finetune/nimbus-assistant --quant gguf:q4_k_m
+cogerra finetune package .cogerra/finetune/nimbus-assistant --target wasm \
     --out site --chat --vendor-wllama --title "Nimbus product assistant · tuned SmolLM2 135M"
 ```
 
 Serve and open the chat:
 
 ```bash
-circuitflow finetune chat site/models/nimbus-assistant --port 8080
+cogerra finetune chat site/models/nimbus-assistant --port 8080
 # open http://127.0.0.1:8080/
 # ask: "How long is the warranty on the AeroPump 200?"
 # → "The AeroPump 200 has a 2-year warranty."
@@ -138,7 +138,7 @@ job = fine_tune(
     base="Qwen/Qwen3-4B",
     holdout=0.2,
     system="Return one routing code for the ticket.",
-    out=".circuitflow/finetune/support-routing",
+    out=".cogerra/finetune/support-routing",
 )
 job.run()                          # remote GPU: runner="ssh://user@gpu-box"
 print(job.evaluate())              # starts base + tuned servers, scores held-out, stops them
@@ -157,7 +157,7 @@ q8_0      gguf       4.33    1.00
 
 ## 5. Package locally, then deploy
 
-Two separate steps (same meaning as CircuitFlow's own `deploy`):
+Two separate steps (same meaning as Cogerra's own `deploy`):
 **`job.package(...)` writes artifacts into a folder** — it doesn't upload or
 start anything. **`job.deploy(destination, ...)` actually sends/runs it** —
 to the Hugging Face Hub, or as a local server.
@@ -197,7 +197,7 @@ job.deploy("huggingface", repo="acme/nimbus-assistant", kind="adapter", private=
 ```
 
 ```bash
-circuitflow finetune deploy .circuitflow/finetune/nimbus-assistant --to huggingface \
+cogerra finetune deploy .cogerra/finetune/nimbus-assistant --to huggingface \
     --repo acme/nimbus-assistant --kind adapter
 ```
 
@@ -205,7 +205,7 @@ circuitflow finetune deploy .circuitflow/finetune/nimbus-assistant --to huggingf
 weights; `"gguf"` (with `quant="q4_k_m"`) uploads the selected GGUF. A README
 model card with base, scorecard and lineage is generated. Needs `HF_TOKEN` with
 write access. Check it first without uploading anything:
-`circuitflow finetune hub-check --repo acme/nimbus-assistant` (read-only whoami +
+`cogerra finetune hub-check --repo acme/nimbus-assistant` (read-only whoami +
 repo check).
 
 **Other machines / clouds:** SSH training (`runner="ssh://user@gpu-box"`) works

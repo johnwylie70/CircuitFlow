@@ -1,61 +1,60 @@
-"""circuitflow — agentic orchestration in plain Python.
+"""Backward-compatibility shim for the former ``circuitflow`` package name.
 
-The runtime only: decorators, model clients, the agent loop, the harness, the
-factory and their roles. Reading and writing the diagram is the editor's job —
-nothing here parses Python, patches source or knows a canvas exists.
-
-Two rules this package is built to keep:
-- the standard library is enough to run a flow (models use urllib, the CLI
-  adapter uses subprocess, the rest is stdlib);
-- the file names the model and the environment supplies the credential, so
-  the same file runs in the editor, on a laptop and on a server.
+``import circuitflow`` (and submodules such as ``circuitflow.fleet``) now
+resolve to :mod:`cogerra`. Existing projects keep working during the rename;
+new code should import ``cogerra`` directly.
 """
 
 from __future__ import annotations
 
-__version__ = "1.6.0"
+import importlib
+import importlib.abc
+import importlib.machinery
+import sys
+import warnings
 
-from .flow import flow, retry, RetryExhausted
-from .agent import agent
-from .factory import factory, manager, merge_station_result, stations
-from .fleet import RemoteFactory
-from .fleet_server import FleetManager
-from .harness.api import harness
-from .knowledge import Knowledge, MemoryStore, HttpStore, register_engine
-from .memory import Memory, InMemoryMemory, PostgresMemory, SqliteMemory, memory
-from .procs import proc
-from .queues import Queue, worker
-from .worktrees import Worktree
-from .budget import Budget, BudgetExceeded
-from .gate import Gate
-from .allocation import feature_groups, allocation_plan, validate_plan
-from .stations import station
-from .tools import Tool, define_tool, tool
-from .board import (create_ticket, delete_ticket, get_ticket, list_tickets,
-                    move_ticket, update_ticket)
-from .debuglog import configure_logging
-from .langgraph import LaneState, build_lane_graph, route_loopback, run_lane_graph, station_node, stop_or_next
-from .graphrunner import GraphRunner, arun_graph, async_station_node, run_graph
-from .adk import build_lane_workflow, run_lane_workflow, station_event
-from .openai_agents import build_lane_agents, run_lane_agents, set_default_model, stash_result, station_agent, station_tool
-from .nodefns import (env, file, files, gather, http, mcp, next_run, save,
-                      schedule, store, ui, vectorstore, wait)
-from .services import api
-from . import allocation, board, budget, database, evalkit, gate, guardrails, imgops, jobs, knowledge, models, notify, parks, pdf, plugin, queues, report, runstore, sandbox, scheduler, services, serve, skills, state, telemetry, stores, tovec, vision, voice, worktrees
+import cogerra as _cogerra
 
-__all__ = [
-    "flow", "agent", "harness", "factory", "station", "manager", "stations", "merge_station_result",
-    "FleetManager", "RemoteFactory",
-    "retry", "RetryExhausted", "tool", "proc", "Queue", "worker",
-    "Worktree", "Budget", "BudgetExceeded", "Gate",
-    "feature_groups", "allocation_plan", "validate_plan",
-    "create_ticket", "get_ticket", "list_tickets", "update_ticket",
-    "delete_ticket", "move_ticket", "configure_logging",
-    "LaneState", "build_lane_graph", "route_loopback", "run_lane_graph", "station_node", "stop_or_next",
-    "GraphRunner", "run_graph", "arun_graph", "async_station_node",
-    "build_lane_workflow", "run_lane_workflow", "station_event",
-    "build_lane_agents", "run_lane_agents", "set_default_model", "stash_result", "station_agent", "station_tool",
-    "http", "gather", "wait", "file", "files", "save", "ui", "vectorstore", "mcp",
-    "env", "schedule", "next_run", "store", "api", "memory",
-    "allocation", "board", "budget", "knowledge", "models", "imgops", "database", "notify", "vision", "tovec", "pdf", "serve", "report", "stores", "plugin", "runstore", "parks", "scheduler", "telemetry", "evalkit", "jobs", "queues", "gate", "worktrees", "sandbox", "guardrails", "voice", "skills", "services", "state", "__version__",
-]
+warnings.warn(
+    "CircuitFlow has been renamed to Cogerra. Install/use `cogerra` and update "
+    "imports to `from cogerra import ...`; the `circuitflow` shim is kept for "
+    "compatibility and will be removed in a future release.",
+    FutureWarning,
+    stacklevel=2,
+)
+
+_OLD = __name__
+_NEW = "cogerra"
+
+# Re-export the public surface of cogerra on the shim module.
+for _name in dir(_cogerra):
+    if _name.startswith("__") and _name != "__version__":
+        continue
+    globals()[_name] = getattr(_cogerra, _name)
+globals()["CircuitFlowError"] = getattr(_cogerra, "CircuitFlowError", None)
+
+
+class _LegacyFinder(importlib.abc.MetaPathFinder, importlib.abc.Loader):
+    """Map ``circuitflow.*`` imports onto ``cogerra.*`` without duplicating code."""
+
+    def find_spec(self, fullname, path=None, target=None):
+        if fullname.startswith(_OLD + "."):
+            return importlib.machinery.ModuleSpec(fullname, self)
+        return None
+
+    def create_module(self, spec):
+        target = _NEW + spec.name[len(_OLD):]
+        module = importlib.import_module(target)
+        sys.modules[spec.name] = module
+        parent_name, _, child = spec.name.rpartition(".")
+        parent = sys.modules.get(parent_name)
+        if parent is not None:
+            setattr(parent, child, module)
+        return module
+
+    def exec_module(self, module):
+        return None
+
+
+if not any(isinstance(f, _LegacyFinder) for f in sys.meta_path):
+    sys.meta_path.insert(0, _LegacyFinder())

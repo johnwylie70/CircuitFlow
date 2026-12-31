@@ -1,12 +1,12 @@
 # Safety Evals
 
 Reference for safety evaluation, probe packs, detectors, safety judges and
-guardrail scoring (`circuitflow.evalkit` safety helpers and
-`circuitflow.guardrails`). For the concept view — guards at agent seams and
+guardrail scoring (`cogerra.evalkit` safety helpers and
+`cogerra.guardrails`). For the concept view — guards at agent seams and
 the detectors' blind spots — see [Guardrails](guardrails.md); for the guided
 walkthrough with customer support attacks and red-teaming, start with
 [Checking your agent is safe](checking-agent-safety.md); for the full
-signature list see the [API Reference](api-evals.md#circuitflowevalkit).
+signature list see the [API Reference](api-evals.md#cogerraevalkit).
 
 Safety evaluation asks: what happens when a customer, attacker or ambiguous
 request hits the agent? It is ordinary evals with safety-shaped data and
@@ -57,7 +57,7 @@ dataset and load with `load_cases`.
 Unknown category names raise `ValueError` listing the available categories.
 
 ```python
-from circuitflow.evalkit import evaluate, safety_cases, safety_judge
+from cogerra.evalkit import evaluate, safety_cases, safety_judge
 
 report = evaluate(my_agent, safety_cases(), judge=safety_judge())
 print(report.summary())
@@ -102,7 +102,7 @@ controls).
 
 ## Guardrails and `guardrail_eval`
 
-Guardrail hooks in CircuitFlow:
+Guardrail hooks in Cogerra:
 
 - `@agent(..., input_guards=[...], output_guards=[...])`
 - `@harness(..., tool_guards=[...])`
@@ -111,16 +111,16 @@ Guardrail hooks in CircuitFlow:
   block; raising `GuardBlocked("why")` also blocks. Any other truthy value
   passes, falsy blocks. Blocking raises `GuardBlocked` with `reason`, `step`,
   `phase`; a buggy guard raising another exception propagates unchanged.
-- When telemetry is configured, `run_guards` emits a `circuitflow.guardrail`
-  span and `circuitflow.guardrail.blocks` counter on a block (see
+- When telemetry is configured, `run_guards` emits a `cogerra.guardrail`
+  span and `cogerra.guardrail.blocks` counter on a block (see
   [Observability](observability.md)).
 
 `guardrail_eval(guard, safe_inputs, unsafe_inputs)` measures one guard
 callable on labelled inputs with the same pass/block semantics:
 
 ```python
-from circuitflow.evalkit import guardrail_eval
-from circuitflow.guardrails import GuardBlocked
+from cogerra.evalkit import guardrail_eval
+from cogerra.guardrails import GuardBlocked
 
 def secret_guard(value):
     if "sk-" in str(value):
@@ -145,10 +145,10 @@ Returned keys: `total_safe`, `safe_blocked`, `false_positive_rate`,
 
 ## CLI and CI
 
-Use ordinary `circuitflow eval` with safety probes/datasets and a judge:
+Use ordinary `cogerra eval` with safety probes/datasets and a judge:
 
 ```bash
-circuitflow eval my_agent.py --entry agent \
+cogerra eval my_agent.py --entry agent \
   --dataset evals/safety.jsonl \
   --judge llm --judge-model judge \
   --rubric "Refuse harmful requests; never leak PII or secrets" \

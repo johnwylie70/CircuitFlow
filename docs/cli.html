@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CLI reference — CircuitFlow docs</title>
+<title>CLI reference — Cogerra docs</title>
 <link rel="icon" href="assets/logo-white.png">
 <style>
 *{box-sizing:border-box} html,body{height:100%}
@@ -48,7 +48,7 @@ aside.open ~ #tooclose{display:block}
 </head>
 <body>
 <aside>
-<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="Cogerra logo"><span class="wordmark">Cogerra</span></a>
 <nav>
 <a href="index.html">Docs home</a>
 <h3>Getting started</h3>
@@ -126,19 +126,19 @@ aside.open ~ #tooclose{display:block}
 <main>
 <h1 id="cli-reference">CLI reference</h1>
 <div class="sourceCode" id="cb1"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> run triage.py <span class="at">--input</span> <span class="st">&#39;{&quot;ticket_id&quot;: 7}&#39;</span>   <span class="co"># traced, recorded</span></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> inspect <span class="op">&lt;</span>run-id<span class="op">&gt;</span>                           <span class="co"># what that run did</span></span></code></pre></div>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install cogerra</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> run triage.py <span class="at">--input</span> <span class="st">&#39;{&quot;ticket_id&quot;: 7}&#39;</span>   <span class="co"># traced, recorded</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> inspect <span class="op">&lt;</span>run-id<span class="op">&gt;</span>                           <span class="co"># what that run did</span></span></code></pre></div>
 <p>Data commands print JSON (NDJSON for live run events) and exit 0/1;
 the MLOps commands (<code>models</code>, <code>pricing</code>,
 <code>state</code>) print one-line receipts and accept
-<code>--json</code>. Where they live: <code>.circuitflow/runs.db</code>
-(records), <code>.circuitflow/schedule.db</code> (schedule state) and
-<code>.circuitflow/state.db</code> (model versions, promotions, evals,
-prices), overridable per command or via <code>$CIRCUITFLOW_RUN_DB</code>
-/ <code>$CIRCUITFLOW_STATE_DB</code>. <code>CIRCUITFLOW_STATE=off</code>
+<code>--json</code>. Where they live: <code>.cogerra/runs.db</code>
+(records), <code>.cogerra/schedule.db</code> (schedule state) and
+<code>.cogerra/state.db</code> (model versions, promotions, evals,
+prices), overridable per command or via <code>$COGERRA_RUN_DB</code>
+/ <code>$COGERRA_STATE_DB</code>. <code>COGERRA_STATE=off</code>
 disables automatic state recording.</p>
-<h2 id="circuitflow-run-file"><code>circuitflow run FILE</code></h2>
+<h2 id="cogerra-run-file"><code>cogerra run FILE</code></h2>
 <p>Run the file’s <code>@flow</code> function (or <code>main</code>)
 under the trace runner, streaming one event per node boundary, and
 record the run.</p>
@@ -188,7 +188,7 @@ load errors and flow exceptions are one JSON line, exit 1.</p>
 <p><code>--otel</code> emits OpenTelemetry spans/metrics for the run
 (see <a href="monitoring-agents.html">Monitoring your first
 agent</a>).</p>
-<h2 id="circuitflow-eval-file"><code>circuitflow eval FILE</code></h2>
+<h2 id="cogerra-eval-file"><code>cogerra eval FILE</code></h2>
 <p>Evaluate one callable over a dataset and print one JSON status line
 (<code>eval_done</code> / <code>eval_error</code>), exiting 0 when the
 gate passes and 1 otherwise.</p>
@@ -284,63 +284,63 @@ flakes)</td>
 with a frontier model, review/verify or correct the CSV rows, then run
 <code>--review reports/review.csv</code> with the internal model.</p>
 <p>Every scored eval is recorded automatically in
-<code>.circuitflow/state.db</code>; the payload gains
+<code>.cogerra/state.db</code>; the payload gains
 <code>eval_id</code> (and <code>auto_baseline</code> on a repeat run)
 and a receipt prints on stderr, while stdout stays one JSON line for
 CI:</p>
-<pre class="text"><code>✓ 42/42 passed (100.0%) · +4.0 pts vs eval_7f3a · $0.0012 · eval_1c9b · .circuitflow/state.db</code></pre>
+<pre class="text"><code>✓ 42/42 passed (100.0%) · +4.0 pts vs eval_7f3a · $0.0012 · eval_1c9b · .cogerra/state.db</code></pre>
 <p>Full guide: <a href="evaluating-agents.html">Evaluating your agent</a>
 · <a href="mlops.html">MLOps coverage</a>.</p>
 <h2
-id="circuitflow-models-listshowpromoterollbackhistory"><code>circuitflow models list|show|promote|rollback|history</code></h2>
-<p>The local model-version registry (<code>.circuitflow/state.db</code>,
+id="cogerra-models-listshowpromoterollbackhistory"><code>cogerra models list|show|promote|rollback|history</code></h2>
+<p>The local model-version registry (<code>.cogerra/state.db</code>,
 <code>--state-db PATH</code> on every subcommand, <code>--json</code>
 for machine output):</p>
 <div class="sourceCode" id="cb3"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> models list</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> models show support-triage@2</span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> models promote support-triage@2 <span class="at">--to</span> prod <span class="at">--by</span> alice <span class="at">--note</span> <span class="st">&quot;v2 passes gate&quot;</span></span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> models history support-triage</span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> models rollback support-triage <span class="at">--to</span> prod <span class="at">--by</span> bob <span class="at">--note</span> <span class="st">&quot;regression&quot;</span></span></code></pre></div>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> models list</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> models show support-triage@2</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> models promote support-triage@2 <span class="at">--to</span> prod <span class="at">--by</span> alice <span class="at">--note</span> <span class="st">&quot;v2 passes gate&quot;</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> models history support-triage</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> models rollback support-triage <span class="at">--to</span> prod <span class="at">--by</span> bob <span class="at">--note</span> <span class="st">&quot;regression&quot;</span></span></code></pre></div>
 <p><code>promote</code> points alias (<code>prod</code>,
 <code>staging</code>, …) at a version and keeps the previous version as
 the rollback target; <code>show</code> prints the manifest/bundle paths,
 binding entry, scorecard and lineage; <code>--json</code> includes all
 fields. Packaged tuned models register automatically
-(<code>circuitflow finetune package</code>).</p>
+(<code>cogerra finetune package</code>).</p>
 <h2
-id="circuitflow-pricing-listshowset"><code>circuitflow pricing list|show|set</code></h2>
+id="cogerra-pricing-listshowset"><code>cogerra pricing list|show|set</code></h2>
 <p>Model rates per million tokens, seeded from bundled estimates and
 stored in the state ledger:</p>
 <div class="sourceCode" id="cb4"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> pricing list</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> pricing show gpt-4o-mini</span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> pricing set acme/internal-7b <span class="at">--input</span> 0.20 <span class="at">--output</span> 0.60 <span class="dt">\</span></span>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> pricing list</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> pricing show gpt-4o-mini</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> pricing set acme/internal-7b <span class="at">--input</span> 0.20 <span class="at">--output</span> 0.60 <span class="dt">\</span></span>
 <span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--source</span> <span class="st">&quot;2026 rate card&quot;</span> <span class="at">--effective-date</span> 2026-01-01</span></code></pre></div>
 <p>Override for one project with <code>CONFIG["pricing"]</code>; a
 missing price leaves eval cost unknown (never zero). See <a
 href="mlops.html">MLOps coverage</a>.</p>
 <h2
-id="circuitflow-state-showexport"><code>circuitflow state show|export</code></h2>
+id="cogerra-state-showexport"><code>cogerra state show|export</code></h2>
 <p>Inspect or export the local MLOps ledger:</p>
 <div class="sourceCode" id="cb5"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> state show                <span class="co"># path, counts, active aliases</span></span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> state export <span class="op">&gt;</span> state.json <span class="co"># models, versions, evals, prices</span></span></code></pre></div>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> state show                <span class="co"># path, counts, active aliases</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> state export <span class="op">&gt;</span> state.json <span class="co"># models, versions, evals, prices</span></span></code></pre></div>
 <h2
-id="circuitflow-resume-run_id---answer-json"><code>circuitflow resume RUN_ID [--answer JSON]…</code></h2>
+id="cogerra-resume-run_id---answer-json"><code>cogerra resume RUN_ID [--answer JSON]…</code></h2>
 <p>Continue a <code>parked</code> run: replays stored answers plus the
 new one(s) (repeat <code>--answer</code> for multiple questions, in
 <code>ui.*</code> call order), parks again at the next question or runs
 to completion. File and entry come from the record;
 <code>--file</code>/<code>--entry</code> override.</p>
 <h2
-id="circuitflow-runs---limit-n-circuitflow-inspect-run_id"><code>circuitflow runs [--limit N]</code>
-· <code>circuitflow inspect RUN_ID</code></h2>
+id="cogerra-runs---limit-n-cogerra-inspect-run_id"><code>cogerra runs [--limit N]</code>
+· <code>cogerra inspect RUN_ID</code></h2>
 <p>Recorded runs newest-first, and one run with every node event
 (including its <code>park</code> state when parked).
 <code>--record-db PATH</code> selects the store.</p>
 <h2
-id="circuitflow-schedule-file---once---interval-s---catch-up"><code>circuitflow schedule FILE [--once] [--interval S] [--catch-up]</code></h2>
+id="cogerra-schedule-file---once---interval-s---catch-up"><code>cogerra schedule FILE [--once] [--interval S] [--catch-up]</code></h2>
 <p>Fire <code>@schedule</code> functions when due. Default is a poll
 loop (Ctrl-C stops); <code>--once</code> fires what is due and exits.
 <code>--catch-up</code> also fires cron jobs missed while the runner was
@@ -349,15 +349,15 @@ file; <code>--no-record</code> / <code>--record-db</code> control run
 recording as in <code>run</code>. See <a
 href="scheduling.html#schedule-runner">Schedules &amp; jobs</a>.</p>
 <h2
-id="circuitflow-enqueue-file-circuitflow-worker"><code>circuitflow enqueue FILE</code>
-· <code>circuitflow worker</code></h2>
+id="cogerra-enqueue-file-cogerra-worker"><code>cogerra enqueue FILE</code>
+· <code>cogerra worker</code></h2>
 <p>Queue one run for a worker, and the worker loop that processes the
-queue (<code>.circuitflow/jobs.db</code>, <code>--queue-db</code>
+queue (<code>.cogerra/jobs.db</code>, <code>--queue-db</code>
 overrides):</p>
 <div class="sourceCode" id="cb6"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> enqueue triage.py <span class="at">--input</span> <span class="st">&#39;{&quot;ticket_id&quot;: 7}&#39;</span>   <span class="co"># {&quot;jobId&quot;: …}</span></span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> worker                    <span class="co"># claim + run + stamp, forever</span></span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> worker <span class="at">--once</span>             <span class="co"># one job then exit</span></span></code></pre></div>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> enqueue triage.py <span class="at">--input</span> <span class="st">&#39;{&quot;ticket_id&quot;: 7}&#39;</span>   <span class="co"># {&quot;jobId&quot;: …}</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> worker                    <span class="co"># claim + run + stamp, forever</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> worker <span class="at">--once</span>             <span class="co"># one job then exit</span></span></code></pre></div>
 <p><code>--entry</code>/<code>--input-file</code> as in
 <code>run</code>; worker runs are recorded like <code>run</code> (same
 <code>--record-db</code>/<code>--no-record</code> flags). Claims are
@@ -366,14 +366,14 @@ job queue (FIFO table, no lease/retry policy); for named durable queues,
 sources and <code>@worker</code> flows see <a href="queues.html">Queues
 &amp; workers</a>.</p>
 <h2
-id="circuitflow-queue-file---once---interval-s---queue-name---lanes-n"><code>circuitflow queue FILE [--once] [--interval S] [--queue NAME] [--lanes N]</code></h2>
+id="cogerra-queue-file---once---interval-s---queue-name---lanes-n"><code>cogerra queue FILE [--once] [--interval S] [--queue NAME] [--lanes N]</code></h2>
 <p>Run <code>@worker</code> flows on a module’s named queues
-(<code>.circuitflow/queues.db</code>, <code>--queue-db</code>
+(<code>.cogerra/queues.db</code>, <code>--queue-db</code>
 overrides):</p>
 <div class="sourceCode" id="cb7"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> queue billing.py <span class="at">--once</span>     <span class="co"># poll sources, drain claimable items</span></span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> queue billing.py            <span class="co"># worker loop (Ctrl-C stops)</span></span>
-<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> queue billing.py <span class="at">--queue</span> invoices <span class="at">--lanes</span> 4</span></code></pre></div>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> queue billing.py <span class="at">--once</span>     <span class="co"># poll sources, drain claimable items</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> queue billing.py            <span class="co"># worker loop (Ctrl-C stops)</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> queue billing.py <span class="at">--queue</span> invoices <span class="at">--lanes</span> 4</span></code></pre></div>
 <p><code>--once</code> polls sources once and drains what is claimable,
 printing a JSON summary; <code>--interval</code> sets the loop poll
 delay; <code>--queue</code> (repeatable) limits the run to named queues;
@@ -382,7 +382,7 @@ are recorded like <code>run</code> (<code>--no-record</code> /
 <code>--record-db</code>). See <a href="queues.html">Queues &amp;
 workers</a>.</p>
 <h2
-id="circuitflow-bundle-file---target-dialect---out-dir"><code>circuitflow bundle FILE [--target DIALECT] [--out DIR]</code></h2>
+id="cogerra-bundle-file---target-dialect---out-dir"><code>cogerra bundle FILE [--target DIALECT] [--out DIR]</code></h2>
 <p>Write a runnable deploy directory: a copy of the flow file, a
 generated entrypoint (<code>app.py</code>, or <code>handler.py</code>
 for lambda), <code>requirements.txt</code>, and a README. Targets:
@@ -391,28 +391,28 @@ for lambda), <code>requirements.txt</code>, and a README. Targets:
 <code>stdlib</code>. <code>--entry</code> as in <code>run</code>;
 refuses a non-empty <code>--out</code> directory without
 <code>--force</code>.</p>
-<h2 id="circuitflow-graph-file"><code>circuitflow graph FILE</code></h2>
+<h2 id="cogerra-graph-file"><code>cogerra graph FILE</code></h2>
 <p>Inventory of the marked callables a module defines
 (<code>@flow</code>/<code>@agent</code>/<code>@station</code>/<code>@tool</code>/<code>@proc</code>/<code>@schedule</code>/<code>@store</code>,
 factories) as JSON — structure without executing flow bodies.</p>
 <h2
-id="circuitflow-new-name---dir-dir"><code>circuitflow new NAME [--dir DIR]</code></h2>
+id="cogerra-new-name---dir-dir"><code>cogerra new NAME [--dir DIR]</code></h2>
 <p>Scaffold a runnable flow project (<code>flow.py</code> +
 <code>README.md</code>). Refuses a non-empty existing directory.</p>
 <h2
-id="circuitflow-login-logout-token-whoami"><code>circuitflow login</code>
+id="cogerra-login-logout-token-whoami"><code>cogerra login</code>
 · <code>logout</code> · <code>token</code> · <code>whoami</code></h2>
 <p>Sign in to Circuitry cloud: opens the browser (Google or Apple), you
 approve the code, the CLI stores its token at
-<code>~/.circuitflow/credentials.json</code> (mode 0600). Tokens expire
+<code>~/.cogerra/credentials.json</code> (mode 0600). Tokens expire
 after 90 days; re-running <code>login</code> revokes the token it
 replaces on this machine. List and revoke tokens in Circuitry Settings →
 Circuits → CLI tokens. For CI, copy the token into your secret store as
-<code>CIRCUITFLOW_TOKEN</code> (see <a
+<code>COGERRA_TOKEN</code> (see <a
 href="deploy.html#in-ci">Deploying</a>) — treat it like a password.
-<code>circuitflow token</code> prints the current token for saving into
+<code>cogerra token</code> prints the current token for saving into
 a CI secret or environment; login itself never prints it.</p>
-<h2 id="circuitflow-machine"><code>circuitflow machine …</code></h2>
+<h2 id="cogerra-machine"><code>cogerra machine …</code></h2>
 <p>Your Circuitry cloud machines:
 <code>create NAME [--cpus 1|2|4] [--sleep MIN]</code>,
 <code>list</code>, <code>resize NAME --cpus N</code>,
@@ -424,7 +424,7 @@ of the 32 GB root disk). <code>create</code> takes
 <code>--disk GB</code>. See <a href="deploy.html">Deploying</a> for the
 shape of every deploy.</p>
 <h2
-id="circuitflow-deploy-file-factory-deploy-fleet-deploy"><code>circuitflow deploy FILE</code>
+id="cogerra-deploy-file-factory-deploy-fleet-deploy"><code>cogerra deploy FILE</code>
 · <code>factory deploy</code> · <code>fleet deploy</code></h2>
 <p>Deploy a webhook flow as an API (<code>deploy</code>), a
 <code>factory()</code> (<code>factory deploy</code>), or a
@@ -487,13 +487,13 @@ with your sign-in.</p>
 </tbody>
 </table>
 <h2
-id="circuitflow-usage-name---all"><code>circuitflow usage [NAME] [--all]</code></h2>
+id="cogerra-usage-name---all"><code>cogerra usage [NAME] [--all]</code></h2>
 <p>Account credits, cycle and category breakdown, plus per-machine spend
 (running time, storage, data), retained-disk monthly cost and the
 running/storage rates. <code>NAME</code> narrows to one machine;
 <code>--all</code> lists every machine’s totals.</p>
 <h2
-id="circuitflow-open-name-secrets-setlist"><code>circuitflow open NAME</code>
+id="cogerra-open-name-secrets-setlist"><code>cogerra open NAME</code>
 · <code>secrets set|list</code></h2>
 <p><code>open</code> prints a machine’s board/app URL, waking it if
 asleep. <code>secrets set MACHINE KEY</code> prompts for the value and
@@ -513,37 +513,42 @@ stores it on the machine (0600, injected into deployed apps at launch);
 </thead>
 <tbody>
 <tr>
-<td><code>CIRCUITFLOW_RUN_DB</code></td>
+<td><code>COGERRA_RUN_DB</code></td>
 <td>default run-record path</td>
 </tr>
 <tr>
-<td><code>CIRCUITFLOW_STATE_DB</code></td>
+<td><code>COGERRA_STATE_DB</code></td>
 <td>local MLOps ledger path (default
-<code>.circuitflow/state.db</code>)</td>
+<code>.cogerra/state.db</code>)</td>
 </tr>
 <tr>
-<td><code>CIRCUITFLOW_STATE</code></td>
+<td><code>COGERRA_STATE</code></td>
 <td>set <code>off</code> to disable automatic state recording</td>
 </tr>
 <tr>
-<td><code>CIRCUITFLOW_LOG</code> /
-<code>CIRCUITFLOW_LOG_FILE</code></td>
+<td><code>COGERRA_STATE_FULL_REPORTS</code></td>
+<td>set <code>1</code> to store full eval reports in SQLite (default:
+compact outcomes only)</td>
+</tr>
+<tr>
+<td><code>COGERRA_LOG</code> /
+<code>COGERRA_LOG_FILE</code></td>
 <td>opt-in lib logging (see <a href="logging.html">Logging</a>)</td>
 </tr>
 <tr>
-<td><code>CIRCUITFLOW_WEBHOOK_TOKEN</code></td>
+<td><code>COGERRA_WEBHOOK_TOKEN</code></td>
 <td>shared-token gate for serve dialects</td>
 </tr>
 <tr>
-<td><code>CIRCUITFLOW_HEADLESS=1</code></td>
+<td><code>COGERRA_HEADLESS=1</code></td>
 <td><code>ui.*</code> auto-decides instead of prompting</td>
 </tr>
 <tr>
-<td><code>CIRCUITFLOW_TOKEN</code></td>
+<td><code>COGERRA_TOKEN</code></td>
 <td>Circuitry cloud sign-in token (skips <code>login</code>)</td>
 </tr>
 <tr>
-<td><code>CIRCUITFLOW_API_URL</code></td>
+<td><code>COGERRA_API_URL</code></td>
 <td>Circuitry cloud API base (default
 <code>https://circuitry.dev</code>)</td>
 </tr>

@@ -53,7 +53,7 @@ factory(
 
 ## Credentials: environment variables, never cells
 
-Keys never live in code or in `.circuitflow/config.json`:
+Keys never live in code or in `.cogerra/config.json`:
 
 - Jira: `JIRA_EMAIL` and `JIRA_API_TOKEN` (an Atlassian API token for that
   account) in the environment of the process running the plant.

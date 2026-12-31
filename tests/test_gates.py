@@ -7,7 +7,7 @@ import time
 
 import pytest
 
-from circuitflow import Gate
+from cogerra import Gate
 
 
 def test_hold_decide_and_queries():

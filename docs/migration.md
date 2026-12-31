@@ -1,6 +1,6 @@
 # Coming from LangGraph, CrewAI, and other frameworks
 
-In CircuitFlow, the Python control flow *is* the graph: functions are nodes, calls are edges, `if` is a branch, `for` is a loop, and `return` ends execution.
+In Cogerra, the Python control flow *is* the graph: functions are nodes, calls are edges, `if` is a branch, `for` is a loop, and `return` ends execution.
 
 **Other frameworks (builder-style):**
 
@@ -14,7 +14,7 @@ def route(state):
     return "page" if label == "urgent" else "queue"
 ```
 
-**CircuitFlow (plain Python):**
+**Cogerra (plain Python):**
 
 ```python
 @agent(model="fast")
@@ -33,7 +33,7 @@ def triage(ticket: dict) -> dict:
 
 ## Concept map
 
-| Framework concept | CircuitFlow equivalent |
+| Framework concept | Cogerra equivalent |
 |---|---|
 | Node / task / step | A plain Python function, or `@agent` for a model call |
 | Graph edges & conditional edges | Function calls, `if` / `else`, `for`, `return` |
@@ -43,14 +43,14 @@ def triage(ticket: dict) -> dict:
 | Tool definition | Plain function with docstring + type hints, or `Tool` / `@tool` ([Agents](agents.md#tools)) |
 | Memory / sessions | Stateless per call; pass `history` list in, or use `@harness` compaction ([Harness](harness.md)) |
 | Knowledge base / retriever | Named store via `knowledge=[...]` or `vectorstore.search(...)` ([Knowledge](knowledge.md)) |
-| Human-in-the-loop interrupt | `ui.*` with `--park` and `circuitflow resume`, or `gate="human"` on a factory ([Durable runs](runs.md#human-approval-pauses)) |
-| Checkpointer / thread store | Run records (`circuitflow runs` / `inspect`, `RunStore` protocol; resume replays from top) |
+| Human-in-the-loop interrupt | `ui.*` with `--park` and `cogerra resume`, or `gate="human"` on a factory ([Durable runs](runs.md#human-approval-pauses)) |
+| Checkpointer / thread store | Run records (`cogerra runs` / `inspect`, `RunStore` protocol; resume replays from top) |
 | Streaming tokens / events | `@agent(on_token=...)`, `on_event` / NDJSON CLI events, SSE serving |
 | Retry / timeout policy | Per-call kwargs (`retries=`, `timeout=`) + `CONFIG` defaults ([In production](enterprise.md#reliability-kwargs)) |
-| Cron / scheduled trigger | `@schedule(...)` + `circuitflow schedule` ([Schedules & jobs](scheduling.md#schedule-runner)) |
+| Cron / scheduled trigger | `@schedule(...)` + `cogerra schedule` ([Schedules & jobs](scheduling.md#schedule-runner)) |
 | Named queues / task queues / worker pools | Named `Queue` + `@worker` + `put`/sources/sinks, with leases, retries, priority, dedupe and dead-letter ([Queues & workers](queues.md)); plus the factory board (tickets) and simple `SqliteJobQueue` |
-| Webhook endpoint | `circuitflow.serve` (FastAPI, Flask, Django, Starlette, Lambda, stdlib) with `token=` / `auth=` |
-| Eval / test harness | `{"provider": "fake"}` + `circuitflow.evalkit.evaluate` ([In production](enterprise.md#testing-and-evaluating)) |
+| Webhook endpoint | `cogerra.serve` (FastAPI, Flask, Django, Starlette, Lambda, stdlib) with `token=` / `auth=` |
+| Eval / test harness | `{"provider": "fake"}` + `cogerra.evalkit.evaluate` ([In production](enterprise.md#testing-and-evaluating)) |
 | Logging & tracing | Run records + [Logging](logging.md) handlers + optional OpenTelemetry sink |
 
 ---
@@ -70,5 +70,5 @@ def triage(ticket: dict) -> dict:
 - **Separate graph-definition files:** The Python file is the definition; Circuitry Studio projects diagrams directly from it so code and canvas never drift.
 - **Required hosted persistence:** Run records live in local SQLite by default behind the `RunStore` protocol so you can plug in your own database.
 - **Duplex realtime voice sockets:** Turn-based voice is built in ([Voice](voice.md)). For live barge-in over duplex WebSockets, wrap your provider's realtime API as a tool inside a flow.
-- **A2A wire protocols:** Expose workflows to other agents as MCP servers (`mcp.serve_stdio`) or HTTP webhooks (`circuitflow.serve`).
+- **A2A wire protocols:** Expose workflows to other agents as MCP servers (`mcp.serve_stdio`) or HTTP webhooks (`cogerra.serve`).
 - **Generative UI components:** UI presentation lives in Circuitry Studio and the served factory board; the library emits structured data and events.

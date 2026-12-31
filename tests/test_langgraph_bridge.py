@@ -1,4 +1,4 @@
-"""The LangGraph bridge: CircuitFlow stations as nodes, a compiled lane
+"""The LangGraph bridge: Cogerra stations as nodes, a compiled lane
 graph as a factory longform body. Real langgraph when installed (the
 `langgraph` extra); the node/router adapters are tested without it."""
 
@@ -8,10 +8,10 @@ import sys
 
 import pytest
 
-from circuitflow import factory
-from circuitflow.board import MemoryBoard
-from circuitflow.langgraph import route_loopback, station_node
-from circuitflow.models.base import Reply, ToolCall
+from cogerra import factory
+from cogerra.board import MemoryBoard
+from cogerra.langgraph import route_loopback, station_node
+from cogerra.models.base import Reply, ToolCall
 from support import ScriptedModel
 
 
@@ -80,11 +80,11 @@ def test_route_loopback_stops_on_give_up_and_exhaustion():
 
 
 def test_missing_langgraph_names_the_extra(monkeypatch):
-    from circuitflow.langgraph import build_lane_graph
-    from circuitflow.models.base import CircuitFlowError
+    from cogerra.langgraph import build_lane_graph
+    from cogerra.models.base import CogerraError
 
     monkeypatch.setitem(sys.modules, "langgraph.graph", None)
-    with pytest.raises(CircuitFlowError, match=r"circuitflow\[langgraph\]"):
+    with pytest.raises(CogerraError, match=r"cogerra\[langgraph\]"):
         build_lane_graph(["build"])
 
 
@@ -92,7 +92,7 @@ def test_missing_langgraph_names_the_extra(monkeypatch):
 
 def test_build_lane_graph_loops_back_through_conditional_edges():
     pytest.importorskip("langgraph")
-    from circuitflow.langgraph import build_lane_graph, run_lane_graph
+    from cogerra.langgraph import build_lane_graph, run_lane_graph
 
     calls = {"build": 0, "validate": 0}
 
@@ -116,7 +116,7 @@ def test_build_lane_graph_loops_back_through_conditional_edges():
 
 def test_build_lane_graph_give_up_stops_the_walk_and_preserves_exit():
     pytest.importorskip("langgraph")
-    from circuitflow.langgraph import build_lane_graph, run_lane_graph
+    from cogerra.langgraph import build_lane_graph, run_lane_graph
 
     calls = []
 
@@ -143,7 +143,7 @@ def test_handwritten_graph_mixes_custom_nodes_with_station_nodes():
 
     from langgraph.graph import END, START, StateGraph
 
-    from circuitflow.langgraph import route_loopback, station_node
+    from cogerra.langgraph import route_loopback, station_node
 
     class ReleaseState(TypedDict, total=False):
         work: dict
@@ -206,7 +206,7 @@ def test_lane_graph_as_factory_longform_body():
     call through the plant's station proxy (fake stations here, roles in
     real life), so the plant semantics come with it."""
     pytest.importorskip("langgraph")
-    from circuitflow.langgraph import build_lane_graph, run_lane_graph
+    from cogerra.langgraph import build_lane_graph, run_lane_graph
 
     board = MemoryBoard([{"id": "T1", "title": "Ticket", "status": "Ready",
                           "labels": ["factory-ready"]}])

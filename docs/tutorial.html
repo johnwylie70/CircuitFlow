@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tutorial: getting started — CircuitFlow docs</title>
+<title>Tutorial: getting started — Cogerra docs</title>
 <link rel="icon" href="assets/logo-white.png">
 <style>
 *{box-sizing:border-box} html,body{height:100%}
@@ -48,7 +48,7 @@ aside.open ~ #tooclose{display:block}
 </head>
 <body>
 <aside>
-<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="Cogerra logo"><span class="wordmark">Cogerra</span></a>
 <nav>
 <a href="index.html">Docs home</a>
 <h3>Getting started</h3>
@@ -125,7 +125,7 @@ aside.open ~ #tooclose{display:block}
 <div id="tocbar"><button id="tocbtn" aria-label="Table of contents" onclick="document.querySelector('aside').classList.toggle('open')">&#9776;</button></div>
 <main>
 <h1 id="tutorial-getting-started">Tutorial: getting started</h1>
-<p>CircuitFlow lets you start with plain Python functions and
+<p>Cogerra lets you start with plain Python functions and
 progressively add AI agents, coding harnesses, and full automated
 factories as your needs grow.</p>
 <p>By the end of this guide, you will:</p>
@@ -146,11 +146,11 @@ canvas and Python stay in sync. See <a href="agent-lifecycle.html">Taking
 an agent to production</a>.</p>
 </blockquote>
 <hr />
-<h2 id="install-circuitflow">1. Install CircuitFlow</h2>
+<h2 id="install-cogerra">1. Install Cogerra</h2>
 <p>Requires <strong>Python 3.9 or newer</strong>. The core library uses
 the Python standard library only:</p>
 <div class="sourceCode" id="cb1"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install circuitflow</span></code></pre></div>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install cogerra</span></code></pre></div>
 <hr />
 <h2 id="your-first-flow">2. Your first <code>@flow</code></h2>
 <p>A flow is an ordinary Python function marked with <code>@flow</code>.
@@ -159,7 +159,7 @@ Calls are steps, <code>if</code> statements are branches,
 execution.</p>
 <p>Create <code>triage.py</code>:</p>
 <div class="sourceCode" id="cb2"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> flow</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra <span class="im">import</span> flow</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> load_ticket(ticket_id: <span class="bu">int</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
@@ -188,13 +188,13 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a hr
 stream live events and record the run:</p>
 <div class="sourceCode" id="cb3"><pre
 class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> triage.py</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> run triage.py <span class="at">--input</span> <span class="st">&#39;{&quot;ticket_id&quot;: 7}&#39;</span></span></code></pre></div>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> run triage.py <span class="at">--input</span> <span class="st">&#39;{&quot;ticket_id&quot;: 7}&#39;</span></span></code></pre></div>
 <p>The CLI prints NDJSON events and ends with a JSON line containing
 <code>runId</code>. Use that id to inspect the recorded run (or run
-<code>circuitflow runs</code> to list recent runs and their ids):</p>
+<code>cogerra runs</code> to list recent runs and their ids):</p>
 <div class="sourceCode" id="cb4"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> runs                 <span class="co"># list recorded runs, newest first</span></span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> inspect <span class="op">&lt;</span>run-id<span class="op">&gt;</span>     <span class="co"># inspect every step event and output</span></span></code></pre></div>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> runs                 <span class="co"># list recorded runs, newest first</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> inspect <span class="op">&lt;</span>run-id<span class="op">&gt;</span>     <span class="co"># inspect every step event and output</span></span></code></pre></div>
 <blockquote>
 <p><strong>Visual editing:</strong> Open <code>triage.py</code> in
 <strong>Circuitry Studio</strong> to see the flow as a diagram beside
@@ -222,7 +222,7 @@ maps <strong>binding names</strong> to providers, and
 stored in <code>CONFIG</code> — they come from environment
 variables.</p>
 <div class="sourceCode" id="cb5"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> agent, flow</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra <span class="im">import</span> agent, flow</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>CONFIG <span class="op">=</span> {</span>
 <span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;models&quot;</span>: {</span>
@@ -263,15 +263,15 @@ below)—never stored in <code>CONFIG</code>. Run it either way:</p>
 <div class="sourceCode" id="cb6"><pre
 class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">OPENAI_API_KEY</span><span class="op">=</span>sk-...</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> triage.py</span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> run triage.py <span class="at">--input</span> <span class="st">&#39;{&quot;title&quot;: &quot;Cannot export&quot;, &quot;email&quot;: &quot;ops@example.com&quot;}&#39;</span></span></code></pre></div>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> run triage.py <span class="at">--input</span> <span class="st">&#39;{&quot;title&quot;: &quot;Cannot export&quot;, &quot;email&quot;: &quot;ops@example.com&quot;}&#39;</span></span></code></pre></div>
 <ul>
 <li>With no key, uncomment the <code>ollama</code> binding (local
 server) or the <code>fake</code> binding (offline canned reply, handy
 for testing the control flow). The <code>fake</code> provider does not
 actually call tools; use a real model or a CLI coding agent to exercise
 <code>lookup_customer</code>.</li>
-<li><code>circuitflow run ...</code> records every node event so
-<code>circuitflow inspect &lt;run-id&gt;</code> shows what the agent and
+<li><code>cogerra run ...</code> records every node event so
+<code>cogerra inspect &lt;run-id&gt;</code> shows what the agent and
 tool did.</li>
 <li>To configure CLI coding agents (<code>claude-code</code>,
 <code>opencode</code>, <code>codex</code>, <code>gemini</code>,
@@ -286,7 +286,7 @@ returns an answer. When you need an agent to work inside a
 shell commands, and reporting a structured verdict—use
 <code>@harness</code>:</p>
 <div class="sourceCode" id="cb7"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> harness</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra <span class="im">import</span> harness</span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="at">@harness</span>(</span>
@@ -315,7 +315,7 @@ call <code>fix_bug({"ticket": "..."})</code> directly or from a
 <code>@flow</code>.</li>
 </ul>
 <p>With a cloud or local model, <code>@harness</code> runs on
-CircuitFlow’s built-in harness, which manages the turn loop and handles
+Cogerra’s built-in harness, which manages the turn loop and handles
 context compaction—the same agent harness used in Circuitry Studio. Bind
 a CLI coding agent as the model and the harness delegates to that CLI
 instead:</p>
@@ -358,13 +358,13 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb9-1"><a href="
 <p>Score it in Python or from the CLI (equality is the default
 judge):</p>
 <div class="sourceCode" id="cb10"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.evalkit <span class="im">import</span> evaluate, load_cases</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.evalkit <span class="im">import</span> evaluate, load_cases</span>
 <span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>report <span class="op">=</span> evaluate(classify_ticket, load_cases(<span class="st">&quot;evals/customer-questions.jsonl&quot;</span>))</span>
 <span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(report.summary())          <span class="co"># e.g. 2/2 passed when the model classifies both</span></span>
 <span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> report.ok                 <span class="co"># gate for CI</span></span></code></pre></div>
 <div class="sourceCode" id="cb11"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> eval triage.py <span class="at">--entry</span> classify_ticket <span class="dt">\</span></span>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> eval triage.py <span class="at">--entry</span> classify_ticket <span class="dt">\</span></span>
 <span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--dataset</span> evals/customer-questions.jsonl</span></code></pre></div>
 <p>For free-form replies there is no single right sentence, so judge
 with a rubric. First add an answer step to <code>triage.py</code> and a
@@ -400,11 +400,11 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb14-1"><a h
 <p>A CLI coding agent uses its own login (no API key in
 <code>CONFIG</code>); install the CLI and log in once. Check available
 model ids/effort names with
-<code>from circuitflow.models import probe; probe("claude-code")</code>
+<code>from cogerra.models import probe; probe("claude-code")</code>
 (see <a href="models.html">Models</a>).</p>
 <p>Judge with it in Python:</p>
 <div class="sourceCode" id="cb15"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.evalkit <span class="im">import</span> evaluate, llm_judge, load_cases</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.evalkit <span class="im">import</span> evaluate, llm_judge, load_cases</span>
 <span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>rubric <span class="op">=</span> <span class="bu">open</span>(<span class="st">&quot;evals/customer-answer-rubric.md&quot;</span>).read()</span>
 <span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>judge <span class="op">=</span> llm_judge(<span class="st">&quot;cli-judge&quot;</span>, rubric, threshold<span class="op">=</span><span class="fl">0.8</span>, config<span class="op">=</span>CONFIG)</span>
@@ -419,7 +419,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb15-1"><a h
 the module’s <code>CONFIG</code>; <code>--rubric</code> accepts inline
 text or a rubric file path):</p>
 <div class="sourceCode" id="cb16"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> eval triage.py <span class="at">--entry</span> answer_customer_question <span class="dt">\</span></span>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> eval triage.py <span class="at">--entry</span> answer_customer_question <span class="dt">\</span></span>
 <span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--dataset</span> evals/freeform-questions.jsonl <span class="dt">\</span></span>
 <span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--judge</span> llm <span class="at">--judge-model</span> cli-judge <span class="dt">\</span></span>
 <span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--rubric</span> evals/customer-answer-rubric.md <span class="at">--threshold</span> 0.8</span></code></pre></div>
@@ -441,9 +441,9 @@ key under <code>CONFIG["models"]</code> in the file.</li>
 <li><strong>CLI coding agent fails</strong> — make sure the CLI is
 installed and logged in (run it once in a terminal);
 <code>probe("claude-code")</code> shows what it exposes.</li>
-<li><strong><code>circuitflow run</code> finds no entry</strong> —
+<li><strong><code>cogerra run</code> finds no entry</strong> —
 define a <code>@flow</code>, <code>main</code>, or pass
-<code>--entry NAME</code>; for <code>circuitflow eval</code> pass
+<code>--entry NAME</code>; for <code>cogerra eval</code> pass
 <code>--entry NAME</code> if the function is not a
 <code>@flow</code>.</li>
 <li><strong><code>--judge llm</code> fails</strong> — it needs both

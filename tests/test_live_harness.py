@@ -1,6 +1,6 @@
 """A real harness session against the local model: read a file, then finish.
 
-Skipped unless `CIRCUITFLOW_LIVE_URL` is set (see tests/test_live_local.py for
+Skipped unless `COGERRA_LIVE_URL` is set (see tests/test_live_local.py for
 the environment). It proves the loop end to end — the tool schema is offered,
 the model calls the tool, the result returns to the model, and the session ends
 on an exit operation.
@@ -12,18 +12,18 @@ import os
 
 import pytest
 
-from circuitflow import models
-from circuitflow.harness import Session, Workspace, build_tools
-from circuitflow.harness.exit import resolve_definitions
+from cogerra import models
+from cogerra.harness import Session, Workspace, build_tools
+from cogerra.harness.exit import resolve_definitions
 
-URL = os.environ.get("CIRCUITFLOW_LIVE_URL", "")
-MODEL = os.environ.get("CIRCUITFLOW_LIVE_MODEL", "qwen4")
+URL = os.environ.get("COGERRA_LIVE_URL", "")
+MODEL = os.environ.get("COGERRA_LIVE_MODEL", "qwen4")
 PROVIDER = os.environ.get(
-    "CIRCUITFLOW_LIVE_PROVIDER", "openai" if URL.rstrip("/").endswith("/v1") else "ollama"
+    "COGERRA_LIVE_PROVIDER", "openai" if URL.rstrip("/").endswith("/v1") else "ollama"
 )
 
 pytestmark = pytest.mark.skipif(
-    not URL, reason="set CIRCUITFLOW_LIVE_URL=host:port to run the live session"
+    not URL, reason="set COGERRA_LIVE_URL=host:port to run the live session"
 )
 
 
@@ -52,8 +52,8 @@ def test_a_session_reads_a_file_and_finishes(tmp_path):
 
 
 def test_a_session_compacts_with_the_live_model(tmp_path):
-    from circuitflow.harness import Session
-    from circuitflow.harness.exit import resolve_definitions
+    from cogerra.harness import Session
+    from cogerra.harness.exit import resolve_definitions
 
     model = models.make(
         "live",

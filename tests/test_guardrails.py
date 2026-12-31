@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from circuitflow import agent, models
-from circuitflow.guardrails import GuardBlocked, run_guards
+from cogerra import agent, models
+from cogerra.guardrails import GuardBlocked, run_guards
 
 
 def test_run_guards_verdicts():
@@ -53,7 +53,7 @@ def test_agent_output_guard_blocks_result():
 
 
 def test_harness_tool_guards_wrap_results(tmp_path):
-    from circuitflow.harness.tools import Workspace, build_tools
+    from cogerra.harness.tools import Workspace, build_tools
 
     def no_secrets(result):
         if isinstance(result, dict) and "password" in str(result).lower():

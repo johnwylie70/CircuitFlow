@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Terminology — CircuitFlow docs</title>
+<title>Terminology — Cogerra docs</title>
 <link rel="icon" href="assets/logo-white.png">
 <style>
 *{box-sizing:border-box} html,body{height:100%}
@@ -48,7 +48,7 @@ aside.open ~ #tooclose{display:block}
 </head>
 <body>
 <aside>
-<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="Cogerra logo"><span class="wordmark">Cogerra</span></a>
 <nav>
 <a href="index.html">Docs home</a>
 <h3>Getting started</h3>
@@ -217,8 +217,8 @@ the board shows it.</li>
 <li><strong><a href="runs.html">Durable run</a></strong> — a run recorded
 event by event (node boundaries, args, results) in a store you can
 inspect, audit, and resume after. The record lives in
-<code>.circuitflow/runs.db</code> by default;
-<code>circuitflow inspect &lt;run-id&gt;</code> reads it back.</li>
+<code>.cogerra/runs.db</code> by default;
+<code>cogerra inspect &lt;run-id&gt;</code> reads it back.</li>
 <li><strong><a href="budget.html">Budget</a></strong> — a token/spend cap
 with optional persistence: record reported usage, read <code>used</code>
 / <code>remaining</code> / <code>exceeded</code>, and call
@@ -257,7 +257,7 @@ it bare; the factory’s manager decides which features share a tree.</li>
 </ul>
 <h2 id="safety-and-evaluation">Safety and evaluation</h2>
 <ul>
-<li><strong><a href="evals.html">CircuitFlow EvalKit</a></strong> — the
+<li><strong><a href="evals.html">Cogerra EvalKit</a></strong> — the
 eval framework: datasets, judges, and CI-gated comparisons. Save the
 customer questions that matter, turn a model comparison into a
 repeatable eval, and gate merges on the result.</li>
@@ -307,7 +307,7 @@ provenance (<code>from_ref</code> + <code>external_id</code>), and
 actions are applied idempotently by the owning plant.</li>
 </ul>
 <h2 id="standards-we-use">Standards we use</h2>
-<p>The terms below are industry terms the field uses as-is; CircuitFlow
+<p>The terms below are industry terms the field uses as-is; Cogerra
 adopts them without redefining:</p>
 <ul>
 <li><strong>Cron</strong> — the schedule syntax (<code>0 9 * * *</code>)
@@ -321,7 +321,7 @@ layer emits spans in OTLP so any collector (Jaeger, Grafana, …) can read
 them.</li>
 <li><strong>RAG</strong> — retrieval-augmented generation: the pattern
 of searching a store and injecting the top passages into the prompt.
-CircuitFlow’s <code>Knowledge</code> is a RAG store with a
+Cogerra’s <code>Knowledge</code> is a RAG store with a
 protocol.</li>
 <li><strong>Vector</strong> — an embedding of text into a
 high-dimensional space where “near” means “semantically similar”; vector

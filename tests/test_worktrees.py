@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from circuitflow import Worktree
-from circuitflow.models.base import CircuitFlowError
-from circuitflow.worktrees import list_worktrees, onboard_worktree, safe_key
+from cogerra import Worktree
+from cogerra.models.base import CogerraError
+from cogerra.worktrees import list_worktrees, onboard_worktree, safe_key
 
 
 def _repo(tmp_path: Path) -> Path:
@@ -32,7 +32,7 @@ def test_symlink_is_the_default_strategy_and_context_manager_releases(tmp_path):
     tree = Worktree(root, "feature-x", onboard="symlink")
     with tree as entered:
         assert entered is tree
-        assert tree.path == root.resolve() / ".circuitflow" / "worktrees" / "feature-x"
+        assert tree.path == root.resolve() / ".cogerra" / "worktrees" / "feature-x"
         assert tree.branch == "worktree/feature-x"
         assert (tree.path / ".git").exists()
         assert (tree.path / "node_modules").is_symlink()
@@ -103,7 +103,7 @@ def test_dirty_tree_is_preserved_and_list_shows_trees(tmp_path):
 
 
 def test_missing_git_repo_reports_clear_error(tmp_path):
-    with pytest.raises(CircuitFlowError, match="git worktree add failed"):
+    with pytest.raises(CogerraError, match="git worktree add failed"):
         Worktree(tmp_path, "nope").create()
 
 

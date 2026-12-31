@@ -6,7 +6,7 @@ retry the queue. It is deliberately not a step inside a flow — a worker is a
 plain `@flow` function that receives one item as its input.
 
 ```python
-from circuitflow import flow, worker, Queue
+from cogerra import flow, worker, Queue
 
 inbox = Queue("invoices", backend="sqlite", retries=3, lease_seconds=300)
 
@@ -21,8 +21,8 @@ inbox.put({"id": 7, "total": 42.0}, key="invoice:7")
 ```
 
 ```bash
-circuitflow queue billing.py --once     # poll sources, drain claimable items
-circuitflow queue billing.py            # worker loop (Ctrl-C stops)
+cogerra queue billing.py --once     # poll sources, drain claimable items
+cogerra queue billing.py            # worker loop (Ctrl-C stops)
 ```
 
 The library is stdlib-only by default; queues live behind a backend protocol
@@ -37,8 +37,8 @@ Queue(
     name,
     *,
     backend=None,          # "memory" | "sqlite" | "postgres" | backend object
-    path=None,             # sqlite file; default .circuitflow/queues.db (or CIRCUITFLOW_QUEUE_DB)
-    dsn=None,              # postgres URL (or CIRCUITFLOW_QUEUE_DSN / DATABASE_URL)
+    path=None,             # sqlite file; default .cogerra/queues.db (or COGERRA_QUEUE_DB)
+    dsn=None,              # postgres URL (or COGERRA_QUEUE_DSN / DATABASE_URL)
     retries=0,             # retries after the first attempt (total attempts = retries + 1)
     lease_seconds=300.0,   # how long a claim stays valid before the reaper returns it
     backoff_seconds=1.0,   # first retry delay; doubles per attempt, capped at max_backoff
@@ -51,7 +51,7 @@ Queue(
 )
 ```
 
-`backend=None` resolves from `CIRCUITFLOW_QUEUE_BACKEND` (default `sqlite`).
+`backend=None` resolves from `COGERRA_QUEUE_BACKEND` (default `sqlite`).
 Named queues are independent: `Queue("invoices", …)` and `Queue("emails", …)`
 can share a backend file but never see each other's items. Optional `[postgres]`
 extra installs `psycopg` for the shared Postgres backend.
@@ -82,7 +82,7 @@ when the loop runs (default 1); `lease_seconds` can be overridden per worker.
 Run workers in code:
 
 ```python
-from circuitflow.queues import run_workers, process_one
+from cogerra.queues import run_workers, process_one
 
 summary = run_workers(module, once=True)   # poll sources, drain claimable items, exit
 run_workers(module)                        # loop until Ctrl-C
@@ -99,7 +99,7 @@ leases, and polls sources. `once=True` returns a summary:
  "queues": {"invoices": {"done": 2, "failed": 0, "dead": 0, "sources": 1}}}
 ```
 
-From the CLI, `circuitflow queue FILE` runs the same loop (`--once`,
+From the CLI, `cogerra queue FILE` runs the same loop (`--once`,
 `--interval`, `--queue`, `--lanes`, `--queue-db`, `--record-db` /
 `--no-record`). `--queue NAME` restricts the run to one queue (repeatable);
 `--lanes N` overrides every worker's declared lane count. Worker runs are
@@ -166,17 +166,17 @@ inbox = Queue(
 |---|---|---|
 | `database` | `backend` (or `engine`), `sql`, `params`, `file`/`sqliteFile`, `dsn`, `every`, optional `key` template or `key_field` | Queries rows and puts each row as an item. |
 | `start` (`nodeType: "schedule"`) | `every` or `cron`/`daily`, optional `payload` | Puts the payload on each runtime tick. |
-| `start` (`nodeType: "webhook"`) | — | Not polled: mount `circuitflow.serve.queue_route(inbox)` on a route, or call `inbox.put(request)` from your own HTTP handler. |
+| `start` (`nodeType: "webhook"`) | — | Not polled: mount `cogerra.serve.queue_route(inbox)` on a route, or call `inbox.put(request)` from your own HTTP handler. |
 
 `{{env.NAME}}` references in adapter/sink descriptors resolve from the
 environment. A failing source is reported in `poll_sources()`'s results and
 logged; it never stops the queue.
 
-For a webhook source, mount a queue route on any `circuitflow.serve` dialect
+For a webhook source, mount a queue route on any `cogerra.serve` dialect
 instead of polling:
 
 ```python
-from circuitflow.serve import build_app, queue_route
+from cogerra.serve import build_app, queue_route
 
 app = build_app({"/invoices": queue_route(inbox)})   # POST -> 202 {"id", "queue", "status"}
 ```
@@ -221,7 +221,7 @@ wires:
 - existing **source** nodes attach to the queue — written into `sources=[…]`
   with the node type as `kind` and its display name as `label`. Built-in poll
   adapters cover a database query and a schedule Start; a webhook Start
-  enqueues through `circuitflow.serve.queue_route(inbox)`. Other integrations
+  enqueues through `cogerra.serve.queue_route(inbox)`. Other integrations
   use a feeder flow (`Send to queue`) or a custom adapter descriptor; the
   writer warns when a source node has no built-in adapter;
 - the queue attaches to a worker flow's Start — written as
@@ -237,7 +237,7 @@ concurrency, rate limit, path/DSN); selecting a reference wire shows its role
 and edits the worker lane count for `@worker`. A queue is never a
 queue-in-the-middle node. Item inspection, pause/resume and retries use the
 queue object (`stats()`, `list()`, `pause()`, `retry()`) or the
-`circuitflow queue FILE` runner.
+`cogerra queue FILE` runner.
 
 ## What queues do not do
 
@@ -245,7 +245,7 @@ Queues provide lease/retry/recovery semantics, not workflow-engine replay
 determinism or exactly-once execution. A handler can run again after a crash
 or lease expiry — make side effects idempotent using the item `key` or your
 own idempotency key. Workflow determinism, backfills and lineage stay with
-engines such as Temporal/Dagster (and CircuitFlow's dialect bridges).
+engines such as Temporal/Dagster (and Cogerra's dialect bridges).
 
 ## Where to go next
 

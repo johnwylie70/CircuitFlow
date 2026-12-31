@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import pytest
 
-from circuitflow.harness import Session, MissingExit
-from circuitflow.harness.exit import resolve_definitions
-from circuitflow.harness.tools import Workspace, build_tools
-from circuitflow.models.base import (
+from cogerra.harness import Session, MissingExit
+from cogerra.harness.exit import resolve_definitions
+from cogerra.harness.tools import Workspace, build_tools
+from cogerra.models.base import (
     ContextOverflow,
     Reply,
     StepLimit,

@@ -1,4 +1,4 @@
-name: Publish circuitflow
+name: Publish cogerra
 
 on:
   push:

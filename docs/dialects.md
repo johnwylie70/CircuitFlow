@@ -1,12 +1,12 @@
 # Framework dialects
 
-CircuitFlow runs plain Python natively, and also interoperates with other workflow and agent frameworks. You can:
+Cogerra runs plain Python natively, and also interoperates with other workflow and agent frameworks. You can:
 
 1. **Drop any external graph into a factory lane** using `run_graph(...)` or a dialect bridge
-2. **Use CircuitFlow stations (`@station`, `@harness`, CLI coding agents) as nodes** inside your existing framework graph
+2. **Use Cogerra stations (`@station`, `@harness`, CLI coding agents) as nodes** inside your existing framework graph
 3. **Export Studio designs** directly into your preferred framework dialect with two-way sync
 
-Every dialect keeps CircuitFlow's board, intake, manager, worktrees, human gate, and post-gate steps around the lane while letting the framework run the lane body.
+Every dialect keeps Cogerra's board, intake, manager, worktrees, human gate, and post-gate steps around the lane while letting the framework run the lane body.
 
 ---
 
@@ -15,7 +15,7 @@ Every dialect keeps CircuitFlow's board, intake, manager, worktrees, human gate,
 For any graph object exposing `invoke`, `ainvoke`, `run`, `run_async`, or a streaming interface, wrap it with `run_graph`:
 
 ```python
-from circuitflow import factory, run_graph
+from cogerra import factory, run_graph
 
 
 @factory(board="local", gate="human", name="release")
@@ -32,7 +32,7 @@ release = release_lane   # call release.serve()
 
 ## LangGraph
 
-Install the extra: `pip install circuitflow[langgraph]`
+Install the extra: `pip install cogerra[langgraph]`
 
 - **Short form:** `build_lane_graph` and `run_lane_graph` assemble the `StateGraph` automatically from station names and `loopbacks`.
 - **Long form (hand-written):** Mix custom LangGraph nodes, checkpointers, and `Send` fan-out freely with `station_node` and `route_loopback`:
@@ -42,8 +42,8 @@ from typing import TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
-from circuitflow import factory, merge_station_result, stations
-from circuitflow.langgraph import route_loopback, station_node
+from cogerra import factory, merge_station_result, stations
+from cogerra.langgraph import route_loopback, station_node
 
 
 class ReleaseState(TypedDict, total=False):
@@ -110,15 +110,15 @@ Outside a factory lane, pass `project=` and `model=` directly to `station_node(.
 
 ## Google ADK
 
-Install the extra: `pip install circuitflow[adk]`
+Install the extra: `pip install cogerra[adk]`
 
 Short form uses `build_lane_workflow` and `run_lane_workflow`. Long form uses `@node` functions over `ctx.state` with `station_event`:
 
 ```python
 from google.adk.workflow import DEFAULT_ROUTE, START, Edge, Workflow, node
 
-from circuitflow import stations
-from circuitflow.adk import END_ROUTE, end_node, station_event
+from cogerra import stations
+from cogerra.adk import END_ROUTE, end_node, station_event
 
 
 @node(name="validate")
@@ -147,15 +147,15 @@ lane_workflow = Workflow(
 
 ## Microsoft Agent Framework
 
-Install the extra: `pip install circuitflow[maf]`
+Install the extra: `pip install cogerra[maf]`
 
 Short form uses `build_lane_workflow` and `run_lane_workflow`. Long form subclasses `Executor` with `@handler` methods that thread a `LaneMessage` through `station_message` and `station_should_send`:
 
 ```python
 from agent_framework import Executor, WorkflowContext, handler
 
-from circuitflow import factory, stations
-from circuitflow.maf import LaneMessage, run_lane_workflow, station_message, station_should_send
+from cogerra import factory, stations
+from cogerra.maf import LaneMessage, run_lane_workflow, station_message, station_should_send
 
 
 class ValidateExecutor(Executor):
@@ -172,8 +172,8 @@ class ValidateExecutor(Executor):
 The short form wires the executors and switch-case loop-back edges for you:
 
 ```python
-from circuitflow import factory
-from circuitflow.maf import build_lane_workflow, run_lane_workflow
+from cogerra import factory
+from cogerra.maf import build_lane_workflow, run_lane_workflow
 
 lane_workflow = build_lane_workflow(["build", "validate"], loopbacks={"validate": ("build", 3)})
 
@@ -189,13 +189,13 @@ def release_lane(ticket):
 
 ## OpenAI Agents SDK
 
-Install the extra: `pip install circuitflow[openai]`
+Install the extra: `pip install cogerra[openai]`
 
 Short form uses `build_lane_agents` and `run_lane_agents`. Long form defines one `station_agent` per step — its tool runs the station, and the stations are sequenced in code through `run_lane_agents` (no handoffs):
 
 ```python
-from circuitflow import factory
-from circuitflow.openai_agents import run_lane_agents, station_agent
+from cogerra import factory
+from cogerra.openai_agents import run_lane_agents, station_agent
 
 build_agent = station_agent("build")
 validate_agent = station_agent(
@@ -215,26 +215,26 @@ def release_lane(ticket):
 The short form assembles the same agents from station names:
 
 ```python
-from circuitflow.openai_agents import build_lane_agents, run_lane_agents
+from cogerra.openai_agents import build_lane_agents, run_lane_agents
 
 lane_agents = build_lane_agents(["build", "validate"])
 ```
 
-Agents run on an SDK model (`OPENAI_API_KEY`, `agent_model=`, or `set_default_model(...)`); the stations still run on their CircuitFlow model bindings.
+Agents run on an SDK model (`OPENAI_API_KEY`, `agent_model=`, or `set_default_model(...)`); the stations still run on their Cogerra model bindings.
 
 ---
 
 ## IBM BeeAI
 
-Install the extra: `pip install circuitflow[beeai]` (requires Python `>=3.11,<3.14`)
+Install the extra: `pip install cogerra[beeai]` (requires Python `>=3.11,<3.14`)
 
 Short form uses `build_lane_workflow` and `run_lane_workflow`. Long form uses step functions routing by returned step name via `apply_station_result`:
 
 ```python
 from beeai_framework.workflows import Workflow
 
-from circuitflow import stations
-from circuitflow.beeai import LaneState, apply_station_result
+from cogerra import stations
+from cogerra.beeai import LaneState, apply_station_result
 
 
 def step_validate(state):
@@ -251,15 +251,15 @@ lane_workflow.add_step("validate", step_validate)
 
 ## CrewAI
 
-Install the extra: `pip install circuitflow[crewai]` (requires Python `>=3.10,<3.14`)
+Install the extra: `pip install cogerra[crewai]` (requires Python `>=3.10,<3.14`)
 
 Short form uses `build_lane_workflow` and `run_lane_workflow`. Long form subclasses `Flow[LaneState]` with `@router` methods:
 
 ```python
 from crewai.flow.flow import Flow, router, start
 
-from circuitflow import stations
-from circuitflow.crewai import LaneState, apply_station_result
+from cogerra import stations
+from cogerra.crewai import LaneState, apply_station_result
 
 
 class ReleaseFlow(Flow[LaneState]):
@@ -282,7 +282,7 @@ lane_flow = ReleaseFlow()
 
 ## LlamaIndex Workflows
 
-Install the extra: `pip install circuitflow[llama]`
+Install the extra: `pip install cogerra[llama]`
 
 Short form uses `build_lane_workflow` and `run_lane_workflow`. Long form subclasses `Workflow` with `@step` methods routing by event type:
 
@@ -290,8 +290,8 @@ Short form uses `build_lane_workflow` and `run_lane_workflow`. Long form subclas
 from workflows import Workflow, step
 from workflows.events import StopEvent
 
-from circuitflow import stations
-from circuitflow.llama import apply_station_result, lane_event_cls
+from cogerra import stations
+from cogerra.llama import apply_station_result, lane_event_cls
 
 BuildEvent = lane_event_cls("build")
 ValidateEvent = lane_event_cls("validate")
@@ -309,15 +309,15 @@ class ReleaseWorkflow(Workflow):
 
 ## Strands
 
-Install the extra: `pip install circuitflow[strands]`
+Install the extra: `pip install cogerra[strands]`
 
 Short form uses `build_lane_workflow` and `run_lane_workflow`. Long form wires `StationExecutor` subclasses onto a `GraphBuilder`:
 
 ```python
 from strands.multiagent.graph import GraphBuilder
 
-from circuitflow import stations
-from circuitflow.strands import StationExecutor, station_looped_back, station_proceeds
+from cogerra import stations
+from cogerra.strands import StationExecutor, station_looped_back, station_proceeds
 
 
 class ValidateNode(StationExecutor):
@@ -336,4 +336,4 @@ builder.add_edge("validate", "review", condition=station_proceeds("validate", ha
 lane_graph = builder.build()
 ```
 
-See [Coming from other frameworks](migration.md) for concept-by-concept mapping into plain CircuitFlow Python.
+See [Coming from other frameworks](migration.md) for concept-by-concept mapping into plain Cogerra Python.

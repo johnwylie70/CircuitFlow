@@ -8,11 +8,11 @@ from pathlib import Path
 
 import pytest
 
-from circuitflow.models import clear_cache, find_executable, user_bin_dirs
-from circuitflow.models.base import ModelReplyError, ProviderDown
-from circuitflow.models.cli import CliModel, _parse_opencode
-from circuitflow.models.discovery import require_executable
-from circuitflow.models.probe import model_ids_from_bytes, parse_claude_help, parse_opencode_models, probe
+from cogerra.models import clear_cache, find_executable, user_bin_dirs
+from cogerra.models.base import ModelReplyError, ProviderDown
+from cogerra.models.cli import CliModel, _parse_opencode
+from cogerra.models.discovery import require_executable
+from cogerra.models.probe import model_ids_from_bytes, parse_claude_help, parse_opencode_models, probe
 
 
 def test_macos_dirs_include_homebrew_and_the_user_bin():
@@ -41,7 +41,7 @@ def test_an_extra_directory_is_searched_and_then_remembered(tmp_path, monkeypatc
     tool = directory / "hello-tool"
     tool.write_text("#!/bin/sh\necho hi\n")
     tool.chmod(0o755)
-    monkeypatch.setenv("CIRCUITFLOW_BIN_DIRS", str(directory))
+    monkeypatch.setenv("COGERRA_BIN_DIRS", str(directory))
 
     assert find_executable("hello-tool") == str(tool)
     tool.unlink()
@@ -56,7 +56,7 @@ def test_an_override_variable_wins(tmp_path, monkeypatch):
     tool = tmp_path / "custom-claude"
     tool.write_text("#!/bin/sh\n")
     tool.chmod(0o755)
-    monkeypatch.setenv("CIRCUITFLOW_CUSTOM_CLAUDE_PATH", str(tool))
+    monkeypatch.setenv("COGERRA_CUSTOM_CLAUDE_PATH", str(tool))
     assert find_executable("custom-claude") == str(tool)
 
 
@@ -177,7 +177,7 @@ def test_probe_parsers_read_the_clis_own_words():
 
 
 def test_bare_cli_name_resolves_as_a_cli_model():
-    from circuitflow.models import make
+    from cogerra.models import make
 
     model = make("claude-code")
     assert isinstance(model, CliModel) and model.name == "claude-code"
@@ -213,7 +213,7 @@ def test_qwen_is_model_only_and_yolo():
 
 
 def test_dsh_overlay_and_ndjson_reply():
-    from circuitflow.models.cli import _dsh_overlay, _parse_dsh
+    from cogerra.models.cli import _dsh_overlay, _parse_dsh
     patches = _dsh_overlay("openrouter/deepseek-chat", "high")
     row = patches[-1]
     assert row == {"id": "agent-default-model",
@@ -239,7 +239,7 @@ def test_dsh_overlay_and_ndjson_reply():
 
 
 def test_agy_models_parse_skips_the_banner():
-    from circuitflow.models.probe import parse_agy_models
+    from cogerra.models.probe import parse_agy_models
     text = "Fetching available models...\ngemini-x\tGemini X (High)\ngemini-y\tGemini Y\n"
     assert parse_agy_models(text) == [
         {"id": "gemini-x", "efforts": []}, {"id": "gemini-y", "efforts": []}]
@@ -265,11 +265,11 @@ def test_probe_reports_a_missing_cli_honestly():
 def test_bundle_fastapi_writes_runnable_entrypoint(tmp_path, capsys):
     pytest.importorskip("fastapi")
     pytest.importorskip("httpx")
-    from circuitflow.__main__ import main
+    from cogerra.__main__ import main
 
     flow_file = tmp_path / "triage.py"
     flow_file.write_text(
-        "from circuitflow import flow\n\n\n"
+        "from cogerra import flow\n\n\n"
         "@flow\ndef triage(input):\n"
         "    return {'echo': input}\n",
         encoding="utf-8",
@@ -278,7 +278,7 @@ def test_bundle_fastapi_writes_runnable_entrypoint(tmp_path, capsys):
     assert main(["bundle", str(flow_file), "--out", str(out)]) == 0
     assert (out / "app.py").exists()
     assert (out / "triage.py").exists()
-    assert "circuitflow[serve]" in (out / "requirements.txt").read_text()
+    assert "cogerra[serve]" in (out / "requirements.txt").read_text()
 
     import importlib.util
     import sys
@@ -300,11 +300,11 @@ def test_bundle_fastapi_writes_runnable_entrypoint(tmp_path, capsys):
 
 
 def test_bundle_lambda_handler_runs(tmp_path):
-    from circuitflow.__main__ import main
+    from cogerra.__main__ import main
 
     flow_file = tmp_path / "triage.py"
     flow_file.write_text(
-        "from circuitflow import flow\n\n\n"
+        "from cogerra import flow\n\n\n"
         "@flow\ndef triage(input):\n"
         "    return {'echo': input}\n",
         encoding="utf-8",
@@ -312,7 +312,7 @@ def test_bundle_lambda_handler_runs(tmp_path):
     out = tmp_path / "deploy"
     assert main(["bundle", str(flow_file), "--target", "lambda",
                  "--out", str(out)]) == 0
-    assert (out / "requirements.txt").read_text() == "circuitflow\n"
+    assert (out / "requirements.txt").read_text() == "cogerra\n"
 
     import importlib.util
     import json as _json
@@ -333,10 +333,10 @@ def test_bundle_lambda_handler_runs(tmp_path):
 
 
 def test_bundle_refuses_non_empty_dir_without_force(tmp_path, capsys):
-    from circuitflow.__main__ import main
+    from cogerra.__main__ import main
 
     flow_file = tmp_path / "triage.py"
-    flow_file.write_text("from circuitflow import flow\n\n\n@flow\ndef triage(input):\n    return input\n",
+    flow_file.write_text("from cogerra import flow\n\n\n@flow\ndef triage(input):\n    return input\n",
                          encoding="utf-8")
     out = tmp_path / "deploy"
     out.mkdir()

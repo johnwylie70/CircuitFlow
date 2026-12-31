@@ -12,9 +12,9 @@ from pathlib import Path
 
 import pytest
 
-from circuitflow import services
-from circuitflow.models.base import ApiError, ApiNetwork, ApiNotFound
-from circuitflow.services import api, list_services, preflight, probe, resolve_manifest
+from cogerra import services
+from cogerra.models.base import ApiError, ApiNetwork, ApiNotFound
+from cogerra.services import api, list_services, preflight, probe, resolve_manifest
 
 
 MINIMAL_MANIFEST = {

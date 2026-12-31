@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fine-tune API — CircuitFlow docs</title>
+<title>Fine-tune API — Cogerra docs</title>
 <link rel="icon" href="assets/logo-white.png">
 <style>
 *{box-sizing:border-box} html,body{height:100%}
@@ -48,7 +48,7 @@ aside.open ~ #tooclose{display:block}
 </head>
 <body>
 <aside>
-<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="Cogerra logo"><span class="wordmark">Cogerra</span></a>
 <nav>
 <a href="index.html">Docs home</a>
 <h3>Getting started</h3>
@@ -125,11 +125,11 @@ aside.open ~ #tooclose{display:block}
 <div id="tocbar"><button id="tocbtn" aria-label="Table of contents" onclick="document.querySelector('aside').classList.toggle('open')">&#9776;</button></div>
 <main>
 <h1 id="fine-tune-api-reference">Fine-tune API reference</h1>
-<p>Auto-generated from <code>circuitflow_finetune.__all__</code> — run
+<p>Auto-generated from <code>cogerra_finetune.__all__</code> — run
 <code>python3 scripts/build_finetune_reference.py</code> after changing
 the public API. Install with
-<code>pip install "circuitflow[finetune]"</code>; import
-<code>from circuitflow_finetune import fine_tune, download_model, ...</code>.</p>
+<code>pip install "cogerra[finetune]"</code>; import
+<code>from cogerra_finetune import fine_tune, download_model, ...</code>.</p>
 <h2 id="functions">Functions</h2>
 <h3 id="available_runtimes"><code>available_runtimes</code></h3>
 <div class="sourceCode" id="cb1"><pre
@@ -326,7 +326,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb44-1"><a h
 Hub.</p>
 <h3 id="build_chat_site"><code>build_chat_site</code></h3>
 <div class="sourceCode" id="cb45"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a>build_chat_site(model_dir: <span class="st">&#39;Any&#39;</span>, <span class="op">*</span>, title: <span class="st">&#39;str&#39;</span> <span class="op">=</span> <span class="st">&#39;CircuitFlow model chat&#39;</span>, system_prompt: <span class="st">&#39;Optional[str]&#39;</span> <span class="op">=</span> <span class="va">None</span>, model_file: <span class="st">&#39;Optional[str]&#39;</span> <span class="op">=</span> <span class="va">None</span>, vendor: <span class="st">&#39;bool&#39;</span> <span class="op">=</span> <span class="va">False</span>, log: <span class="st">&#39;Optional[Callable[[str], None]]&#39;</span> <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="st">&#39;Path&#39;</span></span></code></pre></div>
+class="sourceCode python"><code class="sourceCode python"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a>build_chat_site(model_dir: <span class="st">&#39;Any&#39;</span>, <span class="op">*</span>, title: <span class="st">&#39;str&#39;</span> <span class="op">=</span> <span class="st">&#39;Cogerra model chat&#39;</span>, system_prompt: <span class="st">&#39;Optional[str]&#39;</span> <span class="op">=</span> <span class="va">None</span>, model_file: <span class="st">&#39;Optional[str]&#39;</span> <span class="op">=</span> <span class="va">None</span>, vendor: <span class="st">&#39;bool&#39;</span> <span class="op">=</span> <span class="va">False</span>, log: <span class="st">&#39;Optional[Callable[[str], None]]&#39;</span> <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="st">&#39;Path&#39;</span></span></code></pre></div>
 <p>Write <code>index.html</code> (reference wllama chat) into a deployed
 model folder.</p>
 <h3 id="serve_chat_site"><code>serve_chat_site</code></h3>

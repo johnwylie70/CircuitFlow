@@ -8,10 +8,10 @@ import sys
 
 import pytest
 
-from circuitflow.__main__ import main
-from circuitflow.core.runner import run
-from circuitflow.evalkit import cases_from_events
-from circuitflow.runstore import MemoryRunStore, SqliteRunStore, recent_runs
+from cogerra.__main__ import main
+from cogerra.core.runner import run
+from cogerra.evalkit import cases_from_events
+from cogerra.runstore import MemoryRunStore, SqliteRunStore, recent_runs
 
 
 def _module(tmp_path, source: str, name="target"):
@@ -25,7 +25,7 @@ def _module(tmp_path, source: str, name="target"):
 
 
 FLOW_SOURCE = '''
-from circuitflow import flow
+from cogerra import flow
 
 def classify(v):
     return v * 2
@@ -124,7 +124,7 @@ def test_cli_run_records_and_inspect_reads_back(tmp_path, capsys, monkeypatch):
     lines = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
     assert lines[-1]["status"] == "flow_done"
     run_id = lines[-1]["runId"]
-    assert (tmp_path / ".circuitflow" / "runs.db").exists()
+    assert (tmp_path / ".cogerra" / "runs.db").exists()
 
     assert main(["runs"]) == 0
     listed = json.loads(capsys.readouterr().out)
@@ -147,7 +147,7 @@ def test_cli_no_record_opts_out(tmp_path, capsys, monkeypatch):
     assert main(["run", str(target), "--input", "20", "--no-record"]) == 0
     last = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
     assert last["status"] == "flow_done" and "runId" not in last
-    assert not (tmp_path / ".circuitflow").exists()
+    assert not (tmp_path / ".cogerra").exists()
 
 
 # --- recent_runs: the production end of the eval loop -----------------------

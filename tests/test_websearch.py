@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from circuitflow import websearch
+from cogerra import websearch
 
 
 @pytest.fixture(autouse=True)
@@ -162,17 +162,17 @@ def test_failures_are_recorded_for_the_board_banner(monkeypatch):
 
 def test_missing_key_falls_through_and_names_the_env(monkeypatch):
     for var in ("BRAVE_API_KEY", "TAVILY_API_KEY", "EXA_API_KEY", "SERPER_API_KEY",
-                "BING_API_KEY", "CIRCUITFLOW_SEARCH_API_KEY"):
+                "BING_API_KEY", "COGERRA_SEARCH_API_KEY"):
         monkeypatch.delenv(var, raising=False)
     out = websearch.web_search("q", config={"search": {"providers": ["tavily"]}})
     assert out["ok"] is False and "TAVILY_API_KEY" in out["error"]
 
 
 def test_resolve_search_config_precedence(monkeypatch):
-    for var in ("BRAVE_API_KEY", "CIRCUITFLOW_SEARCH_API_KEY", "CIRCUITFLOW_SEARCH_PROVIDER"):
+    for var in ("BRAVE_API_KEY", "COGERRA_SEARCH_API_KEY", "COGERRA_SEARCH_PROVIDER"):
         monkeypatch.delenv(var, raising=False)
     assert websearch.resolve_search_config()["providers"] == ["circuitry"]
-    monkeypatch.setenv("CIRCUITFLOW_SEARCH_PROVIDER", "brave")
+    monkeypatch.setenv("COGERRA_SEARCH_PROVIDER", "brave")
     monkeypatch.setenv("BRAVE_API_KEY", "conventional")
     assert websearch.resolve_search_config()["keys"]["brave"] == "conventional"
     cfg = websearch.resolve_search_config(
@@ -203,8 +203,8 @@ def test_web_read_guard_and_extraction(monkeypatch):
 
 
 def test_web_tools_grant_and_station_presets(tmp_path):
-    from circuitflow.harness.tools import Workspace, build_tools, expand_grants
-    from circuitflow.stations import ROLES
+    from cogerra.harness.tools import Workspace, build_tools, expand_grants
+    from cogerra.stations import ROLES
 
     assert expand_grants(["web"]) == ["web_search", "web_read"]
     tools = build_tools(Workspace(tmp_path), ["web"])

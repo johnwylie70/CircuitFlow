@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Models — CircuitFlow docs</title>
+<title>Models — Cogerra docs</title>
 <link rel="icon" href="assets/logo-white.png">
 <style>
 *{box-sizing:border-box} html,body{height:100%}
@@ -48,7 +48,7 @@ aside.open ~ #tooclose{display:block}
 </head>
 <body>
 <aside>
-<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="Cogerra logo"><span class="wordmark">Cogerra</span></a>
 <nav>
 <a href="index.html">Docs home</a>
 <h3>Getting started</h3>
@@ -150,7 +150,7 @@ holds no conversation — the agent or harness owns the transcript. Three
 wires cover the field: OpenAI-compatible HTTP, native Ollama, and CLI
 coding agents.</p>
 <h2 id="supported-providers">Supported providers</h2>
-<p>First, plainly: <strong>CircuitFlow provides no models and no
+<p>First, plainly: <strong>Cogerra provides no models and no
 keys.</strong> The library is the caller, not the model. Standalone, a
 “cloud model” is two things you bring yourself — an endpoint
 <strong>URL</strong> (the provider’s, or any OpenAI-compatible
@@ -333,11 +333,11 @@ route.</p>
 locations (<code>~/.local/bin</code>, <code>~/.opencode/bin</code>,
 Homebrew, npm globals, <code>AppData</code> on Windows), and the answer
 is remembered for the process. Override with
-<code>CIRCUITFLOW_&lt;TOOL&gt;_PATH</code>, add directories with
-<code>CIRCUITFLOW_BIN_DIRS</code>.</p>
+<code>COGERRA_&lt;TOOL&gt;_PATH</code>, add directories with
+<code>COGERRA_BIN_DIRS</code>.</p>
 <p>A CLI agent brings its own tools, login and context management. The
 library does not pass tool schemas to it and does not compact for it.
-With a cloud or local model, CircuitFlow’s own harness owns the turn
+With a cloud or local model, Cogerra’s own harness owns the turn
 loop and compacts the session — the same agent harness used in Circuitry
 Studio. Binding a CLI agent swaps that managed loop for the CLI’s
 own.</p>
@@ -345,7 +345,7 @@ own.</p>
 effort</h3>
 <p>Model and effort names differ per CLI, so ask the CLI itself:</p>
 <div class="sourceCode" id="cb7"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.models <span class="im">import</span> probe</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.models <span class="im">import</span> probe</span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>probe(<span class="st">&quot;claude-code&quot;</span>)   <span class="co"># {&quot;models&quot;: [{&quot;id&quot;: &quot;sonnet&quot;, &quot;efforts&quot;: [...]}, ...], &quot;efforts&quot;: [...]}</span></span>
 <span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>probe(<span class="st">&quot;opencode&quot;</span>)      <span class="co"># every provider/model id; effort is the #variant suffix</span></span>
 <span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>probe(<span class="st">&quot;codex&quot;</span>)         <span class="co"># -m for the model; efforts minimal..xhigh via config</span></span>
@@ -364,7 +364,7 @@ valid ones — never deep inside a subprocess.</p>
 <p>To see what your installs accept, write a ten-line probe program and
 run it — it prints each CLI’s exact model ids and effort levels:</p>
 <div class="sourceCode" id="cb9"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.models <span class="im">import</span> probe</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.models <span class="im">import</span> probe</span>
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> cli <span class="kw">in</span> (<span class="st">&quot;claude-code&quot;</span>, <span class="st">&quot;opencode&quot;</span>, <span class="st">&quot;codex&quot;</span>, <span class="st">&quot;gemini&quot;</span>, <span class="st">&quot;antigravity&quot;</span>, <span class="st">&quot;qwen&quot;</span>, <span class="st">&quot;dsh&quot;</span>):</span>
 <span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>    info <span class="op">=</span> probe(cli)</span>
@@ -450,7 +450,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a h
 <span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>}}</span>
 <span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a><span class="co"># or, deployment-wide:</span></span>
-<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a><span class="co">#   CIRCUITFLOW_SEARCH_PROVIDER=tavily  TAVILY_API_KEY=…  (CIRCUITFLOW_SEARCH_API_KEY works for any)</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a><span class="co">#   COGERRA_SEARCH_PROVIDER=tavily  TAVILY_API_KEY=…  (COGERRA_SEARCH_API_KEY works for any)</span></span>
 <span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a><span class="co"># custom endpoint:  {&quot;provider&quot;: &quot;custom&quot;, &quot;url&quot;: &quot;https://search.internal/find&quot;,</span></span>
 <span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a><span class="co">#                    &quot;api_key_env&quot;: &quot;INTERNAL_SEARCH_KEY&quot;, &quot;key_header&quot;: &quot;X-API-Key&quot;}</span></span></code></pre></div>
 <p>Page text comes back labelled untrusted — information only, never
@@ -470,7 +470,7 @@ answers that don’t depend on scraping tolerance. The lib’s cache and
 pacing reduce repeat calls either way.</p>
 <h2 id="direct-use">Direct use</h2>
 <div class="sourceCode" id="cb11"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> models</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra <span class="im">import</span> models</span>
 <span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>model <span class="op">=</span> models.make(<span class="st">&quot;fast&quot;</span>, CONFIG)          <span class="co"># or models.configure(CONFIG); models.get(&quot;fast&quot;)</span></span>
 <span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>reply <span class="op">=</span> model.complete([{<span class="st">&quot;role&quot;</span>: <span class="st">&quot;user&quot;</span>, <span class="st">&quot;content&quot;</span>: <span class="st">&quot;hello&quot;</span>}])</span>

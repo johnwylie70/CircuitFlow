@@ -2,7 +2,7 @@
 
 Evaluation kit, judges, reports, safety helpers and guardrails. Part of the [API Reference](api.md).
 
-## circuitflow.evalkit
+## cogerra.evalkit
 
 Testing, evaluating and measuring — fake models, datasets, metrics, judges, safety suites.
 
@@ -644,7 +644,7 @@ def cases_from_events(events: Iterable[Any], *, args: Any = None, label: Optiona
 
 Capture recorded run events as eval cases.
 
-`events` is a run record's event list (from `circuitflow inspect`, the
+`events` is a run record's event list (from `cogerra inspect`, the
 run store, or an SSE stream): one dict per node boundary. Each completed
 event becomes one case holding what the agent actually did, so a failure
 seen in production becomes a case without re-running anything: score the
@@ -1172,7 +1172,7 @@ must never appear. Returns `{"passed", "missing", "forbidden_found",
 
 ---
 
-## circuitflow.guardrails
+## cogerra.guardrails
 
 Guardrail hooks — your validators at the agent/harness seams.
 
@@ -1198,7 +1198,7 @@ client, a regex deny-list) slot in unchanged:
 
 ### GuardBlocked
 
-**class** — base: CircuitFlowError
+**class** — base: CogerraError
 
 ```python
 class GuardBlocked(reason: str, *, step: str = '', phase: str = '') -> None

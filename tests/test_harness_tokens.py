@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from circuitflow.harness import (
+from cogerra.harness import (
     ASSUMED_APPLE,
     ASSUMED_LOCAL,
     Window,

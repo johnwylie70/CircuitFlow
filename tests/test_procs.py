@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import pytest
 
-from circuitflow import agent, proc
-from circuitflow.agent import schema_for_tool
-from circuitflow.procs import discover
-from circuitflow.tools import Tool, as_tools, define_tool
-from circuitflow.models.base import Reply, ToolCall
+from cogerra import agent, proc
+from cogerra.agent import schema_for_tool
+from cogerra.procs import discover
+from cogerra.tools import Tool, as_tools, define_tool
+from cogerra.models.base import Reply, ToolCall
 from support import ScriptedModel
 
 
@@ -23,7 +23,7 @@ def test_a_proc_is_named_and_described_for_the_model():
     def lookup_order(orderId: str) -> dict:
         return {"id": orderId, "status": "shipped"}
 
-    spec = lookup_order.__circuitflow_proc__
+    spec = lookup_order.__cogerra_proc__
     assert spec.name == "lookup_order"
     assert "Use when" in spec.description
 
@@ -62,7 +62,7 @@ def test_an_agent_exposes_the_procs_in_its_module():
         Reply(text="It shipped."),
     )
     namespace = execute(
-        "from circuitflow import agent, proc\n"
+        "from cogerra import agent, proc\n"
         "@proc(description='Look up an order.')\n"
         "def lookup_order(orderId: str) -> dict:\n"
         "    return {'orderId': orderId, 'status': 'shipped'}\n"
@@ -125,7 +125,7 @@ def test_model_supplied_json_arguments_reach_the_proc():
     )
     namespace = execute(
         "CALLS = []\n"
-        "from circuitflow import agent, proc\n"
+        "from cogerra import agent, proc\n"
         "@proc(description='Add.')\n"
         "def add(a: int, b: int) -> dict:\n"
         "    CALLS.append((a, b))\n"

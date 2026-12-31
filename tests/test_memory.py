@@ -1,6 +1,6 @@
 """F2: cross-session memory — memory(key, persist=), remember/recall."""
 
-from circuitflow.memory import InMemoryMemory, Memory, SqliteMemory, memory
+from cogerra.memory import InMemoryMemory, Memory, SqliteMemory, memory
 
 
 def test_remember_and_recall_returns_closest_first():

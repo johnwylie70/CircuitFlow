@@ -6,7 +6,7 @@ caller keeps running, and a later approve/reject/disposition releases them.
 lane is the opinionated plant-level wiring built on the same idea.
 
 ```python
-from circuitflow import Gate
+from cogerra import Gate
 
 gate = Gate()
 gate.hold("deploy-7", item={"commit": "abc123"}, reason="awaiting sign-off")

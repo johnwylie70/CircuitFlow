@@ -1,0 +1,63 @@
+name: Publish legacy CircuitFlow compatibility metapackages
+
+on:
+  push:
+    tags: ["legacy-v*"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install build tools
+        run: python -m pip install build twine
+      - name: Build compatibility metapackages
+        run: |
+          python -m build packages/circuitflow-compat --outdir packages/circuitflow-compat/dist
+          python -m build packages/circuitflow-finetune-compat --outdir packages/circuitflow-finetune-compat/dist
+      - name: Check distributions
+        run: |
+          python -m twine check packages/circuitflow-compat/dist/*
+          python -m twine check packages/circuitflow-finetune-compat/dist/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: circuitflow-compat-dist
+          path: packages/circuitflow-compat/dist/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: circuitflow-finetune-compat-dist
+          path: packages/circuitflow-finetune-compat/dist/*
+
+  publish-circuitflow:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: circuitflow-compat-dist
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist
+
+  publish-circuitflow-finetune:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: circuitflow-finetune-compat-dist
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist

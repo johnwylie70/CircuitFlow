@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from circuitflow_finetune import (
+from cogerra_finetune import (
     FineTuneJob,
     ModelServer,
     ServerError,
@@ -18,7 +18,7 @@ from circuitflow_finetune import (
     pick_runtime,
     serve,
 )
-from circuitflow_finetune.serving import running
+from cogerra_finetune.serving import running
 
 FAKE_SERVER = r"""
 import json, sys
@@ -67,7 +67,7 @@ def fake_command(reply: str = "track_order"):
 
 
 def test_build_command_per_runtime(monkeypatch):
-    monkeypatch.setattr("circuitflow_finetune.serving.shutil.which", lambda name: "/usr/bin/llama-server" if name == "llama-server" else None)
+    monkeypatch.setattr("cogerra_finetune.serving.shutil.which", lambda name: "/usr/bin/llama-server" if name == "llama-server" else None)
     mlx = build_server_command("mlx", "Qwen/Qwen3-0.6B", adapter="/a", port=8081)
     assert mlx[1:4] == ["-m", "mlx_lm", "server"] or mlx[1:4] == ["-m", "mlx_lm", "server"]
     assert "--model" in mlx and "Qwen/Qwen3-0.6B" in mlx and "--adapter-path" in mlx and "/a" in mlx
@@ -84,7 +84,7 @@ def test_build_command_per_runtime(monkeypatch):
     assert ollama[:2] == ["ollama", "create"] and "triage" in ollama
 
     hf = build_server_command("transformers", "Qwen/Qwen3-0.6B", adapter="/adapter", port=8084)
-    assert hf[1:4] == ["-m", "circuitflow_finetune.hfserver", "--model"]
+    assert hf[1:4] == ["-m", "cogerra_finetune.hfserver", "--model"]
     assert "--adapter" in hf and "/adapter" in hf and "8084" in hf
 
     custom = build_server_command(
@@ -99,7 +99,7 @@ def test_build_command_per_runtime(monkeypatch):
 def test_pick_runtime_validation(monkeypatch):
     with pytest.raises(ValueError, match="unknown serving runtime"):
         pick_runtime("bogus")
-    monkeypatch.setattr("circuitflow_finetune.serving.runtime_available", lambda name: False)
+    monkeypatch.setattr("cogerra_finetune.serving.runtime_available", lambda name: False)
     with pytest.raises(ServerError, match="not available"):
         pick_runtime("llamacpp")
     with pytest.raises(ServerError, match="not available"):
@@ -179,7 +179,7 @@ def test_job_auto_evaluate_starts_and_stops_servers(tmp_path, monkeypatch):
         "q5,Change card,billing\n",
         encoding="utf-8",
     )
-    from circuitflow_finetune import read_jsonl
+    from cogerra_finetune import read_jsonl
 
     job = fine_tune("triage", src, kind="evals", out=tmp_path / "bundle", base="fake-base")
     job.build()

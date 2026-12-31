@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Observability — CircuitFlow docs</title>
+<title>Observability — Cogerra docs</title>
 <link rel="icon" href="assets/logo-white.png">
 <style>
 *{box-sizing:border-box} html,body{height:100%}
@@ -48,7 +48,7 @@ aside.open ~ #tooclose{display:block}
 </head>
 <body>
 <aside>
-<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="Cogerra logo"><span class="wordmark">Cogerra</span></a>
 <nav>
 <a href="index.html">Docs home</a>
 <h3>Getting started</h3>
@@ -126,18 +126,18 @@ aside.open ~ #tooclose{display:block}
 <main>
 <h1 id="observability">Observability</h1>
 <p>Reference for OpenTelemetry traces, metrics, logs and trace context
-in CircuitFlow (<code>circuitflow.telemetry</code>). For the guided
+in Cogerra (<code>cogerra.telemetry</code>). For the guided
 first steps start with <a href="monitoring-agents.html">Monitoring your
 first agent</a>; for the complete signature-level listing see the <a
-href="api-runtime.html#circuitflowtelemetry">API Reference</a>.</p>
-<p>CircuitFlow stays standard-library-only: OpenTelemetry is imported
+href="api-runtime.html#cogerratelemetry">API Reference</a>.</p>
+<p>Cogerra stays standard-library-only: OpenTelemetry is imported
 lazily and every hook is a no-op until configured. Any
 OTLP/OpenTelemetry backend works (Datadog, Honeycomb, Grafana/Tempo, New
 Relic, Dynatrace, Splunk, Elastic, AWS X-Ray/ADOT, Azure Monitor, GCP
 Cloud Trace, Langfuse, Phoenix, …); see <a
 href="integrations.html#observability-and-apm">Integrations</a>.</p>
 <div class="sourceCode" id="cb1"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;circuitflow[otel]&quot;</span>   <span class="co"># opentelemetry-api, -sdk, OTLP/HTTP exporter</span></span></code></pre></div>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;cogerra[otel]&quot;</span>   <span class="co"># opentelemetry-api, -sdk, OTLP/HTTP exporter</span></span></code></pre></div>
 <hr />
 <h2 id="public-surface-at-a-glance">Public surface at a glance</h2>
 <table>
@@ -159,10 +159,10 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="
 </tr>
 <tr>
 <td><code>auto_configure_from_env()</code></td>
-<td>Configure from <code>CIRCUITFLOW_OTEL</code> (called by CLI)</td>
+<td>Configure from <code>COGERRA_OTEL</code> (called by CLI)</td>
 </tr>
 <tr>
-<td><code>otel_sink(tracer=None, *, service_name="circuitflow", include_output=False)</code></td>
+<td><code>otel_sink(tracer=None, *, service_name="cogerra", include_output=False)</code></td>
 <td>Explicit <code>on_event</code> sink emitting one span per runner
 node</td>
 </tr>
@@ -190,7 +190,7 @@ unconfigured</td>
 <td>Wrap any model object for <code>gen_ai.*</code> spans/metrics</td>
 </tr>
 <tr>
-<td><code>otel_log_handler(logger_provider=None, *, endpoint=None, service_name="circuitflow", level=None)</code></td>
+<td><code>otel_log_handler(logger_provider=None, *, endpoint=None, service_name="cogerra", level=None)</code></td>
 <td>Stdlib <code>logging.Handler</code> bridge to OpenTelemetry
 logs</td>
 </tr>
@@ -222,7 +222,7 @@ options</h2>
 <tbody>
 <tr>
 <td><code>service_name</code></td>
-<td><code>"circuitflow"</code></td>
+<td><code>"cogerra"</code></td>
 <td>Service name for tracer/meter/resource</td>
 </tr>
 <tr>
@@ -297,7 +297,7 @@ active config; <code>is_configured()</code> reports whether a config is
 active.</p>
 <h3 id="environment-and-cli">Environment and CLI</h3>
 <p><code>auto_configure_from_env()</code> reads
-<code>CIRCUITFLOW_OTEL</code>:</p>
+<code>COGERRA_OTEL</code>:</p>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -338,7 +338,7 @@ string)</td>
 </tbody>
 </table>
 <p>Other variables: <code>OTEL_SERVICE_NAME</code> (service name),
-<code>CIRCUITFLOW_OTEL_CONTENT=1</code> (content capture). The CLI calls
+<code>COGERRA_OTEL_CONTENT=1</code> (content capture). The CLI calls
 <code>auto_configure_from_env()</code> before dispatch and accepts
 <code>--otel</code> on <code>run</code> and <code>eval</code>.</p>
 <hr />
@@ -359,15 +359,15 @@ string)</td>
 <tbody>
 <tr>
 <td><code>core.runner.run</code></td>
-<td><code>circuitflow.run</code> root span
-(<code>circuitflow.entry</code>, <code>circuitflow.run_id</code>); child
-node spans named by node id with <code>circuitflow.node</code>,
-<code>circuitflow.started_at</code>, <code>circuitflow.status</code>,
-<code>circuitflow.duration_ms</code>; runner events include
+<td><code>cogerra.run</code> root span
+(<code>cogerra.entry</code>, <code>cogerra.run_id</code>); child
+node spans named by node id with <code>cogerra.node</code>,
+<code>cogerra.started_at</code>, <code>cogerra.status</code>,
+<code>cogerra.duration_ms</code>; runner events include
 <code>endedAt</code>/<code>durationMs</code> (and <code>runId</code>
 when recorded)</td>
-<td><code>circuitflow.node.runs</code> counter,
-<code>circuitflow.node.duration_ms</code> histogram</td>
+<td><code>cogerra.node.runs</code> counter,
+<code>cogerra.node.duration_ms</code> histogram</td>
 </tr>
 <tr>
 <td>Model calls (<code>models.make</code> results while telemetry is
@@ -379,45 +379,45 @@ configured, or <code>instrument_model</code>)</td>
 <code>gen_ai.usage.output_tokens</code>,
 <code>gen_ai.usage.total_tokens</code>,
 <code>gen_ai.response.finish_reasons</code>,
-<code>circuitflow.duration_ms</code>; content attrs only with
+<code>cogerra.duration_ms</code>; content attrs only with
 <code>capture_content=True</code></td>
-<td><code>circuitflow.model.calls</code>,
-<code>circuitflow.model.errors</code>,
-<code>circuitflow.model.tokens</code> (kind input/output),
-<code>circuitflow.model.duration_ms</code></td>
+<td><code>cogerra.model.calls</code>,
+<code>cogerra.model.errors</code>,
+<code>cogerra.model.tokens</code> (kind input/output),
+<code>cogerra.model.duration_ms</code></td>
 </tr>
 <tr>
 <td><code>@agent</code></td>
-<td><code>circuitflow.agent</code> span (<code>circuitflow.agent</code>,
+<td><code>cogerra.agent</code> span (<code>cogerra.agent</code>,
 <code>gen_ai.operation.name=invoke_agent</code>) around the model/tool
 loop</td>
 <td>covered via model calls</td>
 </tr>
 <tr>
 <td><code>@harness</code></td>
-<td><code>circuitflow.harness</code> span
-(<code>circuitflow.harness</code>,
+<td><code>cogerra.harness</code> span
+(<code>cogerra.harness</code>,
 <code>gen_ai.operation.name=invoke_agent</code>, after run:
-<code>circuitflow.harness.steps</code>,
-<code>circuitflow.harness.usage.total_tokens</code>)</td>
+<code>cogerra.harness.steps</code>,
+<code>cogerra.harness.usage.total_tokens</code>)</td>
 <td>covered via model calls</td>
 </tr>
 <tr>
 <td>Guardrails (<code>run_guards</code>)</td>
-<td><code>circuitflow.guardrail</code> span
-(<code>circuitflow.step</code>, <code>circuitflow.phase</code>,
-<code>circuitflow.guard.count</code>; on block
-<code>circuitflow.guardrail.blocked</code>,
-<code>circuitflow.guardrail.reason</code>)</td>
-<td><code>circuitflow.guardrail.blocks</code> counter</td>
+<td><code>cogerra.guardrail</code> span
+(<code>cogerra.step</code>, <code>cogerra.phase</code>,
+<code>cogerra.guard.count</code>; on block
+<code>cogerra.guardrail.blocked</code>,
+<code>cogerra.guardrail.reason</code>)</td>
+<td><code>cogerra.guardrail.blocks</code> counter</td>
 </tr>
 <tr>
 <td><code>evalkit.evaluate</code></td>
 <td>—</td>
-<td><code>circuitflow.eval.cases</code> counter
-(<code>status=ok\|fail</code>), <code>circuitflow.eval.passed</code>
-counter, <code>circuitflow.eval.pass_rate</code> histogram,
-<code>circuitflow.eval.duration_ms</code> histogram</td>
+<td><code>cogerra.eval.cases</code> counter
+(<code>status=ok\|fail</code>), <code>cogerra.eval.passed</code>
+counter, <code>cogerra.eval.pass_rate</code> histogram,
+<code>cogerra.eval.duration_ms</code> histogram</td>
 </tr>
 </tbody>
 </table>
@@ -436,18 +436,18 @@ unless <code>capture_content=True</code>
 <h2 id="explicit-runner-sink-and-replay">Explicit runner sink and
 replay</h2>
 <div class="sourceCode" id="cb2"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.core.runner <span class="im">import</span> run</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.telemetry <span class="im">import</span> otel_sink, inject_events</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.core.runner <span class="im">import</span> run</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.telemetry <span class="im">import</span> otel_sink, inject_events</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>events <span class="op">=</span> []</span>
 <span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>run(module, <span class="st">&quot;triage&quot;</span>, (<span class="bu">input</span>,), on_event<span class="op">=</span>otel_sink(tracer<span class="op">=</span>my_tracer))</span></code></pre></div>
-<p><code>otel_sink(tracer=None, service_name="circuitflow", include_output=False)</code>
+<p><code>otel_sink(tracer=None, service_name="cogerra", include_output=False)</code>
 returns a callable <code>on_event</code> sink; each <code>running</code>
 event opens a span and
 <code>done</code>/<code>error</code>/<code>skipped</code> closes it with
-<code>circuitflow.node</code>, <code>circuitflow.started_at</code>,
-<code>circuitflow.status</code>, <code>circuitflow.duration_ms</code>
-and optional <code>circuitflow.output</code> (<code>repr</code>
+<code>cogerra.node</code>, <code>cogerra.started_at</code>,
+<code>cogerra.status</code>, <code>cogerra.duration_ms</code>
+and optional <code>cogerra.output</code> (<code>repr</code>
 truncated to 500 chars). Same-named/ nested nodes on a thread use a
 stack. <code>inject_events(events, sink)</code> replays recorded events
 through any sink and returns the count.</p>
@@ -458,7 +458,7 @@ only needs <code>start_as_current_span(name)</code>.</p>
 <h2 id="custom-spans-metrics-and-logs">Custom spans, metrics and
 logs</h2>
 <div class="sourceCode" id="cb3"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.telemetry <span class="im">import</span> span, counter, histogram</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.telemetry <span class="im">import</span> span, counter, histogram</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> span(<span class="st">&quot;render_invoice&quot;</span>, {<span class="st">&quot;invoice.id&quot;</span>: <span class="st">&quot;INV-42&quot;</span>}) <span class="im">as</span> s:</span>
 <span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    counter(<span class="st">&quot;invoice.rendered&quot;</span>, <span class="dv">1</span>, {<span class="st">&quot;format&quot;</span>: <span class="st">&quot;pdf&quot;</span>})</span>
@@ -469,7 +469,7 @@ exceptions and closes with error status;
 (<code>unit=</code> sets histogram unit).</p>
 <p>Logs:
 <code>configure_logging("INFO", handlers=[otel_log_handler(...)])</code>
-ships <code>circuitflow</code> logs via OpenTelemetry
+ships <code>cogerra</code> logs via OpenTelemetry
 (<code>[otel]</code> extra; OTLP/HTTP log exporter when creating a
 provider, or pass <code>logger_provider=</code>). Any other stdlib
 handler works for CloudWatch/Cloud Logging/Event Hub/SIEM — see <a
@@ -477,7 +477,7 @@ href="logging.html">Logging</a>.</p>
 <hr />
 <h2 id="trace-context-propagation">Trace context propagation</h2>
 <div class="sourceCode" id="cb4"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.telemetry <span class="im">import</span> (</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.telemetry <span class="im">import</span> (</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    current_trace_id, inject_trace_headers, extract_trace_headers, use_trace_context,</span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a></span>

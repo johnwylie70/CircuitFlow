@@ -1,6 +1,6 @@
 """Board storage backends: SQLite WAL, and Postgres when a test DB is given.
 
-The live Postgres contract runs only when CIRCUITFLOW_TEST_POSTGRES_URL
+The live Postgres contract runs only when COGERRA_TEST_POSTGRES_URL
 points at a throwaway database (it drops its own two tables). Everything
 else here is construction-level: env resolution, the missing-extra error,
 and the factory's board="postgres" wiring against a stub psycopg.
@@ -13,7 +13,7 @@ import types
 
 import pytest
 
-from circuitflow.board import PostgresBoard, SqliteBoard, create_ticket, move_ticket
+from cogerra.board import PostgresBoard, SqliteBoard, create_ticket, move_ticket
 
 
 def _ticket(tid="T1", **extra):
@@ -67,17 +67,17 @@ def fake_psycopg(monkeypatch):
 
 
 def test_postgres_board_env_resolution_and_factory_wiring(fake_psycopg, monkeypatch, tmp_path):
-    from circuitflow import factory
+    from cogerra import factory
 
-    monkeypatch.setenv("CIRCUITFLOW_BOARD_DATABASE_URL", "postgresql://env-db/board")
+    monkeypatch.setenv("COGERRA_BOARD_DATABASE_URL", "postgresql://env-db/board")
     board = PostgresBoard()
     assert board.url == "postgresql://env-db/board"
 
-    monkeypatch.delenv("CIRCUITFLOW_BOARD_DATABASE_URL", raising=False)
+    monkeypatch.delenv("COGERRA_BOARD_DATABASE_URL", raising=False)
     monkeypatch.setenv("DATABASE_URL", "postgresql://conventional-db/board")
     assert PostgresBoard().url == "postgresql://conventional-db/board"
 
-    monkeypatch.setenv("CIRCUITFLOW_BOARD_DATABASE_URL", "postgresql://env-db/board")
+    monkeypatch.setenv("COGERRA_BOARD_DATABASE_URL", "postgresql://env-db/board")
 
     def build(work):
         return {"exit": "complete"}
@@ -91,7 +91,7 @@ def test_postgres_board_env_resolution_and_factory_wiring(fake_psycopg, monkeypa
 
 
 def test_postgres_board_needs_a_url(monkeypatch):
-    monkeypatch.delenv("CIRCUITFLOW_BOARD_DATABASE_URL", raising=False)
+    monkeypatch.delenv("COGERRA_BOARD_DATABASE_URL", raising=False)
     monkeypatch.delenv("DATABASE_URL", raising=False)
     with pytest.raises(ValueError, match="DATABASE_URL"):
         PostgresBoard()
@@ -99,21 +99,21 @@ def test_postgres_board_needs_a_url(monkeypatch):
 
 def test_postgres_board_missing_extra_names_the_install(monkeypatch):
     monkeypatch.setitem(sys.modules, "psycopg", None)
-    with pytest.raises(RuntimeError, match=r"circuitflow\[postgres\]"):
+    with pytest.raises(RuntimeError, match=r"cogerra\[postgres\]"):
         PostgresBoard("postgresql://nowhere/db")
 
 
-LIVE_URL = os.environ.get("CIRCUITFLOW_TEST_POSTGRES_URL")
+LIVE_URL = os.environ.get("COGERRA_TEST_POSTGRES_URL")
 
 
-@pytest.mark.skipif(not LIVE_URL, reason="no CIRCUITFLOW_TEST_POSTGRES_URL for the live Postgres contract")
+@pytest.mark.skipif(not LIVE_URL, reason="no COGERRA_TEST_POSTGRES_URL for the live Postgres contract")
 def test_postgres_board_live_contract():
     import psycopg
 
     conn = psycopg.connect(LIVE_URL, autocommit=True)
     with conn.cursor() as cur:
-        cur.execute("DROP TABLE IF EXISTS circuitflow_tickets")
-        cur.execute("DROP TABLE IF EXISTS circuitflow_reports")
+        cur.execute("DROP TABLE IF EXISTS cogerra_tickets")
+        cur.execute("DROP TABLE IF EXISTS cogerra_reports")
     conn.close()
 
     board = PostgresBoard(LIVE_URL)
@@ -138,6 +138,6 @@ def test_postgres_board_live_contract():
         board.close()
         conn = psycopg.connect(LIVE_URL, autocommit=True)
         with conn.cursor() as cur:
-            cur.execute("DROP TABLE IF EXISTS circuitflow_tickets")
-            cur.execute("DROP TABLE IF EXISTS circuitflow_reports")
+            cur.execute("DROP TABLE IF EXISTS cogerra_tickets")
+            cur.execute("DROP TABLE IF EXISTS cogerra_reports")
         conn.close()

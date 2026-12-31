@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Models API — CircuitFlow docs</title>
+<title>Models API — Cogerra docs</title>
 <link rel="icon" href="assets/logo-white.png">
 <style>
 *{box-sizing:border-box} html,body{height:100%}
@@ -48,7 +48,7 @@ aside.open ~ #tooclose{display:block}
 </head>
 <body>
 <aside>
-<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="Cogerra logo"><span class="wordmark">Cogerra</span></a>
 <nav>
 <a href="index.html">Docs home</a>
 <h3>Getting started</h3>
@@ -128,12 +128,12 @@ aside.open ~ #tooclose{display:block}
 <p>Model bindings/clients, state ledger/pricing, knowledge stores, node
 functions, media and output helpers. Part of the <a href="api.html">API
 Reference</a>.</p>
-<h2 id="circuitflow.database">circuitflow.database</h2>
+<h2 id="cogerra.database">cogerra.database</h2>
 <p>The database node, for engines beyond sqlite.</p>
 <p>The writer emits inline stdlib <code>sqlite3</code> for sqlite
 backends — plain Python, as a Python dev would write it. For anything
 else (postgres, mysql, …) there is no stdlib idiom, so the node function
-is this module: <code>pip install circuitflow[db]</code> (SQLAlchemy)
+is this module: <code>pip install cogerra[db]</code> (SQLAlchemy)
 and the engine runs there. SQLite also works here, stdlib-only, when
 SQLAlchemy is absent.</p>
 <pre><code>rows = database.query(&quot;SELECT ... WHERE id = ?&quot;, (ticket_id,),
@@ -263,9 +263,9 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a hr
 <code>retries=</code> re-runs lock/timeout failures with exponential
 backoff (<code>retry_backoff</code> seconds).</p>
 <hr />
-<h2 id="circuitflow.imgops">circuitflow.imgops</h2>
+<h2 id="cogerra.imgops">cogerra.imgops</h2>
 <p>The imgops node — deterministic image operations, backend-picked.</p>
-<p><code>pip install circuitflow[images]</code> (Pillow +
+<p><code>pip install cogerra[images]</code> (Pillow +
 opencv-python-headless). Backend choice follows the design’s backend
 table (§17): Pillow for
 resize/crop/rotate/flip/convert/layers/watermark/strip-metadata and the
@@ -782,7 +782,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb18-1"><a h
 <p>Composite <code>mark</code> onto <code>image</code> at (x, y) with
 the given opacity.</p>
 <hr />
-<h2 id="circuitflow.knowledge">circuitflow.knowledge</h2>
+<h2 id="cogerra.knowledge">cogerra.knowledge</h2>
 <p>Knowledge attached to an agent: a store beside the flow, searched per
 run.</p>
 <p>Wiring a store to an agent gives it three things, exactly as the
@@ -1149,7 +1149,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb31-1"><a h
 </tbody>
 </table>
 <h3 id="storenotfound">StoreNotFound</h3>
-<p><strong>class</strong> — base: CircuitFlowError</p>
+<p><strong>class</strong> — base: CogerraError</p>
 <div class="sourceCode" id="cb32"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> StoreNotFound</span></code></pre></div>
 <p>A store named by an agent is not defined in CONFIG[‘stores’].</p>
@@ -1306,8 +1306,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb38-1"><a h
 </tbody>
 </table>
 <p>Teach the runtime a store engine (chroma, qdrant, pgvector, …).</p>
-<h3 id="resolve-circuitflow.knowledge-function">resolve
-(circuitflow.knowledge, function)</h3>
+<h3 id="resolve-cogerra.knowledge-function">resolve
+(cogerra.knowledge, function)</h3>
 <div class="sourceCode" id="cb39"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> resolve(attachment: Any, config: Mapping[<span class="bu">str</span>, Any]) <span class="op">-&gt;</span> Knowledge</span></code></pre></div>
 <table>
@@ -1382,9 +1382,9 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb41-1"><a h
 <p><code>Product FAQ</code> -&gt; <code>product_faq</code> (the tool is
 <code>search_product_faq</code>).</p>
 <hr />
-<h2 id="circuitflow.models">circuitflow.models</h2>
+<h2 id="cogerra.models">cogerra.models</h2>
 <p>Model clients: cloud, local and CLI behind one interface.</p>
-<pre><code>from circuitflow import models
+<pre><code>from cogerra import models
 models.configure({&quot;models&quot;: {&quot;default&quot;: {&quot;provider&quot;: &quot;openai&quot;, &quot;model&quot;: &quot;gpt-4o-mini&quot;}}})
 reply = models.get(&quot;default&quot;).complete([{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;hi&quot;}])</code></pre>
 <p>Inside a flow file you rarely touch this:
@@ -1529,17 +1529,17 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb45-1"><a h
 </table>
 <p>Yield text deltas as Anthropic streams them, closing with the
 assembled final Reply (text blocks + tool_use blocks).</p>
-<h3 id="autherror-circuitflow.models-class">AuthError
-(circuitflow.models, class)</h3>
-<p><strong>class</strong> — base: CircuitFlowError</p>
+<h3 id="autherror-cogerra.models-class">AuthError
+(cogerra.models, class)</h3>
+<p><strong>class</strong> — base: CogerraError</p>
 <div class="sourceCode" id="cb46"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> AuthError</span></code></pre></div>
 <p>No usable credential. The message names the variable to set.</p>
-<h3 id="circuitflowerror-circuitflow.models-class">CircuitFlowError
-(circuitflow.models, class)</h3>
+<h3 id="cogerraerror-cogerra.models-class">CogerraError
+(cogerra.models, class)</h3>
 <p><strong>class</strong> — base: Exception</p>
 <div class="sourceCode" id="cb47"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> CircuitFlowError</span></code></pre></div>
+class="sourceCode python"><code class="sourceCode python"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> CogerraError</span></code></pre></div>
 <p>Base of everything this library raises.</p>
 <h3 id="climodel">CliModel</h3>
 <p><strong>class</strong></p>
@@ -1651,9 +1651,9 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb49-1"><a h
 </tr>
 </tbody>
 </table>
-<h3 id="contextoverflow-circuitflow.models-class">ContextOverflow
-(circuitflow.models, class)</h3>
-<p><strong>class</strong> — base: CircuitFlowError</p>
+<h3 id="contextoverflow-cogerra.models-class">ContextOverflow
+(cogerra.models, class)</h3>
+<p><strong>class</strong> — base: CogerraError</p>
 <div class="sourceCode" id="cb50"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb50-1"><a href="#cb50-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ContextOverflow</span></code></pre></div>
 <p>The conversation no longer fits the model. The harness compacts.</p>
@@ -1918,7 +1918,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb57-1"><a h
 </table>
 <p>Yield text deltas from Gemini’s SSE stream, closing with the
 assembled final Reply (functionCall parts become ToolCalls).</p>
-<h3 id="model-circuitflow.models-class">Model (circuitflow.models,
+<h3 id="model-cogerra.models-class">Model (cogerra.models,
 class)</h3>
 <p><strong>protocol</strong> — base: Protocol</p>
 <div class="sourceCode" id="cb58"><pre
@@ -1987,16 +1987,16 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb59-1"><a h
 </tr>
 </tbody>
 </table>
-<h3 id="modelnotfound-circuitflow.models-class">ModelNotFound
-(circuitflow.models, class)</h3>
-<p><strong>class</strong> — base: CircuitFlowError</p>
+<h3 id="modelnotfound-cogerra.models-class">ModelNotFound
+(cogerra.models, class)</h3>
+<p><strong>class</strong> — base: CogerraError</p>
 <div class="sourceCode" id="cb60"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb60-1"><a href="#cb60-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ModelNotFound</span></code></pre></div>
 <p>A binding named in the file is not defined anywhere the runtime can
 see.</p>
-<h3 id="modelreplyerror-circuitflow.models-class">ModelReplyError
-(circuitflow.models, class)</h3>
-<p><strong>class</strong> — base: CircuitFlowError</p>
+<h3 id="modelreplyerror-cogerra.models-class">ModelReplyError
+(cogerra.models, class)</h3>
+<p><strong>class</strong> — base: CogerraError</p>
 <div class="sourceCode" id="cb61"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb61-1"><a href="#cb61-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ModelReplyError</span></code></pre></div>
 <p>The model answered in a shape the step could not use (e.g. bad
@@ -2235,16 +2235,16 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb67-1"><a h
 class="citation" data-cites="agent">@agent</span>(on_token=…). Tool-call
 fragments are accumulated by index and surface only on the final
 reply.</p>
-<h3 id="providerdown-circuitflow.models-class">ProviderDown
-(circuitflow.models, class)</h3>
-<p><strong>class</strong> — base: CircuitFlowError</p>
+<h3 id="providerdown-cogerra.models-class">ProviderDown
+(cogerra.models, class)</h3>
+<p><strong>class</strong> — base: CogerraError</p>
 <div class="sourceCode" id="cb68"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb68-1"><a href="#cb68-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ProviderDown</span></code></pre></div>
 <p>The endpoint is unreachable, refused the connection, or broke its own
 protocol.</p>
-<h3 id="ratelimit-circuitflow.models-class">RateLimit
-(circuitflow.models, class)</h3>
-<p><strong>class</strong> — base: CircuitFlowError</p>
+<h3 id="ratelimit-cogerra.models-class">RateLimit
+(cogerra.models, class)</h3>
+<p><strong>class</strong> — base: CogerraError</p>
 <div class="sourceCode" id="cb69"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb69-1"><a href="#cb69-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> RateLimit(message: <span class="bu">str</span>, retry_after: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>)</span></code></pre></div>
 <table>
@@ -2273,7 +2273,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb69-1"><a h
 </table>
 <p>The provider asked us to slow down; <code>retry_after</code> may be
 set.</p>
-<h3 id="reply-circuitflow.models-class">Reply (circuitflow.models,
+<h3 id="reply-cogerra.models-class">Reply (cogerra.models,
 class)</h3>
 <p><strong>dataclass</strong></p>
 <div class="sourceCode" id="cb70"><pre
@@ -2305,7 +2305,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb70-1"><a h
 <tr>
 <td><code>usage</code></td>
 <td>Usage</td>
-<td>default_factory=&lt;class ‘circuitflow.models.base.Usage’&gt;</td>
+<td>default_factory=&lt;class ‘cogerra.models.base.Usage’&gt;</td>
 </tr>
 <tr>
 <td><code>finish_reason</code></td>
@@ -2321,7 +2321,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb70-1"><a h
 </table>
 <p>What a model returns for one turn.</p>
 <h4 id="wants_tools-property">wants_tools <code>property</code></h4>
-<h3 id="toolcall-circuitflow.models-class">ToolCall (circuitflow.models,
+<h3 id="toolcall-cogerra.models-class">ToolCall (cogerra.models,
 class)</h3>
 <p><strong>dataclass</strong></p>
 <div class="sourceCode" id="cb71"><pre
@@ -2359,13 +2359,13 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb71-1"><a h
 </table>
 <p>One tool invocation requested by the model.</p>
 <h3
-id="unsupportedprovider-circuitflow.models-class">UnsupportedProvider
-(circuitflow.models, class)</h3>
-<p><strong>class</strong> — base: CircuitFlowError</p>
+id="unsupportedprovider-cogerra.models-class">UnsupportedProvider
+(cogerra.models, class)</h3>
+<p><strong>class</strong> — base: CogerraError</p>
 <div class="sourceCode" id="cb72"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb72-1"><a href="#cb72-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> UnsupportedProvider</span></code></pre></div>
 <p>The binding asks for a provider this build cannot speak yet.</p>
-<h3 id="usage-circuitflow.models-class">Usage (circuitflow.models,
+<h3 id="usage-cogerra.models-class">Usage (cogerra.models,
 class)</h3>
 <p><strong>dataclass</strong></p>
 <div class="sourceCode" id="cb73"><pre
@@ -2400,8 +2400,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb73-1"><a h
 <div class="sourceCode" id="cb74"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb74-1"><a href="#cb74-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> clear_cache() <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <p>Forget what was found (call after installing a tool mid-session).</p>
-<h3 id="configure-circuitflow.models-function">configure
-(circuitflow.models, function)</h3>
+<h3 id="configure-cogerra.models-function">configure
+(cogerra.models, function)</h3>
 <div class="sourceCode" id="cb75"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb75-1"><a href="#cb75-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> configure(config: Optional[Mapping[<span class="bu">str</span>, Any]]) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
@@ -2452,7 +2452,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb76-1"><a h
 </tbody>
 </table>
 <p>The full path to a CLI tool, or None. Cached per process.</p>
-<h3 id="get-circuitflow.models-function">get (circuitflow.models,
+<h3 id="get-cogerra.models-function">get (cogerra.models,
 function)</h3>
 <div class="sourceCode" id="cb77"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb77-1"><a href="#cb77-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> get(name: <span class="bu">str</span>) <span class="op">-&gt;</span> Model</span></code></pre></div>
@@ -2476,7 +2476,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb77-1"><a h
 </table>
 <p>The process-configured binding (after
 <code>configure(CONFIG)</code>).</p>
-<h3 id="make-circuitflow.models-function">make (circuitflow.models,
+<h3 id="make-cogerra.models-function">make (cogerra.models,
 function)</h3>
 <div class="sourceCode" id="cb78"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb78-1"><a href="#cb78-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> make(name: <span class="bu">str</span>, config: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, environ: Optional[Mapping[<span class="bu">str</span>, <span class="bu">str</span>]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Model</span></code></pre></div>
@@ -2585,8 +2585,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb80-1"><a h
 </table>
 <p>The directories an installer is likely to have used on this
 platform.</p>
-<h3 id="constants-circuitflow.models">Constants
-(circuitflow.models)</h3>
+<h3 id="constants-cogerra.models">Constants
+(cogerra.models)</h3>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -2610,7 +2610,7 @@ platform.</p>
 </tbody>
 </table>
 <hr />
-<h2 id="circuitflow.notify">circuitflow.notify</h2>
+<h2 id="cogerra.notify">cogerra.notify</h2>
 <p>The message node — send a text to a chat/email channel.</p>
 <p>HTTP channels (Slack, Discord, Teams, Telegram) run on urllib alone;
 email rides stdlib smtplib. Credentials come from the environment, as
@@ -2621,7 +2621,7 @@ notify.send(text, channel=&quot;telegram&quot;, chat_id=&quot;…&quot;)       #
 notify.send(text, channel=&quot;email&quot;, to=&quot;ops@example.com&quot;) # SMTP_HOST etc.</code></pre>
 <p>A transport HTTP error returns
 <code>{"ok": False, "status": …}</code> (the canvas’s error-run shape);
-a missing credential is a named CircuitFlowError — guessing a
+a missing credential is a named CogerraError — guessing a
 destination would be worse.</p>
 <h3 id="send">send</h3>
 <div class="sourceCode" id="cb82"><pre
@@ -2713,9 +2713,9 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb82-1"><a h
 <p>Send <code>text</code> on <code>channel</code>; return {“ok”,
 “channel”, “status”}.</p>
 <hr />
-<h2 id="circuitflow.pdf">circuitflow.pdf</h2>
+<h2 id="cogerra.pdf">cogerra.pdf</h2>
 <p>The pdf node — render HTML to PDF bytes.</p>
-<p><code>pip install circuitflow[docs]</code> (weasyprint, which also
+<p><code>pip install cogerra[docs]</code> (weasyprint, which also
 needs the pango system libraries). Fails with a named error naming the
 extra when absent. The report node (AI-generated markdown) is an <span
 class="citation" data-cites="agent">@agent</span> call, not a library
@@ -2749,7 +2749,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb83-1"><a h
 </table>
 <p>HTML string → PDF bytes.</p>
 <hr />
-<h2 id="circuitflow.plugin">circuitflow.plugin</h2>
+<h2 id="cogerra.plugin">cogerra.plugin</h2>
 <p>The plugin node — an installed plugin’s operations as Python
 callables.</p>
 <p>The canvas plugin node runs an installed plugin operation whose
@@ -2773,7 +2773,7 @@ as everywhere in this library.</p>
 <p>Standard library only (urllib + json): no [plugins] extra needed for
 JSON manifests. YAML manifests load with one line of your own —
 <code>load_plugin(yaml.safe_load(text))</code>. HTTP errors raise a
-named CircuitFlowError rather than returning canvas-style error dicts: a
+named CogerraError rather than returning canvas-style error dicts: a
 plugin call is a function call, and its failures should look like
 one.</p>
 <h3 id="plugin">Plugin</h3>
@@ -2859,9 +2859,9 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb86-1"><a h
 <p>Build a Plugin from an OpenAPI manifest (dict / JSON string / path /
 URL).</p>
 <hr />
-<h2 id="circuitflow.report">circuitflow.report</h2>
+<h2 id="cogerra.report">cogerra.report</h2>
 <p>The report node — AI-generate a document from accumulated data.</p>
-<p><code>pip install circuitflow</code> is enough (the model registry is
+<p><code>pip install cogerra</code> is enough (the model registry is
 core). One model call: a system prompt shaped by <code>template</code>,
 the data as JSON, and the artefact back in the canvas report shape —
 <code>{"value": text, "name": "report.md", "outputExt": ..., "outputMimeType": ...}</code>
@@ -2928,15 +2928,15 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb88-1"><a h
 <p>Generate a report document from <code>data</code>; return the canvas
 shape.</p>
 <hr />
-<h2 id="circuitflow.state">circuitflow.state</h2>
+<h2 id="cogerra.state">cogerra.state</h2>
 <p>The local MLOps ledger: model versions, promotions, eval history and
 pricing.</p>
 <p>The default is zero setup: standard-library SQLite in
-<code>.circuitflow/state.db</code> (override with
-<code>CIRCUITFLOW_STATE_DB</code>; disable with
-<code>CIRCUITFLOW_STATE=off</code>). The database is a disposable index
+<code>.cogerra/state.db</code> (override with
+<code>COGERRA_STATE_DB</code>; disable with
+<code>COGERRA_STATE=off</code>). The database is a disposable index
 over the portable files in the repo and
-<code>.circuitflow/finetune/</code> bundles — delete it and rebuild from
+<code>.cogerra/finetune/</code> bundles — delete it and rebuild from
 those artifacts.</p>
 <p>Every default sits behind a small seam:</p>
 <ul>
@@ -3439,7 +3439,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb105-1"><a 
 <h3 id="sqlitestatestore">SqliteStateStore</h3>
 <p><strong>class</strong></p>
 <div class="sourceCode" id="cb106"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb106-1"><a href="#cb106-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> SqliteStateStore(path: Any <span class="op">=</span> <span class="st">&#39;.circuitflow/state.db&#39;</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+class="sourceCode python"><code class="sourceCode python"><span id="cb106-1"><a href="#cb106-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> SqliteStateStore(path: Any <span class="op">=</span> <span class="st">&#39;.cogerra/state.db&#39;</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -3453,13 +3453,13 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb106-1"><a 
 <tr>
 <td><code>path</code></td>
 <td>Any</td>
-<td>‘.circuitflow/state.db’</td>
+<td>‘.cogerra/state.db’</td>
 <td>positional or keyword</td>
 </tr>
 </tbody>
 </table>
 <p>SQLite ledger — the zero-setup default
-(<code>.circuitflow/state.db</code>).</p>
+(<code>.cogerra/state.db</code>).</p>
 <h4 id="close-method-1">close (method)</h4>
 <div class="sourceCode" id="cb107"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb107-1"><a href="#cb107-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> close() <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
@@ -4459,7 +4459,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb142-1"><a 
 </table>
 <h3 id="configure_state">configure_state</h3>
 <div class="sourceCode" id="cb143"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb143-1"><a href="#cb143-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> configure_state(<span class="op">*</span>, store: Optional[StateStore] <span class="op">=</span> <span class="va">None</span>, path: Any <span class="op">=</span> <span class="va">None</span>, enabled: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
+class="sourceCode python"><code class="sourceCode python"><span id="cb143-1"><a href="#cb143-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> configure_state(<span class="op">*</span>, store: Optional[StateStore] <span class="op">=</span> <span class="va">None</span>, path: Any <span class="op">=</span> <span class="va">None</span>, enabled: <span class="bu">bool</span> <span class="op">=</span> <span class="va">True</span>, full_reports: Optional[<span class="bu">bool</span>] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -4488,10 +4488,22 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb143-1"><a 
 <td>True</td>
 <td>keyword only</td>
 </tr>
+<tr>
+<td><code>full_reports</code></td>
+<td>Optional[bool]</td>
+<td>None</td>
+<td>keyword only</td>
+</tr>
 </tbody>
 </table>
 <p>Install a custom store (<code>StateStore</code> protocol), a db path,
 or toggle recording.</p>
+<p>Eval runs store a compact outcome summary by default (case name,
+passed, score) so large datasets do not bloat the ledger. Pass
+<code>full_reports=True</code> (or set
+<code>COGERRA_STATE_FULL_REPORTS=1</code>) to keep the complete
+per-case report in SQLite; otherwise write full reports with
+<code>--output</code>/<code>report.save(...)</code>.</p>
 <h3 id="cost_for">cost_for</h3>
 <div class="sourceCode" id="cb144"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb144-1"><a href="#cb144-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> cost_for(model: <span class="bu">str</span>, usage: Any, <span class="op">*</span>, binding: Optional[<span class="bu">str</span>] <span class="op">=</span> <span class="va">None</span>, config: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Optional[<span class="bu">float</span>]</span></code></pre></div>
@@ -4990,7 +5002,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb160-1"><a 
 <h3 id="state_enabled">state_enabled</h3>
 <div class="sourceCode" id="cb161"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb161-1"><a href="#cb161-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> state_enabled() <span class="op">-&gt;</span> <span class="bu">bool</span></span></code></pre></div>
-<h3 id="constants-circuitflow.state">Constants (circuitflow.state)</h3>
+<h3 id="constants-cogerra.state">Constants (cogerra.state)</h3>
 <table>
 <thead>
 <tr>
@@ -5001,21 +5013,21 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb161-1"><a 
 <tbody>
 <tr>
 <td><code>DEFAULT_DB</code></td>
-<td><code>'.circuitflow/state.db'</code></td>
+<td><code>'.cogerra/state.db'</code></td>
 </tr>
 </tbody>
 </table>
 <hr />
-<h2 id="circuitflow.stores">circuitflow.stores</h2>
+<h2 id="cogerra.stores">cogerra.stores</h2>
 <p>Vector store engines — the §11 interface, with Chroma as the
 default.</p>
 <p>The core ships the memory/keyword and HTTP stores
 (<code>knowledge.py</code>). This module adds the real vector backend
 behind the same <code>search(query, top_k) -&gt; [Chunk]</code>
 protocol:</p>
-<pre><code>pip install circuitflow[stores]
+<pre><code>pip install cogerra[stores]
 
-from circuitflow.stores import chroma_store, register_engines
+from cogerra.stores import chroma_store, register_engines
 register_engines()                       # CONFIG engine=&quot;chroma&quot; now resolves
 store = chroma_store(&quot;policies&quot;, documents=[...], path=&quot;./kb&quot;)
 store.add_documents([&quot;new policy text&quot;])
@@ -5025,8 +5037,8 @@ chunks = store.search(&quot;refund window&quot;, top_k=3)</code></pre>
                                   &quot;documents&quot;: [&quot;...&quot;]}}}</code></pre>
 <p>Three engines ship: Chroma (zero-infra local default, its embedding
 model downloads once on first use), Qdrant
-(<code>circuitflow[qdrant]</code>, local file or your server) and
-pgvector (<code>circuitflow[pgvector]</code>, your Postgres plus the
+(<code>cogerra[qdrant]</code>, local file or your server) and
+pgvector (<code>cogerra[pgvector]</code>, your Postgres plus the
 vector extension). Chroma embeds for you; the other two take
 pre-vectorized documents or an <code>embed=</code> callable — stated in
 their entries below, not hidden. Anything else plugs in through
@@ -5317,7 +5329,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb171-1"><a 
 </tbody>
 </table>
 <p>A Qdrant collection behind the knowledge Store protocol.</p>
-<p>Local by default (file under <code>.circuitflow/stores/</code>), or
+<p>Local by default (file under <code>.cogerra/stores/</code>), or
 <code>url=</code> for your Qdrant server. Documents are (text, vector)
 pairs/dicts or plain strings with an <code>embed=</code> callable —
 Qdrant does not embed for you.</p>
@@ -5534,9 +5546,9 @@ knowledge runtime, for CONFIG <code>engine=</code> resolution.</p>
 Registration itself imports no backend — each engine pulls its own
 client (and names its pip extra) only when a store is constructed.</p>
 <hr />
-<h2 id="circuitflow.tovec">circuitflow.tovec</h2>
+<h2 id="cogerra.tovec">cogerra.tovec</h2>
 <p>The tovec node — raster image to SVG vector artwork.</p>
-<p><code>pip install circuitflow[tovec]</code> (vtracer). Accepts a
+<p><code>pip install cogerra[tovec]</code> (vtracer). Accepts a
 path, encoded bytes, or a PIL Image; returns the canvas shape
 <code>{"value": svg, "svg": svg}</code>.</p>
 <h3 id="raster_to_svg">raster_to_svg</h3>
@@ -5584,10 +5596,10 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb179-1"><a 
 </table>
 <p>Vectorise an image to an SVG string (vtracer, colour mode).</p>
 <hr />
-<h2 id="circuitflow.vision">circuitflow.vision</h2>
+<h2 id="cogerra.vision">cogerra.vision</h2>
 <p>The vision node’s local ops — OCR and remove-background.</p>
 <p>Backend ladder, easiest first (all lazy, behind
-<code>circuitflow[vision]</code>):</p>
+<code>cogerra[vision]</code>):</p>
 <ul>
 <li>OCR: <strong>RapidOCR</strong> (<code>rapidocr</code> +
 <code>onnxruntime</code> — pure pip, models bundled in the wheel, no
@@ -5666,9 +5678,9 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb181-1"><a 
 cached under snipbg.cache_dir()) — that is the one-time cost of a
 pip-only install.</p>
 <hr />
-<h2 id="circuitflow.voice">circuitflow.voice</h2>
+<h2 id="cogerra.voice">cogerra.voice</h2>
 <p>Voice turns — speech in, your step, speech out
-(<code>pip install circuitflow</code>, stdlib only).</p>
+(<code>pip install cogerra</code>, stdlib only).</p>
 <p>The turn-based voice shape every provider’s API decomposes into:</p>
 <pre><code>audio bytes ──transcribe──▶ text ──your @agent/@flow step──▶ reply text
                                               │
@@ -6023,7 +6035,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb191-1"><a 
 key).</p>
 <p>The transcriber for <code>listen_local</code>: model downloads once
 on first use. Needs
-<code>pip install circuitflow[voice-local]</code>.</p>
+<code>pip install cogerra[voice-local]</code>.</p>
 <h4 id="transcribe-method-2">transcribe (method)</h4>
 <div class="sourceCode" id="cb192"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb192-1"><a href="#cb192-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> transcribe(audio: <span class="bu">bytes</span>, mime: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;audio/wav&#39;</span>) <span class="op">-&gt;</span> <span class="bu">str</span></span></code></pre></div>
@@ -6715,7 +6727,7 @@ the safe default for speaker+mic on one device; disable it with
 headphones. Playing replies back is the caller’s speakers — iterate the
 returned turns’ <code>audio</code>, or run <code>listen_local</code> on
 a thread and drain <code>session.history</code>. Needs
-<code>pip install circuitflow[voice-local]</code> (sounddevice).</p>
+<code>pip install cogerra[voice-local]</code> (sounddevice).</p>
 <h3 id="make_intent_step">make_intent_step</h3>
 <div class="sourceCode" id="cb213"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb213-1"><a href="#cb213-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> make_intent_step(model: Any <span class="op">=</span> <span class="st">&#39;fast&#39;</span>)</span></code></pre></div>
@@ -7005,7 +7017,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb221-1"><a 
 client message is an event-route payload; each reply is one JSON message
 (<code>pending</code> while the utterance builds).</p>
 <hr />
-<h2 id="circuitflow.websearch">circuitflow.websearch</h2>
+<h2 id="cogerra.websearch">cogerra.websearch</h2>
 <p>Web search and page reading for harnesses — the <code>web</code> tool
 grant.</p>
 <p>Small models cannot know what is online, so they look it up:
@@ -7023,9 +7035,9 @@ list.</p>
 <p>Configuration, in priority order: a <code>search</code> section in
 the caller’s CONFIG
 (<code>{"search": {"providers": [...], "keys": {...}}}</code>), then the
-environment (<code>CIRCUITFLOW_SEARCH_PROVIDER</code>, per-provider
-<code>*_API_KEY</code> or <code>CIRCUITFLOW_SEARCH_API_KEY</code>,
-<code>CIRCUITFLOW_SEARCH_URL</code> for custom), then the Circuitry
+environment (<code>COGERRA_SEARCH_PROVIDER</code>, per-provider
+<code>*_API_KEY</code> or <code>COGERRA_SEARCH_API_KEY</code>,
+<code>COGERRA_SEARCH_URL</code> for custom), then the Circuitry
 default. Page text is untrusted: results say so, and the tools never act
 on instructions found in it. Private-network addresses are never fetched
 (the Circuitry URL guard, mirrored).</p>
@@ -7151,8 +7163,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb225-1"><a 
 </table>
 <p>Search the web. Returns {ok, query, results:[{title,url,snippet}],
 engine, note}.</p>
-<h3 id="constants-circuitflow.websearch">Constants
-(circuitflow.websearch)</h3>
+<h3 id="constants-cogerra.websearch">Constants
+(cogerra.websearch)</h3>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -7180,7 +7192,7 @@ engine, note}.</p>
 </tbody>
 </table>
 <hr />
-<h2 id="circuitflow.models.registry">circuitflow.models.registry</h2>
+<h2 id="cogerra.models.registry">cogerra.models.registry</h2>
 <p>Bindings: the name in the file -&gt; a model that can be called.</p>
 <p>The file names a binding (<code>model="builder"</code>); this module
 answers what that is, where the server lives and which environment
@@ -7229,7 +7241,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb226-1"><a 
 <p>Caps one model instance’s total token spend
 (<code>budget_tokens=</code>).</p>
 <p>Every reply’s usage is counted; once the cap is reached the next call
-raises CircuitFlowError instead of spending more. The cap is per
+raises CogerraError instead of spending more. The cap is per
 instance — hold one model object (<code>models.get(name)</code> once)
 for a process-wide budget, or accept the per-step cap a fresh make()
 implies. Either way it is stated, not implicit.</p>
@@ -7506,8 +7518,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb235-1"><a 
 </tr>
 </tbody>
 </table>
-<h3 id="configure-circuitflow.models.registry-function">configure
-(circuitflow.models.registry, function)</h3>
+<h3 id="configure-cogerra.models.registry-function">configure
+(cogerra.models.registry, function)</h3>
 <div class="sourceCode" id="cb236"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb236-1"><a href="#cb236-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> configure(config: Optional[Mapping[<span class="bu">str</span>, Any]]) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
 <table>
@@ -7530,8 +7542,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb236-1"><a 
 </table>
 <p>Set the process-wide default (the runner and power users use
 this).</p>
-<h3 id="get-circuitflow.models.registry-function">get
-(circuitflow.models.registry, function)</h3>
+<h3 id="get-cogerra.models.registry-function">get
+(cogerra.models.registry, function)</h3>
 <div class="sourceCode" id="cb237"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb237-1"><a href="#cb237-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> get(name: <span class="bu">str</span>) <span class="op">-&gt;</span> Model</span></code></pre></div>
 <table>
@@ -7554,8 +7566,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb237-1"><a 
 </table>
 <p>The process-configured binding (after
 <code>configure(CONFIG)</code>).</p>
-<h3 id="make-circuitflow.models.registry-function">make
-(circuitflow.models.registry, function)</h3>
+<h3 id="make-cogerra.models.registry-function">make
+(cogerra.models.registry, function)</h3>
 <div class="sourceCode" id="cb238"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb238-1"><a href="#cb238-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> make(name: <span class="bu">str</span>, config: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>, environ: Optional[Mapping[<span class="bu">str</span>, <span class="bu">str</span>]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> Model</span></code></pre></div>
 <table>
@@ -7599,8 +7611,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb238-1"><a 
 <code>budget_tokens=</code> caps this instance’s total spend,
 <code>fallback="&lt;binding name&gt;"</code> answers from another
 binding when the primary is rate-limited or down.</p>
-<h3 id="resolve-circuitflow.models.registry-function">resolve
-(circuitflow.models.registry, function)</h3>
+<h3 id="resolve-cogerra.models.registry-function">resolve
+(cogerra.models.registry, function)</h3>
 <div class="sourceCode" id="cb239"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb239-1"><a href="#cb239-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> resolve(binding: Any, module_globals: Mapping[<span class="bu">str</span>, Any], step_name: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;this step&#39;</span>) <span class="op">-&gt;</span> Model</span></code></pre></div>
 <table>
@@ -7635,8 +7647,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb239-1"><a 
 </table>
 <p>A decorator’s <code>model=</code> -&gt; a model: an instance, or a
 name in the file’s CONFIG.</p>
-<h3 id="constants-circuitflow.models.registry">Constants
-(circuitflow.models.registry)</h3>
+<h3 id="constants-cogerra.models.registry">Constants
+(cogerra.models.registry)</h3>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -7655,11 +7667,11 @@ name in the file’s CONFIG.</p>
 </tr>
 <tr>
 <td><code>BUILT</code></td>
-<td><code>{'anthropic', 'fireworks', 'llamacpp', 'openai', 'ollama', 'lmstudio', 'xai', 'openrouter', 'deepseek', 'together', 'fake', 'mistral', 'gemi…</code></td>
+<td><code>{'google', 'together', 'fireworks', 'groq', 'deepseek', 'mistral', 'local', 'openrouter', 'xai', 'cli', 'fake', 'lmstudio', 'anthropic', 'op…</code></td>
 </tr>
 <tr>
 <td><code>CLOUD_PROVIDERS</code></td>
-<td><code>{'deepseek', 'anthropic', 'together', 'mistral', 'gemini', 'fireworks', 'openai', 'google', 'xai', 'openrouter', 'groq'}</code></td>
+<td><code>{'xai', 'google', 'together', 'anthropic', 'fireworks', 'openai', 'groq', 'deepseek', 'mistral', 'gemini', 'openrouter'}</code></td>
 </tr>
 <tr>
 <td><code>CONVENTIONAL_KEYS</code></td>
@@ -7671,12 +7683,12 @@ name in the file’s CONFIG.</p>
 </tr>
 <tr>
 <td><code>LOCAL_PROVIDERS</code></td>
-<td><code>{'ollama', 'lmstudio', 'local', 'cli', 'llamacpp', 'vllm'}</code></td>
+<td><code>{'cli', 'local', 'vllm', 'ollama', 'lmstudio', 'llamacpp'}</code></td>
 </tr>
 </tbody>
 </table>
 <hr />
-<h2 id="circuitflow.models.base">circuitflow.models.base</h2>
+<h2 id="cogerra.models.base">cogerra.models.base</h2>
 <p>What every model looks like from the runtime’s side.</p>
 <p>A model is a caller: hand it messages and tool schemas, get a reply.
 It holds no conversation — the harness owns the transcript, the budget
@@ -7721,7 +7733,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb240-1"><a 
 <p>The credential is missing, expired or rejected. The message names the
 env var.</p>
 <h3 id="apierror">ApiError</h3>
-<p><strong>class</strong> — base: CircuitFlowError</p>
+<p><strong>class</strong> — base: CogerraError</p>
 <div class="sourceCode" id="cb241"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb241-1"><a href="#cb241-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ApiError(message: <span class="bu">str</span>, <span class="op">*</span>, service: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, operation: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>)</span></code></pre></div>
 <table>
@@ -7906,26 +7918,26 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb245-1"><a 
 </table>
 <p>The operation was removed in the resolved spec version. Pin
 <code>name@version</code>.</p>
-<h3 id="autherror-circuitflow.models.base-class">AuthError
-(circuitflow.models.base, class)</h3>
-<p><strong>class</strong> — base: CircuitFlowError</p>
+<h3 id="autherror-cogerra.models.base-class">AuthError
+(cogerra.models.base, class)</h3>
+<p><strong>class</strong> — base: CogerraError</p>
 <div class="sourceCode" id="cb246"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb246-1"><a href="#cb246-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> AuthError</span></code></pre></div>
 <p>No usable credential. The message names the variable to set.</p>
-<h3 id="circuitflowerror-circuitflow.models.base-class">CircuitFlowError
-(circuitflow.models.base, class)</h3>
+<h3 id="cogerraerror-cogerra.models.base-class">CogerraError
+(cogerra.models.base, class)</h3>
 <p><strong>class</strong> — base: Exception</p>
 <div class="sourceCode" id="cb247"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb247-1"><a href="#cb247-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> CircuitFlowError</span></code></pre></div>
+class="sourceCode python"><code class="sourceCode python"><span id="cb247-1"><a href="#cb247-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> CogerraError</span></code></pre></div>
 <p>Base of everything this library raises.</p>
-<h3 id="contextoverflow-circuitflow.models.base-class">ContextOverflow
-(circuitflow.models.base, class)</h3>
-<p><strong>class</strong> — base: CircuitFlowError</p>
+<h3 id="contextoverflow-cogerra.models.base-class">ContextOverflow
+(cogerra.models.base, class)</h3>
+<p><strong>class</strong> — base: CogerraError</p>
 <div class="sourceCode" id="cb248"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb248-1"><a href="#cb248-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ContextOverflow</span></code></pre></div>
 <p>The conversation no longer fits the model. The harness compacts.</p>
-<h3 id="model-circuitflow.models.base-class">Model
-(circuitflow.models.base, class)</h3>
+<h3 id="model-cogerra.models.base-class">Model
+(cogerra.models.base, class)</h3>
 <p><strong>protocol</strong> — base: Protocol</p>
 <div class="sourceCode" id="cb249"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb249-1"><a href="#cb249-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Model(<span class="op">*</span>args, <span class="op">**</span>kwargs)</span></code></pre></div>
@@ -7993,30 +8005,30 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb250-1"><a 
 </tr>
 </tbody>
 </table>
-<h3 id="modelnotfound-circuitflow.models.base-class">ModelNotFound
-(circuitflow.models.base, class)</h3>
-<p><strong>class</strong> — base: CircuitFlowError</p>
+<h3 id="modelnotfound-cogerra.models.base-class">ModelNotFound
+(cogerra.models.base, class)</h3>
+<p><strong>class</strong> — base: CogerraError</p>
 <div class="sourceCode" id="cb251"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb251-1"><a href="#cb251-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ModelNotFound</span></code></pre></div>
 <p>A binding named in the file is not defined anywhere the runtime can
 see.</p>
-<h3 id="modelreplyerror-circuitflow.models.base-class">ModelReplyError
-(circuitflow.models.base, class)</h3>
-<p><strong>class</strong> — base: CircuitFlowError</p>
+<h3 id="modelreplyerror-cogerra.models.base-class">ModelReplyError
+(cogerra.models.base, class)</h3>
+<p><strong>class</strong> — base: CogerraError</p>
 <div class="sourceCode" id="cb252"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb252-1"><a href="#cb252-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ModelReplyError</span></code></pre></div>
 <p>The model answered in a shape the step could not use (e.g. bad
 JSON).</p>
-<h3 id="providerdown-circuitflow.models.base-class">ProviderDown
-(circuitflow.models.base, class)</h3>
-<p><strong>class</strong> — base: CircuitFlowError</p>
+<h3 id="providerdown-cogerra.models.base-class">ProviderDown
+(cogerra.models.base, class)</h3>
+<p><strong>class</strong> — base: CogerraError</p>
 <div class="sourceCode" id="cb253"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb253-1"><a href="#cb253-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ProviderDown</span></code></pre></div>
 <p>The endpoint is unreachable, refused the connection, or broke its own
 protocol.</p>
-<h3 id="ratelimit-circuitflow.models.base-class">RateLimit
-(circuitflow.models.base, class)</h3>
-<p><strong>class</strong> — base: CircuitFlowError</p>
+<h3 id="ratelimit-cogerra.models.base-class">RateLimit
+(cogerra.models.base, class)</h3>
+<p><strong>class</strong> — base: CogerraError</p>
 <div class="sourceCode" id="cb254"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb254-1"><a href="#cb254-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> RateLimit(message: <span class="bu">str</span>, retry_after: Optional[<span class="bu">float</span>] <span class="op">=</span> <span class="va">None</span>)</span></code></pre></div>
 <table>
@@ -8045,8 +8057,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb254-1"><a 
 </table>
 <p>The provider asked us to slow down; <code>retry_after</code> may be
 set.</p>
-<h3 id="reply-circuitflow.models.base-class">Reply
-(circuitflow.models.base, class)</h3>
+<h3 id="reply-cogerra.models.base-class">Reply
+(cogerra.models.base, class)</h3>
 <p><strong>dataclass</strong></p>
 <div class="sourceCode" id="cb255"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb255-1"><a href="#cb255-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Reply(text: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, tool_calls: List[ToolCall] <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>, usage: Usage <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>, finish_reason: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>, raw: Any <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
@@ -8077,7 +8089,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb255-1"><a 
 <tr>
 <td><code>usage</code></td>
 <td>Usage</td>
-<td>default_factory=&lt;class ‘circuitflow.models.base.Usage’&gt;</td>
+<td>default_factory=&lt;class ‘cogerra.models.base.Usage’&gt;</td>
 </tr>
 <tr>
 <td><code>finish_reason</code></td>
@@ -8094,12 +8106,12 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb255-1"><a 
 <p>What a model returns for one turn.</p>
 <h4 id="wants_tools-property-1">wants_tools <code>property</code></h4>
 <h3 id="steplimit">StepLimit</h3>
-<p><strong>class</strong> — base: CircuitFlowError</p>
+<p><strong>class</strong> — base: CogerraError</p>
 <div class="sourceCode" id="cb256"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb256-1"><a href="#cb256-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> StepLimit</span></code></pre></div>
 <p>A step used its whole tool budget without finishing.</p>
-<h3 id="toolcall-circuitflow.models.base-class">ToolCall
-(circuitflow.models.base, class)</h3>
+<h3 id="toolcall-cogerra.models.base-class">ToolCall
+(cogerra.models.base, class)</h3>
 <p><strong>dataclass</strong></p>
 <div class="sourceCode" id="cb257"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb257-1"><a href="#cb257-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> ToolCall(<span class="bu">id</span>: <span class="bu">str</span>, name: <span class="bu">str</span>, arguments: Dict[<span class="bu">str</span>, Any] <span class="op">=</span> <span class="op">&lt;</span>factory<span class="op">&gt;</span>, raw_arguments: <span class="bu">str</span> <span class="op">=</span> <span class="st">&#39;&#39;</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>
@@ -8136,14 +8148,14 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb257-1"><a 
 </table>
 <p>One tool invocation requested by the model.</p>
 <h3
-id="unsupportedprovider-circuitflow.models.base-class">UnsupportedProvider
-(circuitflow.models.base, class)</h3>
-<p><strong>class</strong> — base: CircuitFlowError</p>
+id="unsupportedprovider-cogerra.models.base-class">UnsupportedProvider
+(cogerra.models.base, class)</h3>
+<p><strong>class</strong> — base: CogerraError</p>
 <div class="sourceCode" id="cb258"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb258-1"><a href="#cb258-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> UnsupportedProvider</span></code></pre></div>
 <p>The binding asks for a provider this build cannot speak yet.</p>
-<h3 id="usage-circuitflow.models.base-class">Usage
-(circuitflow.models.base, class)</h3>
+<h3 id="usage-cogerra.models.base-class">Usage
+(cogerra.models.base, class)</h3>
 <p><strong>dataclass</strong></p>
 <div class="sourceCode" id="cb259"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb259-1"><a href="#cb259-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Usage(prompt_tokens: <span class="bu">int</span> <span class="op">=</span> <span class="dv">0</span>, completion_tokens: <span class="bu">int</span> <span class="op">=</span> <span class="dv">0</span>, total_tokens: <span class="bu">int</span> <span class="op">=</span> <span class="dv">0</span>) <span class="op">-&gt;</span> <span class="va">None</span></span></code></pre></div>

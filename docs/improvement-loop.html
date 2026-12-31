@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The improvement loop — CircuitFlow docs</title>
+<title>The improvement loop — Cogerra docs</title>
 <link rel="icon" href="assets/logo-white.png">
 <style>
 *{box-sizing:border-box} html,body{height:100%}
@@ -48,7 +48,7 @@ aside.open ~ #tooclose{display:block}
 </head>
 <body>
 <aside>
-<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="Cogerra logo"><span class="wordmark">Cogerra</span></a>
 <nav>
 <a href="index.html">Docs home</a>
 <h3>Getting started</h3>
@@ -133,7 +133,7 @@ new run is compared with the previous run of the same suite, naming
 fixed and regressed cases; a fine-tuned model is packaged as a version,
 proven on the same suite, and can be promoted or rolled back.</p>
 <p>You do not need to keep a spreadsheet of prompt versions, eval scores
-or fine-tune runs. CircuitFlow records each eval in the local state
+or fine-tune runs. Cogerra records each eval in the local state
 ledger and compares every new run with the previous run of the same
 suite automatically, so the question <strong>“did this change improve or
 regress the agent?”</strong> has an answer in the CLI output, the JSON
@@ -145,7 +145,7 @@ coverage</a>.</p>
   │            ├─ change a prompt / model binding → rerun → auto-baseline diff (fixed / regressed)
   │            ├─ prompt plateau? fine-tune evals → package (v1) → evaluate on the same suite
   │            └─ promote the winner (prod) / roll back on regression
-  └──────────────────── every run stays in .circuitflow/state.db ────────────────────</code></pre>
+  └──────────────────── every run stays in .cogerra/state.db ────────────────────</code></pre>
 <p>This tutorial uses a tiny <strong>offline</strong> agent so every
 command runs with no key; swap in your own agent when you are ready. The
 same cycle applies to the <code>examples/triage/</code> agent and to any
@@ -159,7 +159,7 @@ the suite name stays the same for every run.</p>
 <p>Create two files in your project.</p>
 <p><strong><code>loop/classify.py</code></strong></p>
 <div class="sourceCode" id="cb2"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> agent</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra <span class="im">import</span> agent</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> _route(messages):</span>
@@ -192,14 +192,18 @@ changing anything.</p>
 <p><strong>Outcome:</strong> the first eval is recorded with an
 <code>eval_id</code> — no baseline file to name or maintain.</p>
 <div class="sourceCode" id="cb4"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> eval loop/classify.py <span class="at">--entry</span> route <span class="dt">\</span></span>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> eval loop/classify.py <span class="at">--entry</span> route <span class="dt">\</span></span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--dataset</span> loop/evals/customer-questions.jsonl</span></code></pre></div>
 <p>The stdout line stays machine-readable JSON (<code>eval_done</code>,
 <code>passed</code>, <code>total</code>, <code>eval_id</code>, …); the
 human receipt goes to stderr:</p>
-<pre class="text"><code>✓ 3/3 passed (100.0%) · eval_4b2c1d9e · .circuitflow/state.db</code></pre>
-<p>That eval is now in <code>.circuitflow/state.db</code>. No baseline
-file was created or named.</p>
+<pre class="text"><code>✓ 3/3 passed (100.0%) · eval_4b2c1d9e · .cogerra/state.db</code></pre>
+<p>That eval is now in <code>.cogerra/state.db</code>. No baseline
+file was created or named. The ledger keeps a compact summary and
+per-case outcomes (<code>name</code>, <code>passed</code>,
+<code>score</code>), not the full inputs/outputs — write a full report
+file with <code>--output reports/latest.json</code> when you want that
+evidence on disk.</p>
 <h2 id="iterate-change-one-thing-and-rerun-the-same-command">3. Iterate:
 change one thing and rerun the same command</h2>
 <p><strong>Intent:</strong> prove whether one change helped or hurt.</p>
@@ -211,11 +215,11 @@ identical command (or call <code>evaluate</code> again with the same
 suite name):</p>
 <div class="sourceCode" id="cb6"><pre
 class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co"># edit loop/classify.py (prompt, model binding or logic), then:</span></span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> eval loop/classify.py <span class="at">--entry</span> route <span class="dt">\</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> eval loop/classify.py <span class="at">--entry</span> route <span class="dt">\</span></span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--dataset</span> loop/evals/customer-questions.jsonl</span></code></pre></div>
-<p>CircuitFlow finds the previous run of the same suite automatically
+<p>Cogerra finds the previous run of the same suite automatically
 and prints the delta:</p>
-<pre class="text"><code>✓ 2/3 passed (66.7%) · -33.3 pts vs eval_4b2c1d9e · 1 regressed · eval_9a77e01f · .circuitflow/state.db</code></pre>
+<pre class="text"><code>✓ 2/3 passed (66.7%) · -33.3 pts vs eval_4b2c1d9e · 1 regressed · eval_9a77e01f · .cogerra/state.db</code></pre>
 <p>The JSON stdout also carries the per-case proof:</p>
 <div class="sourceCode" id="cb8"><pre
 class="sourceCode json"><code class="sourceCode json"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
@@ -241,7 +245,7 @@ latest same-suite run, showing <code>fixed</code> /
 <code>regressed</code> cases and <code>fail</code> when the suite gate
 fails. From Python the same metadata is on the report:</p>
 <div class="sourceCode" id="cb9"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.evalkit <span class="im">import</span> evaluate, load_cases</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.evalkit <span class="im">import</span> evaluate, load_cases</span>
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>report <span class="op">=</span> evaluate(route, load_cases(<span class="st">&quot;loop/evals/customer-questions.jsonl&quot;</span>),</span>
 <span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>                  metadata<span class="op">=</span>{<span class="st">&quot;name&quot;</span>: <span class="st">&quot;support-triage&quot;</span>})</span>
@@ -267,17 +271,17 @@ model version, score, cost and baseline link.</p>
 <code>name@version</code> when the model was versioned), pass rate,
 usage, cost and its baseline link:</p>
 <div class="sourceCode" id="cb10"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> state show</span>
-<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> state export <span class="op">&gt;</span> reports/state.json</span></code></pre></div>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> state show</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> state export <span class="op">&gt;</span> reports/state.json</span></code></pre></div>
 <div class="sourceCode" id="cb11"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow.state <span class="im">import</span> SqliteStateStore</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra.state <span class="im">import</span> SqliteStateStore</span>
 <span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>store <span class="op">=</span> SqliteStateStore()   <span class="co"># .circuitflow/state.db</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>store <span class="op">=</span> SqliteStateStore()   <span class="co"># .cogerra/state.db</span></span>
 <span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> row <span class="kw">in</span> store.list_evals(name<span class="op">=</span><span class="st">&quot;support-triage&quot;</span>):</span>
 <span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(row[<span class="st">&quot;id&quot;</span>], row[<span class="st">&quot;model_version&quot;</span>], row[<span class="st">&quot;pass_rate&quot;</span>],</span>
 <span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>          row[<span class="st">&quot;baseline_delta&quot;</span>], row[<span class="st">&quot;total_cost&quot;</span>])</span></code></pre></div>
 <p>You can also query the SQLite file directly
-(<code>sqlite3 .circuitflow/state.db 'select id,pass_rate,baseline_delta from eval_runs'</code>).</p>
+(<code>sqlite3 .cogerra/state.db 'select id,pass_rate,baseline_delta from eval_runs'</code>).</p>
 <h2
 id="when-prompts-plateau-fine-tune-and-prove-it-on-the-same-suite">5.
 When prompts plateau: fine-tune and prove it on the same suite</h2>
@@ -291,9 +295,9 @@ one-command rollback if it regresses.</p>
 eval cases into training data. Fine-tuning lives in the optional
 <code>[finetune]</code> extra:</p>
 <div class="sourceCode" id="cb12"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;circuitflow[finetune]&quot;</span></span></code></pre></div>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="st">&quot;cogerra[finetune]&quot;</span></span></code></pre></div>
 <div class="sourceCode" id="cb13"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow_finetune <span class="im">import</span> fine_tune</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra_finetune <span class="im">import</span> fine_tune</span>
 <span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>job <span class="op">=</span> fine_tune(</span>
 <span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;support-triage-tuned&quot;</span>,</span>
@@ -325,10 +329,10 @@ compare two tuned versions directly, evaluate the same suite once with
 <p>If a new version regresses, roll the alias back — no re-training and
 no lost version:</p>
 <div class="sourceCode" id="cb15"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> models history support-triage-tuned</span>
-<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> models rollback support-triage-tuned <span class="at">--to</span> prod <span class="at">--by</span> bob <span class="at">--note</span> <span class="st">&quot;regression&quot;</span></span>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> models history support-triage-tuned</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> models rollback support-triage-tuned <span class="at">--to</span> prod <span class="at">--by</span> bob <span class="at">--note</span> <span class="st">&quot;regression&quot;</span></span>
 <span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="co"># or, on the fine-tune CLI:</span></span>
-<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a><span class="ex">circuitflow</span> finetune rollback .circuitflow/finetune/support-triage-tuned <span class="at">--to</span> prod</span></code></pre></div>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a><span class="ex">cogerra</span> finetune rollback .cogerra/finetune/support-triage-tuned <span class="at">--to</span> prod</span></code></pre></div>
 <p>The next eval records the rollback as another link in the chain. The
 manifest, scorecard and lineage stay in the portable bundle, so the
 model can also be evaluated or moved on another machine without the
@@ -344,14 +348,14 @@ using the same docs and CLI you use.</p>
 cycle for you:</p>
 <ul>
 <li><strong>In Circuitry Studio:</strong> the assistant uses the
-CircuitFlow skill (<code>skills.get({ id: "circuitflow" })</code>) — it
+Cogerra skill (<code>skills.get({ id: "cogerra" })</code>) — it
 maps <code>@agent</code>, evals, fine-tuning and the state ledger to
 these docs — and reads the pages with <code>help.search</code> /
 <code>help.getArticle</code>. Ask it to: <em>“run the eval, record the
 baseline, change the prompt, rerun and show the auto_baseline diff; only
 promote if nothing regressed.”</em></li>
 <li><strong>In any coding agent:</strong> point it at the docs (and the
-repo skill at <code>skills/circuitflow/SKILL.md</code>). The CLI is
+repo skill at <code>skills/cogerra/SKILL.md</code>). The CLI is
 built for automation: stdout is JSON (use <code>eval_done</code> +
 <code>auto_baseline.diff.regressed</code>), receipts go to stderr,
 <code>--json</code> is available on <code>models</code> /
@@ -359,7 +363,7 @@ built for automation: stdout is JSON (use <code>eval_done</code> +
 so CI or an agent can branch on the result.</li>
 </ul>
 <p>A safe prompt for an agent:</p>
-<pre class="text"><code>Read /docs/circuitflow/improvement-loop. Run the eval for &lt;file&gt; / &lt;entry&gt;
+<pre class="text"><code>Read /docs/cogerra/improvement-loop. Run the eval for &lt;file&gt; / &lt;entry&gt;
 over &lt;dataset&gt;, record the eval_id, make this change: &lt;change&gt;. Rerun the same
 suite and report the auto_baseline delta and the fixed/regressed case names.
 If anything regressed, revert. If it improved, leave the change and report the
@@ -380,7 +384,7 @@ no regressions.</code></pre>
 <tbody>
 <tr>
 <td>Baseline eval (auto-recorded)</td>
-<td><code>circuitflow eval FILE --entry NAME --dataset cases.jsonl</code></td>
+<td><code>cogerra eval FILE --entry NAME --dataset cases.jsonl</code></td>
 </tr>
 <tr>
 <td>Auto-compare next iteration</td>
@@ -393,8 +397,8 @@ no regressions.</code></pre>
 </tr>
 <tr>
 <td>Inspect ledger</td>
-<td><code>circuitflow state show</code> ·
-<code>circuitflow state export</code></td>
+<td><code>cogerra state show</code> ·
+<code>cogerra state export</code></td>
 </tr>
 <tr>
 <td>Train + score + package</td>
@@ -403,8 +407,8 @@ no regressions.</code></pre>
 <tr>
 <td>Promote / rollback</td>
 <td><code>job.promote("prod")</code> ·
-<code>circuitflow models promote …</code> ·
-<code>circuitflow models rollback …</code></td>
+<code>cogerra models promote …</code> ·
+<code>cogerra models rollback …</code></td>
 </tr>
 <tr>
 <td>Versioned binding</td>
@@ -413,7 +417,7 @@ no regressions.</code></pre>
 </tr>
 <tr>
 <td>Pricing</td>
-<td><code>circuitflow pricing list|show|set</code> or
+<td><code>cogerra pricing list|show|set</code> or
 <code>CONFIG["pricing"]</code></td>
 </tr>
 </tbody>

@@ -14,7 +14,7 @@ One poll — `run_due` — fires what is due, records each firing when
 handed a run store, and stamps last-run state so polls never double-fire:
 
 ```python
-from circuitflow import schedule
+from cogerra import schedule
 
 
 @schedule(every=300)               # seconds; or cron="0 9 * * *", daily="09:30"
@@ -23,9 +23,9 @@ def poll_inbox() -> dict:
 ```
 
 ```bash
-circuitflow schedule jobs.py                 # poll loop (Ctrl-C stops)
-circuitflow schedule jobs.py --once          # fire what is due now, exit
-circuitflow schedule jobs.py --catch-up      # also fire cron jobs missed while down (once)
+cogerra schedule jobs.py                 # poll loop (Ctrl-C stops)
+cogerra schedule jobs.py --once          # fire what is due now, exit
+cogerra schedule jobs.py --catch-up      # also fire cron jobs missed while down (once)
 ```
 
 A few details worth knowing. `every` fires straight away the first
@@ -37,8 +37,8 @@ days and fires each missed job once. And if a firing raises, the error
 is reported and stamped anyway — a broken job should complain loudly
 once, not spin the loop complaining forever.
 
-State lives in `.circuitflow/schedule.db` (`--schedule-db` overrides);
-in library code it is `circuitflow.scheduler.SqliteScheduleState` (or
+State lives in `.cogerra/schedule.db` (`--schedule-db` overrides);
+in library code it is `cogerra.scheduler.SqliteScheduleState` (or
 `MemoryScheduleState` in tests): `run_due(module, state=..., run_store=store)`.
 Scheduled functions take no arguments, or one `{}` input if they
 declare a required parameter.
@@ -52,12 +52,12 @@ you like against the same file. Each job runs through the trace runner
 and is stamped done or failed:
 
 ```bash
-circuitflow enqueue triage.py --input '{"ticket_id": 7}'   # {"jobId": …}
-circuitflow worker            # loop chewing the queue (.circuitflow/jobs.db)
-circuitflow worker --once     # one job, then exit (CI/cron)
+cogerra enqueue triage.py --input '{"ticket_id": 7}'   # {"jobId": …}
+cogerra worker            # loop chewing the queue (.cogerra/jobs.db)
+cogerra worker --once     # one job, then exit (CI/cron)
 ```
 
-In library code that is `circuitflow.jobs.SqliteJobQueue` (`enqueue`/
+In library code that is `cogerra.jobs.SqliteJobQueue` (`enqueue`/
 `claim`/`complete`/`fail`) and `process_one(queue, loader, run_store=store)`.
 
 This is the **current small queue**: one FIFO table with atomic claims and
@@ -73,7 +73,7 @@ leases/heartbeats, retries/backoff, priority/delay/dedupe, dead-letter hooks
 and a worker runner — have their own page: **[Queues & workers](queues.md)**.
 
 ```python
-from circuitflow import flow, worker, Queue
+from cogerra import flow, worker, Queue
 
 inbox = Queue("invoices", backend="sqlite", retries=3, lease_seconds=300)
 
@@ -88,7 +88,7 @@ inbox.put({"id": 7}, key="invoice:7")
 ```
 
 ```bash
-circuitflow queue jobs.py --once     # poll sources, drain claimable items
+cogerra queue jobs.py --once     # poll sources, drain claimable items
 ```
 
 The factory board remains the factory's opinionated ticket queue; named
@@ -99,8 +99,8 @@ queues do not change a factory ([The board](board.md)).
 Two integrations, a schedule, one board — whole:
 
 ```python
-from circuitflow import notify, schedule
-from circuitflow.board import SqliteBoard, create_ticket, list_tickets
+from cogerra import notify, schedule
+from cogerra.board import SqliteBoard, create_ticket, list_tickets
 
 board = SqliteBoard("ops.db")                     # the factory db you already run
 
@@ -121,7 +121,7 @@ def slack_to_board():
 ```
 
 ```bash
-circuitflow schedule ops.py     # fires every 5 minutes, recorded
+cogerra schedule ops.py     # fires every 5 minutes, recorded
 ```
 
 ## Where to go next

@@ -91,8 +91,8 @@ release_factory = factory(
     pipeline=["plan", "build", "validate", "review"],
     gate="human", then=["integrate", "deploy", "release-pr"],
     fleet={"peers": [
-        {"ref": "circuitflow:qa", "kind": "review", "lane": "API review"},
-        {"ref": "circuitflow:manager", "kind": "notify"},
+        {"ref": "cogerra:qa", "kind": "review", "lane": "API review"},
+        {"ref": "cogerra:manager", "kind": "notify"},
     ]},
 )
 
@@ -108,7 +108,7 @@ fleet = FleetManager(
 
 In **Circuitry Studio** the Fleet palette is the same file: *Fleet peer*,
 *Send for review*, *Wait for factory*, *Notify fleet* and *Hand off to
-factory* compile to station functions over `circuitflow.fleet`; *Route to
+factory* compile to station functions over `cogerra.fleet`; *Route to
 lane* and *Listen* compile to lanes and `triggers=[...]`. Draw the edge,
 get the Python; edit the Python, get the edge.
 
@@ -135,7 +135,7 @@ again — same ticket, same record, one more iteration.
 ## Beyond software development
 
 The factory and the Fleet Manager are the software-development instance
-of the machinery, not its limit. What CircuitFlow lets you design is the
+of the machinery, not its limit. What Cogerra lets you design is the
 harnesses (`@harness`, `@agent`), the teams (boards, lanes, peers,
 gates) and the ticket flow between them — management, dev teams, test
 teams. The ticket is those teams' communication protocol: request work,

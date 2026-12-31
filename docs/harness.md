@@ -9,7 +9,7 @@ rounds — then finishes through a named exit operation (`complete`,
 decides how to show them.
 
 It drives whichever engine you bind in `model=`. With a cloud or local
-model, that is CircuitFlow's own harness: it manages the turn loop and
+model, that is Cogerra's own harness: it manages the turn loop and
 handles context compaction, the same agent harness used in Circuitry
 Studio. Bind an external coding agent directly instead — Claude Code,
 OpenCode, Codex, Gemini CLI, Antigravity, Qwen Code and DeepSeek Harness
@@ -19,7 +19,7 @@ project folder and all. Same step shape either way: brief in, work
 done, exit verdict out (see [CLI agents](#cli-agents) below and
 [Models](models.md)).
 
-Harnesses are the hands; CircuitFlow is the level above them. A
+Harnesses are the hands; Cogerra is the level above them. A
 [factory](factory.md) takes a body of work — a ticket off the board, a
 spec — and drives stations and harnesses through a pipeline (plan →
 build → validate → review, behind a human gate) until the work is
@@ -27,7 +27,7 @@ done. In day-to-day use you rarely hand-drive a harness: the factory
 does, in parallel lanes, with loop-backs when validation says no.
 
 ```python
-from circuitflow import harness
+from cogerra import harness
 
 @harness(brief_file="briefs/build.md", tools=["files", "shell"], project="/path/to/your-project")
 def build(ticket: dict) -> dict:
@@ -132,7 +132,7 @@ run.
 
 ## CLI agents
 
-With a cloud or local model, CircuitFlow's harness owns the turn loop
+With a cloud or local model, Cogerra's harness owns the turn loop
 and compacts the session as the window fills (see [Sessions and
 compaction](#sessions-and-compaction)). A harness whose model is a CLI
 coding agent — built-ins are Claude Code, OpenCode, Codex, Gemini CLI,

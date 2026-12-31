@@ -2,5 +2,5 @@
 
 import os
 
-os.environ["CIRCUITFLOW_FINETUNE_NO_INSTALL"] = "1"
-os.environ.setdefault("CIRCUITFLOW_STATE", "off")
+os.environ["COGERRA_FINETUNE_NO_INSTALL"] = "1"
+os.environ.setdefault("COGERRA_STATE", "off")

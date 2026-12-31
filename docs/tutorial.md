@@ -1,6 +1,6 @@
 # Tutorial: getting started
 
-CircuitFlow lets you start with plain Python functions and progressively add AI agents, coding harnesses, and full automated factories as your needs grow.
+Cogerra lets you start with plain Python functions and progressively add AI agents, coding harnesses, and full automated factories as your needs grow.
 
 By the end of this guide, you will:
 
@@ -17,12 +17,12 @@ By the end of this guide, you will:
 
 ---
 
-## 1. Install CircuitFlow
+## 1. Install Cogerra
 
 Requires **Python 3.9 or newer**. The core library uses the Python standard library only:
 
 ```bash
-pip install circuitflow
+pip install cogerra
 ```
 
 ---
@@ -34,7 +34,7 @@ A flow is an ordinary Python function marked with `@flow`. Calls are steps, `if`
 Create `triage.py`:
 
 ```python
-from circuitflow import flow
+from cogerra import flow
 
 
 def load_ticket(ticket_id: int) -> dict:
@@ -65,14 +65,14 @@ You can run it directly as Python, or launch it with the CLI to stream live even
 
 ```bash
 python triage.py
-circuitflow run triage.py --input '{"ticket_id": 7}'
+cogerra run triage.py --input '{"ticket_id": 7}'
 ```
 
-The CLI prints NDJSON events and ends with a JSON line containing `runId`. Use that id to inspect the recorded run (or run `circuitflow runs` to list recent runs and their ids):
+The CLI prints NDJSON events and ends with a JSON line containing `runId`. Use that id to inspect the recorded run (or run `cogerra runs` to list recent runs and their ids):
 
 ```bash
-circuitflow runs                 # list recorded runs, newest first
-circuitflow inspect <run-id>     # inspect every step event and output
+cogerra runs                 # list recorded runs, newest first
+cogerra inspect <run-id>     # inspect every step event and output
 ```
 
 > **Visual editing:** Open `triage.py` in **Circuitry Studio** to see the flow as a diagram beside your code. Edits in either view sync automatically.
@@ -91,7 +91,7 @@ Use `@agent` when a step needs an LLM to classify, summarize, or decide what too
 Replace `triage.py` with this version. `CONFIG` is plain data the library reads from the module: `"models"` maps **binding names** to providers, and `model="fast"` refers to that binding. Credentials are never stored in `CONFIG` — they come from environment variables.
 
 ```python
-from circuitflow import agent, flow
+from cogerra import agent, flow
 
 CONFIG = {
     "models": {
@@ -133,11 +133,11 @@ API credentials are read from environment variables automatically (`OPENAI_API_K
 ```bash
 export OPENAI_API_KEY=sk-...
 python triage.py
-circuitflow run triage.py --input '{"title": "Cannot export", "email": "ops@example.com"}'
+cogerra run triage.py --input '{"title": "Cannot export", "email": "ops@example.com"}'
 ```
 
 - With no key, uncomment the `ollama` binding (local server) or the `fake` binding (offline canned reply, handy for testing the control flow). The `fake` provider does not actually call tools; use a real model or a CLI coding agent to exercise `lookup_customer`.
-- `circuitflow run ...` records every node event so `circuitflow inspect <run-id>` shows what the agent and tool did.
+- `cogerra run ...` records every node event so `cogerra inspect <run-id>` shows what the agent and tool did.
 - To configure CLI coding agents (`claude-code`, `opencode`, `codex`, `gemini`, `antigravity`), local LAN servers, budgets, or fallbacks, see [Models](models.md).
 
 ---
@@ -147,7 +147,7 @@ circuitflow run triage.py --input '{"title": "Cannot export", "email": "ops@exam
 An `@agent` runs one stateless prompt/tool loop and returns an answer. When you need an agent to work inside a **project directory**—reading files, editing code, running shell commands, and reporting a structured verdict—use `@harness`:
 
 ```python
-from circuitflow import harness
+from cogerra import harness
 
 
 @harness(
@@ -168,7 +168,7 @@ What each argument means and what you need for this to run:
 - **`tools=["files", "shell"]`** — the tool grants; file access stays inside `project`.
 - `fix_bug` is an ordinary Python function once decorated: call `fix_bug({"ticket": "..."})` directly or from a `@flow`.
 
-With a cloud or local model, `@harness` runs on CircuitFlow's built-in harness, which manages the turn loop and handles context compaction—the same agent harness used in Circuitry Studio. Bind a CLI coding agent as the model and the harness delegates to that CLI instead:
+With a cloud or local model, `@harness` runs on Cogerra's built-in harness, which manages the turn loop and handles context compaction—the same agent harness used in Circuitry Studio. Bind a CLI coding agent as the model and the harness delegates to that CLI instead:
 
 ```python
 # in CONFIG["models"]
@@ -208,7 +208,7 @@ EOF
 Score it in Python or from the CLI (equality is the default judge):
 
 ```python
-from circuitflow.evalkit import evaluate, load_cases
+from cogerra.evalkit import evaluate, load_cases
 
 report = evaluate(classify_ticket, load_cases("evals/customer-questions.jsonl"))
 print(report.summary())          # e.g. 2/2 passed when the model classifies both
@@ -216,7 +216,7 @@ assert report.ok                 # gate for CI
 ```
 
 ```bash
-circuitflow eval triage.py --entry classify_ticket \
+cogerra eval triage.py --entry classify_ticket \
   --dataset evals/customer-questions.jsonl
 ```
 
@@ -259,12 +259,12 @@ CONFIG["models"]["cli-judge"] = {
 
 A CLI coding agent uses its own login (no API key in `CONFIG`); install the CLI
 and log in once. Check available model ids/effort names with
-`from circuitflow.models import probe; probe("claude-code")` (see [Models](models.md)).
+`from cogerra.models import probe; probe("claude-code")` (see [Models](models.md)).
 
 Judge with it in Python:
 
 ```python
-from circuitflow.evalkit import evaluate, llm_judge, load_cases
+from cogerra.evalkit import evaluate, llm_judge, load_cases
 
 rubric = open("evals/customer-answer-rubric.md").read()
 judge = llm_judge("cli-judge", rubric, threshold=0.8, config=CONFIG)
@@ -281,7 +281,7 @@ Or from the CLI (`--judge-model` is the binding name from the module's
 `CONFIG`; `--rubric` accepts inline text or a rubric file path):
 
 ```bash
-circuitflow eval triage.py --entry answer_customer_question \
+cogerra eval triage.py --entry answer_customer_question \
   --dataset evals/freeform-questions.jsonl \
   --judge llm --judge-model cli-judge \
   --rubric evals/customer-answer-rubric.md --threshold 0.8
@@ -298,7 +298,7 @@ To watch what the agent is doing at runtime, continue to
 - **`AuthError` / missing credential** — set the provider's environment variable named in the message (`OPENAI_API_KEY`, …) or switch the binding to `ollama`/`fake` for an offline test.
 - **`ModelNotFound: model binding 'X' is not in CONFIG['models']`** — the `model=` / `--judge-model` name must match a key under `CONFIG["models"]` in the file.
 - **CLI coding agent fails** — make sure the CLI is installed and logged in (run it once in a terminal); `probe("claude-code")` shows what it exposes.
-- **`circuitflow run` finds no entry** — define a `@flow`, `main`, or pass `--entry NAME`; for `circuitflow eval` pass `--entry NAME` if the function is not a `@flow`.
+- **`cogerra run` finds no entry** — define a `@flow`, `main`, or pass `--entry NAME`; for `cogerra eval` pass `--entry NAME` if the function is not a `@flow`.
 - **`--judge llm` fails** — it needs both `--judge-model` (a binding in the loaded file's `CONFIG`) and `--rubric` (inline text or path to an existing file).
 - **Eval shows failures** — open the printed report/JSON/HTML output or run `--output report.html` to see expected vs actual; a failing `assert report.ok` is the point of the gate.
 

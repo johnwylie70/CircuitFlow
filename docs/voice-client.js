@@ -1,11 +1,11 @@
 /*
- * CircuitFlowVoice — the browser half of circuitflow.voice.
+ * CogerraVoice — the browser half of cogerra.voice.
  *
  * Zero dependencies. Serve this file next to your app (or copy it):
  *
  *   <script src="/voice-client.js"></script>
  *   <script>
- *     const voice = new CircuitFlowVoice({ url: "/voice" });
+ *     const voice = new CogerraVoice({ url: "/voice" });
  *     voice.greet();                       // plays the configured greeting
  *     document.getElementById("talk").onclick = () => voice.startRecognition();
  *   </script>
@@ -38,7 +38,7 @@
     });
   }
 
-  class CircuitFlowVoice {
+  class CogerraVoice {
     constructor(options) {
       const opts = options || {};
       this.url = opts.url || "/voice";
@@ -224,6 +224,6 @@
     }
   }
 
-  if (typeof window !== "undefined") window.CircuitFlowVoice = CircuitFlowVoice;
-  if (typeof module !== "undefined" && module.exports) module.exports = CircuitFlowVoice;
+  if (typeof window !== "undefined") window.CogerraVoice = CogerraVoice;
+  if (typeof module !== "undefined" && module.exports) module.exports = CogerraVoice;
 })();

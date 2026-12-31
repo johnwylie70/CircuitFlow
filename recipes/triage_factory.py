@@ -5,7 +5,7 @@ The plant claims ready tickets, walks the pipeline in worktrees, loops
 failed checks back with findings, and parks at the human gate before
 the release steps.
 """
-from circuitflow import factory
+from cogerra import factory
 
 CONFIG = {
     "models": {

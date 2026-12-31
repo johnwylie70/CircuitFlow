@@ -2,7 +2,7 @@
 
 A workflow or factory that misbehaves should be traceable end to end:
 what ran, in what order, what it decided, and where it gave up.
-Circuitry Studio and the CircuitFlow library split that job between
+Circuitry Studio and the Cogerra library split that job between
 them.
 
 ## In Circuitry Studio
@@ -23,14 +23,14 @@ them.
 The library logs — opt-in, silent until you ask for it:
 
 ```python
-from circuitflow import configure_logging
+from cogerra import configure_logging
 
 configure_logging("DEBUG")                          # stderr
 configure_logging("DEBUG", filename="factory.log")  # a file
 ```
 
 Or from the environment, picked up at import:
-`CIRCUITFLOW_LOG=DEBUG CIRCUITFLOW_LOG_FILE=factory.log python my_factory.py`.
+`COGERRA_LOG=DEBUG COGERRA_LOG_FILE=factory.log python my_factory.py`.
 
 The log is the lib's run log in text form: sessions log their finish
 (exit, steps, tokens), stations log start/exit per ticket, retry edges
@@ -49,19 +49,19 @@ reason on the trail (see
 
 ## The standalone runner
 
-`circuitflow run` executes the file's real code under the trace runner
+`cogerra run` executes the file's real code under the trace runner
 and streams one NDJSON event per node boundary as it happens; the run
 is recorded by default, so after the fact you can replay exactly what
 ran:
 
 ```bash
-circuitflow run triage.py --input '{"ticket_id": 7}'   # live node events
-circuitflow inspect <run-id>                           # the same events, kept
-circuitflow runs                                       # every recorded run
+cogerra run triage.py --input '{"ticket_id": 7}'   # live node events
+cogerra inspect <run-id>                           # the same events, kept
+cogerra runs                                       # every recorded run
 ```
 
 In library code the same events arrive through `on_event=` on
-`circuitflow.core.runner.run` (see [In production](enterprise.md)).
+`cogerra.core.runner.run` (see [In production](enterprise.md)).
 Visual testing and breakpoint debugging of Python flows and factories
 live in Circuitry Studio, above; standalone, the live event stream,
 run records, parked-question inspection and this logging are the

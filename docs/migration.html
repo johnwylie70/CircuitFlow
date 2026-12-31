@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Coming from other frameworks — CircuitFlow docs</title>
+<title>Coming from other frameworks — Cogerra docs</title>
 <link rel="icon" href="assets/logo-white.png">
 <style>
 *{box-sizing:border-box} html,body{height:100%}
@@ -48,7 +48,7 @@ aside.open ~ #tooclose{display:block}
 </head>
 <body>
 <aside>
-<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="Cogerra logo"><span class="wordmark">Cogerra</span></a>
 <nav>
 <a href="index.html">Docs home</a>
 <h3>Getting started</h3>
@@ -126,7 +126,7 @@ aside.open ~ #tooclose{display:block}
 <main>
 <h1 id="coming-from-langgraph-crewai-and-other-frameworks">Coming from
 LangGraph, CrewAI, and other frameworks</h1>
-<p>In CircuitFlow, the Python control flow <em>is</em> the graph:
+<p>In Cogerra, the Python control flow <em>is</em> the graph:
 functions are nodes, calls are edges, <code>if</code> is a branch,
 <code>for</code> is a loop, and <code>return</code> ends execution.</p>
 <p><strong>Other frameworks (builder-style):</strong></p>
@@ -138,7 +138,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a hr
 <span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> route(state):</span>
 <span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    label <span class="op">=</span> classify(state)</span>
 <span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="st">&quot;page&quot;</span> <span class="cf">if</span> label <span class="op">==</span> <span class="st">&quot;urgent&quot;</span> <span class="cf">else</span> <span class="st">&quot;queue&quot;</span></span></code></pre></div>
-<p><strong>CircuitFlow (plain Python):</strong></p>
+<p><strong>Cogerra (plain Python):</strong></p>
 <div class="sourceCode" id="cb2"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="at">@agent</span>(model<span class="op">=</span><span class="st">&quot;fast&quot;</span>)</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> classify(ticket: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
@@ -160,7 +160,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a hr
 <thead>
 <tr>
 <th>Framework concept</th>
-<th>CircuitFlow equivalent</th>
+<th>Cogerra equivalent</th>
 </tr>
 </thead>
 <tbody>
@@ -207,12 +207,12 @@ href="knowledge.html">Knowledge</a>)</td>
 <tr>
 <td>Human-in-the-loop interrupt</td>
 <td><code>ui.*</code> with <code>--park</code> and
-<code>circuitflow resume</code>, or <code>gate="human"</code> on a
+<code>cogerra resume</code>, or <code>gate="human"</code> on a
 factory (<a href="runs.html#human-approval-pauses">Durable runs</a>)</td>
 </tr>
 <tr>
 <td>Checkpointer / thread store</td>
-<td>Run records (<code>circuitflow runs</code> / <code>inspect</code>,
+<td>Run records (<code>cogerra runs</code> / <code>inspect</code>,
 <code>RunStore</code> protocol; resume replays from top)</td>
 </tr>
 <tr>
@@ -228,7 +228,7 @@ href="enterprise.html#reliability-kwargs">In production</a>)</td>
 </tr>
 <tr>
 <td>Cron / scheduled trigger</td>
-<td><code>@schedule(...)</code> + <code>circuitflow schedule</code> (<a
+<td><code>@schedule(...)</code> + <code>cogerra schedule</code> (<a
 href="scheduling.html#schedule-runner">Schedules &amp; jobs</a>)</td>
 </tr>
 <tr>
@@ -240,13 +240,13 @@ factory board (tickets) and simple <code>SqliteJobQueue</code></td>
 </tr>
 <tr>
 <td>Webhook endpoint</td>
-<td><code>circuitflow.serve</code> (FastAPI, Flask, Django, Starlette,
+<td><code>cogerra.serve</code> (FastAPI, Flask, Django, Starlette,
 Lambda, stdlib) with <code>token=</code> / <code>auth=</code></td>
 </tr>
 <tr>
 <td>Eval / test harness</td>
 <td><code>{"provider": "fake"}</code> +
-<code>circuitflow.evalkit.evaluate</code> (<a
+<code>cogerra.evalkit.evaluate</code> (<a
 href="enterprise.html#testing-and-evaluating">In production</a>)</td>
 </tr>
 <tr>
@@ -300,7 +300,7 @@ WebSockets, wrap your provider’s realtime API as a tool inside a
 flow.</li>
 <li><strong>A2A wire protocols:</strong> Expose workflows to other
 agents as MCP servers (<code>mcp.serve_stdio</code>) or HTTP webhooks
-(<code>circuitflow.serve</code>).</li>
+(<code>cogerra.serve</code>).</li>
 <li><strong>Generative UI components:</strong> UI presentation lives in
 Circuitry Studio and the served factory board; the library emits
 structured data and events.</li>

@@ -2,14 +2,14 @@
 
 Model bindings/clients, state ledger/pricing, knowledge stores, node functions, media and output helpers. Part of the [API Reference](api.md).
 
-## circuitflow.database
+## cogerra.database
 
 The database node, for engines beyond sqlite.
 
 The writer emits inline stdlib `sqlite3` for sqlite backends — plain
 Python, as a Python dev would write it. For anything else (postgres,
 mysql, …) there is no stdlib idiom, so the node function is this module:
-`pip install circuitflow[db]` (SQLAlchemy) and the engine runs there.
+`pip install cogerra[db]` (SQLAlchemy) and the engine runs there.
 SQLite also works here, stdlib-only, when SQLAlchemy is absent.
 
     rows = database.query("SELECT ... WHERE id = ?", (ticket_id,),
@@ -59,11 +59,11 @@ lock/timeout failures with exponential backoff (`retry_backoff` seconds).
 
 ---
 
-## circuitflow.imgops
+## cogerra.imgops
 
 The imgops node — deterministic image operations, backend-picked.
 
-`pip install circuitflow[images]` (Pillow + opencv-python-headless).
+`pip install cogerra[images]` (Pillow + opencv-python-headless).
 Backend choice follows the design's backend table (§17): Pillow for
 resize/crop/rotate/flip/convert/layers/watermark/strip-metadata and the
 icon sets; OpenCV for canny/threshold/contours/shapes, which Pillow
@@ -277,7 +277,7 @@ Composite `mark` onto `image` at (x, y) with the given opacity.
 
 ---
 
-## circuitflow.knowledge
+## cogerra.knowledge
 
 Knowledge attached to an agent: a store beside the flow, searched per run.
 
@@ -483,7 +483,7 @@ def search(query: str, top_k: int = 5) -> List[Chunk]
 
 ### StoreNotFound
 
-**class** — base: CircuitFlowError
+**class** — base: CogerraError
 
 ```python
 class StoreNotFound
@@ -565,7 +565,7 @@ def register_engine(name: str, factory: Callable[[str, Mapping[str, Any]], Store
 
 Teach the runtime a store engine (chroma, qdrant, pgvector, …).
 
-### resolve (circuitflow.knowledge, function)
+### resolve (cogerra.knowledge, function)
 
 ```python
 def resolve(attachment: Any, config: Mapping[str, Any]) -> Knowledge
@@ -604,11 +604,11 @@ def slug(name: str) -> str
 
 ---
 
-## circuitflow.models
+## cogerra.models
 
 Model clients: cloud, local and CLI behind one interface.
 
-    from circuitflow import models
+    from cogerra import models
     models.configure({"models": {"default": {"provider": "openai", "model": "gpt-4o-mini"}}})
     reply = models.get("default").complete([{"role": "user", "content": "hi"}])
 
@@ -662,9 +662,9 @@ def stream_complete(messages, tools = None, *, **kwargs)
 Yield text deltas as Anthropic streams them, closing with the
 assembled final Reply (text blocks + tool_use blocks).
 
-### AuthError (circuitflow.models, class)
+### AuthError (cogerra.models, class)
 
-**class** — base: CircuitFlowError
+**class** — base: CogerraError
 
 ```python
 class AuthError
@@ -672,12 +672,12 @@ class AuthError
 
 No usable credential. The message names the variable to set.
 
-### CircuitFlowError (circuitflow.models, class)
+### CogerraError (cogerra.models, class)
 
 **class** — base: Exception
 
 ```python
-class CircuitFlowError
+class CogerraError
 ```
 
 Base of everything this library raises.
@@ -716,9 +716,9 @@ def complete(messages: Sequence[Dict[str, Any]], tools: Optional[Sequence[Dict[s
 | `tools` | Optional[Sequence[Dict[str, Any]]] | None | positional or keyword |
 | `kwargs` | Any |  | var keyword |
 
-### ContextOverflow (circuitflow.models, class)
+### ContextOverflow (cogerra.models, class)
 
-**class** — base: CircuitFlowError
+**class** — base: CogerraError
 
 ```python
 class ContextOverflow
@@ -822,7 +822,7 @@ def stream_complete(messages, tools = None, *, **kwargs)
 Yield text deltas from Gemini's SSE stream, closing with the
 assembled final Reply (functionCall parts become ToolCalls).
 
-### Model (circuitflow.models, class)
+### Model (cogerra.models, class)
 
 **protocol** — base: Protocol
 
@@ -849,9 +849,9 @@ def complete(messages: Sequence[Dict[str, Any]], tools: Optional[Sequence[Dict[s
 | `tools` | Optional[Sequence[Dict[str, Any]]] | None | positional or keyword |
 | `kwargs` | Any |  | var keyword |
 
-### ModelNotFound (circuitflow.models, class)
+### ModelNotFound (cogerra.models, class)
 
-**class** — base: CircuitFlowError
+**class** — base: CogerraError
 
 ```python
 class ModelNotFound
@@ -859,9 +859,9 @@ class ModelNotFound
 
 A binding named in the file is not defined anywhere the runtime can see.
 
-### ModelReplyError (circuitflow.models, class)
+### ModelReplyError (cogerra.models, class)
 
-**class** — base: CircuitFlowError
+**class** — base: CogerraError
 
 ```python
 class ModelReplyError
@@ -957,9 +957,9 @@ Yield {"type": "text", "delta": str} events, closing with
 @agent(on_token=...). Tool-call fragments are accumulated by
 index and surface only on the final reply.
 
-### ProviderDown (circuitflow.models, class)
+### ProviderDown (cogerra.models, class)
 
-**class** — base: CircuitFlowError
+**class** — base: CogerraError
 
 ```python
 class ProviderDown
@@ -967,9 +967,9 @@ class ProviderDown
 
 The endpoint is unreachable, refused the connection, or broke its own protocol.
 
-### RateLimit (circuitflow.models, class)
+### RateLimit (cogerra.models, class)
 
-**class** — base: CircuitFlowError
+**class** — base: CogerraError
 
 ```python
 class RateLimit(message: str, retry_after: Optional[float] = None)
@@ -982,7 +982,7 @@ class RateLimit(message: str, retry_after: Optional[float] = None)
 
 The provider asked us to slow down; `retry_after` may be set.
 
-### Reply (circuitflow.models, class)
+### Reply (cogerra.models, class)
 
 **dataclass**
 
@@ -994,7 +994,7 @@ class Reply(text: str = '', tool_calls: List[ToolCall] = <factory>, usage: Usage
 |---|---|---|
 | `text` | str | '' |
 | `tool_calls` | List[ToolCall] | default_factory=<class 'list'> |
-| `usage` | Usage | default_factory=<class 'circuitflow.models.base.Usage'> |
+| `usage` | Usage | default_factory=<class 'cogerra.models.base.Usage'> |
 | `finish_reason` | str | '' |
 | `raw` | Any | None |
 
@@ -1002,7 +1002,7 @@ What a model returns for one turn.
 
 #### wants_tools `property`
 
-### ToolCall (circuitflow.models, class)
+### ToolCall (cogerra.models, class)
 
 **dataclass**
 
@@ -1019,9 +1019,9 @@ class ToolCall(id: str, name: str, arguments: Dict[str, Any] = <factory>, raw_ar
 
 One tool invocation requested by the model.
 
-### UnsupportedProvider (circuitflow.models, class)
+### UnsupportedProvider (cogerra.models, class)
 
-**class** — base: CircuitFlowError
+**class** — base: CogerraError
 
 ```python
 class UnsupportedProvider
@@ -1029,7 +1029,7 @@ class UnsupportedProvider
 
 The binding asks for a provider this build cannot speak yet.
 
-### Usage (circuitflow.models, class)
+### Usage (cogerra.models, class)
 
 **dataclass**
 
@@ -1051,7 +1051,7 @@ def clear_cache() -> None
 
 Forget what was found (call after installing a tool mid-session).
 
-### configure (circuitflow.models, function)
+### configure (cogerra.models, function)
 
 ```python
 def configure(config: Optional[Mapping[str, Any]]) -> None
@@ -1076,7 +1076,7 @@ def find_executable(name: str, override: Optional[str] = None) -> Optional[str]
 
 The full path to a CLI tool, or None. Cached per process.
 
-### get (circuitflow.models, function)
+### get (cogerra.models, function)
 
 ```python
 def get(name: str) -> Model
@@ -1088,7 +1088,7 @@ def get(name: str) -> Model
 
 The process-configured binding (after `configure(CONFIG)`).
 
-### make (circuitflow.models, function)
+### make (cogerra.models, function)
 
 ```python
 def make(name: str, config: Optional[Mapping[str, Any]] = None, environ: Optional[Mapping[str, str]] = None) -> Model
@@ -1133,7 +1133,7 @@ def user_bin_dirs(platform: Optional[str] = None, home: Optional[str] = None) ->
 
 The directories an installer is likely to have used on this platform.
 
-### Constants (circuitflow.models)
+### Constants (cogerra.models)
 
 | Name | Value |
 |---|---|
@@ -1142,7 +1142,7 @@ The directories an installer is likely to have used on this platform.
 
 ---
 
-## circuitflow.notify
+## cogerra.notify
 
 The message node — send a text to a chat/email channel.
 
@@ -1157,7 +1157,7 @@ environment supplies the secret:
 
 A transport HTTP error returns ``{"ok": False, "status": …}`` (the
 canvas's error-run shape); a missing credential is a named
-CircuitFlowError — guessing a destination would be worse.
+CogerraError — guessing a destination would be worse.
 
 ### send
 
@@ -1184,11 +1184,11 @@ Send `text` on `channel`; return {"ok", "channel", "status"}.
 
 ---
 
-## circuitflow.pdf
+## cogerra.pdf
 
 The pdf node — render HTML to PDF bytes.
 
-`pip install circuitflow[docs]` (weasyprint, which also needs the
+`pip install cogerra[docs]` (weasyprint, which also needs the
 pango system libraries). Fails with a named error naming the extra
 when absent. The report node (AI-generated markdown) is an @agent
 call, not a library function; render its output with `render`.
@@ -1208,7 +1208,7 @@ HTML string → PDF bytes.
 
 ---
 
-## circuitflow.plugin
+## cogerra.plugin
 
 The plugin node — an installed plugin's operations as Python callables.
 
@@ -1234,7 +1234,7 @@ environment supplies the secret, as everywhere in this library.
 Standard library only (urllib + json): no [plugins] extra needed for
 JSON manifests. YAML manifests load with one line of your own —
 `load_plugin(yaml.safe_load(text))`. HTTP errors raise a named
-CircuitFlowError rather than returning canvas-style error dicts: a
+CogerraError rather than returning canvas-style error dicts: a
 plugin call is a function call, and its failures should look like one.
 
 ### Plugin
@@ -1271,11 +1271,11 @@ Build a Plugin from an OpenAPI manifest (dict / JSON string / path / URL).
 
 ---
 
-## circuitflow.report
+## cogerra.report
 
 The report node — AI-generate a document from accumulated data.
 
-`pip install circuitflow` is enough (the model registry is core). One
+`pip install cogerra` is enough (the model registry is core). One
 model call: a system prompt shaped by `template`, the data as JSON,
 and the artefact back in the canvas report shape —
 ``{"value": text, "name": "report.md", "outputExt": ..., "outputMimeType": ...}``
@@ -1311,14 +1311,14 @@ Generate a report document from `data`; return the canvas shape.
 
 ---
 
-## circuitflow.state
+## cogerra.state
 
 The local MLOps ledger: model versions, promotions, eval history and pricing.
 
-The default is zero setup: standard-library SQLite in `.circuitflow/state.db`
-(override with `CIRCUITFLOW_STATE_DB`; disable with `CIRCUITFLOW_STATE=off`).
+The default is zero setup: standard-library SQLite in `.cogerra/state.db`
+(override with `COGERRA_STATE_DB`; disable with `COGERRA_STATE=off`).
 The database is a disposable index over the portable files in the repo and
-`.circuitflow/finetune/` bundles — delete it and rebuild from those artifacts.
+`.cogerra/finetune/` bundles — delete it and rebuild from those artifacts.
 
 Every default sits behind a small seam:
 
@@ -1528,14 +1528,14 @@ def list_prices() -> List[Dict[str, Any]]
 **class**
 
 ```python
-class SqliteStateStore(path: Any = '.circuitflow/state.db') -> None
+class SqliteStateStore(path: Any = '.cogerra/state.db') -> None
 ```
 
 | Parameter | Type | Default | Kind |
 |---|---|---|---|
-| `path` | Any | '.circuitflow/state.db' | positional or keyword |
+| `path` | Any | '.cogerra/state.db' | positional or keyword |
 
-SQLite ledger — the zero-setup default (`.circuitflow/state.db`).
+SQLite ledger — the zero-setup default (`.cogerra/state.db`).
 
 #### close (method)
 
@@ -1947,7 +1947,7 @@ def add(counts: Mapping[str, int], cost: Optional[float], model: str) -> None
 ### configure_state
 
 ```python
-def configure_state(*, store: Optional[StateStore] = None, path: Any = None, enabled: bool = True) -> None
+def configure_state(*, store: Optional[StateStore] = None, path: Any = None, enabled: bool = True, full_reports: Optional[bool] = None) -> None
 ```
 
 | Parameter | Type | Default | Kind |
@@ -1955,8 +1955,15 @@ def configure_state(*, store: Optional[StateStore] = None, path: Any = None, ena
 | `store` | Optional[StateStore] | None | keyword only |
 | `path` | Any | None | keyword only |
 | `enabled` | bool | True | keyword only |
+| `full_reports` | Optional[bool] | None | keyword only |
 
 Install a custom store (`StateStore` protocol), a db path, or toggle recording.
+
+Eval runs store a compact outcome summary by default (case name, passed,
+score) so large datasets do not bloat the ledger. Pass
+``full_reports=True`` (or set ``COGERRA_STATE_FULL_REPORTS=1``) to keep
+the complete per-case report in SQLite; otherwise write full reports with
+``--output``/``report.save(...)``.
 
 ### cost_for
 
@@ -2172,15 +2179,15 @@ def state_db_path() -> str
 def state_enabled() -> bool
 ```
 
-### Constants (circuitflow.state)
+### Constants (cogerra.state)
 
 | Name | Value |
 |---|---|
-| `DEFAULT_DB` | `'.circuitflow/state.db'` |
+| `DEFAULT_DB` | `'.cogerra/state.db'` |
 
 ---
 
-## circuitflow.stores
+## cogerra.stores
 
 Vector store engines — the §11 interface, with Chroma as the default.
 
@@ -2188,9 +2195,9 @@ The core ships the memory/keyword and HTTP stores (`knowledge.py`).
 This module adds the real vector backend behind the same
 `search(query, top_k) -> [Chunk]` protocol:
 
-    pip install circuitflow[stores]
+    pip install cogerra[stores]
 
-    from circuitflow.stores import chroma_store, register_engines
+    from cogerra.stores import chroma_store, register_engines
     register_engines()                       # CONFIG engine="chroma" now resolves
     store = chroma_store("policies", documents=[...], path="./kb")
     store.add_documents(["new policy text"])
@@ -2202,8 +2209,8 @@ or declaratively through CONFIG, like every other engine:
                                       "documents": ["..."]}}}
 
 Three engines ship: Chroma (zero-infra local default, its embedding
-model downloads once on first use), Qdrant (`circuitflow[qdrant]`,
-local file or your server) and pgvector (`circuitflow[pgvector]`, your
+model downloads once on first use), Qdrant (`cogerra[qdrant]`,
+local file or your server) and pgvector (`cogerra[pgvector]`, your
 Postgres plus the vector extension). Chroma embeds for you; the other
 two take pre-vectorized documents or an `embed=` callable — stated in
 their entries below, not hidden. Anything else plugs in through
@@ -2335,7 +2342,7 @@ class QdrantStore(name: str, *, url: Optional[str] = None, path: Optional[str] =
 
 A Qdrant collection behind the knowledge Store protocol.
 
-Local by default (file under `.circuitflow/stores/`), or `url=` for
+Local by default (file under `.cogerra/stores/`), or `url=` for
 your Qdrant server. Documents are (text, vector) pairs/dicts or plain
 strings with an `embed=` callable — Qdrant does not embed for you.
 
@@ -2426,11 +2433,11 @@ client (and names its pip extra) only when a store is constructed.
 
 ---
 
-## circuitflow.tovec
+## cogerra.tovec
 
 The tovec node — raster image to SVG vector artwork.
 
-`pip install circuitflow[tovec]` (vtracer). Accepts a path, encoded
+`pip install cogerra[tovec]` (vtracer). Accepts a path, encoded
 bytes, or a PIL Image; returns the canvas shape
 ``{"value": svg, "svg": svg}``.
 
@@ -2460,11 +2467,11 @@ Vectorise an image to an SVG string (vtracer, colour mode).
 
 ---
 
-## circuitflow.vision
+## cogerra.vision
 
 The vision node's local ops — OCR and remove-background.
 
-Backend ladder, easiest first (all lazy, behind `circuitflow[vision]`):
+Backend ladder, easiest first (all lazy, behind `cogerra[vision]`):
 
 - OCR: **RapidOCR** (`rapidocr` + `onnxruntime` — pure pip, models
   bundled in the wheel, no system binary; the default small models are
@@ -2519,9 +2526,9 @@ pip-only install.
 
 ---
 
-## circuitflow.voice
+## cogerra.voice
 
-Voice turns — speech in, your step, speech out (`pip install circuitflow`, stdlib only).
+Voice turns — speech in, your step, speech out (`pip install cogerra`, stdlib only).
 
 The turn-based voice shape every provider's API decomposes into:
 
@@ -2683,7 +2690,7 @@ class LocalWhisperTranscriber(model: str = 'base', *, device: str = 'auto', comp
 Local speech-to-text with faster-whisper (no network, no API key).
 
 The transcriber for `listen_local`: model downloads once on first
-use. Needs `pip install circuitflow[voice-local]`.
+use. Needs `pip install cogerra[voice-local]`.
 
 #### transcribe (method)
 
@@ -3011,7 +3018,7 @@ disable it with headphones.
 Playing replies back is the caller's speakers — iterate the
 returned turns' `audio`, or run `listen_local` on a thread and
 drain `session.history`. Needs
-`pip install circuitflow[voice-local]` (sounddevice).
+`pip install cogerra[voice-local]` (sounddevice).
 
 ### make_intent_step
 
@@ -3170,7 +3177,7 @@ JSON message (`pending` while the utterance builds).
 
 ---
 
-## circuitflow.websearch
+## cogerra.websearch
 
 Web search and page reading for harnesses — the `web` tool grant.
 
@@ -3186,8 +3193,8 @@ JSON results list.
 
 Configuration, in priority order: a `search` section in the caller's
 CONFIG (`{"search": {"providers": [...], "keys": {...}}}`), then the
-environment (`CIRCUITFLOW_SEARCH_PROVIDER`, per-provider `*_API_KEY` or
-`CIRCUITFLOW_SEARCH_API_KEY`, `CIRCUITFLOW_SEARCH_URL` for custom), then
+environment (`COGERRA_SEARCH_PROVIDER`, per-provider `*_API_KEY` or
+`COGERRA_SEARCH_API_KEY`, `COGERRA_SEARCH_URL` for custom), then
 the Circuitry default. Page text is untrusted: results say so, and the
 tools never act on instructions found in it. Private-network addresses
 are never fetched (the Circuitry URL guard, mirrored).
@@ -3245,7 +3252,7 @@ def web_search(query: str, limit: int = 6, config: Optional[Dict[str, Any]] = No
 
 Search the web. Returns {ok, query, results:[{title,url,snippet}], engine, note}.
 
-### Constants (circuitflow.websearch)
+### Constants (cogerra.websearch)
 
 | Name | Value |
 |---|---|
@@ -3255,7 +3262,7 @@ Search the web. Returns {ok, query, results:[{title,url,snippet}], engine, note}
 
 ---
 
-## circuitflow.models.registry
+## cogerra.models.registry
 
 Bindings: the name in the file -> a model that can be called.
 
@@ -3290,7 +3297,7 @@ class BudgetModel(inner, budget_tokens: int) -> None
 Caps one model instance's total token spend (`budget_tokens=`).
 
 Every reply's usage is counted; once the cap is reached the next
-call raises CircuitFlowError instead of spending more. The cap is
+call raises CogerraError instead of spending more. The cap is
 per instance — hold one model object (`models.get(name)` once) for
 a process-wide budget, or accept the per-step cap a fresh make()
 implies. Either way it is stated, not implicit.
@@ -3414,7 +3421,7 @@ def bindings(config: Optional[Mapping[str, Any]] = None) -> Dict[str, Any]
 |---|---|---|---|
 | `config` | Optional[Mapping[str, Any]] | None | positional or keyword |
 
-### configure (circuitflow.models.registry, function)
+### configure (cogerra.models.registry, function)
 
 ```python
 def configure(config: Optional[Mapping[str, Any]]) -> None
@@ -3426,7 +3433,7 @@ def configure(config: Optional[Mapping[str, Any]]) -> None
 
 Set the process-wide default (the runner and power users use this).
 
-### get (circuitflow.models.registry, function)
+### get (cogerra.models.registry, function)
 
 ```python
 def get(name: str) -> Model
@@ -3438,7 +3445,7 @@ def get(name: str) -> Model
 
 The process-configured binding (after `configure(CONFIG)`).
 
-### make (circuitflow.models.registry, function)
+### make (cogerra.models.registry, function)
 
 ```python
 def make(name: str, config: Optional[Mapping[str, Any]] = None, environ: Optional[Mapping[str, str]] = None) -> Model
@@ -3456,7 +3463,7 @@ Policy keys on the binding beyond provider/model: `budget_tokens=`
 caps this instance's total spend, `fallback="<binding name>"` answers
 from another binding when the primary is rate-limited or down.
 
-### resolve (circuitflow.models.registry, function)
+### resolve (cogerra.models.registry, function)
 
 ```python
 def resolve(binding: Any, module_globals: Mapping[str, Any], step_name: str = 'this step') -> Model
@@ -3470,20 +3477,20 @@ def resolve(binding: Any, module_globals: Mapping[str, Any], step_name: str = 't
 
 A decorator's `model=` -> a model: an instance, or a name in the file's CONFIG.
 
-### Constants (circuitflow.models.registry)
+### Constants (cogerra.models.registry)
 
 | Name | Value |
 |---|---|
 | `BASE_URLS` | `{'openai': 'https://api.openai.com/v1', 'openrouter': 'https://openrouter.ai/api/v1', 'groq': 'https://api.groq.com/openai/v1', 'mistral': '…` |
-| `BUILT` | `{'anthropic', 'fireworks', 'llamacpp', 'openai', 'ollama', 'lmstudio', 'xai', 'openrouter', 'deepseek', 'together', 'fake', 'mistral', 'gemi…` |
-| `CLOUD_PROVIDERS` | `{'deepseek', 'anthropic', 'together', 'mistral', 'gemini', 'fireworks', 'openai', 'google', 'xai', 'openrouter', 'groq'}` |
+| `BUILT` | `{'google', 'together', 'fireworks', 'groq', 'deepseek', 'mistral', 'local', 'openrouter', 'xai', 'cli', 'fake', 'lmstudio', 'anthropic', 'op…` |
+| `CLOUD_PROVIDERS` | `{'xai', 'google', 'together', 'anthropic', 'fireworks', 'openai', 'groq', 'deepseek', 'mistral', 'gemini', 'openrouter'}` |
 | `CONVENTIONAL_KEYS` | `{'openai': 'OPENAI_API_KEY', 'anthropic': 'ANTHROPIC_API_KEY', 'google': 'GEMINI_API_KEY', 'gemini': 'GEMINI_API_KEY', 'groq': 'GROQ_API_KEY…` |
 | `DEFAULT_COMMANDS` | `{'claude-code': ['claude', '-p'], 'claude': ['claude', '-p'], 'opencode': ['opencode', 'run', '--format', 'json'], 'codex': ['codex', 'exec'…` |
-| `LOCAL_PROVIDERS` | `{'ollama', 'lmstudio', 'local', 'cli', 'llamacpp', 'vllm'}` |
+| `LOCAL_PROVIDERS` | `{'cli', 'local', 'vllm', 'ollama', 'lmstudio', 'llamacpp'}` |
 
 ---
 
-## circuitflow.models.base
+## cogerra.models.base
 
 What every model looks like from the runtime's side.
 
@@ -3513,7 +3520,7 @@ The credential is missing, expired or rejected. The message names the env var.
 
 ### ApiError
 
-**class** — base: CircuitFlowError
+**class** — base: CogerraError
 
 ```python
 class ApiError(message: str, *, service: str = '', operation: str = '')
@@ -3593,9 +3600,9 @@ class ApiRemovedOperation(message: str, *, service: str = '', operation: str = '
 
 The operation was removed in the resolved spec version. Pin `name@version`.
 
-### AuthError (circuitflow.models.base, class)
+### AuthError (cogerra.models.base, class)
 
-**class** — base: CircuitFlowError
+**class** — base: CogerraError
 
 ```python
 class AuthError
@@ -3603,19 +3610,19 @@ class AuthError
 
 No usable credential. The message names the variable to set.
 
-### CircuitFlowError (circuitflow.models.base, class)
+### CogerraError (cogerra.models.base, class)
 
 **class** — base: Exception
 
 ```python
-class CircuitFlowError
+class CogerraError
 ```
 
 Base of everything this library raises.
 
-### ContextOverflow (circuitflow.models.base, class)
+### ContextOverflow (cogerra.models.base, class)
 
-**class** — base: CircuitFlowError
+**class** — base: CogerraError
 
 ```python
 class ContextOverflow
@@ -3623,7 +3630,7 @@ class ContextOverflow
 
 The conversation no longer fits the model. The harness compacts.
 
-### Model (circuitflow.models.base, class)
+### Model (cogerra.models.base, class)
 
 **protocol** — base: Protocol
 
@@ -3650,9 +3657,9 @@ def complete(messages: Sequence[Dict[str, Any]], tools: Optional[Sequence[Dict[s
 | `tools` | Optional[Sequence[Dict[str, Any]]] | None | positional or keyword |
 | `kwargs` | Any |  | var keyword |
 
-### ModelNotFound (circuitflow.models.base, class)
+### ModelNotFound (cogerra.models.base, class)
 
-**class** — base: CircuitFlowError
+**class** — base: CogerraError
 
 ```python
 class ModelNotFound
@@ -3660,9 +3667,9 @@ class ModelNotFound
 
 A binding named in the file is not defined anywhere the runtime can see.
 
-### ModelReplyError (circuitflow.models.base, class)
+### ModelReplyError (cogerra.models.base, class)
 
-**class** — base: CircuitFlowError
+**class** — base: CogerraError
 
 ```python
 class ModelReplyError
@@ -3670,9 +3677,9 @@ class ModelReplyError
 
 The model answered in a shape the step could not use (e.g. bad JSON).
 
-### ProviderDown (circuitflow.models.base, class)
+### ProviderDown (cogerra.models.base, class)
 
-**class** — base: CircuitFlowError
+**class** — base: CogerraError
 
 ```python
 class ProviderDown
@@ -3680,9 +3687,9 @@ class ProviderDown
 
 The endpoint is unreachable, refused the connection, or broke its own protocol.
 
-### RateLimit (circuitflow.models.base, class)
+### RateLimit (cogerra.models.base, class)
 
-**class** — base: CircuitFlowError
+**class** — base: CogerraError
 
 ```python
 class RateLimit(message: str, retry_after: Optional[float] = None)
@@ -3695,7 +3702,7 @@ class RateLimit(message: str, retry_after: Optional[float] = None)
 
 The provider asked us to slow down; `retry_after` may be set.
 
-### Reply (circuitflow.models.base, class)
+### Reply (cogerra.models.base, class)
 
 **dataclass**
 
@@ -3707,7 +3714,7 @@ class Reply(text: str = '', tool_calls: List[ToolCall] = <factory>, usage: Usage
 |---|---|---|
 | `text` | str | '' |
 | `tool_calls` | List[ToolCall] | default_factory=<class 'list'> |
-| `usage` | Usage | default_factory=<class 'circuitflow.models.base.Usage'> |
+| `usage` | Usage | default_factory=<class 'cogerra.models.base.Usage'> |
 | `finish_reason` | str | '' |
 | `raw` | Any | None |
 
@@ -3717,7 +3724,7 @@ What a model returns for one turn.
 
 ### StepLimit
 
-**class** — base: CircuitFlowError
+**class** — base: CogerraError
 
 ```python
 class StepLimit
@@ -3725,7 +3732,7 @@ class StepLimit
 
 A step used its whole tool budget without finishing.
 
-### ToolCall (circuitflow.models.base, class)
+### ToolCall (cogerra.models.base, class)
 
 **dataclass**
 
@@ -3742,9 +3749,9 @@ class ToolCall(id: str, name: str, arguments: Dict[str, Any] = <factory>, raw_ar
 
 One tool invocation requested by the model.
 
-### UnsupportedProvider (circuitflow.models.base, class)
+### UnsupportedProvider (cogerra.models.base, class)
 
-**class** — base: CircuitFlowError
+**class** — base: CogerraError
 
 ```python
 class UnsupportedProvider
@@ -3752,7 +3759,7 @@ class UnsupportedProvider
 
 The binding asks for a provider this build cannot speak yet.
 
-### Usage (circuitflow.models.base, class)
+### Usage (cogerra.models.base, class)
 
 **dataclass**
 

@@ -7,9 +7,9 @@ import types
 
 import pytest
 
-from circuitflow.harness.tools import Workspace, build_tools, run_shell
-from circuitflow.models.base import CircuitFlowError
-from circuitflow.sandbox import DockerSandbox, LocalSandbox, resolve_sandbox
+from cogerra.harness.tools import Workspace, build_tools, run_shell
+from cogerra.models.base import CogerraError
+from cogerra.sandbox import DockerSandbox, LocalSandbox, resolve_sandbox
 
 
 def test_local_sandbox_runs_in_cwd(tmp_path):
@@ -36,7 +36,7 @@ def test_docker_argv_shape(tmp_path):
 
 
 def test_docker_missing_binary_is_a_tool_error_not_a_crash(tmp_path, monkeypatch):
-    monkeypatch.setattr("circuitflow.sandbox.shutil.which", lambda name: None)
+    monkeypatch.setattr("cogerra.sandbox.shutil.which", lambda name: None)
     out = run_shell(Workspace(tmp_path), "echo hi", sandbox="docker")
     assert out["exitCode"] is None
     assert "Docker on PATH" in out["stderr"]
@@ -50,7 +50,7 @@ def test_docker_run_uses_subprocess(monkeypatch, tmp_path):
         return types.SimpleNamespace(returncode=0, stdout="in container\n", stderr="")
 
     monkeypatch.setattr(subprocess, "run", fake_run)
-    monkeypatch.setattr("circuitflow.sandbox.shutil.which", lambda name: "/usr/bin/docker")
+    monkeypatch.setattr("cogerra.sandbox.shutil.which", lambda name: "/usr/bin/docker")
     out = DockerSandbox().run("pwd", tmp_path, 5)
     assert out["stdout"] == "in container\n"
     assert seen["argv"][0] == "docker"
@@ -72,9 +72,9 @@ def test_resolve_sandbox_specs():
     mine = Mine()
     assert resolve_sandbox(mine) is mine
 
-    with pytest.raises(CircuitFlowError, match="unknown sandbox option"):
+    with pytest.raises(CogerraError, match="unknown sandbox option"):
         resolve_sandbox({"bogus": 1})
-    with pytest.raises(CircuitFlowError, match="sandbox must be"):
+    with pytest.raises(CogerraError, match="sandbox must be"):
         resolve_sandbox(42)
 
 
@@ -93,7 +93,7 @@ def test_build_tools_routes_shell_through_sandbox(tmp_path):
 
 
 def test_harness_sandbox_kwarg_is_accepted():
-    from circuitflow import harness
+    from cogerra import harness
 
     @harness(brief="do things", sandbox="docker", tools=["shell"])
     def worker(payload):
@@ -110,7 +110,7 @@ def test_seatbelt_confines_writes(tmp_path):
 
     if _sys.platform != "darwin":
         pytest.skip("seatbelt is macOS-only")
-    from circuitflow.sandbox import SeatbeltSandbox
+    from cogerra.sandbox import SeatbeltSandbox
 
     ok = SeatbeltSandbox().run("echo hi > inside.txt; cat inside.txt", tmp_path, 10)
     assert ok["exitCode"] == 0 and ok["stdout"].strip() == "hi"
@@ -121,7 +121,7 @@ def test_seatbelt_confines_writes(tmp_path):
 
 def test_bwrap_argv_and_platform_guard(tmp_path, monkeypatch):
     import sys as _sys
-    from circuitflow.sandbox import BubblewrapSandbox
+    from cogerra.sandbox import BubblewrapSandbox
 
     argv = BubblewrapSandbox(network=False).argv("make test", tmp_path)
     assert argv[:2] == ["bwrap", "--die-with-parent"]
@@ -129,13 +129,13 @@ def test_bwrap_argv_and_platform_guard(tmp_path, monkeypatch):
     assert any(":/" not in a and str(tmp_path) in a for a in argv)
     # Force a non-Linux platform so the guard raises on any host.
     monkeypatch.setattr(_sys, "platform", "darwin")
-    with pytest.raises(CircuitFlowError, match="Linux only"):
+    with pytest.raises(CogerraError, match="Linux only"):
         BubblewrapSandbox().run("echo hi", tmp_path, 5)
 
 
 def test_systemd_argv_and_platform_guard(tmp_path, monkeypatch):
     import sys as _sys
-    from circuitflow.sandbox import SystemdSandbox
+    from cogerra.sandbox import SystemdSandbox
 
     argv = SystemdSandbox(memory="512M", cpus=2).argv("make test", tmp_path)
     assert argv[:3] == ["systemd-run", "--user", "--scope"]
@@ -145,7 +145,7 @@ def test_systemd_argv_and_platform_guard(tmp_path, monkeypatch):
     assert any(a.startswith("ReadWritePaths=") for a in argv)
     # Force a non-Linux platform so the guard raises on any host.
     monkeypatch.setattr(_sys, "platform", "darwin")
-    with pytest.raises(CircuitFlowError, match="Linux only"):
+    with pytest.raises(CogerraError, match="Linux only"):
         SystemdSandbox().run("echo hi", tmp_path, 5)
 
 
@@ -154,28 +154,28 @@ def test_windows_job_platform_guard(tmp_path):
 
     if _sys.platform == "win32":
         pytest.skip("guard only applies off Windows")
-    from circuitflow.sandbox import WindowsJobSandbox
+    from cogerra.sandbox import WindowsJobSandbox
 
-    with pytest.raises(CircuitFlowError, match="Windows only"):
+    with pytest.raises(CogerraError, match="Windows only"):
         WindowsJobSandbox().run("echo hi", tmp_path, 5)
 
 
 def test_auto_falls_through_to_what_the_host_has(monkeypatch):
     import sys as _sys
 
-    from circuitflow.sandbox import SystemdSandbox, resolve_sandbox
+    from cogerra.sandbox import SystemdSandbox, resolve_sandbox
 
     monkeypatch.setattr(_sys, "platform", "linux")
-    monkeypatch.setattr("circuitflow.sandbox.shutil.which",
+    monkeypatch.setattr("cogerra.sandbox.shutil.which",
                         lambda name: "/usr/bin/systemd-run" if name == "systemd-run" else None)
     assert isinstance(resolve_sandbox("auto"), SystemdSandbox)
 
-    monkeypatch.setattr("circuitflow.sandbox.shutil.which", lambda name: None)
+    monkeypatch.setattr("cogerra.sandbox.shutil.which", lambda name: None)
     assert isinstance(resolve_sandbox("auto"), LocalSandbox)  # warned fallback, never silent
 
 
 def test_resolve_os_backend_names():
-    from circuitflow.sandbox import (BubblewrapSandbox, SeatbeltSandbox,
+    from cogerra.sandbox import (BubblewrapSandbox, SeatbeltSandbox,
                                      SystemdSandbox, WindowsJobSandbox)
 
     assert isinstance(resolve_sandbox("seatbelt"), SeatbeltSandbox)
@@ -231,7 +231,7 @@ def _start_stub_sandbox_service():
 
 
 def test_service_sandbox_roundtrip(tmp_path, monkeypatch):
-    from circuitflow.sandbox import ServiceSandbox
+    from cogerra.sandbox import ServiceSandbox
 
     httpd, endpoint = _start_stub_sandbox_service()
     (tmp_path / "in.txt").write_text("seed", encoding="utf-8")
@@ -247,28 +247,28 @@ def test_service_sandbox_roundtrip(tmp_path, monkeypatch):
 
 
 def test_service_sandbox_needs_endpoint(tmp_path):
-    from circuitflow.sandbox import ServiceSandbox
+    from cogerra.sandbox import ServiceSandbox
 
-    with pytest.raises(CircuitFlowError, match="endpoint="):
+    with pytest.raises(CogerraError, match="endpoint="):
         ServiceSandbox().run("echo hi", tmp_path, 5)
 
 
 def test_service_sandbox_rejects_escaping_paths(tmp_path, monkeypatch):
-    from circuitflow.sandbox import ServiceSandbox
+    from cogerra.sandbox import ServiceSandbox
 
     def fake_request(url, payload=None, headers=None, timeout=0, model=""):
         return {"exitCode": 0, "stdout": "", "stderr": "",
                 "files": {"../escape.txt": "aGVsbG8="}}
 
-    monkeypatch.setattr("circuitflow.models.transport.request_json", fake_request)
-    with pytest.raises(CircuitFlowError, match="outside the project"):
+    monkeypatch.setattr("cogerra.models.transport.request_json", fake_request)
+    with pytest.raises(CogerraError, match="outside the project"):
         ServiceSandbox("http://sandbox.invalid/run").run("true", tmp_path, 5)
     assert not (tmp_path.parent / "escape.txt").exists()
 
 
 def test_service_sandbox_endpoint_from_config_and_env(tmp_path, monkeypatch):
-    from circuitflow.sandbox import ServiceSandbox
-    from circuitflow.harness.tools import build_tools, Workspace
+    from cogerra.sandbox import ServiceSandbox
+    from cogerra.harness.tools import build_tools, Workspace
 
     seen = {}
 
@@ -287,8 +287,8 @@ def test_service_sandbox_endpoint_from_config_and_env(tmp_path, monkeypatch):
     assert seen == {"endpoint": "https://sandboxes.internal/run",
                     "token_env": "SANDBOX_TOKEN"}
 
-    monkeypatch.delenv("CIRCUITFLOW_SANDBOX_ENDPOINT", raising=False)
-    monkeypatch.setenv("CIRCUITFLOW_SANDBOX_ENDPOINT", "https://env.internal/run")
+    monkeypatch.delenv("COGERRA_SANDBOX_ENDPOINT", raising=False)
+    monkeypatch.setenv("COGERRA_SANDBOX_ENDPOINT", "https://env.internal/run")
     tools = build_tools(Workspace(tmp_path), ["shell"], sandbox="service", config={})
     tools["shell"]("echo hi", 5)
     assert seen["endpoint"] == "https://env.internal/run"

@@ -13,14 +13,14 @@ through `@schedule` to run it on a timer.
 """
 import os
 
-from circuitflow.evalkit import cases_from_events, load_cases, merge_cases, save_cases
-from circuitflow.runstore import SqliteRunStore, recent_runs
+from cogerra.evalkit import cases_from_events, load_cases, merge_cases, save_cases
+from cogerra.runstore import SqliteRunStore, recent_runs
 
 DATASET = os.environ.get("PRODUCTION_EVALS", "evals/production.jsonl")
 ALERT_AT = 20  # new captures in one pass that warrant a look before gating
 
 
-def grade(store_path: str = ".circuitflow/runs.db", *, hours: float = 24.0,
+def grade(store_path: str = ".cogerra/runs.db", *, hours: float = 24.0,
           sample: float = 0.1, label=None, only_errors: bool = True) -> int:
     """One grading pass; returns the number of new cases captured."""
     store = SqliteRunStore(store_path)

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Harness — CircuitFlow docs</title>
+<title>Harness — Cogerra docs</title>
 <link rel="icon" href="assets/logo-white.png">
 <style>
 *{box-sizing:border-box} html,body{height:100%}
@@ -48,7 +48,7 @@ aside.open ~ #tooclose{display:block}
 </head>
 <body>
 <aside>
-<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="CircuitFlow logo"><span class="wordmark">CircuitFlow</span></a>
+<a class="brand" href="index.html"><img src="assets/logo-white.png" width="22" height="22" alt="Cogerra logo"><span class="wordmark">Cogerra</span></a>
 <nav>
 <a href="index.html">Docs home</a>
 <h3>Getting started</h3>
@@ -132,7 +132,7 @@ several rounds — then finishes through a named exit operation
 (<code>complete</code>, <code>fail</code>, …) and hands back a result
 and a trace. Whatever called it decides how to show them.</p>
 <p>It drives whichever engine you bind in <code>model=</code>. With a
-cloud or local model, that is CircuitFlow’s own harness: it manages the
+cloud or local model, that is Cogerra’s own harness: it manages the
 turn loop and handles context compaction, the same agent harness used in
 Circuitry Studio. Bind an external coding agent directly instead —
 Claude Code, OpenCode, Codex, Gemini CLI, Antigravity, Qwen Code and
@@ -142,14 +142,14 @@ whole job to it, brief, project folder and all. Same step shape either
 way: brief in, work done, exit verdict out (see <a
 href="#cli-agents">CLI agents</a> below and <a
 href="models.html">Models</a>).</p>
-<p>Harnesses are the hands; CircuitFlow is the level above them. A <a
+<p>Harnesses are the hands; Cogerra is the level above them. A <a
 href="factory.html">factory</a> takes a body of work — a ticket off the
 board, a spec — and drives stations and harnesses through a pipeline
 (plan → build → validate → review, behind a human gate) until the work
 is done. In day-to-day use you rarely hand-drive a harness: the factory
 does, in parallel lanes, with loop-backs when validation says no.</p>
 <div class="sourceCode" id="cb1"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> circuitflow <span class="im">import</span> harness</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> cogerra <span class="im">import</span> harness</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="at">@harness</span>(brief_file<span class="op">=</span><span class="st">&quot;briefs/build.md&quot;</span>, tools<span class="op">=</span>[<span class="st">&quot;files&quot;</span>, <span class="st">&quot;shell&quot;</span>], project<span class="op">=</span><span class="st">&quot;/path/to/your-project&quot;</span>)</span>
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> build(ticket: <span class="bu">dict</span>) <span class="op">-&gt;</span> <span class="bu">dict</span>:</span>
@@ -284,7 +284,7 @@ rounds stay verbatim. A compaction that fails or produces the wrong
 shape is discarded and live history is kept; that is why a bad summary
 can cost a turn but never the run.</p>
 <h2 id="cli-agents">CLI agents</h2>
-<p>With a cloud or local model, CircuitFlow’s harness owns the turn loop
+<p>With a cloud or local model, Cogerra’s harness owns the turn loop
 and compacts the session as the window fills (see <a
 href="#sessions-and-compaction">Sessions and compaction</a>). A harness
 whose model is a CLI coding agent — built-ins are Claude Code, OpenCode,

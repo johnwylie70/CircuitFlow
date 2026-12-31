@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import pytest
 
-from circuitflow import agent, models
-from circuitflow.models.base import CircuitFlowError
-from circuitflow.skills import load_skills, render_skills
+from cogerra import agent, models
+from cogerra.models.base import CogerraError
+from cogerra.skills import load_skills, render_skills
 
 
 def _write_skill(root, name="billing", description="Billing expertise",
@@ -29,7 +29,7 @@ def test_load_skills_frontmatter(tmp_path):
 
 
 def test_load_skills_missing_names_path(tmp_path):
-    with pytest.raises(CircuitFlowError, match="SKILL.md"):
+    with pytest.raises(CogerraError, match="SKILL.md"):
         load_skills(tmp_path / "nope")
 
 
@@ -63,12 +63,12 @@ def test_skill_without_frontmatter_falls_back(tmp_path):
     assert skill.description == "Be warm and brief."
 
 
-def test_shipped_circuitflow_skill_loads_and_routes_workflow_vs_factory():
+def test_shipped_cogerra_skill_loads_and_routes_workflow_vs_factory():
     from pathlib import Path
 
-    folder = Path(__file__).resolve().parents[1] / "skills" / "circuitflow"
+    folder = Path(__file__).resolve().parents[1] / "skills" / "cogerra"
     skill = load_skills(folder)[0]
-    assert skill.name == "circuitflow"
+    assert skill.name == "cogerra"
     assert "workflow" in skill.description.lower()
     assert "Route first" in skill.body
     assert "visual workflow document" in skill.body
@@ -77,4 +77,4 @@ def test_shipped_circuitflow_skill_loads_and_routes_workflow_vs_factory():
     assert "deterministic stations" in skill.body.lower()
     assert "project=" in skill.body and 'work["worktree"]' in skill.body
     assert "Capability map" in skill.body
-    assert "docs/circuitflow" in skill.body
+    assert "docs/cogerra" in skill.body

@@ -1,6 +1,6 @@
 __pycache__/
-.circuitflow/*.sqlite3-wal
-.circuitflow/*.sqlite3-shm
+.cogerra/*.sqlite3-wal
+.cogerra/*.sqlite3-shm
 *.pyc
 dist/
 build/
@@ -8,5 +8,8 @@ build/
 .pytest_cache/
 .venv/
 DESIGN.md
-.circuitflow/runs.db*
-.circuitflow/state.db*
+.cogerra/runs.db*
+.cogerra/state.db*
+
+.cogerra/
+.circuitflow/

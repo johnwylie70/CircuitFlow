@@ -20,10 +20,10 @@ the factory API.
 This is ordinary Python — no plant class required:
 
 ```python
-from circuitflow import Budget, Gate, Worktree
-from circuitflow.allocation import allocation_plan, validate_plan
-from circuitflow.board import MemoryBoard
-from circuitflow.stations import make_station
+from cogerra import Budget, Gate, Worktree
+from cogerra.allocation import allocation_plan, validate_plan
+from cogerra.board import MemoryBoard
+from cogerra.stations import make_station
 
 PROJECT = "/path/to/repo"
 board = MemoryBoard()
@@ -52,7 +52,7 @@ for assignment in plan:
 # Then run your own post-gate code — factory's `then=[...]` is sugar for this.
 ```
 
-The deterministic helpers in `circuitflow.allocation` are pure and work on
+The deterministic helpers in `cogerra.allocation` are pure and work on
 ticket dicts:
 
 - `feature_groups(ready, done_ids=())` — group eligible tickets by spec

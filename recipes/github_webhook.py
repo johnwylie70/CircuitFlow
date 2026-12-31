@@ -10,7 +10,7 @@ own filter.
 """
 import os
 
-from circuitflow import Queue, serve, github_auth, queue_route, worker
+from cogerra import Queue, serve, github_auth, queue_route, worker
 
 inbox = Queue("github-events", backend="sqlite")
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from circuitflow.models import (
+from cogerra.models import (
     AuthError,
     CliModel,
     ModelNotFound,
@@ -13,7 +13,7 @@ from circuitflow.models import (
     UnsupportedProvider,
     make,
 )
-from circuitflow.models.openai_compat import normalise_base_url
+from cogerra.models.openai_compat import normalise_base_url
 
 
 def test_bare_host_port_becomes_http_lan_server():
@@ -148,7 +148,7 @@ def test_a_literal_model_id_works_when_no_bindings_exist():
 
 
 def test_configure_sets_the_process_default():
-    from circuitflow import models
+    from cogerra import models
 
     models.configure({"models": {"x": {"base_url": "127.0.0.1:11434", "model": "qwen4"}}})
     try:
@@ -203,7 +203,7 @@ def test_cloud_no_key_anywhere_fails_naming_the_conventional_var():
 # ── budget + fallback policy (locked with docs/models.md Costs) ────────────
 
 def test_fallback_binding_answers_on_rate_limit():
-    from circuitflow.models.base import RateLimit, Reply
+    from cogerra.models.base import RateLimit, Reply
 
     def flaky(messages):
         raise RateLimit("slow down", retry_after=1)
@@ -217,7 +217,7 @@ def test_fallback_binding_answers_on_rate_limit():
 
 
 def test_auth_error_does_not_fall_through():
-    from circuitflow.models.base import AuthError
+    from cogerra.models.base import AuthError
 
     def bad_auth(messages):
         raise AuthError("no key")
@@ -232,7 +232,7 @@ def test_auth_error_does_not_fall_through():
 
 
 def test_budget_tokens_cap_instance_spend():
-    from circuitflow.models.base import Reply, Usage
+    from cogerra.models.base import Reply, Usage
 
     spent = {"n": 0}
 
@@ -253,7 +253,7 @@ def test_budget_tokens_cap_instance_spend():
 # ── native Anthropic / Google wires ─────────────────────────────────────────
 
 def test_anthropic_binding_and_missing_key():
-    from circuitflow.models import AnthropicModel
+    from cogerra.models import AnthropicModel
 
     model = make("a", {"models": {"a": {"provider": "anthropic",
                                         "model": "claude-sonnet-4-5"}}},
@@ -266,7 +266,7 @@ def test_anthropic_binding_and_missing_key():
 
 
 def test_anthropic_wire_shapes_and_parses(monkeypatch):
-    import circuitflow.models.anthropic as anthropic_mod
+    import cogerra.models.anthropic as anthropic_mod
 
     seen = {}
 
@@ -309,7 +309,7 @@ def test_anthropic_wire_shapes_and_parses(monkeypatch):
 
 
 def test_google_binding_and_missing_key():
-    from circuitflow.models import GoogleModel
+    from cogerra.models import GoogleModel
 
     model = make("g", {"models": {"g": {"provider": "gemini",
                                         "model": "gemini-2.5-flash"}}},
@@ -321,7 +321,7 @@ def test_google_binding_and_missing_key():
 
 
 def test_google_wire_shapes_and_parses(monkeypatch):
-    import circuitflow.models.google as google_mod
+    import cogerra.models.google as google_mod
 
     seen = {}
 
@@ -355,9 +355,9 @@ def test_google_wire_shapes_and_parses(monkeypatch):
 
 
 def test_apple_intelligence_binding_explains_on_device_only():
-    from circuitflow.models.base import CircuitFlowError
+    from cogerra.models.base import CogerraError
 
-    with pytest.raises(CircuitFlowError, match="on-device"):
+    with pytest.raises(CogerraError, match="on-device"):
         make("apple",
              {"models": {"apple": {"provider": "apple-intelligence",
                                    "model": "apple-intelligence"}}},
@@ -365,7 +365,7 @@ def test_apple_intelligence_binding_explains_on_device_only():
 
 
 def test_anthropic_streaming_assembles_reply(monkeypatch):
-    import circuitflow.models.anthropic as anthropic_mod
+    import cogerra.models.anthropic as anthropic_mod
 
     def fake_stream(url, payload=None, headers=None, timeout=0, model=""):
         assert payload["stream"] is True
@@ -397,7 +397,7 @@ def test_anthropic_streaming_assembles_reply(monkeypatch):
 
 
 def test_google_streaming_assembles_reply(monkeypatch):
-    import circuitflow.models.google as google_mod
+    import cogerra.models.google as google_mod
 
     def fake_stream(url, payload=None, headers=None, timeout=0, model=""):
         assert "streamGenerateContent" in url and "alt=sse" in url
@@ -419,7 +419,7 @@ def test_google_streaming_assembles_reply(monkeypatch):
 
 
 def test_openai_streaming_assembles_reply(monkeypatch):
-    import circuitflow.models.openai_compat as compat
+    import cogerra.models.openai_compat as compat
 
     def fake_stream(url, payload=None, headers=None, timeout=0, model=""):
         assert payload["stream"] is True
@@ -442,7 +442,7 @@ def test_openai_streaming_assembles_reply(monkeypatch):
 
 
 def test_agent_on_token_streams_fake_reply():
-    from circuitflow import agent, models
+    from cogerra import agent, models
 
     deltas = []
 
