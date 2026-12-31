@@ -14,8 +14,8 @@ authors = [{ name = "John Wylie" }]
 dependencies = ["cogerra-finetune>=0.2.0"]
 
 [project.urls]
-Homepage = "https://www.circuitry.dev/cogerra"
-Documentation = "https://www.circuitry.dev/cogerra/fine-tuning"
+Homepage = "https://cogerra.com/"
+Documentation = "https://cogerra.com/docs/fine-tuning"
 Source = "https://github.com/johnwylie70/Cogerra"
 Issues = "https://github.com/johnwylie70/Cogerra/issues"
 

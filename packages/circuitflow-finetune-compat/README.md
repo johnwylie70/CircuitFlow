@@ -1,7 +1,7 @@
 # CircuitFlow has been renamed to Cogerra
 
 **This package is a compatibility metapackage.** CircuitFlow is now
-[Cogerra](https://www.circuitry.dev/cogerra) — the AI stack for Python by
+[Cogerra](https://cogerra.com/) — the AI stack for Python by
 John Wylie. Fine-tuning lives in `cogerra-finetune`.
 
 ```bash
@@ -17,6 +17,6 @@ Installing `circuitflow-finetune` pulls in `cogerra-finetune` and keeps
 migration warning). Update imports to `cogerra_finetune`; the old name is kept
 only for existing projects.
 
-- Product: https://www.circuitry.dev/cogerra
-- Docs: https://www.circuitry.dev/cogerra/fine-tuning
+- Product: https://cogerra.com/
+- Docs: https://cogerra.com/docs/fine-tuning
 - Source: https://github.com/johnwylie70/Cogerra

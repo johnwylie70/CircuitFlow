@@ -1,6 +1,6 @@
 # cogerra-finetune
 
-Domain fine-tuning for [Cogerra](https://www.circuitry.dev/cogerra):
+Domain fine-tuning for [Cogerra](https://cogerra.com/):
 **download an open model from Hugging Face → fine-tune it on your data → prove
 it on held-out evals → export measured quants → package and deploy it** (local
 server, llama.cpp/Ollama/vLLM, a static browser chat page, or Hugging Face Hub).
@@ -41,9 +41,9 @@ server = job.deploy("local", runtime="transformers", port=8080)             # ru
 - Search models: `cogerra finetune search "qwen3*"`.
 - Check HF access without uploading: `cogerra finetune hub-check --repo acme/support-routing`.
 
-Docs: [Fine-tuning](https://www.circuitry.dev/cogerra/fine-tuning) ·
-[Guide: HF → browser chat](https://www.circuitry.dev/cogerra/hf-to-browser) ·
-[Training data](https://www.circuitry.dev/cogerra/training-data) ·
-[Portable models](https://www.circuitry.dev/cogerra/portable-models) ·
-[API](https://www.circuitry.dev/cogerra/finetune-api) ·
-[CLI](https://www.circuitry.dev/cogerra/finetune-cli)
+Docs: [Fine-tuning](https://cogerra.com/docs/fine-tuning) ·
+[Guide: HF → browser chat](https://cogerra.com/docs/hf-to-browser) ·
+[Training data](https://cogerra.com/docs/training-data) ·
+[Portable models](https://cogerra.com/docs/portable-models) ·
+[API](https://cogerra.com/docs/finetune-api) ·
+[CLI](https://cogerra.com/docs/finetune-cli)

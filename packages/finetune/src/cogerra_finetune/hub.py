@@ -26,7 +26,7 @@ def _model_card(name: str, base: str, kind: str, quant: Optional[str], scorecard
         "",
         "# %s" % name,
         "",
-        "Fine-tuned with [Cogerra](https://www.circuitry.dev/cogerra) (`cogerra-finetune`).",
+        "Fine-tuned with [Cogerra](https://cogerra.com/) (`cogerra-finetune`).",
         "",
         "- **Base model:** `%s`" % (base or "unknown"),
         "- **Artifact:** %s%s" % (kind, (" · quant %s" % quant) if quant else ""),
