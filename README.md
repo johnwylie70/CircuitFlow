@@ -1,6 +1,6 @@
 # Cogerra
 
-[![PyPI version](https://img.shields.io/pypi/v/cogerra.svg)](https://pypi.org/project/cogerra/)
+[![PyPI version](https://img.shields.io/pypi/v/cogerra.svg?style=flat)](https://pypi.org/project/cogerra/)
 [![CI](https://github.com/johnwylie70/Cogerra/actions/workflows/ci.yml/badge.svg)](https://github.com/johnwylie70/Cogerra/actions/workflows/ci.yml)
 [![MIT licence](https://img.shields.io/badge/licence-MIT-green)](https://github.com/johnwylie70/Cogerra/blob/main/LICENSE)
 
