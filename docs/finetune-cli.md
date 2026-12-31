@@ -8,7 +8,8 @@ or `python -m cogerra_finetune <cmd>`, and each accepts `--help`.
 
 ```text
 usage: cogerra-finetune [-h] [--version]
-                            {data,show,plan,run,status,eval,package,promote,rollback,deploy,download,hub-check,chat,serve,export,search,targets,install,doctor} ...
+                        {data,show,plan,run,status,eval,package,promote,rollback,deploy,download,hub-check,chat,serve,export,search,targets,install,doctor}
+                        ...
 
 Fine-tune an open model on your data — records, bundle, scorecard, deploy.
 
@@ -53,15 +54,14 @@ options:
 build typed training records from a source
 
 ```text
-usage: cogerra-finetune data [-h]
-                                 [--kind {evals,files,conversations,corpus}]
-                                 [--out OUT] [--holdout HOLDOUT] [--val VAL]
-                                 [--seed SEED] [--name NAME] [--system SYSTEM]
-                                 [--prompt-col PROMPT_COL]
-                                 [--response-col RESPONSE_COL]
-                                 [--train-on TRAIN_ON] [--max-chars MAX_CHARS]
-                                 [--samples SAMPLES]
-                                 source
+usage: cogerra-finetune data [-h] [--kind {evals,files,conversations,corpus}]
+                             [--out OUT] [--holdout HOLDOUT] [--val VAL]
+                             [--seed SEED] [--name NAME] [--system SYSTEM]
+                             [--prompt-col PROMPT_COL]
+                             [--response-col RESPONSE_COL]
+                             [--train-on TRAIN_ON] [--max-chars MAX_CHARS]
+                             [--samples SAMPLES]
+                             source
 
 positional arguments:
   source
@@ -69,7 +69,7 @@ positional arguments:
 options:
   -h, --help            show this help message and exit
   --kind {evals,files,conversations,corpus}
-  --out, -o OUT
+  --out OUT, -o OUT
   --holdout HOLDOUT
   --val VAL
   --seed SEED
@@ -102,14 +102,14 @@ build the data bundle and print the plan
 
 ```text
 usage: cogerra-finetune plan [-h] --name NAME --data DATA
-                                 [--kind {evals,files,conversations,corpus}]
-                                 [--base BASE] [--recipe {sft,domain,dpo}]
-                                 [--eval EVAL] [--target TARGET]
-                                 [--holdout HOLDOUT] [--val VAL] [--seed SEED]
-                                 [--system SYSTEM] [--prompt-col PROMPT_COL]
-                                 [--response-col RESPONSE_COL]
-                                 [--train-on TRAIN_ON] [--max-chars MAX_CHARS]
-                                 [--bundle BUNDLE]
+                             [--kind {evals,files,conversations,corpus}]
+                             [--base BASE] [--recipe {sft,domain,dpo}]
+                             [--eval EVAL] [--target TARGET]
+                             [--holdout HOLDOUT] [--val VAL] [--seed SEED]
+                             [--system SYSTEM] [--prompt-col PROMPT_COL]
+                             [--response-col RESPONSE_COL]
+                             [--train-on TRAIN_ON] [--max-chars MAX_CHARS]
+                             [--bundle BUNDLE]
 
 options:
   -h, --help            show this help message and exit
@@ -128,8 +128,7 @@ options:
   --response-col RESPONSE_COL
   --train-on TRAIN_ON
   --max-chars MAX_CHARS
-  --bundle BUNDLE       bundle directory (default
-                        .cogerra/finetune/<name>)
+  --bundle BUNDLE       bundle directory (default .cogerra/finetune/<name>)
 ```
 
 ## `run`
@@ -167,11 +166,10 @@ score a served model on the bundle's held-out cases
 
 ```text
 usage: cogerra-finetune eval [-h] [--tuned-url TUNED_URL]
-                                 [--tuned-model TUNED_MODEL]
-                                 [--base-url BASE_URL]
-                                 [--base-model BASE_MODEL] [--api-key API_KEY]
-                                 [--margin MARGIN]
-                                 bundle
+                             [--tuned-model TUNED_MODEL] [--base-url BASE_URL]
+                             [--base-model BASE_MODEL] [--api-key API_KEY]
+                             [--margin MARGIN]
+                             bundle
 
 positional arguments:
   bundle
@@ -192,12 +190,12 @@ write deployment artifacts (model files/scripts) into a folder
 
 ```text
 usage: cogerra-finetune package [-h]
-                                    [--target {ollama,llamacpp,vllm,transformers,merged,wasm,in-process}]
-                                    [--quant QUANT] [--out OUT] [--chat]
-                                    [--title TITLE]
-                                    [--system-prompt SYSTEM_PROMPT]
-                                    [--vendor-wllama]
-                                    bundle
+                                [--target {ollama,llamacpp,vllm,transformers,merged,wasm,in-process}]
+                                [--quant QUANT] [--out OUT] [--chat]
+                                [--title TITLE]
+                                [--system-prompt SYSTEM_PROMPT]
+                                [--vendor-wllama]
+                                bundle
 
 positional arguments:
   bundle
@@ -219,19 +217,19 @@ options:
 point a model alias (prod, staging, ...) at a packaged version
 
 ```text
-usage: cogerra-finetune promote [-h] [--to TO] [--version VERSION]
-                                    [--by BY] [--note NOTE] [--json]
-                                    bundle
+usage: cogerra-finetune promote [-h] [--to TO] [--version VERSION] [--by BY]
+                                [--note NOTE] [--json]
+                                bundle
 
 positional arguments:
   bundle
 
 options:
-  -h, --help         show this help message and exit
-  --to, --alias TO   alias/stage (default: prod)
-  --version VERSION  version to promote (default: latest)
-  --by BY            who is promoting (audit)
-  --note NOTE        promotion note (audit)
+  -h, --help           show this help message and exit
+  --to TO, --alias TO  alias/stage (default: prod)
+  --version VERSION    version to promote (default: latest)
+  --by BY              who is promoting (audit)
+  --note NOTE          promotion note (audit)
   --json
 ```
 
@@ -241,15 +239,15 @@ move a model alias back to its previous version
 
 ```text
 usage: cogerra-finetune rollback [-h] [--to TO] [--by BY] [--note NOTE]
-                                     [--json]
-                                     bundle
+                                 [--json]
+                                 bundle
 
 positional arguments:
   bundle
 
 options:
-  -h, --help        show this help message and exit
-  --to, --alias TO  alias/stage (default: prod)
+  -h, --help           show this help message and exit
+  --to TO, --alias TO  alias/stage (default: prod)
   --by BY
   --note NOTE
   --json
@@ -260,13 +258,11 @@ options:
 deploy a packaged model: Hugging Face Hub or a local server
 
 ```text
-usage: cogerra-finetune deploy [-h] [--to {huggingface,local}]
-                                   [--repo REPO]
-                                   [--kind {adapter,merged,gguf}]
-                                   [--quant QUANT] [--private] [--public]
-                                   [--token TOKEN] [--runtime RUNTIME]
-                                   [--port PORT]
-                                   bundle
+usage: cogerra-finetune deploy [-h] [--to {huggingface,local}] [--repo REPO]
+                               [--kind {adapter,merged,gguf}] [--quant QUANT]
+                               [--private] [--public] [--token TOKEN]
+                               [--runtime RUNTIME] [--port PORT]
+                               bundle
 
 positional arguments:
   bundle
@@ -290,9 +286,8 @@ download a reference model or a GGUF file from Hugging Face
 
 ```text
 usage: cogerra-finetune download [-h] [--dest DEST] [--revision REVISION]
-                                     [--file FILE] [--gguf GGUF]
-                                     [--token TOKEN]
-                                     repo
+                                 [--file FILE] [--gguf GGUF] [--token TOKEN]
+                                 repo
 
 positional arguments:
   repo                 repo id, e.g. Qwen/Qwen3-4B or Qwen/Qwen3-4B-GGUF
@@ -324,9 +319,9 @@ options:
 build and serve the reference browser chat for a deployed model folder
 
 ```text
-usage: cogerra-finetune chat [-h] [--bundle BUNDLE] [--build]
-                                 [--title TITLE] [--host HOST] [--port PORT]
-                                 [site]
+usage: cogerra-finetune chat [-h] [--bundle BUNDLE] [--build] [--title TITLE]
+                             [--host HOST] [--port PORT]
+                             [site]
 
 positional arguments:
   site             deployed model folder (default: with bundle)
@@ -346,10 +341,10 @@ run the tuned model on a local OpenAI-compatible server
 
 ```text
 usage: cogerra-finetune serve [-h]
-                                  [--runtime {auto,mlx,llamacpp,vllm,transformers,ollama}]
-                                  [--base] [--model MODEL] [--host HOST]
-                                  [--port PORT] [--timeout TIMEOUT]
-                                  bundle
+                              [--runtime {auto,mlx,llamacpp,vllm,transformers,ollama}]
+                              [--base] [--model MODEL] [--host HOST]
+                              [--port PORT] [--timeout TIMEOUT]
+                              bundle
 
 positional arguments:
   bundle
@@ -370,9 +365,9 @@ export quantized variants (GGUF / MLX) and optionally score them
 
 ```text
 usage: cogerra-finetune export [-h] [--quant QUANT] [--evaluate]
-                                   [--llama-dir LLAMA_DIR] [--no-install]
-                                   [--max-tokens MAX_TOKENS]
-                                   bundle
+                               [--llama-dir LLAMA_DIR] [--no-install]
+                               [--max-tokens MAX_TOKENS]
+                               bundle
 
 positional arguments:
   bundle
@@ -394,8 +389,8 @@ search open models in the catalog and Hugging Face (wildcards like qwen3*)
 
 ```text
 usage: cogerra-finetune search [-h] [--source {auto,catalog,huggingface}]
-                                   [--limit LIMIT] [--json]
-                                   query
+                               [--limit LIMIT] [--json]
+                               query
 
 positional arguments:
   query                 model id pattern, e.g. 'qwen3*' or 'llama'
@@ -424,7 +419,7 @@ detect and install what this machine needs (use --what to choose)
 
 ```text
 usage: cogerra-finetune install [-h]
-                                    [--what {auto,mlx,hf,llamacpp,ollama,vllm}]
+                                [--what {auto,mlx,hf,llamacpp,ollama,vllm}]
 
 options:
   -h, --help            show this help message and exit
